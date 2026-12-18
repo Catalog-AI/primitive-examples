@@ -4,6 +4,8 @@ A project key cannot spend money. Machine Payments Protocol (MPP) is for an owne
 
 ## Check current availability
 
+[Check a card offer for TypeScript compute](../docs/machine-payments.md) using two anonymous GETs with [check-compute.ts](check-compute.ts). This read-only example needs no package install.
+
 Use a clean shell without quote variables. The status endpoint is public.
 
 ```sh

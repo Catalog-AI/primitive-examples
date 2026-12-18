@@ -27,6 +27,8 @@ jobs:
       - name: Check public documentation and the 300-export estimate
         run: node examples/estimate-job.mjs
       - run: node examples/verify-skills.mjs
+      - name: Verify anonymous MPP discovery and its stop conditions offline
+        run: node --test mpp/check-compute.test.mjs
       - name: Verify MPP challenges offline without a wallet
         working-directory: mpp
         run: |

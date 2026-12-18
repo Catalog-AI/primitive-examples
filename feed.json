@@ -13,6 +13,14 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/Catalog-AI/primitive-examples/commit/189861049f221d1a93ceeefafcf9a28218c23f94",
+      "url": "https://github.com/Catalog-AI/primitive-examples/blob/189861049f221d1a93ceeefafcf9a28218c23f94/plugins/primitive-systems/README.md",
+      "title": "Check runtime fit and investigate retries with two documentation skills",
+      "content_text": "Install version 1.0.2 from the public Codex or Claude Code marketplace source. The plugin reads public guides and estimates retry costs. The MIT grant covers the listed manifests and two bundled skills.",
+      "date_published": "2026-12-18T20:41:35Z",
+      "tags": ["agent-skills", "codex", "claude-code", "mcp"]
+    },
+    {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/de38157e1a207071e2d3f0e2942be30966738a6b",
       "url": "https://github.com/Catalog-AI/primitive-examples/blob/de38157e1a207071e2d3f0e2942be30966738a6b/docs/mcp.md",
       "title": "Estimate background job costs without an account",
