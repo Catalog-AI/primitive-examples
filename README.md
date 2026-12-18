@@ -6,6 +6,19 @@
 
 [Versioned examples feed](https://raw.githubusercontent.com/Catalog-AI/primitive-examples/main/feed.json) · [Next.js recovery](nextjs/README.md) · [Workload comparison](docs/compare.md) · [Agent plugins](docs/plugins.md) · [MPP checks](mpp/README.md)
 
+## Which example should I run?
+
+| Goal | Start here |
+| --- | --- |
+| Check runtime limits, SDK fingerprints or retry pricing | [Field guide for a 30-minute export](docs/field-guide.md) |
+| Reproduce two writes with the same hash | Run `node examples/check.mjs` offline |
+| Verify a real private CSV without a signup | [One hosted trial, including cleanup](docs/hosted-export.md) |
+| Recover a Next.js export after a restart | [App Router integration test](nextjs/README.md) |
+| Estimate job cost from an agent | [Connect the public docs MCP](docs/plugins.md) and call `estimate_job` |
+| Inspect a Stripe MPP refill without a wallet | [Check the current offer](mpp/README.md) |
+
+The docs MCP is read-only. For a 600-second timeout and two possible attempts, the maximum hold is **$0.132**. A batch of 300 attempts billed at 600 seconds and 30 additional 20-second retries costs **$18.18** before credits and tax. The 60-second minimum applies to each launch. [Reproduce the numbers](docs/field-guide.md#how-much-does-a-retry-cost).
+
 ## Did a retry write the same CSV twice?
 
 Use Node 24. Review [the simulation](examples/worker-crash.mjs), then run this from the root. No credentials, package downloads or hosted calls are needed.
