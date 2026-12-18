@@ -1,0 +1,30 @@
+name: Publish public documentation MCP
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  publish:
+    if: github.repository == 'Catalog-AI/primitive-examples' && github.ref == 'refs/heads/main' && github.actor_id == '34851861'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Check the public endpoint and registry input
+        run: |
+          set -euo pipefail
+          jq -e '.name=="io.github.Catalog-AI/primitive-systems" and .remotes==[{"type":"streamable-http","url":"https://primitivesystems.dev/mcp"}] and .packages==null' server.json
+          curl -qfsS --connect-timeout 5 --max-time 15 -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' --data '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' https://primitivesystems.dev/mcp |
+            jq -e '(.result.tools | length)==5 and all(.result.tools[]; .annotations.readOnlyHint == true and .annotations.destructiveHint == false)'
+          curl -qfsSL --proto '=https' --max-time 60 https://github.com/modelcontextprotocol/registry/releases/download/v1.8.37/mcp-publisher_linux_amd64.tar.gz -o "$RUNNER_TEMP/publisher.tgz"
+          printf "%s  %s\n" b02fb3df0a3ae35a1ebcf66cf64f367890360ac7a143c8a2a597f541586be4e4 "$RUNNER_TEMP/publisher.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/publisher.tgz" -C "$RUNNER_TEMP" mcp-publisher
+          "$RUNNER_TEMP/mcp-publisher" validate server.json
+      - name: Publish with the official MCP Registry using short-lived GitHub credentials
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/mcp-publisher" login github-oidc
+          "$RUNNER_TEMP/mcp-publisher" publish server.json
