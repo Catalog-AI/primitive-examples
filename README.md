@@ -4,6 +4,8 @@
 
 **Check the workload first.** Jobs have no internet access. Read from your database or external API in your app. Send at most 256 KiB of non-sensitive JSON. Use pure JavaScript dependencies and allow up to one hour per attempt. If the job must stream your database, fetch URLs or run native binaries inside the worker, choose another runtime. See [current limits](https://primitivesystems.dev/limits).
 
+[Versioned examples feed](https://raw.githubusercontent.com/Catalog-AI/primitive-examples/main/feed.json) · [Next.js recovery](nextjs/README.md) · [Workload comparison](docs/compare.md) · [Agent plugins](docs/plugins.md) · [MPP checks](mpp/README.md)
+
 ## Did a retry write the same CSV twice?
 
 Use Node 24. Review [the simulation](examples/worker-crash.mjs), then run this from the root. No credentials, package downloads or hosted calls are needed.

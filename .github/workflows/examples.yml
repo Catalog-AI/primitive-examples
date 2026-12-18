@@ -21,6 +21,7 @@ jobs:
           postgres_bin="$(find /usr/lib/postgresql -name initdb -type f | sort -V | tail -n 1)"
           test -x "$postgres_bin"
           PATH="$(dirname "$postgres_bin"):$PATH" node examples/postgres-retry.mjs
+      - run: node examples/check-feed.mjs
       - run: node examples/check-plugin.mjs
       - run: node examples/verify-skills.mjs
       - name: Verify MPP challenges offline without a wallet

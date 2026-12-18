@@ -1,0 +1,72 @@
+{
+  "version": "https://jsonfeed.org/version/1.1",
+  "title": "Primitive Systems examples",
+  "home_page_url": "https://github.com/Catalog-AI/primitive-examples",
+  "feed_url": "https://raw.githubusercontent.com/Catalog-AI/primitive-examples/main/feed.json",
+  "description": "Versioned TypeScript jobs, retry experiments and agent tools. Each entry links to the tested source revision.",
+  "authors": [
+    {
+      "name": "Primitive Systems",
+      "url": "https://primitivesystems.dev"
+    }
+  ],
+  "language": "en",
+  "items": [
+    {
+      "id": "https://github.com/Catalog-AI/primitive-examples/commit/b950558a8e2b8fbefda216821168db04f76f3cc8",
+      "url": "https://github.com/Catalog-AI/primitive-examples/blob/b950558a8e2b8fbefda216821168db04f76f3cc8/docs/compare.md",
+      "title": "Compare 300 exports and reproduce a lost acknowledgement on PostgreSQL",
+      "content_text": "Run the price model with your own attempt durations and verify the same 100,000-row crash on PostgreSQL and SQLite.",
+      "date_published": "2026-12-18T19:26:27Z",
+      "tags": [
+        "postgresql",
+        "background-jobs",
+        "comparison"
+      ]
+    },
+    {
+      "id": "https://github.com/Catalog-AI/primitive-examples/commit/12b013ac665952535d583c48a961e2a864718e49",
+      "url": "https://github.com/Catalog-AI/primitive-examples/blob/12b013ac665952535d583c48a961e2a864718e49/mpp/README.md",
+      "title": "Inspect a machine payment request without paying",
+      "content_text": "Use mppx to check a Stripe challenge against one owner-approved quote. Test substitution and expiry with offline data.",
+      "date_published": "2026-12-18T19:20:28Z",
+      "tags": [
+        "mpp",
+        "stripe"
+      ]
+    },
+    {
+      "id": "https://github.com/Catalog-AI/primitive-examples/commit/c6481f7518e4640e022cb7a4bf24d39e53c55aa0",
+      "url": "https://github.com/Catalog-AI/primitive-examples/blob/c6481f7518e4640e022cb7a4bf24d39e53c55aa0/docs/plugins.md",
+      "title": "Connect Codex and Claude Code to the documentation server",
+      "content_text": "Version 1.0.0 includes two skills and five read-only tools. Check job limits, search examples and estimate a hold.",
+      "date_published": "2026-12-18T19:07:49Z",
+      "tags": [
+        "agent-skills",
+        "mcp"
+      ]
+    },
+    {
+      "id": "https://github.com/Catalog-AI/primitive-examples/commit/618634c60c1ff7476f18da414d16e6e00af03916",
+      "url": "https://github.com/Catalog-AI/primitive-examples/blob/618634c60c1ff7476f18da414d16e6e00af03916/nextjs/README.md",
+      "title": "Restart a Next.js export and check the private download",
+      "content_text": "Drop the first response after a durable write, restart two processes, recover by request key and reject an unauthorized or corrupted download. Try the separate seeded TypeScript inventory simulation.",
+      "date_published": "2026-12-18T18:20:44Z",
+      "tags": [
+        "nextjs",
+        "typescript"
+      ]
+    },
+    {
+      "id": "https://github.com/Catalog-AI/primitive-examples/commit/f3ea969f02dcd14c144d47a52584251592f53700",
+      "url": "https://github.com/Catalog-AI/primitive-examples/blob/f3ea969f02dcd14c144d47a52584251592f53700/README.md",
+      "title": "Count export records after a worker crash",
+      "content_text": "Run a local SQLite experiment in Node 24. Change the retry key and compare committed records and file digests.",
+      "date_published": "2026-12-18T17:58:10Z",
+      "tags": [
+        "idempotency",
+        "sqlite"
+      ]
+    }
+  ]
+}
