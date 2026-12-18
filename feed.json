@@ -13,6 +13,14 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/Catalog-AI/primitive-examples/commit/db1a22c2d097257383db8e1dae49e034ec3fb75d",
+      "url": "https://github.com/Catalog-AI/primitive-examples/blob/db1a22c2d097257383db8e1dae49e034ec3fb75d/AGENTS.md",
+      "title": "Check background jobs from a clean checkout",
+      "content_text": "Four commands for checking duplicate writes, a retry budget, a public Stripe MPP offer and the hosted client. All four work without logging in or starting a hosted job.",
+      "date_published": "2026-12-18T21:55:00Z",
+      "tags": ["agent-skills", "mcp", "mpp", "typescript"]
+    },
+    {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/624e562d5bbb8e3b7367cba4e5ffc19bd0eae38f",
       "url": "https://github.com/Catalog-AI/primitive-examples/blob/624e562d5bbb8e3b7367cba4e5ffc19bd0eae38f/docs/inventory.md",
       "title": "Run a Monte Carlo inventory simulation in TypeScript",
