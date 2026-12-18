@@ -1,5 +1,7 @@
 {
   "$schema": "https://context7.com/schema/context7.json",
+  "url": "https://context7.com/catalog-ai/primitive-examples",
+  "public_key": "pk_EqYD3IFDSDpCfJ7YEE6PP",
   "projectTitle": "Primitive Systems examples for Next.js background jobs",
   "description": "TypeScript examples for moving CSV generation out of a Next.js request, resuming an interrupted submission, checking retry effects and delivering private files. Includes PostgreSQL and SQLite recovery tests, a SaaS Starter integration and a Monte Carlo inventory report.",
   "folders": ["docs", "saas-starter", "nextjs"]
