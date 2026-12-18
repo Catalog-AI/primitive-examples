@@ -1,23 +1,54 @@
 import { strict as assert } from "node:assert";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { hash } from "node:crypto";
+
 const site = "https://primitivesystems.dev";
 const index = "/.well-known/agent-skills";
+const aliases = {
+  "primitive-background-jobs": "/SKILL.md",
+  "diagnose-job-retries": "/skills/diagnose-job-retries/SKILL.md",
+};
+const offline = process.argv.includes("--offline");
 async function read(path) {
   const response = await fetch(site + path, {
     redirect: "error",
+    headers: { DNT: "1" },
     signal: AbortSignal.timeout(15000),
   });
   assert.equal(response.status, 200, path);
   return Buffer.from(await response.arrayBuffer());
 }
-const { skills } = JSON.parse(await read(index + "/index.json"));
-for (const name of ["primitive-background-jobs", "diagnose-job-retries"]) {
-  const item = skills.find((s) => s.name === name);
-  const route = index + "/" + name + "/SKILL.md";
-  assert.equal(item.url, site + route);
-  const bytes = await readFile(new URL("../skills/" + name + "/SKILL.md", import.meta.url));
-  assert.equal("sha256:" + hash("sha256", bytes), item.digest);
-  assert.deepEqual(await read(route), bytes);
-  console.log(name, item.digest);
+const skills = offline ? [] : JSON.parse(await read(index + "/index.json")).skills;
+if (!offline) assert.deepEqual(skills.map(s => s.name).sort(), Object.keys(aliases).sort());
+for (const [name, alias] of Object.entries(aliases)) {
+  const dir = new URL("../skills/" + name + "/", import.meta.url);
+  assert.deepEqual(await readdir(dir), ["SKILL.md"]);
+  const bytes = await readFile(new URL("SKILL.md", dir));
+  const text = bytes.toString("utf8");
+  const header = text.match(/^---\nname: ([a-z-]+)\ndescription: ([^\n]+)\n---\n/);
+  assert.equal(header?.[1], name);
+  assert.doesNotMatch(text, /\x60\x60\x60|~~~|\b(curl|wget|npx|bash|powershell|sudo)\b|\.(mjs|sh|exe)\b|<script|\b(hooks|allowed-tools):/i);
+  for (const [, target] of text.matchAll(/\]\(([^)]+)\)/g)) {
+    assert.equal(new URL(target).origin, site);
+    assert.ok(["/limits", "/pricing", "/background-jobs/nextjs-export-timeout"].includes(new URL(target).pathname));
+  }
+  if (name === "diagnose-job-retries") {
+    for (const verdict of ["duplicate", "one_confirmed", "unknown"]) assert.ok(text.includes(verdict));
+    assert.match(text, /read-only/);
+    assert.match(text, /synthetic/);
+  } else {
+    assert.match(text, /no general internet access/);
+    assert.match(text, /existing worker/);
+  }
+  const digest = "sha256:" + hash("sha256", bytes);
+  if (!offline) {
+    const route = index + "/" + name + "/SKILL.md";
+    const item = skills.find(s => s.name === name);
+    assert.equal(item.url, site + route);
+    assert.equal(item.type, "skill-md");
+    assert.equal(item.description, header[2]);
+    assert.equal(item.digest, digest);
+    for (const path of [route, alias]) assert.deepEqual(await read(path), bytes, path);
+  }
+  console.log(name, digest, offline ? "local" : "live");
 }

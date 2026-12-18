@@ -93,6 +93,8 @@ In Claude, open [Primitive Systems Docs](https://claude.ai/directory/primitive-s
 - [Primitive background jobs](skills/primitive-background-jobs/SKILL.md) covers evaluation, integration and private downloads.
 - [Diagnose job retries](skills/diagnose-job-retries/SKILL.md) inspects a sanitized ledger from any worker.
 
+Both skills work as read-only checklists. They need no account, network calls or scripts to evaluate a workload or a sanitized ledger. For a separate runnable example, see the [offline crash test](examples/worker-crash.mjs).
+
 Review the skill and the target project before installing. Choose the command for your client in a trusted project. The [published skills index](https://primitivesystems.dev/.well-known/agent-skills/index.json) lists the current digests.
 
 ```sh
@@ -103,6 +105,6 @@ npx skills@1.11.0 add https://primitivesystems.dev -a codex -s primitive-backgro
 npx skills@1.11.0 add https://primitivesystems.dev -a claude-code -s primitive-background-jobs --copy
 ```
 
-Try asking “Can this Next.js route finish after the app restarts? Check the workload and show the smallest local change. Stop before deployment or spending.”
+Try asking “Can this Next.js route finish after the app restarts? Compare it with an existing worker and describe how to verify a private download without changing the project.”
 
 [Integration and cost checks](docs/nextjs.md) · [API reference](https://primitivesystems.dev/openapi.json) · [Agent guide](https://primitivesystems.dev/agents) · [Service status](https://primitivesystems.dev/status)
