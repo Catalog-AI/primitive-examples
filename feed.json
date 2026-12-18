@@ -13,6 +13,20 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/Catalog-AI/primitive-examples/commit/8e2e1891268c49889a396b24998869c850cc752a",
+      "url": "https://github.com/Catalog-AI/primitive-examples/blob/8e2e1891268c49889a396b24998869c850cc752a/saas-starter/README.md",
+      "title": "Keep a private CSV available after a Next.js deploy",
+      "content_text": "Try a TypeScript inventory report in the Next.js SaaS Starter. Two restarts, a lost response, two signed-in users and one verified CSV. The local proof uses Postgres and a simulated Jobs API.",
+      "date_published": "2026-12-18T22:58:37Z",
+      "tags": [
+        "nextjs",
+        "postgresql",
+        "typescript",
+        "background-jobs",
+        "csv-export"
+      ]
+    },
+    {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/e53c841fe9f138e3d03ccb4bd56d445ea5abc292",
       "url": "https://github.com/Catalog-AI/primitive-examples/blob/e53c841fe9f138e3d03ccb4bd56d445ea5abc292/docs/hosted-export.md",
       "title": "What to do when a free hosted export returns HTTP 429",

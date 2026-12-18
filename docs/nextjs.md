@@ -2,6 +2,14 @@
 
 Use a small, non-sensitive input to generate a private file. Keep the owner check in the web app. A worker that has to reach a live database or third-party service cannot do that here.
 
+## Start with the failing request
+
+If the CSV generation alone exceeds the request deadline, move that computation behind a durable submission. Return HTTP 202 and a request ID while the job runs. Store the owner and exact input in Postgres so a new app instance can serve the next request.
+
+- [Reproduce an interrupted submission](../saas-starter/README.md) with the Next.js SaaS Starter, signed sessions and Postgres.
+- [Keep the result private after a deploy](private-downloads.md), even if a team member loses access during the download.
+- [Compare a 20-minute TypeScript computation](typescript-cloud-run-jobs.md) with a container job. Its 30-minute timeout is separate from the two-minute example below.
+
 ## Check cost before deployment
 
 The report in this repository has a 120-second timeout and up to three attempts. On an authorized prepaid project, use a server credential with read scope to confirm the target with `GET /v1/me`. Send this JSON to `POST /v1/estimates` on https://primitivesystems.dev.

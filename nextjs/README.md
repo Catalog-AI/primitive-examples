@@ -2,6 +2,8 @@
 
 This project shows how to recover a lost response without creating a second job. A 200-row report runs through the signed Primitive Systems SDK against a local HTTP fixture. Everything binds to 127.0.0.1. No signup, project key or cloud spend is required.
 
+Using Postgres and the Next.js SaaS Starter? [Keep the starter’s auth and database layer](../saas-starter/README.md) and test two sessions across two server restarts. [Review the access checks](../docs/private-downloads.md) before deploying.
+
 ## Reproduce it
 
 1. Clone this repository. In its root, use Node 24.20 or later on the Node 24 line and npm 11. Verify and install the pinned tools using the [signed installer](https://primitivesystems.dev/docs/install). Check the publisher fingerprint and run the dry run before installation.

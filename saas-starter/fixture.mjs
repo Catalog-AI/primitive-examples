@@ -1,0 +1,102 @@
+import assert from "node:assert/strict";
+import { hash } from "node:crypto";
+import { createServer } from "node:http";
+import { once } from "node:events";
+
+export async function listen(server) {
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  return server.address().port;
+}
+
+// Only the HTTP service is simulated. Run the actual TypeScript and SDK.
+export async function fixture(job) {
+  const runs = new Map();
+  const state = { posts: 0, reads: 0, writes: 0, mode: "queued" };
+  const server = createServer(async (request, response) => {
+    try {
+      assert.equal(request.headers.authorization, "Bearer fixture");
+      const { method, url } = request;
+      const reply = (body) => {
+        response.setHeader("Content-Type", "application/json");
+        response.end(JSON.stringify(body));
+      };
+      if (url === "/v1/jobs/inventory-report/runs" && method === "POST") {
+        state.posts++;
+        let body = "";
+        for await (const chunk of request) body += chunk;
+        const { input } = JSON.parse(body);
+        assert.deepEqual(Object.keys(input).sort(), [
+          "seed",
+          "stock",
+          "trials",
+        ]);
+        const key = request.headers["idempotency-key"];
+        assert.match(key, /^inventory\/[a-f0-9-]{36}$/);
+        let run = runs.get(key);
+        if (!run) {
+          const id = "run_" + runs.size;
+          const receipt = { id, job: job.name, status: "queued" };
+          run = { receipt, input };
+          runs.set(key, run);
+          if (runs.size === 1) return request.socket.destroy();
+        }
+        assert.deepEqual(input, run.input);
+        response.statusCode = 202;
+        return reply(run.receipt);
+      }
+      assert.equal(method, "GET");
+      state.reads++;
+      const first = runs.values().next().value;
+      if (url === "/v1/runs/run_0") {
+        const record = { ...first.receipt };
+        if (state.mode === "queued") return reply(record);
+        if (!first.file) {
+          first.output = await job.run(job.input.parse(first.input), {
+            signal: new AbortController().signal,
+            progress: async () => {},
+            artifacts: {
+              put: async (name, body, contentType) => {
+                state.writes++;
+                first.bytes = Buffer.from(body);
+                first.file = {
+                  id: "file_0",
+                  name,
+                  contentType,
+                  size: first.bytes.length,
+                  digest: hash("sha256", first.bytes),
+                  expiresAt: new Date(Date.now() + 86400000).toISOString(),
+                };
+                return { id: first.file.id };
+              },
+            },
+          });
+        }
+        const file = { ...first.file };
+        if (state.mode === "expired")
+          file.expiresAt = new Date(0).toISOString();
+        if (state.mode === "wrong-run") record.id = "run_other";
+        if (state.mode === "wrong-file") file.id = "file_other";
+        if (state.mode === "wrong-size") file.size++;
+        return reply({
+          ...record,
+          status: "succeeded",
+          artifacts: [file],
+          output: first.output,
+        });
+      }
+      assert.equal(url, "/v1/artifacts/file_0/download");
+      if (state.beforeDownload) await state.beforeDownload();
+      response.end(
+        state.mode === "corrupt"
+          ? Buffer.alloc(first.bytes.length)
+          : first.bytes,
+      );
+    } catch (error) {
+      state.failure = error;
+      response.writeHead(500).end();
+    }
+  });
+  const port = await listen(server);
+  return { state, runs, server, url: "http://127.0.0.1:" + port };
+}

@@ -1,0 +1,283 @@
+import assert from "node:assert/strict";
+import { execFileSync, spawn } from "node:child_process";
+import { hash, randomBytes, randomUUID } from "node:crypto";
+import { once } from "node:events";
+import { cp, mkdtemp, readFile, rm } from "node:fs/promises";
+import { createServer } from "node:http";
+import { join } from "node:path";
+import { setTimeout as pause } from "node:timers/promises";
+import { pathToFileURL } from "node:url";
+import { SignJWT } from "jose";
+import { fixture, listen } from "./fixture.mjs";
+import { prepare, revision } from "./proof-app.mjs";
+
+assert(
+  process.getuid?.() > 0 && ["linux", "darwin"].includes(process.platform),
+);
+assert(
+  process.argv.length <= 3,
+  "Pass only an optional checkout of nextjs/saas-starter",
+);
+const root = await mkdtemp("/tmp/inventory-proof-");
+const app = join(root, "app");
+const db = join(root, "pg");
+const secret = randomBytes(32).toString("hex");
+const env = {
+  PATH: process.env.PATH,
+  LC_ALL: "C",
+  HOME: root,
+  NEXT_TELEMETRY_DISABLED: "1",
+  PGHOST: root,
+  PGPORT: "5432",
+  PGDATABASE: "postgres",
+  PGUSER: "sample",
+  POSTGRES_URL: "postgres:///postgres",
+  AUTH_SECRET: secret,
+  JOBS_API_KEY: "fixture",
+};
+const run = (cmd, args, input, cwd = root) =>
+  execFileSync(cmd, args, {
+    cwd,
+    env,
+    input,
+    timeout: 120000,
+    encoding: "utf8",
+    stdio: ["pipe", "pipe", "inherit"],
+  });
+const sql = (query) =>
+  run("psql", ["-XqAt", "-v", "ON_ERROR_STOP=1"], query).trim();
+const next = "node_modules/next/dist/bin/next";
+let pg = false,
+  service,
+  child;
+async function session(id) {
+  const expires = new Date(Date.now() + 3600000).toISOString();
+  return (
+    "session=" +
+    (await new SignJWT({ user: { id }, expires })
+      .setProtectedHeader({ alg: "HS256" })
+      .setIssuedAt()
+      .setExpirationTime("1h")
+      .sign(new TextEncoder().encode(secret)))
+  );
+}
+async function start() {
+  const probe = createServer();
+  const port = await listen(probe);
+  await new Promise((resolve) => probe.close(resolve));
+  env.BASE_URL = "http://127.0.0.1:" + port;
+  child = spawn(
+    process.execPath,
+    [next, "start", "-H", "127.0.0.1", "-p", String(port)],
+    {
+      cwd: app,
+      env,
+      stdio: ["ignore", "ignore", "inherit"],
+    },
+  );
+  for (let i = 0; i < 150; i++) {
+    assert.equal(child.exitCode, null, "Next exited");
+    const response = await fetch(env.BASE_URL + "/forecasts", {
+      signal: AbortSignal.timeout(3000),
+    }).catch(() => null);
+    if (response) {
+      assert.equal(response.status, 200);
+      assert.match(await response.text(), /Run simulation/);
+      return;
+    }
+    await pause(100);
+  }
+  throw Error("Next did not start");
+}
+async function stop() {
+  if (child && child.exitCode === null && child.signalCode === null) {
+    const done = once(child, "exit");
+    child.kill("SIGKILL");
+    await done;
+  }
+  child = null;
+}
+try {
+  const migration = await prepare(app, process.argv[2]);
+  const jobs = join(app, "jobs");
+  for (const file of ["inventory-report.ts", "inventory.ts"])
+    await cp(join(import.meta.dirname, "../jobs", file), join(jobs, file));
+  const { default: job } = await import(
+    pathToFileURL(join(jobs, "inventory-report.ts"))
+  );
+  service = await fixture(job);
+  env.JOBS_API_URL = service.url;
+  const { runs, state } = service;
+  run("initdb", [
+    "-D",
+    db,
+    "-U",
+    "sample",
+    "--no-locale",
+    "--encoding=UTF8",
+    "--auth-local=trust",
+    "--auth-host=reject",
+  ]);
+  try {
+    run("pg_ctl", [
+      "-D",
+      db,
+      "-l",
+      join(root, "postgres.log"),
+      "-o",
+      `-k ${root} -c listen_addresses= -c max_connections=16 -c shared_buffers=16MB`,
+      "start",
+    ]);
+  } catch (error) {
+    console.error(await readFile(join(root, "postgres.log"), "utf8"));
+    throw error;
+  }
+  pg = true;
+  sql(migration);
+  sql(await readFile(new URL("./schema.sql", import.meta.url), "utf8"));
+  sql(`INSERT INTO users(email, password_hash) VALUES ('one@example.invalid','-'), ('two@example.invalid','-');
+    INSERT INTO teams(name) VALUES ('Test');
+    INSERT INTO team_members(user_id,team_id,role) VALUES (1,1,'owner'),(2,1,'member');`);
+  run(process.execPath, [next, "build", "--webpack"], undefined, app);
+  await start();
+  const [one, two] = await Promise.all([session(1), session(2)]);
+  const id = randomUUID();
+  const order = { id, stock: 300 };
+  const status = "?id=" + id;
+  const download = status + "&download=1";
+  async function request(
+    code,
+    cookie = one,
+    query = "",
+    body,
+    origin = env.BASE_URL,
+  ) {
+    const response = await fetch(env.BASE_URL + "/api/forecasts" + query, {
+      headers: { cookie, origin, "Content-Type": "application/json" },
+      method: body ? "POST" : "GET",
+      body: body && JSON.stringify(body),
+      signal: AbortSignal.timeout(10000),
+      redirect: "error",
+    });
+    if (state.failure) throw state.failure;
+    assert.equal(
+      response.status,
+      code,
+      "HTTP " + response.status + ", expected " + code,
+    );
+    assert.match(response.headers.get("cache-control"), /no-store/);
+    const text = await response.text();
+    if (code !== 200) assert(!text.includes("total_shortfall"));
+    if (response.headers.get("content-type").startsWith("text/csv")) {
+      assert.equal(
+        response.headers.get("content-disposition"),
+        'attachment; filename="inventory.csv"',
+      );
+      return text;
+    }
+    assert.doesNotMatch(text, /submission_id|run_0|Bearer|fixture|file_0/);
+    return JSON.parse(text);
+  }
+  await request(401, "");
+  await request(401, "session=bad");
+  await request(403, one, "", order, "https://other.invalid");
+  await request(400, one, "", { ...order, owner: 2 });
+  await request(400, one, "", { ...order, stock: 1.5 });
+  await request(400, one, "", { ...order, extra: "x".repeat(2048) });
+  assert.equal(state.posts, 0);
+  await request(503, one, "", order);
+  assert.equal(runs.size, 1);
+  assert.equal(
+    sql("SELECT count(*) FROM inventory_reports WHERE run_id IS NULL"),
+    "1",
+  );
+  await stop();
+  await start();
+  const pending = (await request(200)).reports;
+  assert.equal(pending.length, 1);
+  assert.deepEqual(
+    [pending[0].id, pending[0].stock, pending[0].pending],
+    [id, 300, true],
+  );
+  await request(409, one, "", { ...order, stock: 310 });
+  await request(404, two, "", order);
+  assert.equal(state.posts, 1);
+  await request(202, one, "", order);
+  await request(202, one, "", order);
+  assert.equal(state.posts, 2);
+  assert.equal(runs.size, 1);
+  assert.equal(
+    sql("SELECT count(*) FROM inventory_reports WHERE run_id = 'run_0'"),
+    "1",
+  );
+  await request(409, one, download);
+  await stop();
+  await start();
+  state.mode = "ready";
+  const reads = state.reads;
+  await request(404, two, status);
+  await request(404, two, download);
+  assert.deepEqual((await request(200, two)).reports, []);
+  assert.equal(state.reads, reads);
+  assert.equal((await request(200, one, status)).status, "succeeded");
+  const csv =
+    "stock,trials,stockouts,total_shortfall\n300,100000,49415,1319085\n";
+  for (let i = 0; i < 2; i++)
+    assert.equal(await request(200, one, download), csv);
+  assert.equal(state.writes, 1);
+  for (const mode of [
+    "wrong-file",
+    "wrong-run",
+    "wrong-size",
+    "corrupt",
+    "expired",
+  ]) {
+    state.mode = mode;
+    await request(mode === "expired" ? 410 : 503, one, download);
+  }
+  state.mode = "ready";
+  const simultaneous = { ...order, id: randomUUID() };
+  await Promise.all([1, 2].map(() => request(202, one, "", simultaneous)));
+  assert.equal(runs.size, 2);
+  await request(202, one, "", { ...order, id: randomUUID() });
+  await request(429, one, "", { ...order, id: randomUUID() });
+  assert.equal(runs.size, 3);
+  state.beforeDownload = () => sql("DELETE FROM team_members WHERE user_id=1");
+  await request(404, one, download);
+  await request(404, one, status);
+  assert.deepEqual((await request(200)).reports, []);
+  console.log(
+    JSON.stringify(
+      {
+        revision,
+        backend: "loopback fixture",
+        restarts: 2,
+        firstReport: {
+          submissions: 2,
+          runs: 1,
+          writes: state.writes,
+          downloads: 2,
+          sha256: hash("sha256", csv),
+          secondAccount: 404,
+          revokedDuringDownload: 404,
+        },
+        rejected: [
+          "changed input",
+          "foreign origin",
+          "invalid session",
+          "wrong receipt",
+          "tampered bytes",
+          "expired file",
+          "fourth report",
+        ],
+      },
+      null,
+      2,
+    ),
+  );
+} finally {
+  await stop();
+  if (service) service.server.close();
+  if (pg) run("pg_ctl", ["-D", db, "-m", "immediate", "stop"]);
+  await rm(root, { recursive: true, force: true });
+}

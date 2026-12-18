@@ -44,6 +44,15 @@ jobs:
           npm run test:report
           ./node_modules/.bin/primitivectl validate jobs/inventory.ts --json
           node examples/check-inventory.mjs
+          ./node_modules/.bin/primitivectl validate jobs/inventory-report.ts --json
+      - name: Verify owner-only downloads with the Next.js SaaS Starter session and PostgreSQL
+        working-directory: saas-starter
+        run: |
+          set -eu
+          postgres_bin="$(find /usr/lib/postgresql -name initdb -type f | sort -V | tail -n 1)"
+          test -x "$postgres_bin"
+          npm ci --ignore-scripts --no-fund --no-audit
+          PATH="$(dirname "$postgres_bin"):$PATH" npm test
       - name: Recover a lost response in a fresh Next.js app
         working-directory: nextjs
         env:

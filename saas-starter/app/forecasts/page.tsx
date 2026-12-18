@@ -1,0 +1,128 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import styles from "./page.module.css";
+
+type Report = { id: string; stock: number; created: string; pending: boolean };
+const url = "/api/forecasts";
+
+async function read(path: string, options?: RequestInit) {
+  const response = await fetch(path, { ...options, cache: "no-store" });
+  const body = await response.json();
+  if (!response.ok) throw Error(body.error ?? "Could not confirm the report.");
+  return body;
+}
+
+export default function Forecasts() {
+  const [reports, setReports] = useState<Report[]>([]);
+  const [states, setStates] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("Loading your reports…");
+
+  async function refresh() {
+    const { reports } = await read(url);
+    setReports(reports);
+    setMessage(reports.length ? "" : "Your first report will appear here.");
+  }
+
+  useEffect(() => {
+    refresh().catch((error) => setMessage(error.message));
+  }, []);
+
+  async function submit(id: string, stock: number) {
+    setBusy(true);
+    try {
+      await read(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, stock }),
+      });
+      await refresh();
+      setMessage("Request accepted. Come back here to check the result.");
+    } catch (error) {
+      // Even when the connection drops, the server may already have saved this request.
+      await refresh().catch(() => {});
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Refresh to check your requests.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function check(id: string) {
+    setBusy(true);
+    try {
+      const { status } = await read(url + "?id=" + id);
+      setStates((last) => ({ ...last, [id]: status }));
+      setMessage("");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Check again later.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className={styles.page}>
+      <h1>Stockout reports</h1>
+      <p>
+        Estimate how often a month’s demand exceeds the stock on hand. Each
+        report simulates 100,000 months using sample data.
+      </p>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          const stock = Number(new FormData(event.currentTarget).get("stock"));
+          void submit(crypto.randomUUID(), stock);
+        }}
+      >
+        <label>
+          Units in stock
+          <input
+            name="stock"
+            type="number"
+            min="0"
+            max="10000"
+            required
+            defaultValue={300}
+          />
+        </label>
+        <button disabled={busy}>Run simulation</button>
+      </form>
+      <h2>Your reports</h2>
+      <p>
+        You can close this tab and return after the run finishes. Only you can
+        download the CSV while you’re a member of the team.
+      </p>
+      <p role="status">{message}</p>
+      <ul>
+        {reports.map(({ id, stock, created, pending }) => (
+          <li key={id}>
+            <div>
+              <strong>{stock} units</strong>
+              <br />
+              <time dateTime={created}>
+                {new Date(created).toLocaleString()}
+              </time>
+            </div>
+            <span>{pending ? "Unconfirmed" : (states[id] ?? "Submitted")}</span>
+            {pending ? (
+              <button disabled={busy} onClick={() => submit(id, stock)}>
+                Resume request
+              </button>
+            ) : states[id] === "succeeded" ? (
+              <a href={url + "?id=" + id + "&download=1"}>Download CSV</a>
+            ) : (
+              <button disabled={busy} onClick={() => check(id)}>
+                Check status
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </main>
+  );
+}

@@ -1,0 +1,30 @@
+{
+  "name": "primitive-saas-starter-proof",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node verify.mjs"
+  },
+  "engines": {
+    "node": ">=24.20.0 <25"
+  },
+  "dependencies": {
+    "@primitivesystems/sdk": "https://primitivesystems.dev/releases/0.2.0/primitivesystems-sdk-0.2.0.tgz",
+    "bcryptjs": "3.0.3",
+    "dotenv": "16.6.1",
+    "drizzle-orm": "0.45.4",
+    "jose": "6.3.1",
+    "next": "16.5.2",
+    "postgres": "3.4.11",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "typescript": "5.9.3"
+  }
+}
