@@ -13,6 +13,7 @@
 | Check runtime limits, SDK fingerprints or retry pricing | [Field guide for a 30-minute export](docs/field-guide.md) |
 | Reproduce two writes with the same hash | Run `node examples/check.mjs` offline |
 | Verify a real private CSV without a signup | [One hosted trial, including cleanup](docs/hosted-export.md) |
+| Continue after a free trial returns HTTP 429 | [Verify write counts offline and report the hosted result separately](docs/hosted-export.md#what-if-the-free-trial-returns-http-429) |
 | Recover a Next.js export after a restart | [App Router integration test](nextjs/README.md) |
 | Run a Monte Carlo inventory simulation | [Check 100,000 synthetic months and estimate a longer run](docs/inventory.md) |
 | Estimate job cost from an agent | [Connect the public docs MCP](docs/plugins.md) and call `estimate_job` |

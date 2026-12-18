@@ -15,6 +15,8 @@ Use Node 24.20 or later on the 24.x line. Run these commands from the repository
 
 The second and third checks contact public endpoints. The [five MCP tools](docs/mcp.md) accept public examples and estimates. Keep project keys, customer data and payment credentials out of their inputs. They have no access to private runs and cannot deploy or buy credit.
 
+On **HTTP 429** during a free trial, stop further submissions and clean up any trial you created. Report hosted verification as incomplete. Use `node examples/check.mjs` for local write counts and `node --test examples/hosted-export.test.mjs` for simulated API responses. [What each check proves](docs/hosted-export.md#what-if-the-free-trial-returns-http-429).
+
 ## Implement and verify an export
 
 - Start with the [Next.js App Router example](nextjs/README.md). Keep the stable idempotency key and original input across retries. After a lost response, resubmit the same request to recover the run.

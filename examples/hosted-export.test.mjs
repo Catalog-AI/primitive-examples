@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { runFreeSample } from "./hosted-export.mjs";
+import { failureMessage, runFreeSample } from "./hosted-export.mjs";
 
 const trial = "tr_" + "1".repeat(32);
 const run = "run_" + "2".repeat(32);
@@ -30,6 +30,7 @@ function service(fault) {
         assert.equal(method, "POST");
         assert.equal(headers.Authorization, undefined);
         assert.equal(body, "{}");
+        if (fault === "admission") return response({ error: "sample-secret" }, 429);
         return response(
           {
             id: trial,
@@ -49,6 +50,7 @@ function service(fault) {
       assert.equal(headers.Authorization, "Bearer sample-secret");
       if (pathname === "/v1/trials/" + trial) {
         if (method === "DELETE") {
+          if (fault === "cleanup-limit") return response({}, 429);
           deleted = true;
           return response({ id: trial, status: "deleting" });
         }
@@ -58,6 +60,7 @@ function service(fault) {
       assert.ok(!deleted);
       if (pathname === "/v1/jobs/worker-crash/runs") {
         assert.equal(method, "POST");
+        if (fault === "reserve") return response({ error: "sample-secret" }, 429);
         assert.deepEqual(JSON.parse(body), { input: { rows: 200 } });
         assert.match(headers["Idempotency-Key"], /^[0-9a-f-]{36}$/);
         if (last) assert.deepEqual({ body, headers }, last);
@@ -114,6 +117,43 @@ test("one logical submission, two attempts, complete evidence and verified clean
   );
   for (const secret of [trial, file, run, "sample-secret"])
     assert.ok(!JSON.stringify(result).includes(secret));
+});
+for (const fault of ["admission", "reserve"]) {
+  test("stop at a 429 during " + fault + " and offer offline checks", async () => {
+    const mock = service(fault);
+    await assert.rejects(runFreeSample(mock), (error) => {
+      const message = failureMessage(error);
+      assert.match(message, /HTTP 429/);
+      assert.match(
+        message,
+        fault === "reserve" ? /revocation confirmed/ : /did not receive a trial token/,
+      );
+      assert.match(message, /node examples\/check\.mjs/);
+      assert.match(message, /node --test examples\/hosted-export\.test\.mjs/);
+      assert.doesNotMatch(message, /sample-secret|--run-free-sample/);
+      return true;
+    });
+    const expected = ["POST /v1/trials"];
+    if (fault === "reserve")
+      expected.push(
+        "POST /v1/jobs/worker-crash/runs",
+        "DELETE /v1/trials/" + trial,
+        "GET /v1/trials/" + trial,
+      );
+    assert.deepEqual(mock.events, expected);
+  });
+}
+test("do not claim successful cleanup when deletion is limited", async () => {
+  const mock = service("cleanup-limit");
+  await assert.rejects(runFreeSample(mock), (error) => {
+    assert.match(failureMessage(error), /Cleanup remains unconfirmed/);
+    return true;
+  });
+  assert.equal(mock.events.at(-1), "DELETE /v1/trials/" + trial);
+});
+test("do not treat raw exceptions as trusted HTTP responses", () => {
+  const message = failureMessage(new Error("HTTP 429. sample-secret"));
+  assert.doesNotMatch(message, /429|sample-secret/);
 });
 for (const fault of [
   "price",

@@ -10,6 +10,38 @@ const requireCheck = (valid, message) => {
   if (!valid) throw new Error(message);
 };
 
+// Only the status comes from the response. Keep request URLs, IDs, credentials,
+// upstream messages and raw exceptions out of CLI output.
+class TrialHttpError extends Error {
+  constructor(status, stage) {
+    super("HTTP " + status + ". Stop before creating another trial or run.");
+    this.status = status;
+    this.stage = stage;
+  }
+}
+
+export function failureMessage(error) {
+  const status = error instanceof TrialHttpError ? error.status : null;
+  if (status === 429) {
+    const cleanup = error.revoked
+      ? "Deletion requested and token revocation confirmed."
+      : error.stage === "admission"
+        ? "The client did not receive a trial token."
+        : "Cleanup remains unconfirmed.";
+    return (
+      "Free trial verification incomplete (HTTP 429). A request or capacity limit was reached. " +
+      cleanup + " Stop submitting jobs. Do not open a new trial, switch keys or buy credits to retry. " +
+      "Run node examples/check.mjs for the local SQLite proof, or node --test examples/hosted-export.test.mjs for simulated API checks. " +
+      "Report these as offline results. The hosted check is incomplete."
+    );
+  }
+  return (
+    "Free trial verification incomplete" +
+    (status ? " (HTTP " + status + ")" : "") +
+    ". Do not resubmit blindly. Check service status and trial capacity. Unclaimed access expires within one hour."
+  );
+}
+
 // The dependency arguments let the offline tests exercise failure paths.
 export async function runFreeSample({ request = fetch, wait = pause } = {}) {
   let bearer;
@@ -21,7 +53,7 @@ export async function runFreeSample({ request = fetch, wait = pause } = {}) {
     if (!anonymous && bearer) headers.Authorization = "Bearer " + bearer;
     if (body) headers["Content-Type"] = "application/json";
     if (key) headers["Idempotency-Key"] = key;
-    return request(origin + path, {
+    const reply = await request(origin + path, {
       method,
       headers,
       body,
@@ -29,13 +61,18 @@ export async function runFreeSample({ request = fetch, wait = pause } = {}) {
       credentials: "omit",
       signal: AbortSignal.timeout(15000),
     });
+    if (reply.status === 429) {
+      await reply.body?.cancel();
+      throw new TrialHttpError(429, path === "/v1/trials" ? "admission" : "trial");
+    }
+    return reply;
   };
   async function json(path, options, status = 200) {
     const reply = await call(path, options);
-    requireCheck(
-      reply.status === status,
-      "HTTP " + reply.status + ". Stop before creating another trial or run.",
-    );
+    if (reply.status !== status) {
+      await reply.body?.cancel();
+      throw new TrialHttpError(reply.status);
+    }
     return reply.json();
   }
   const trial = await json("/v1/trials", { method: "POST", body: "{}" }, 201);
@@ -47,7 +84,7 @@ export async function runFreeSample({ request = fetch, wait = pause } = {}) {
   );
   bearer = trial.token;
   const trialPath = "/v1/trials/" + trial.id;
-  let result;
+  let result, failure;
   const start = Date.now();
   try {
     requireCheck(
@@ -167,6 +204,9 @@ export async function runFreeSample({ request = fetch, wait = pause } = {}) {
       executionMs: run.executionMs,
       elapsedMs: Date.now() - start,
     };
+  } catch (error) {
+    if (error instanceof TrialHttpError) failure = error;
+    throw error;
   } finally {
     const removed = await json(trialPath, { method: "DELETE" });
     requireCheck(
@@ -180,6 +220,7 @@ export async function runFreeSample({ request = fetch, wait = pause } = {}) {
       "Trial token revocation not confirmed",
     );
     bearer = undefined;
+    if (failure) failure.revoked = true;
   }
   return { ...result, deletionRequested: true, tokenRevoked: true };
 }
@@ -196,13 +237,7 @@ if (
     try {
       console.log(JSON.stringify(await runFreeSample(), null, 2));
     } catch (e) {
-      // Never log a response body, credential, request, identifier or raw exception.
-      const safe = String(e?.message ?? "").match(/^HTTP (\d{3})\./)?.[1];
-      console.error(
-        "Free trial verification incomplete" +
-          (safe ? " (HTTP " + safe + ")" : "") +
-          ". Do not resubmit blindly. Check service status and trial capacity. Unclaimed access expires within one hour.",
-      );
+      console.error(failureMessage(e));
       process.exitCode = 1;
     }
   }

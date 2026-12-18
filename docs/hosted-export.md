@@ -21,6 +21,24 @@ It sends only the fixed sample selection and a count of 200 synthetic rows. Ther
 
 If admission is closed or the run fails, stop. Do not retry with new keys or loop through new trials. Existing access expires within one hour. Use [the service status page](https://primitivesystems.dev/status) and the [API reference](https://primitivesystems.dev/openapi.json).
 
+## What if the free trial returns HTTP 429?
+
+A 429 can mean a request limit or shared capacity. A trial can have runs remaining even when the service returns `Daily reserve exhausted.` on submission. The [trial contract](https://primitivesystems.dev/openapi.json) documents the daily limit. Remaining shared capacity can change between requests.
+
+Stop submitting jobs. If the example received a trial token, it requests deletion and checks for revocation before it exits. If cleanup failed, report it as unconfirmed. Do not open another trial, change the key or buy credits to get around a limit.
+
+From the repository root, run these two checks offline with Node 24.
+
+```sh
+node examples/check.mjs
+node --test examples/hosted-export.test.mjs
+```
+
+- **SQLite experiment** — A worker commits and crashes. Its retry produces one write with a stable key and two with a changed key. Both files have 100,000 data rows and the same hash.
+- **Simulated API** — The client stops on a 429 during admission or submission. It requests cleanup only if it has a trial, then checks whether the token still works.
+
+Record the two outcomes separately. For example, “The local retry wrote once with the same key. The hosted sample hit a 429, so I could not verify the hosted file or its access controls.”
+
 ## Observed on December 18, 2026
 
 One public AWS trial completed with the following measurements. They describe that run only. The elapsed time includes the replay, provisioning, polling, retry and download checks. The service's queue and execution counters cover narrower intervals. Attempt one had no measured execution duration.
@@ -39,6 +57,6 @@ One public AWS trial completed with the following measurements. They describe th
 | Customer charge | $0 |
 | Cleanup | Deletion requested and token revoked |
 
-[Eight offline tests](../examples/hosted-export.test.mjs) cover the success path, a nonzero price, two receipts that disagree, incomplete write evidence, a terminal failure, accidental public access, corrupt bytes and failed revocation. Run them with `node --test examples/hosted-export.test.mjs`. Continuous integration uses these fixtures and never consumes a trial slot.
+[Offline tests](../examples/hosted-export.test.mjs) cover the success path, capacity limits, error redaction, a nonzero price, two receipts that disagree, incomplete write evidence, a terminal failure, accidental public access, corrupt bytes and failed revocation. Run them with `node --test examples/hosted-export.test.mjs`. Continuous integration uses these fixtures and never consumes a trial slot.
 
 [How to use a real Next.js app](../nextjs/README.md) · [Limits, pricing and payments](field-guide.md)
