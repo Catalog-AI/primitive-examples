@@ -18,4 +18,4 @@ The [MIT license](LICENSE) covers the four manifests and two bundled skill files
 
 [Agentic Commerce Inc.](https://primitivesystems.dev/terms) operates [Primitive Systems](https://primitivesystems.dev/agents) and publishes these files through [Catalog-AI on GitHub](https://github.com/Catalog-AI/primitive-examples).
 
-[Installation](https://github.com/Catalog-AI/primitive-examples/blob/main/docs/plugins.md) · [Walkthrough](https://github.com/Catalog-AI/primitive-examples/blob/main/docs/mcp.md) · [Privacy](https://primitivesystems.dev/privacy) · [Terms](https://primitivesystems.dev/terms) · [Support](https://primitivesystems.dev/support)
+[Installation](https://github.com/Catalog-AI/primitive-examples/blob/main/docs/plugins.md) · [Walkthrough](https://github.com/Catalog-AI/primitive-examples/blob/main/docs/mcp.md) · [Tool privacy](https://github.com/Catalog-AI/primitive-examples/blob/main/docs/documentation-privacy.md) · [Service privacy](https://primitivesystems.dev/privacy) · [Terms](https://primitivesystems.dev/terms) · [Support](https://primitivesystems.dev/support)

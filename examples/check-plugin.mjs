@@ -27,7 +27,11 @@ assert.deepEqual((await load(root, "mcp.json")).mcpServers, { docs: { type: "str
 assert.deepEqual(await load(root, ".mcp.json"), { mcpServers: { docs: { type: "http", url } } });
 assert.deepEqual((await load(repo, "server.json")).remotes, [{ type: "streamable-http", url }]);
 const allowed = new Set(["plugin.json", "mcp.json", ".mcp.json", ".claude-plugin/plugin.json", ".claude-plugin/icon.png", "README.md", "LICENSE"]);
-assert.equal(cc.privacyPolicyUrl, "https://primitivesystems.dev/privacy");
+const policyPath = "docs/documentation-privacy.md";
+assert.equal(cc.privacyPolicyUrl, cc.repository + "/blob/main/" + policyPath);
+const policy = await readFile(new URL(policyPath, repo), "utf8");
+assert.ok(policy.includes(url) && policy.includes("https://primitivesystems.dev/privacy"));
+assert.ok((await readFile(new URL("README.md", root), "utf8")).includes(cc.privacyPolicyUrl));
 const license = await readFile(new URL("LICENSE", root), "utf8");
 const scope = license.split("\n").filter((l) => l.startsWith("  ")).map((l) => l.trim());
 assert.deepEqual(scope.sort(), [
@@ -42,7 +46,7 @@ assert.equal(icon.readUInt32BE(16), icon.readUInt32BE(20));
 assert(icon.readUInt32BE(16) >= 512 && icon.readUInt32BE(16) <= 2048);
 const ui = cfg.extensions["com.openai"].interface;
 assert(ui.shortDescription.length > 0 && ui.shortDescription.length <= 30);
-assert.equal(ui.privacyPolicyURL, cc.privacyPolicyUrl);
+assert.equal(ui.privacyPolicyURL, "https://primitivesystems.dev/privacy");
 assert.equal(ui.supportURL, "https://primitivesystems.dev/support");
 // Directory packages are documentation only. Standalone helpers have separate
 // checksums verified against the publisher's index by verify-skills.mjs.

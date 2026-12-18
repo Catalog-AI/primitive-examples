@@ -1,6 +1,6 @@
 {
   "name": "primitive-systems",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Plan TypeScript background jobs for Next.js, estimate retry costs and investigate duplicate exports using public guides and synthetic examples.",
   "author": {
     "name": "Agentic Commerce Inc.",
@@ -17,5 +17,5 @@
     "idempotency",
     "csv"
   ],
-  "privacyPolicyUrl": "https://primitivesystems.dev/privacy"
+  "privacyPolicyUrl": "https://github.com/Catalog-AI/primitive-examples/blob/main/docs/documentation-privacy.md"
 }

@@ -2,6 +2,8 @@
 
 The plugin bundles [two read-only skills](../plugins/primitive-systems/skills/) and [one documentation server](https://primitivesystems.dev/mcp). Its five read-only tools can search and fetch public guides, check limits, retrieve examples and estimate compute. The server cannot read a project, submit work or buy credit. A client can still have its own shell and network permissions. Review the [plugin files](../plugins/primitive-systems/) before installing. Keep private data, credentials, source code and actual job inputs out of documentation queries.
 
+See [what your client sends and how long data is kept](documentation-privacy.md).
+
 [Try the public tools in a terminal](mcp.md) to check an estimate or watch eight example conversations before installing.
 
 The bundled skills help with workload selection and retry analysis using public tools or sanitized evidence. They contain no installation commands, hooks or executable downloads. The [standalone skills](../skills/) also include optional local demonstrations with pinned checksums. The two distributions have different contents and digests.

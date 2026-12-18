@@ -13,6 +13,14 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/Catalog-AI/primitive-examples/commit/43c9495fe85110a131231d50bc1273ac672127d7",
+      "url": "https://github.com/Catalog-AI/primitive-examples/blob/43c9495fe85110a131231d50bc1273ac672127d7/docs/machine-payments.md",
+      "title": "Check a live MPP offer for background jobs without paying",
+      "content_text": "Use two public GET requests to verify the price, compute credit, card method and approval boundary. The TypeScript example runs without credentials or a wallet.",
+      "date_published": "2026-12-18T21:12:53Z",
+      "tags": ["mpp", "stripe", "typescript", "background-jobs"]
+    },
+    {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/189861049f221d1a93ceeefafcf9a28218c23f94",
       "url": "https://github.com/Catalog-AI/primitive-examples/blob/189861049f221d1a93ceeefafcf9a28218c23f94/plugins/primitive-systems/README.md",
       "title": "Check runtime fit and investigate retries with two documentation skills",
