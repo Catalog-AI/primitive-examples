@@ -14,6 +14,7 @@
 | Reproduce two writes with the same hash | Run `node examples/check.mjs` offline |
 | Verify a real private CSV without a signup | [One hosted trial, including cleanup](docs/hosted-export.md) |
 | Recover a Next.js export after a restart | [App Router integration test](nextjs/README.md) |
+| Run a Monte Carlo inventory simulation | [Check 100,000 synthetic months and estimate a longer run](docs/inventory.md) |
 | Estimate job cost from an agent | [Connect the public docs MCP](docs/plugins.md) and call `estimate_job` |
 | Check card prepayment for TypeScript background jobs over MPP | [Verify the offer without a wallet](docs/machine-payments.md) |
 
@@ -55,7 +56,7 @@ Expect one 4,107-byte CSV in a local test sink. This check uses a synthetic acco
 
 Clone this repo and run the [App Router project](nextjs/README.md). Its loopback test drops a response after a durable write, restarts both processes and recovers the original request. It verifies the CSV with the SDK, denies a second session and blocks a corrupted download. Use the [integration guide](docs/nextjs.md) when moving to a hosted project.
 
-## Run a CPU-bound TypeScript simulation
+## Run a Monte Carlo inventory simulation in TypeScript
 
 [Inventory](jobs/inventory.ts) calculates the chance of running out of stock over 30 days. The job accepts a seed, initial stock and a bounded trial count. It uses no network or native modules and returns three integers. After installing the signed tools, run the following from the repository root.
 
@@ -64,13 +65,15 @@ Clone this repo and run the [App Router project](nextjs/README.md). Its loopback
 node examples/check-inventory.mjs
 ```
 
-A seed of 41, 300 units of stock and 100,000 simulated months give 49,415 stockouts and a total shortfall of 1,319,085 units. These are synthetic draws from a uniform distribution. A real forecast needs a model fitted to your demand. The local test spends no credit.
+A seed of 41, 300 units of stock and 100,000 simulated months give 49,415 stockouts and a total shortfall of 1,319,085 units. These are synthetic draws from a uniform distribution. A real forecast needs a model fitted to your demand. The local test spends no credit. [See the expected output and estimate the cost of a 25-minute version](docs/inventory.md).
 
 ## Check a payment request without paying
 
 The [Machine Payments Protocol example](mpp/README.md) verifies the Stripe merchant, purchase ID, tax-inclusive total and expiry on a one-time compute refill. The example has no wallet. Its offline tests reject altered offers. Check the [public availability endpoint](https://primitivesystems.dev/mpp/credits) before considering a purchase.
 
 ## Use Codex or Claude Code
+
+[Review the versioned plugin ZIP and SHA-256 checksum](https://github.com/Catalog-AI/primitive-examples/releases/tag/plugin-v1.0.3). [Browse workload comparisons](https://primitivesystems.dev/blog) or read the [Markdown index](https://primitivesystems.dev/blog/llms.txt).
 
 [Install the plugin from this repository](docs/plugins.md) for both skills and the [read-only MCP server](https://primitivesystems.dev/mcp). Ask about a workload, estimate a retry, or diagnose duplicate writes using a local synthetic example. [Try all five tools](docs/mcp.md) with `node examples/estimate-job.mjs` and check a 300-job cost estimate. You can also install just one skill.
 

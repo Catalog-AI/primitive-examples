@@ -13,6 +13,14 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/Catalog-AI/primitive-examples/commit/6960952f00e4d438c78540b95afecbccb2ffbec5",
+      "url": "https://github.com/Catalog-AI/primitive-examples/blob/6960952f00e4d438c78540b95afecbccb2ffbec5/docs/documentation-privacy.md",
+      "title": "Check what the documentation tools receive",
+      "content_text": "Plugin 1.0.3 links the data handling notice for the two bundled skills and the read-only MCP connector. The plugin release includes a ZIP and SHA-256 checksum.",
+      "date_published": "2026-12-18T21:38:16Z",
+      "tags": ["privacy", "mcp", "claude-code", "codex"]
+    },
+    {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/43c9495fe85110a131231d50bc1273ac672127d7",
       "url": "https://github.com/Catalog-AI/primitive-examples/blob/43c9495fe85110a131231d50bc1273ac672127d7/docs/machine-payments.md",
       "title": "Check a live MPP offer for background jobs without paying",

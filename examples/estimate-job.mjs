@@ -70,6 +70,19 @@ assert.equal(single.reservedSecondsPerRun, 1320);
 const totalUsd = single.totalUsdBeforeCreditsAndTax + retry.totalUsdBeforeCreditsAndTax;
 assert.equal(totalUsd, 18.18);
 assert.equal(single.holdUsdPerRun, 0.132);
+// These separate examples use hypothetical times, independent of the 300 exports.
+const simulation = await call("estimate_job", {
+  timeoutSeconds: 120, maxAttempts: 2, attemptSeconds: [1],
+});
+assert.equal(simulation.reservedSecondsPerRun, 360);
+assert.equal(simulation.holdUsdPerRun, 0.036);
+assert.equal(simulation.chargeUsdPerRun, 0.006);
+const longer = await call("estimate_job", {
+  timeoutSeconds: 1800, maxAttempts: 2, attemptSeconds: [1500],
+});
+assert.equal(longer.reservedSecondsPerRun, 3720);
+assert.equal(longer.holdUsdPerRun, 0.372);
+assert.equal(longer.chargeUsdPerRun, 0.15);
 console.log(JSON.stringify({
   guide: page.url,
   recovery: "https://primitivesystems.dev" + recovery.id,
@@ -78,4 +91,8 @@ console.log(JSON.stringify({
   totalBilledSeconds: 270 * single.billedSecondsPerRun + 30 * retry.billedSecondsPerRun,
   totalUsdBeforeCreditsAndTax: totalUsd,
   holdUsdForOneSubmission: single.holdUsdPerRun,
+  hypotheticalInventoryRuns: {
+    fixture: { holdUsd: simulation.holdUsdPerRun, usageUsd: simulation.chargeUsdPerRun },
+    longerJob: { holdUsd: longer.holdUsdPerRun, usageUsd: longer.chargeUsdPerRun },
+  },
 }, null, 2));

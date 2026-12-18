@@ -12,7 +12,7 @@ Inspect [estimate-job.mjs](../examples/estimate-job.mjs) and run it with Node 24
 node examples/estimate-job.mjs
 ```
 
-The example initializes an MCP client at `https://primitivesystems.dev/mcp` using Streamable HTTP. It checks the tool annotations, looks up a private CSV example, fetches that guide, checks the worker's network and time limits, retrieves an example for recovering a lost response and asks for two estimates.
+The example initializes an MCP client at `https://primitivesystems.dev/mcp` using Streamable HTTP. It checks the tool annotations, looks up a private CSV example, fetches that guide, checks the worker's network and time limits, retrieves an example for recovering a lost response and estimates two groups of exports. The separate `hypotheticalInventoryRuns` section covers [short and long inventory jobs](inventory.md).
 
 | Jobs | Attempts per job | Billed seconds per job | Total billed seconds | Cost for the group |
 | ---: | --- | ---: | ---: | ---: |

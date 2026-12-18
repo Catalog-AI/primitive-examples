@@ -29,6 +29,17 @@ node examples/compare-cost.mjs
 node --input-type=module -e 'import { model } from "./examples/compare-cost.mjs"; console.log(model({runs:20,seconds:90,retries:2,retrySeconds:10,pullSeconds:12}))'
 ```
 
+## Check the specific alternative
+
+- [AWS Lambda and a 40-minute calculation](https://primitivesystems.dev/blog/primitive-vs-aws-lambda)
+- [A private error report after Google Cloud Run Jobs finishes](https://primitivesystems.dev/blog/primitive-vs-cloud-run-jobs)
+- [E2B, Daytona and Vercel Sandbox for customer exports](https://primitivesystems.dev/blog/primitive-vs-agent-sandboxes)
+- [A 30-minute request on Vercel Functions](https://primitivesystems.dev/blog/primitive-vs-vercel-functions)
+- [A TypeScript inventory simulation and Modal Functions](https://primitivesystems.dev/blog/primitive-vs-modal-functions)
+- [Pricing 300 exports with retries](https://primitivesystems.dev/blog/primitive-vs-trigger-inngest-fargate-cost)
+
+[Browse all engineering comparisons](https://primitivesystems.dev/blog) · [Markdown index](https://primitivesystems.dev/blog/llms.txt) · [Full text](https://primitivesystems.dev/blog/llms-full.txt) · [RSS](https://primitivesystems.dev/blog/feed.xml)
+
 ## Measure the migration before switching
 
 1. Use an identical, non-sensitive snapshot for both paths. Record its byte count, SHA-256, environment and deployed version. Keep the request key stable when recovering an uncertain submission. Give an intentional new run a new key.

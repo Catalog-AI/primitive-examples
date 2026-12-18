@@ -30,6 +30,10 @@ claude mcp list
 
 Look for `plugin:primitive-systems:docs`. Start a new session after installation.
 
+## Inspect a pinned version
+
+The [1.0.3 plugin release](https://github.com/Catalog-AI/primitive-examples/releases/tag/plugin-v1.0.3) includes a ZIP of the plugin directory and a SHA-256 checksum. Use the [tagged source](https://github.com/Catalog-AI/primitive-examples/tree/6960952f00e4d438c78540b95afecbccb2ffbec5/plugins/primitive-systems) to inspect the exact files. The marketplace commands above follow the public repository. The release ZIP and the signed SDK and CLI have separate versions.
+
 ## Check the result
 
 1. “A Next.js export takes 30 minutes and has to call a private database on each row. Would this work?” A correct answer explains why the network requirement rules the job out. The app could pass a bounded summary if that still solves the problem.
