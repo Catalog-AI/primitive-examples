@@ -18,6 +18,19 @@ assert(
   process.argv.length <= 3,
   "Pass only an optional checkout of nextjs/saas-starter",
 );
+const read = (file) => readFile(new URL(file, import.meta.url), "utf8");
+const [guide, route] = await Promise.all([
+  read("./README.md"),
+  read("./app/api/forecasts/route.ts"),
+]);
+const snippets = [...guide.matchAll(/\x60{3}ts\n([\s\S]+?)\n\x60{3}/g)];
+assert.equal(snippets.length, 2);
+const stripIndent = (source) => source.replace(/^ +/gm, "");
+for (const [, snippet] of snippets)
+  assert.ok(
+    stripIndent(route).includes(stripIndent(snippet)),
+    "Update the documented route excerpt",
+  );
 const root = await mkdtemp("/tmp/inventory-proof-");
 const app = join(root, "app");
 const db = join(root, "pg");

@@ -35,6 +35,44 @@ stock,trials,stockouts,total_shortfall
 300,100000,49415,1319085
 ```
 
+## Submit a background report from Next.js
+
+The [route](app/api/forecasts/route.ts) checks the user’s session and the request origin. It commits a row with a server-generated submission ID before calling Primitive Systems. These excerpts are checked against that route.
+
+```ts
+const receipt = await jobs.runs.create(job, {
+  input: {
+    seed: report.seed,
+    stock: report.stock,
+    trials: report.trials,
+  },
+  idempotencyKey: "inventory/" + report.submission_id,
+});
+```
+
+Bind `receipt.id` to the saved request and return 202. If the connection fails before the ID is saved, resume from the same row with the same input and submission ID. A fresh key would describe a new job.
+
+## Deliver the private CSV after a restart
+
+Look up the request using both the request ID and the current user. Check active team membership. Fetch the saved run and require a successful status, the expected job, a single matching output artifact, a valid expiry and a bounded size. The last lines check the bytes and the owner again before returning a download.
+
+```ts
+const bytes = await jobs.artifacts.downloadVerified(file);
+// The user may have left the team while the service was sending the file.
+if ((await owned(owner, id))?.run_id !== run.id) return missing();
+return new Response(new Uint8Array(bytes), {
+  headers: {
+    ...headers,
+    "Content-Type": "text/csv",
+    "Content-Disposition": 'attachment; filename="inventory.csv"',
+  },
+});
+```
+
+## What ran on the hosted service?
+
+The proof above exercises the server, signed sessions, real SDK and CSV generator locally. The [separate hosted retry check](../docs/hosted-export.md#observed-on-december-18-2026) used a 200-row sample job. It recorded two attempts, one committed write and an anonymous download denial. A [longer hosted statement test](https://primitivesystems.dev/blog/primitive-vs-vercel-functions) used a deliberate wait to test persistence. Neither timing predicts how long your own simulation will take.
+
 ## Add the feature to a development checkout
 
 1. Review [schema.sql](schema.sql) and add it as a migration after the starter tables. The example uses the earliest active membership. For a multi-team product, resolve the current team on the server and restrict the insert to that team. Deleting the membership also deletes its report mappings.
