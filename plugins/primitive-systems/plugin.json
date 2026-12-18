@@ -1,0 +1,39 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "primitive-systems",
+  "version": "1.0.0",
+  "description": "Plan a TypeScript background job for a Next.js app, estimate usage and check whether a retried export wrote twice.",
+  "author": {
+    "name": "Primitive Systems",
+    "url": "https://primitivesystems.dev"
+  },
+  "homepage": "https://primitivesystems.dev/agents",
+  "repository": "https://github.com/Catalog-AI/primitive-examples",
+  "keywords": [
+    "nextjs",
+    "typescript",
+    "background-jobs",
+    "retries",
+    "idempotency",
+    "csv"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Primitive Systems",
+        "shortDescription": "Plan TypeScript jobs and diagnose duplicate exports",
+        "longDescription": "Check whether a slow Next.js request can run as a bounded job. Compare retry behavior, estimate compute and verify private downloads using public documentation and examples.",
+        "developerName": "Primitive Systems",
+        "category": "Developer Tools",
+        "websiteURL": "https://primitivesystems.dev",
+        "privacyPolicyURL": "https://primitivesystems.dev/privacy",
+        "termsOfServiceURL": "https://primitivesystems.dev/terms",
+        "defaultPrompt": [
+          "Plan an export that can finish after my app restarts.",
+          "Check a retry for duplicate writes using synthetic data.",
+          "Estimate 300 jobs at 600 seconds each plus 30 retries at 20 seconds."
+        ]
+      }
+    }
+  }
+}

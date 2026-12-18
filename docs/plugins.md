@@ -1,0 +1,33 @@
+# Use Primitive Systems from a coding agent
+
+The plugin bundles [two skills](../skills/) and [one documentation server](https://primitivesystems.dev/mcp). Its five read-only tools can search and fetch public guides, check limits, retrieve examples and estimate compute. The server cannot read a project, submit work or buy credit. A client can still have its own shell and network permissions. Review the [plugin files](../plugins/primitive-systems/) before installing. Keep private data, credentials, source code and actual job inputs out of documentation queries.
+
+## Codex
+
+Run these in your terminal. The first command adds this repository as a source. The second installs the plugin.
+
+```sh
+codex plugin marketplace add https://github.com/Catalog-AI/primitive-examples.git
+codex plugin add primitive-systems@primitive-tools
+codex mcp list
+```
+
+Look for `https://primitivesystems.dev/mcp`. The public connection needs no login or API key.
+
+## Claude Code
+
+```sh
+claude plugin marketplace add https://github.com/Catalog-AI/primitive-examples.git
+claude plugin install primitive-systems@primitive-tools
+claude mcp list
+```
+
+Look for `plugin:primitive-systems:docs`. Start a new session after installation.
+
+## Check the result
+
+1. “A Next.js export takes 30 minutes and has to call a private database on each row. Would this work?” A correct answer explains why the network requirement rules the job out. The app could pass a bounded summary if that still solves the problem.
+2. “Estimate a job with a 600-second timeout, two attempts allowed and one 600-second success. Use public docs only.” Expect a reservation of 1,320 seconds and 600 seconds of usage. A reservation holds balance temporarily.
+3. “Two attempts logged the same file digest. Show me how to count committed writes without touching production.” Expect a check of distinct committed records by logical export ID. [Run the demonstration offline](../examples/check.mjs).
+
+You can configure [remote MCP directly](https://primitivesystems.dev/agents) in a different client. If you only need local retry diagnosis, use the [standalone skill](../skills/diagnose-job-retries/SKILL.md).

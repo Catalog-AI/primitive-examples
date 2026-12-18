@@ -14,6 +14,7 @@ jobs:
           node-version: 24.20.0
           package-manager-cache: false
       - run: npm test
+      - run: node examples/check-plugin.mjs
       - run: node examples/verify-skills.mjs
       - name: Check the signed release and validate the generated report
         run: |

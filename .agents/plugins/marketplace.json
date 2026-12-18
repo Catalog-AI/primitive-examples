@@ -1,0 +1,20 @@
+{
+  "name": "primitive-tools",
+  "interface": {
+    "displayName": "Primitive Systems"
+  },
+  "plugins": [
+    {
+      "name": "primitive-systems",
+      "source": {
+        "source": "local",
+        "path": "./plugins/primitive-systems"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

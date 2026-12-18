@@ -1,0 +1,18 @@
+{
+  "name": "primitive-tools",
+  "owner": {
+    "name": "Primitive Systems",
+    "url": "https://primitivesystems.dev"
+  },
+  "plugins": [
+    {
+      "name": "primitive-systems",
+      "source": "./plugins/primitive-systems",
+      "description": "Plan a TypeScript background job for a Next.js app, estimate usage and check whether a retried export wrote twice.",
+      "version": "1.0.0"
+    }
+  ],
+  "metadata": {
+    "description": "TypeScript background jobs, retry diagnosis and usage estimates for Next.js."
+  }
+}
