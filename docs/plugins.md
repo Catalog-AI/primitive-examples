@@ -8,6 +8,34 @@ See [what your client sends and how long data is kept](documentation-privacy.md)
 
 The bundled skills help with workload selection and retry analysis using public tools or sanitized evidence. They contain no installation commands, hooks or executable downloads. The [standalone skills](../skills/) work from the conversation alone, including a small synthetic ledger for manual review. Run `node examples/verify-skills.mjs --offline` to check the guidance or omit the flag to compare both live aliases and public digests. The two distributions have different contents and digests.
 
+## Compare workers inside a project
+
+If you use Codex or Claude Code, you can add two optional Markdown skills to one trusted project. Read [the workload checklist](../skills/primitive-background-jobs/SKILL.md) and [the retry checklist](../skills/diagnose-job-retries/SKILL.md) first. The skills come from Primitive Systems and describe where its runtime fits. They also cover when to keep your existing worker.
+
+Run this from the project root. Omit either client you do not use. Installation fetches the skills CLI and the public repository over the network. Review the proposed changes. Stop if an existing skill would be overwritten.
+
+```sh
+npx skills@1.11.0 add Catalog-AI/primitive-examples --skill primitive-background-jobs diagnose-job-retries --agent codex claude-code --copy
+```
+
+Look for `SKILL.md` under each selected skill in `.agents/skills/` for Codex or `.claude/skills/` for Claude Code. Review the new files and `skills-lock.json` before committing them. The Markdown contains no executable or hook. Your agent still has its own tool permissions. No project key, server connection or global install is required to use the checklists.
+
+For a byte comparison, use a separate checkout of the examples revision you reviewed. Run this from its root, replacing `../my-app` with the project path. Choose the clients you installed. This check only reads the selected skill files and directory entries. It runs offline.
+
+```sh
+node examples/verify-skills.mjs --offline --installed ../my-app codex claude-code
+```
+
+Start a fresh conversation in the project. The client chooses whether to load a skill. Ask about the job in your own words and check its assumptions.
+
+| Ask | A useful answer should cover |
+| --- | --- |
+| “A customer starts our 20-minute TypeScript simulation with three numbers. How can they collect a private CSV after a deploy?” | Compare the current host with a managed job. Explain the budget, persistent request ID, file lifetime and who can download it. [Run the recovery test](../saas-starter/README.md). |
+| “Our worker spends most of its time reading millions of live rows. Should we move the export?” | Identify the slow query and the need for database access. The offline job runtime cannot stream that source. |
+| “Two retries have the same file digest. Did the customer get two exports?” | Ask for sanitized commit receipts with a shared request ID. A digest alone leaves the count unknown. [Check the counterexample](retry-report.md). |
+
+To remove the checklists, undo only the additions for these two skills and their lock entries. Keep any other skills and restart the client.
+
 ## Documentation in your agent
 
 [Copy the JSON for VS Code, Copilot CLI or Gemini CLI](mcp-clients.md) and check a retry estimate without a project key.
