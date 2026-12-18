@@ -15,6 +15,8 @@
 | Verify a real private CSV without a signup | [One hosted trial, including cleanup](docs/hosted-export.md) |
 | Continue after a free trial returns HTTP 429 | [Verify write counts offline and report the hosted result separately](docs/hosted-export.md#what-if-the-free-trial-returns-http-429) |
 | Recover a Next.js export after a restart | [App Router integration test](nextjs/README.md) |
+| Let a customer close the tab and download a report after a deploy | [Next.js SaaS Starter and Postgres proof](saas-starter/README.md) · [Owner-only downloads](docs/private-downloads.md) |
+| Run a 20-minute TypeScript job twice a month | [Cloud Run Jobs and Primitive Systems, including a private CSV](docs/typescript-cloud-run-jobs.md) |
 | Run a Monte Carlo inventory simulation | [Check 100,000 synthetic months and estimate a longer run](docs/inventory.md) |
 | Estimate job cost from an agent | [Connect the public docs MCP](docs/plugins.md) and call `estimate_job` |
 | Check card prepayment for TypeScript background jobs over MPP | [Verify the offer without a wallet](docs/machine-payments.md) |

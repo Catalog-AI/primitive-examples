@@ -86,6 +86,12 @@ const longer = await call("estimate_job", {
 assert.equal(longer.reservedSecondsPerRun, 3720);
 assert.equal(longer.holdUsdPerRun, 0.372);
 assert.equal(longer.chargeUsdPerRun, 0.15);
+const monthlyReports = await call("estimate_job", {
+  timeoutSeconds: 1800, maxAttempts: 2, attemptSeconds: [1200], runs: 2,
+});
+assert.equal(monthlyReports.reservedSecondsPerRun, 3720);
+assert.equal(monthlyReports.holdUsdPerRun, 0.372);
+assert.equal(monthlyReports.chargeUsdPerRun, 0.12);
 console.log(JSON.stringify({
   guide: page.url,
   recovery: "https://primitivesystems.dev" + recovery.id,
@@ -97,5 +103,6 @@ console.log(JSON.stringify({
   hypotheticalInventoryRuns: {
     fixture: { holdUsd: simulation.holdUsdPerRun, usageUsd: simulation.chargeUsdPerRun },
     longerJob: { holdUsd: longer.holdUsdPerRun, usageUsd: longer.chargeUsdPerRun },
+    twoReports: { holdUsdPerRun: monthlyReports.holdUsdPerRun, usageUsd: 2 * monthlyReports.chargeUsdPerRun },
   },
 }, null, 2));

@@ -1,0 +1,96 @@
+.page {
+  max-width: 46rem;
+  margin: 4rem auto;
+  padding: 0 1.25rem;
+  font:
+    1rem/1.55 system-ui,
+    sans-serif;
+  color: #182b26;
+}
+.page h1,
+.page h2 {
+  line-height: 1.15;
+  margin-bottom: 0.6rem;
+  letter-spacing: -0.035em;
+  font-weight: 650;
+}
+.page h1 {
+  font-size: clamp(2rem, 6vw, 2.75rem);
+}
+.page h2 {
+  font-size: 1.45rem;
+  margin-top: 2.4rem;
+}
+.page p,
+.page time {
+  color: #51615d;
+}
+.page p {
+  margin: 0.4rem 0 1rem;
+}
+.page form,
+.page li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  justify-content: space-between;
+  align-items: center;
+}
+.page form {
+  padding: 1.25rem;
+  background: #edf5f1;
+  align-items: flex-end;
+  border-radius: 0.75rem;
+}
+.page input,
+.page button,
+.page a {
+  font: inherit;
+  padding: 0.6rem 0.9rem;
+  border-radius: 0.4rem;
+  border: 1px solid #a6beb5;
+}
+.page input {
+  display: block;
+  margin-top: 0.3rem;
+  background: white;
+  width: 10rem;
+}
+.page button,
+.page a {
+  cursor: pointer;
+  font-weight: 550;
+  background: white;
+  color: #07584a;
+  text-decoration: none;
+}
+.page form button,
+.page button:hover,
+.page a:hover {
+  background: #07584a;
+  color: white;
+  border-color: #07584a;
+}
+.page button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.page ul {
+  padding: 0;
+  list-style: none;
+}
+.page li {
+  border-top: 1px solid #dce4e0;
+  padding: 1rem 0;
+}
+.page time,
+.page li span {
+  font-size: 0.875rem;
+}
+.page li span {
+  margin-right: auto;
+  text-transform: capitalize;
+}
+.page [role="status"]:empty {
+  display: none;
+}
