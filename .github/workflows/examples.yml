@@ -1,0 +1,25 @@
+name: Verify public examples
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: 24.20.0
+          package-manager-cache: false
+      - run: npm test
+      - run: node examples/verify-skills.mjs
+      - name: Check the signed release and validate the generated report
+        run: |
+          set -eu
+          curl -qfsS --max-time 30 https://primitivesystems.dev/install.sh -o "$RUNNER_TEMP/primitive-install.sh"
+          printf '%s  %s\n' 90ee1979fa99038485f6485fa3c80cfe2ecb715822b6103552a2033b681e7c11 "$RUNNER_TEMP/primitive-install.sh" | sha256sum -c -
+          sh "$RUNNER_TEMP/primitive-install.sh" --install
+          ./node_modules/.bin/primitivectl validate jobs/report.ts --json
+          npm run test:report

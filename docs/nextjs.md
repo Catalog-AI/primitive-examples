@@ -1,0 +1,40 @@
+# Move a slow Next.js export out of the request
+
+Use a small, non-sensitive input to generate a private file. Keep the owner check in the web app. A worker that has to reach a live database or third-party service cannot do that here.
+
+## Check cost before deployment
+
+The report in this repository has a 120-second timeout and up to three attempts. On an authorized prepaid project, use a server credential with read scope to confirm the target with `GET /v1/me`. Send this JSON to `POST /v1/estimates` on https://primitivesystems.dev.
+
+```json
+{"timeoutSeconds":120,"maxAttempts":3}
+```
+
+The maximum reservation is (120 + 60) × 3 = 540 seconds, or $0.054. A single launch billed for 60 seconds would consume $0.006 and release $0.048. The estimate spends nothing. Compare both availableSeconds and remainingProjectSeconds from `GET /v1/usage` to reservedSeconds. Recheck [pricing](https://primitivesystems.dev/pricing) and obtain approval before a chargeable run.
+
+## Submit and recover
+
+[Deploy the report](https://primitivesystems.dev/docs/cli) to a development project with explicit permission. In your own Next.js app, install the [signed SDK](https://primitivesystems.dev/docs/install). Keep a separate read and run key on the server. This helper assumes you already authenticated the owner, checked that the input is synthetic and stored one stable request ID with that owner and payload.
+
+```ts
+import { Jobs } from "@primitivesystems/sdk"
+
+export async function submitDemo(requestId: string) {
+  const apiKey = process.env.JOBS_API_KEY
+  if (!apiKey) throw new Error("Missing server credential")
+  const jobs = new Jobs({ baseUrl: "https://primitivesystems.dev", apiKey })
+  const run = await jobs.runs.create("report", {
+    input: { accountId: "demo", month: "2026-11" },
+    idempotencyKey: requestId
+  })
+  return run.id
+}
+```
+
+Save the run ID against the authenticated owner before returning HTTP 202. If the response is lost, [reuse the same key and input](https://primitivesystems.dev/guides/idempotency). A replay is a separate run.
+
+## Check the result
+
+Stop your development web server after acceptance. Restart it and retrieve the original run through the same signed-in account. Verify the file length and digest against the local test. Try a different signed-in account and confirm the app denies access. Protect the status route as well as [the download](https://primitivesystems.dev/guides/private-downloads).
+
+For the full example with a local owner session, progress updates and an intentionally slow worker, see [the 30-minute walkthrough](https://primitivesystems.dev/examples/nextjs-csv).

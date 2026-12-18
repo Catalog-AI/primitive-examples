@@ -1,0 +1,11 @@
+{
+  "name": "primitive-background-job-examples",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24.20.0 <25" },
+  "scripts": {
+    "test": "node examples/check.mjs",
+    "test:report": "node examples/check-report.mjs"
+  }
+}
