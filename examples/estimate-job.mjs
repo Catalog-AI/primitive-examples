@@ -38,6 +38,7 @@ assert.equal(start.protocolVersion, version);
 await send("notifications/initialized", {}, true);
 const { tools } = await send("tools/list", {});
 const names = ["search", "fetch", "job_limits", "estimate_job", "get_example"];
+assert.deepEqual(tools.map(({ name }) => name).sort(), [...names].sort());
 for (const name of names) {
   const item = tools.find((t) => t.name === name);
   assert.equal(item?.annotations?.readOnlyHint, true, name);
@@ -66,6 +67,8 @@ const single = await call("estimate_job", { ...policy, runs: 270, attemptSeconds
 const retry = await call("estimate_job", { ...policy, runs: 30, attemptSeconds: [600, 20] });
 assert.equal(single.billedSecondsPerRun, 600);
 assert.equal(retry.billedSecondsPerRun, 660);
+assert.equal(retry.holdUsdPerRun, 0.132);
+assert.equal(retry.chargeUsdPerRun, 0.066);
 assert.equal(single.reservedSecondsPerRun, 1320);
 const totalUsd = single.totalUsdBeforeCreditsAndTax + retry.totalUsdBeforeCreditsAndTax;
 assert.equal(totalUsd, 18.18);

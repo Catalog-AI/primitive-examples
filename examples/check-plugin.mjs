@@ -27,6 +27,14 @@ assert.deepEqual((await load(root, "mcp.json")).mcpServers, { docs: { type: "str
 assert.deepEqual(await load(root, ".mcp.json"), { mcpServers: { docs: { type: "http", url } } });
 assert.deepEqual((await load(repo, "server.json")).remotes, [{ type: "streamable-http", url }]);
 const allowed = new Set(["plugin.json", "mcp.json", ".mcp.json", ".claude-plugin/plugin.json", ".claude-plugin/icon.png", "README.md", "LICENSE"]);
+// These are examples in Markdown only. Never edit or read an actual client profile.
+const clients = await readFile(new URL("docs/mcp-clients.md", repo), "utf8");
+const configs = [...clients.matchAll(/\x60{3}json\n([\s\S]*?)\n\x60{3}/g)].map(m => JSON.parse(m[1]));
+const tools = ["search", "fetch", "job_limits", "estimate_job", "get_example"];
+assert.deepEqual(configs, [
+  { mcpServers: { primitiveDocs: { type: "http", url, tools } } },
+  { mcpServers: { primitiveDocs: { httpUrl: url, includeTools: tools } } },
+]);
 const policyPath = "docs/documentation-privacy.md";
 assert.equal(cc.privacyPolicyUrl, cc.repository + "/blob/main/" + policyPath);
 const policy = await readFile(new URL(policyPath, repo), "utf8");

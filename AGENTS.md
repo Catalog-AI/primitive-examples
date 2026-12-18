@@ -24,4 +24,4 @@ On **HTTP 429** during a free trial, stop further submissions and clean up any t
 - For the [inventory example](docs/inventory.md) and [report job](jobs/report.ts), check the [signed installation instructions](https://primitivesystems.dev/docs/install) before changing dependencies. The SDK and CLI use signed HTTPS archives.
 - For a cost or billing question, recheck [current pricing](https://primitivesystems.dev/pricing) and the [approval steps](docs/machine-payments.md). A project key cannot authorize a refill. A 402 requests payment. Confirm the receipt and credited balance before reporting success.
 
-[Public guide index](https://primitivesystems.dev/llms.txt) · [Claude, MCP and Context7](docs/plugins.md#documentation-in-your-agent) · [Agent skills and plugins](docs/plugins.md) · [Example revisions](feed.json)
+[Public guide index](https://primitivesystems.dev/llms.txt) · [VS Code, Copilot CLI and Gemini CLI](docs/mcp-clients.md) · [Claude, MCP and Context7](docs/plugins.md#documentation-in-your-agent) · [Agent skills and plugins](docs/plugins.md) · [Example revisions](feed.json)

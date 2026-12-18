@@ -81,7 +81,9 @@ node mpp/check-compute.ts
 
 The GET should return `enabled` and `livemode` set to `true`. The script reports `advertised` after both checks pass. A 402 asks for payment. The [offline verifier](mpp/README.md) checks the merchant, purchase ID, tax-inclusive amount and expiry on a challenge. [How to verify settlement and avoid paying twice](docs/machine-payments.md).
 
-## Use Claude, Codex or Claude Code
+## Use the public docs in a coding agent
+
+In [VS Code, GitHub Copilot CLI or Gemini CLI](docs/mcp-clients.md), add the public Streamable HTTP endpoint and check a retry estimate. The configuration examples list the five tools by name and require no Primitive key.
 
 In Claude, open [Primitive Systems Docs](https://claude.ai/directory/primitive-systems-docs) by Agentic Commerce Inc. It provides five read-only tools. Ask it to check the limits for a 30-minute private CSV export or [estimate the cost of retries](docs/mcp.md). For other clients, see [the MCP Registry and Context7 setup](docs/plugins.md#documentation-in-your-agent).
 

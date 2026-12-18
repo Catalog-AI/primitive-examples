@@ -10,6 +10,8 @@ The bundled skills help with workload selection and retry analysis using public 
 
 ## Documentation in your agent
 
+[Copy the JSON for VS Code, Copilot CLI or Gemini CLI](mcp-clients.md) and check a retry estimate without a project key.
+
 | Client | How to find the docs | What you get |
 | --- | --- | --- |
 | Claude | Open [Primitive Systems Docs](https://claude.ai/directory/primitive-systems-docs) by Agentic Commerce Inc. Workspace settings can limit which connectors are available. | A remote connector with five public tools. Use the separate Claude Code instructions below for the bundled skills. |
