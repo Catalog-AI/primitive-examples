@@ -1,10 +1,10 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "primitive-systems",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Plan TypeScript background jobs for Next.js, estimate retry costs and investigate duplicate exports using public guides and synthetic examples.",
   "author": {
-    "name": "Primitive Systems",
+    "name": "Agentic Commerce Inc.",
     "url": "https://primitivesystems.dev",
     "email": "hamish+primitive-support@getcatalog.ai"
   },

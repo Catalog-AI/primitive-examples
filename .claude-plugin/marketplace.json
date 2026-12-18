@@ -1,7 +1,7 @@
 {
   "name": "primitive-tools",
   "owner": {
-    "name": "Primitive Systems",
+    "name": "Agentic Commerce Inc.",
     "url": "https://primitivesystems.dev"
   },
   "plugins": [
@@ -9,7 +9,7 @@
       "name": "primitive-systems",
       "source": "./plugins/primitive-systems",
       "description": "Plan TypeScript background jobs for Next.js, estimate retry costs and investigate duplicate exports using public guides and synthetic examples.",
-      "version": "1.0.1"
+      "version": "1.0.2"
     }
   ],
   "metadata": {
