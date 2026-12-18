@@ -44,7 +44,7 @@ This demonstrates why file integrity alone cannot prove how many writes occurred
 
 The [Next.js SaaS Starter example](saas-starter/README.md) adds an inventory simulation to [nextjs/saas-starter](https://github.com/nextjs/saas-starter/tree/6e33e58b1e553a41fe22e6b941a7229a002de361). The app saves the request in Postgres before submitting the job. If the response is lost, it reuses the same idempotency key to recover the run. The [download route](saas-starter/app/api/forecasts/route.ts) checks ownership and team membership again after verifying the file.
 
-The [recovery test](saas-starter/verify.mjs) restarts Next.js twice. Two submissions produce one run and one write. Revoking access during the download returns 404. The test uses a local database and a simulated Jobs API. It doesn't measure hosted execution time.
+The [recovery test](saas-starter/verify.mjs) restarts Next.js twice for each format, a one-row summary and a [100,000-row CSV](saas-starter/README.md#verify-the-100000-row-csv) of 2,266,683 bytes. Two submissions produce one run and one write. Revoking access during the download returns 404. The test uses a local database and a simulated Jobs API. It doesn't measure hosted execution time.
 
 ## Should we replace an existing worker?
 

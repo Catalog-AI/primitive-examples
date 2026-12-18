@@ -3,7 +3,13 @@
 import { useEffect, useState } from "react";
 import styles from "./page.module.css";
 
-type Report = { id: string; stock: number; created: string; pending: boolean };
+type Report = {
+  id: string;
+  stock: number;
+  monthly: boolean;
+  created: string;
+  pending: boolean;
+};
 const url = "/api/forecasts";
 
 async function read(path: string, options?: RequestInit) {
@@ -29,13 +35,13 @@ export default function Forecasts() {
     refresh().catch((error) => setMessage(error.message));
   }, []);
 
-  async function submit(id: string, stock: number) {
+  async function submit(id: string, stock: number, monthly: boolean) {
     setBusy(true);
     try {
       await read(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, stock }),
+        body: JSON.stringify({ id, stock, monthly }),
       });
       await refresh();
       setMessage("Request accepted. Come back here to check the result.");
@@ -75,8 +81,12 @@ export default function Forecasts() {
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          const stock = Number(new FormData(event.currentTarget).get("stock"));
-          void submit(crypto.randomUUID(), stock);
+          const data = new FormData(event.currentTarget);
+          void submit(
+            crypto.randomUUID(),
+            Number(data.get("stock")),
+            data.get("format") === "monthly",
+          );
         }}
       >
         <label>
@@ -90,6 +100,13 @@ export default function Forecasts() {
             defaultValue={300}
           />
         </label>
+        <label>
+          CSV format
+          <select name="format" defaultValue="summary">
+            <option value="summary">One-row summary</option>
+            <option value="monthly">All 100,000 months</option>
+          </select>
+        </label>
         <button disabled={busy}>Run simulation</button>
       </form>
       <h2>Your reports</h2>
@@ -99,10 +116,12 @@ export default function Forecasts() {
       </p>
       <p role="status">{message}</p>
       <ul>
-        {reports.map(({ id, stock, created, pending }) => (
+        {reports.map(({ id, stock, monthly, created, pending }) => (
           <li key={id}>
             <div>
-              <strong>{stock} units</strong>
+              <strong>
+                {stock} units · {monthly ? "All months" : "Summary"}
+              </strong>
               <br />
               <time dateTime={created}>
                 {new Date(created).toLocaleString()}
@@ -110,7 +129,10 @@ export default function Forecasts() {
             </div>
             <span>{pending ? "Unconfirmed" : (states[id] ?? "Submitted")}</span>
             {pending ? (
-              <button disabled={busy} onClick={() => submit(id, stock)}>
+              <button
+                disabled={busy}
+                onClick={() => submit(id, stock, monthly)}
+              >
                 Resume request
               </button>
             ) : states[id] === "succeeded" ? (

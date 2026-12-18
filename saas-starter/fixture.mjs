@@ -27,6 +27,7 @@ export async function fixture(job) {
         for await (const chunk of request) body += chunk;
         const { input } = JSON.parse(body);
         assert.deepEqual(Object.keys(input).sort(), [
+          ...(input.monthly === true ? ["monthly"] : []),
           "seed",
           "stock",
           "trials",
@@ -58,7 +59,13 @@ export async function fixture(job) {
             artifacts: {
               put: async (name, body, contentType) => {
                 state.writes++;
-                first.bytes = Buffer.from(body);
+                const chunks = [];
+                if (typeof body === "string" || body instanceof Uint8Array)
+                  chunks.push(Buffer.from(body));
+                else
+                  for await (const chunk of body)
+                    chunks.push(Buffer.from(chunk));
+                first.bytes = Buffer.concat(chunks);
                 first.file = {
                   id: "file_0",
                   name,
@@ -78,6 +85,8 @@ export async function fixture(job) {
         if (state.mode === "wrong-run") record.id = "run_other";
         if (state.mode === "wrong-file") file.id = "file_other";
         if (state.mode === "wrong-size") file.size++;
+        if (state.mode === "too-large")
+          file.size = (first.input.monthly ? 3 * 1024 * 1024 : 1024) + 1;
         return reply({
           ...record,
           status: "succeeded",

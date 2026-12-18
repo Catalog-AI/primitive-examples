@@ -14,8 +14,20 @@ import { prepare, revision } from "./proof-app.mjs";
 assert(
   process.getuid?.() > 0 && ["linux", "darwin"].includes(process.platform),
 );
+if (process.argv[2] === "--both") {
+  for (const mode of [[], ["--monthly"]]) {
+    execFileSync(
+      process.execPath,
+      [process.argv[1], ...mode, ...process.argv.slice(3)],
+      { stdio: "inherit" },
+    );
+  }
+  process.exit(0);
+}
+const monthly = process.argv[2] === "--monthly";
+const args = process.argv.slice(monthly ? 3 : 2);
 assert(
-  process.argv.length <= 3,
+  args.length <= 1,
   "Pass only an optional checkout of nextjs/saas-starter",
 );
 const read = (file) => readFile(new URL(file, import.meta.url), "utf8");
@@ -111,7 +123,7 @@ async function stop() {
   child = null;
 }
 try {
-  const migration = await prepare(app, process.argv[2]);
+  const migration = await prepare(app, args[0]);
   const jobs = join(app, "jobs");
   for (const file of ["inventory-report.ts", "inventory.ts"])
     await cp(join(import.meta.dirname, "../jobs", file), join(jobs, file));
@@ -155,7 +167,7 @@ try {
   await start();
   const [one, two] = await Promise.all([session(1), session(2)]);
   const id = randomUUID();
-  const order = { id, stock: 300 };
+  const order = { id, stock: 300, ...(monthly ? { monthly: true } : {}) };
   const status = "?id=" + id;
   const download = status + "&download=1";
   async function request(
@@ -180,7 +192,8 @@ try {
     );
     assert.match(response.headers.get("cache-control"), /no-store/);
     const text = await response.text();
-    if (code !== 200) assert(!text.includes("total_shortfall"));
+    if (code !== 200)
+      assert.doesNotMatch(text, /total_shortfall|trial,stock,demand/);
     if (response.headers.get("content-type").startsWith("text/csv")) {
       assert.equal(
         response.headers.get("content-disposition"),
@@ -196,6 +209,7 @@ try {
   await request(403, one, "", order, "https://other.invalid");
   await request(400, one, "", { ...order, owner: 2 });
   await request(400, one, "", { ...order, stock: 1.5 });
+  await request(400, one, "", { ...order, monthly: "true" });
   await request(400, one, "", { ...order, extra: "x".repeat(2048) });
   assert.equal(state.posts, 0);
   await request(503, one, "", order);
@@ -208,11 +222,13 @@ try {
   await start();
   const pending = (await request(200)).reports;
   assert.equal(pending.length, 1);
+  assert.equal(pending[0].monthly, monthly);
   assert.deepEqual(
     [pending[0].id, pending[0].stock, pending[0].pending],
     [id, 300, true],
   );
   await request(409, one, "", { ...order, stock: 310 });
+  await request(409, one, "", { ...order, monthly: !monthly });
   await request(404, two, "", order);
   assert.equal(state.posts, 1);
   await request(202, one, "", order);
@@ -233,20 +249,51 @@ try {
   assert.deepEqual((await request(200, two)).reports, []);
   assert.equal(state.reads, reads);
   assert.equal((await request(200, one, status)).status, "succeeded");
-  const csv =
-    "stock,trials,stockouts,total_shortfall\n300,100000,49415,1319085\n";
-  for (let i = 0; i < 2; i++)
-    assert.equal(await request(200, one, download), csv);
+  const csv = await request(200, one, download);
+  assert.equal(await request(200, one, download), csv);
+  if (monthly) {
+    assert.equal(Buffer.byteLength(csv), 2266683);
+    assert.equal(
+      hash("sha256", csv),
+      "4ad1b9b690d836594eed069cf77d27306a7ef80ee8cf0929b807964f23217021",
+    );
+    const [header, ...rows] = csv.trimEnd().split("\n");
+    assert.equal(header, "trial,stock,demand,filled,shortfall,remaining");
+    assert.equal(rows.length, 100000);
+    let count = 0,
+      units = 0;
+    for (const [index, row] of rows.entries()) {
+      const [trial, stock, demand, filled, shortfall, remaining] = row
+        .split(",")
+        .map(Number);
+      assert.equal(trial, index + 1);
+      assert.equal(stock, 300);
+      assert.equal(filled, Math.min(stock, demand));
+      assert.equal(filled + remaining, stock);
+      assert.equal(filled + shortfall, demand);
+      if (shortfall) count++;
+      units += shortfall;
+    }
+    assert.deepEqual([count, units], [49415, 1319085]);
+  } else {
+    assert.equal(
+      csv,
+      "stock,trials,stockouts,total_shortfall\n300,100000,49415,1319085\n",
+    );
+  }
   assert.equal(state.writes, 1);
   for (const mode of [
     "wrong-file",
     "wrong-run",
     "wrong-size",
+    "too-large",
     "corrupt",
     "expired",
   ]) {
     state.mode = mode;
+    const readsBeforeError = state.reads;
     await request(mode === "expired" ? 410 : 503, one, download);
+    if (mode === "too-large") assert.equal(state.reads, readsBeforeError + 1);
   }
   state.mode = "ready";
   const simultaneous = { ...order, id: randomUUID() };
@@ -270,6 +317,8 @@ try {
           runs: 1,
           writes: state.writes,
           downloads: 2,
+          rows: monthly ? 100000 : 1,
+          bytes: Buffer.byteLength(csv),
           sha256: hash("sha256", csv),
           secondAccount: 404,
           revokedDuringDownload: 404,
@@ -279,6 +328,7 @@ try {
           "foreign origin",
           "invalid session",
           "wrong receipt",
+          "oversized file",
           "tampered bytes",
           "expired file",
           "fourth report",

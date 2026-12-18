@@ -2,7 +2,7 @@
 
 A storefront needs a stockout estimate across 100,000 possible months. Its Next.js app knows today’s stock. It can pass the stock level, a seed and the trial count to a [Primitive Systems background job](https://primitivesystems.dev/limits). The worker computes a result after the request ends. It never needs a database connection.
 
-For a private CSV, see the [30-minute job configuration](../jobs/inventory-report.json), [CSV writer](../jobs/inventory-report.ts) and [Next.js download test](../saas-starter/README.md). [Compare two monthly 20-minute runs with Cloud Run Jobs](typescript-cloud-run-jobs.md). The calculation below uses a separate two-minute job that returns JSON.
+For a private CSV, see the [30-minute job configuration](../jobs/inventory-report.json), [CSV writer](../jobs/inventory-report.ts) and [Next.js download test for a summary and 100,000 rows](../saas-starter/README.md#verify-the-100000-row-csv). [Compare two monthly 20-minute runs with Cloud Run Jobs](typescript-cloud-run-jobs.md). The calculation below uses a separate two-minute job that returns JSON.
 
 ## Run the local example
 

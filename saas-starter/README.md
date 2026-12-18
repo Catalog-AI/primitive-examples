@@ -4,7 +4,7 @@ A merchant enters a stock level, closes the tab and comes back for a private CSV
 
 This optional recipe uses the [Next.js SaaS Starter](https://github.com/nextjs/saas-starter/tree/6e33e58b1e553a41fe22e6b941a7229a002de361) session, active-user lookup, team memberships and Postgres client. Primitive Systems maintains the example here. It is separate from the upstream template.
 
-**Choose it for computation on small, non-sensitive inputs.** The job receives three integers and cannot open your database. If the slow step is reading millions of rows, keep a [worker close to that database](../docs/retry-report.md). If you already run containers on Google Cloud, [compare the two operating models and costs](../docs/typescript-cloud-run-jobs.md).
+**Choose it for computation on small, non-sensitive inputs.** The job receives three integers and an optional choice of file format. It cannot open your database. If the slow step is reading millions of rows, keep a [worker close to that database](../docs/retry-report.md). If you already run containers on Google Cloud, [compare the two operating models and costs](../docs/typescript-cloud-run-jobs.md).
 
 To compare this design with the worker in your app, try the [optional project checklists for Codex and Claude Code](../docs/plugins.md#compare-workers-inside-a-project). The test below works without either client.
 
@@ -20,22 +20,30 @@ npm test
 
 On a Mac with Homebrew PostgreSQL 17, use `PATH="$(brew --prefix postgresql@17)/bin:$PATH" npm test`. The test reads five [hash-pinned files](proof-app.mjs) from the starter on GitHub. To use a local checkout of that revision instead, run `npm test -- /path/to/saas-starter`. It builds a minimal Next.js 16 app with those exact auth, database and migration files. It does not start the starter’s billing flow or require a signup.
 
-[The test](verify.mjs) uses an isolated Postgres cluster on a private Unix socket, fresh signed sessions and the [real SDK release](https://primitivesystems.dev/releases/0.2.0/manifest.json). Its [loopback Jobs API](fixture.mjs) calls the actual [inventory report job](../jobs/inventory-report.ts). No hosted job runs. It exercises recovery and access checks, without measuring hosted latency, retention or uptime.
+[The test](verify.mjs) runs once for a one-row summary and once for all 100,000 simulated months. Each run uses an isolated Postgres cluster on a private Unix socket, fresh signed sessions and the [real SDK release](https://primitivesystems.dev/releases/0.2.0/manifest.json). Its [loopback Jobs API](fixture.mjs) calls the actual [inventory report job](../jobs/inventory-report.ts). No hosted job runs. It exercises recovery and access checks, without measuring hosted latency, retention or uptime.
 
 | Step | Expected observation |
 | --- | --- |
 | Lose the upstream reply immediately after acceptance, then kill Next.js | One report is saved with no provider run ID. |
-| Sign back in, load the list and resume | Two submission attempts recover one run. Further repeats use the saved receipt. Different stock for the same request returns 409. |
+| Sign back in, load the list and resume | Two submission attempts recover one run. Further repeats use the saved receipt. Changing the stock or file format for the same request returns 409. |
 | Restart Next.js again, then finish the simulated run | The original owner can download the same bytes twice. The job wrote one file. |
 | Give the ID to another user on the same team | Status and download both return 404 without reading the provider. |
 | Return the wrong run, change the bytes without changing file size or revoke membership mid-download | No CSV leaves the server. The test also covers expiration and the per-user request limit. |
 
-For 300 units, the CSV contains one data row. The SHA-256 of these two lines, including the final newline, is `1141a7182acad08bed39b618d16870c765cfc764646566bd74faa973498106d2`.
+## Verify the 100,000-row CSV
+
+For 300 units and seed 41, **One-row summary** produces the following file. The SHA-256 of these two lines, including the final newline, is `1141a7182acad08bed39b618d16870c765cfc764646566bd74faa973498106d2`.
 
 ```csv
 stock,trials,stockouts,total_shortfall
 300,100000,49415,1319085
 ```
+
+Choose **All 100,000 months** or supply `{"seed":41,"stock":300,"trials":100000,"monthly":true}` to the [report job](../jobs/inventory-report.ts). It sends batches of 1,000 numeric rows to the artifact writer. The columns are `trial,stock,demand,filled,shortfall,remaining`. The file is **2,266,683 bytes** with SHA-256 `4ad1b9b690d836594eed069cf77d27306a7ef80ee8cf0929b807964f23217021`.
+
+The test checks every row and downloads the same file twice after a restart. A shortage occurs in 49,415 months, totaling 1,319,085 units. This agrees with the summary. To run just this case, use `node verify.mjs --monthly` in this directory.
+
+The route buffers a verified file before responding. Its limits are 1 KiB for a summary and 3 MiB for all months. It rejects oversized metadata before asking for bytes. [Compare file delivery and access checks](../docs/private-downloads.md#who-can-read-a-2-mb-report).
 
 ## Submit a background report from Next.js
 
@@ -47,6 +55,7 @@ const receipt = await jobs.runs.create(job, {
     seed: report.seed,
     stock: report.stock,
     trials: report.trials,
+    ...(report.monthly ? { monthly: true } : {}),
   },
   idempotencyKey: "inventory/" + report.submission_id,
 });
@@ -76,6 +85,8 @@ return new Response(new Uint8Array(bytes), {
 The proof above exercises the server, signed sessions, real SDK and CSV generator locally. The [separate hosted retry check](../docs/hosted-export.md#observed-on-december-18-2026) used a 200-row sample job. It recorded two attempts, one committed write and an anonymous download denial. A [longer hosted statement test](https://primitivesystems.dev/blog/primitive-vs-vercel-functions) used a deliberate wait to test persistence. Neither timing predicts how long your own simulation will take.
 
 ## Add the feature to a development checkout
+
+Upgrading a previous copy of this example? Apply `ALTER TABLE inventory_reports ADD COLUMN IF NOT EXISTS monthly boolean NOT NULL DEFAULT false;` in a reviewed migration and deploy the updated job before enabling the format selector. Older requests keep their summary format. The app omits the optional flag on those submissions so it can recover a lost response with the same input.
 
 1. Review [schema.sql](schema.sql) and add it as a migration after the starter tables. The example uses the earliest active membership. For a multi-team product, resolve the current team on the server and restrict the insert to that team. Deleting the membership also deletes its report mappings.
 2. Copy [the route](app/api/forecasts/route.ts) and [the page and CSS](app/forecasts) to the corresponding paths under `app/`. Keep the starter’s `@/lib/db` and `@/lib/auth` imports. The proof uses `postgres@3.4.11`. Check the starter’s variable names and use a strong server-side `AUTH_SECRET` of at least 32 characters. Set `BASE_URL` to the app’s exact origin without a trailing slash.
