@@ -13,6 +13,19 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/Catalog-AI/primitive-examples/commit/de38157e1a207071e2d3f0e2942be30966738a6b",
+      "url": "https://github.com/Catalog-AI/primitive-examples/blob/de38157e1a207071e2d3f0e2942be30966738a6b/docs/mcp.md",
+      "title": "Estimate background job costs without an account",
+      "content_text": "Run all five public MCP tools with Node 24. Check the retry minimum, up-front balance and final usage for 300 exports, then watch eight recorded documentation sessions.",
+      "date_published": "2026-12-18T20:15:33Z",
+      "tags": [
+        "mcp",
+        "typescript",
+        "background-jobs",
+        "pricing"
+      ]
+    },
+    {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/edaddfea2b9bdb711e340165cb0f11427e16fa3d",
       "url": "https://github.com/Catalog-AI/primitive-examples/blob/edaddfea2b9bdb711e340165cb0f11427e16fa3d/docs/hosted-export.md",
       "title": "Verify one private CSV after a worker crash without an account",
