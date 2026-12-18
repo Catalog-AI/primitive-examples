@@ -6,7 +6,7 @@ See [what your client sends and how long data is kept](documentation-privacy.md)
 
 [Try the public tools in a terminal](mcp.md) to check an estimate or watch eight example conversations before installing.
 
-The bundled skills help with workload selection and retry analysis using public tools or sanitized evidence. They contain no installation commands, hooks or executable downloads. The [standalone skills](../skills/) also include optional local demonstrations with pinned checksums. The two distributions have different contents and digests.
+The bundled skills help with workload selection and retry analysis using public tools or sanitized evidence. They contain no installation commands, hooks or executable downloads. The [standalone skills](../skills/) work from the conversation alone, including a small synthetic ledger for manual review. Run `node examples/verify-skills.mjs --offline` to check the guidance or omit the flag to compare both live aliases and public digests. The two distributions have different contents and digests.
 
 ## Documentation in your agent
 
