@@ -13,6 +13,14 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/Catalog-AI/primitive-examples/commit/624e562d5bbb8e3b7367cba4e5ffc19bd0eae38f",
+      "url": "https://github.com/Catalog-AI/primitive-examples/blob/624e562d5bbb8e3b7367cba4e5ffc19bd0eae38f/docs/inventory.md",
+      "title": "Run a Monte Carlo inventory simulation in TypeScript",
+      "content_text": "Check 100,000 synthetic months locally. Use the public documentation tools to estimate a 25-minute run and compare the usage charge with the amount held for retries.",
+      "date_published": "2026-12-18T21:41:32Z",
+      "tags": ["typescript", "background-jobs", "monte-carlo", "inventory"]
+    },
+    {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/6960952f00e4d438c78540b95afecbccb2ffbec5",
       "url": "https://github.com/Catalog-AI/primitive-examples/blob/6960952f00e4d438c78540b95afecbccb2ffbec5/docs/documentation-privacy.md",
       "title": "Check what the documentation tools receive",

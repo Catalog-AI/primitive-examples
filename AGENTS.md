@@ -1,0 +1,25 @@
+# Working with the Primitive Systems examples
+
+These examples move bounded TypeScript work out of a web request. The Next.js app authenticates the user, reads the source data and stores the run ID with its owner. The job receives up to 256 KiB of non-sensitive JSON and writes a private result. Each attempt can run for up to an hour with pure JavaScript dependencies and no internet access. For polling an external database or running a native binary, use a different worker.
+
+## Choose a check
+
+Use Node 24.20 or later on the 24.x line. Run these commands from the repository root. They need no package installation, credentials or payment method.
+
+| Question | Command | What counts as evidence |
+| --- | --- | --- |
+| Did the retry write twice? | `node examples/check.mjs` | The offline SQLite test reports one write with a stable key and two with changed keys. The SHA-256 values match in both cases. |
+| How much would retries cost? | `node examples/estimate-job.mjs` | The public docs MCP returns a per-run hold and usage. Check the [300-job calculation](docs/mcp.md) separately from the inventory scenario. |
+| Can I inspect a card-funded compute offer? | `node mpp/check-compute.ts` | Two public GETs compare the [MPP offer](https://primitivesystems.dev/mpp/credits) with its [OpenAPI contract](https://primitivesystems.dev/openapi.json). An advertised offer establishes neither eligibility nor payment. |
+| Can I test the hosted client offline? | `node --test examples/hosted-export.test.mjs` | The tests use simulated responses. For an explicitly authorized live trial, review the [separate free sample and cleanup](docs/hosted-export.md). |
+
+The second and third checks contact public endpoints. The [five MCP tools](docs/mcp.md) accept public examples and estimates. Keep project keys, customer data and payment credentials out of their inputs. They have no access to private runs and cannot deploy or buy credit.
+
+## Implement and verify an export
+
+- Start with the [Next.js App Router example](nextjs/README.md). Keep the stable idempotency key and original input across retries. After a lost response, resubmit the same request to recover the run.
+- A 202 means accepted. Wait for success, verify ownership on every download and check the file length and SHA-256 before serving it. Use the [write evidence](docs/retry-report.md) to check for duplicate effects.
+- For the [inventory example](docs/inventory.md) and [report job](jobs/report.ts), check the [signed installation instructions](https://primitivesystems.dev/docs/install) before changing dependencies. The SDK and CLI use signed HTTPS archives.
+- For a cost or billing question, recheck [current pricing](https://primitivesystems.dev/pricing) and the [approval steps](docs/machine-payments.md). A project key cannot authorize a refill. A 402 requests payment. Confirm the receipt and credited balance before reporting success.
+
+[Public guide index](https://primitivesystems.dev/llms.txt) · [Agent skills and plugins](docs/plugins.md) · [Example revisions](feed.json)

@@ -4,7 +4,7 @@
 
 **Check the workload first.** Jobs have no internet access. Read from your database or external API in your app. Send at most 256 KiB of non-sensitive JSON. Use pure JavaScript dependencies and allow up to one hour per attempt. If the job must stream your database, fetch URLs or run native binaries inside the worker, choose another runtime. See [current limits](https://primitivesystems.dev/limits).
 
-[Versioned examples feed](https://raw.githubusercontent.com/Catalog-AI/primitive-examples/main/feed.json) · [Next.js recovery](nextjs/README.md) · [Workload comparison](docs/compare.md) · [Agent plugins](docs/plugins.md) · [MPP checks](mpp/README.md)
+[Agent quickstart](AGENTS.md) · [Versioned examples feed](https://raw.githubusercontent.com/Catalog-AI/primitive-examples/main/feed.json) · [Next.js recovery](nextjs/README.md) · [Workload comparison](docs/compare.md) · [Agent plugins](docs/plugins.md) · [MPP checks](mpp/README.md)
 
 ## Which example should I run?
 
@@ -69,7 +69,16 @@ A seed of 41, 300 units of stock and 100,000 simulated months give 49,415 stocko
 
 ## Check a payment request without paying
 
-The [Machine Payments Protocol example](mpp/README.md) verifies the Stripe merchant, purchase ID, tax-inclusive total and expiry on a one-time compute refill. The example has no wallet. Its offline tests reject altered offers. Check the [public availability endpoint](https://primitivesystems.dev/mpp/credits) before considering a purchase.
+An eligible US business workspace owner can prepay for **50,000 compute seconds for $5 plus applicable tax** using the Machine Payments Protocol (MPP) and a Stripe Shared Payment Token. Each purchase needs a recent sign-in and separate approval of the exact amount in Billing. A project key cannot authorize it.
+
+Check the [public availability endpoint](https://primitivesystems.dev/mpp/credits) with one GET or run the [TypeScript check](mpp/check-compute.ts) from the repository root with Node 24.20+ on the 24.x line. The script compares the offer with OpenAPI. It needs no wallet, credentials or packages.
+
+```sh
+curl -qfsS --max-time 12 https://primitivesystems.dev/mpp/credits
+node mpp/check-compute.ts
+```
+
+The GET should return `enabled` and `livemode` set to `true`. The script reports `advertised` after both checks pass. A 402 asks for payment. The [offline verifier](mpp/README.md) checks the merchant, purchase ID, tax-inclusive amount and expiry on a challenge. [How to verify settlement and avoid paying twice](docs/machine-payments.md).
 
 ## Use Codex or Claude Code
 
