@@ -1,0 +1,25 @@
+{
+  "name": "primitive-nextjs-private-export",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "next build",
+    "start": "next start -H 127.0.0.1 -p 4470",
+    "worker": "node worker.mjs",
+    "test": "node verify.mjs"
+  },
+  "engines": {
+    "node": ">=24.20.0 <25"
+  },
+  "dependencies": {
+    "next": "16.5.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "typescript": "5.9.3"
+  }
+}

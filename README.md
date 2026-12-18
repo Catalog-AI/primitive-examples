@@ -32,6 +32,21 @@ node examples/check-report.mjs
 
 Expect one 4,107-byte CSV in a local test sink. This check uses a synthetic account and an in-memory artifact store. It sends nothing to Primitive. The optional crash flag in the generated job deliberately stops the process and belongs only in controlled retry tests.
 
+## Recover a lost Next.js response
+
+Clone this repo and run the [App Router project](nextjs/README.md). Its loopback test drops a response after a durable write, restarts both processes and recovers the original request. It verifies the CSV with the SDK, denies a second session and blocks a corrupted download. Use the [integration guide](docs/nextjs.md) when moving to a hosted project.
+
+## Run a CPU-bound TypeScript simulation
+
+[Inventory](jobs/inventory.ts) calculates the chance of running out of stock over 30 days. The job accepts a seed, initial stock and a bounded trial count. It uses no network or native modules and returns three integers. After installing the signed tools, run the following from the repository root.
+
+```sh
+./node_modules/.bin/primitivectl validate jobs/inventory.ts --json
+node examples/check-inventory.mjs
+```
+
+A seed of 41, 300 units of stock and 100,000 simulated months give 49,415 stockouts and a total shortfall of 1,319,085 units. These are synthetic draws from a uniform distribution. A real forecast needs a model fitted to your demand. The local test spends no credit.
+
 ## Use the skills
 
 - [Primitive background jobs](skills/primitive-background-jobs/SKILL.md) covers evaluation, integration and private downloads.

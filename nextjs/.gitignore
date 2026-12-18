@@ -1,0 +1,4 @@
+.next/
+.receipts/
+next-env.d.ts
+*.tsbuildinfo
