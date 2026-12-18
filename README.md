@@ -47,6 +47,10 @@ node examples/check-inventory.mjs
 
 A seed of 41, 300 units of stock and 100,000 simulated months give 49,415 stockouts and a total shortfall of 1,319,085 units. These are synthetic draws from a uniform distribution. A real forecast needs a model fitted to your demand. The local test spends no credit.
 
+## Check a payment request without paying
+
+The [Machine Payments Protocol example](mpp/README.md) verifies the Stripe merchant, purchase ID, tax-inclusive total and expiry on a one-time compute refill. The example has no wallet. Its offline tests reject altered offers. Check the [public availability endpoint](https://primitivesystems.dev/mpp/credits) before considering a purchase.
+
 ## Use Codex or Claude Code
 
 [Install the plugin from this repository](docs/plugins.md) for both skills and the [read-only MCP server](https://primitivesystems.dev/mcp). Ask about a workload, estimate a retry, or diagnose duplicate writes using a local synthetic example. You can also install just one skill.

@@ -1,0 +1,9 @@
+{
+  "name": "primitive-inspect-approved-refill",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {"node": ">=24.20.0 <25"},
+  "dependencies": {"mppx": "0.23.5"},
+  "scripts": {"test": "node --test test.mjs"}
+}

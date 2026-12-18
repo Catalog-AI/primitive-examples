@@ -16,6 +16,11 @@ jobs:
       - run: npm test
       - run: node examples/check-plugin.mjs
       - run: node examples/verify-skills.mjs
+      - name: Verify MPP challenges offline without a wallet
+        working-directory: mpp
+        run: |
+          npm ci --ignore-scripts --no-fund --no-audit
+          npm test
       - name: Check the signed release and validate the generated report
         run: |
           set -eu
