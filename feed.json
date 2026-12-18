@@ -46,12 +46,7 @@
       "title": "What to do when a free hosted export returns HTTP 429",
       "content_text": "Stop submissions, clean up the trial and verify write counts offline. Simulated responses show how to handle limited capacity. Report the hosted export as unverified.",
       "date_published": "2026-12-18T22:20:44Z",
-      "tags": [
-        "background-jobs",
-        "csv-export",
-        "retries",
-        "testing"
-      ]
+      "tags": ["background-jobs", "csv-export", "retries", "testing"]
     },
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/883252c609426c08757bd78a8c15aa17ce0b9762",
@@ -59,12 +54,7 @@
       "title": "Check whether a slow job fits and whether a retry wrote twice",
       "content_text": "Two standalone skills work entirely from a workload description or a sanitized ledger. Check the runtime limits, identify missing receipts and distinguish one confirmed write from a duplicate.",
       "date_published": "2026-12-18T22:18:24Z",
-      "tags": [
-        "agent-skills",
-        "nextjs",
-        "typescript",
-        "idempotency"
-      ]
+      "tags": ["agent-skills", "nextjs", "typescript", "idempotency"]
     },
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/d1420671472e2f448bc0cb50b6c5a208dc5893a2",
@@ -72,12 +62,7 @@
       "title": "Find the public guides in Claude, the MCP Registry and Context7",
       "content_text": "Connect five read-only tools or select the indexed library. Check an agent’s answer to a private CSV export question against the Next.js example.",
       "date_published": "2026-12-18T22:10:33Z",
-      "tags": [
-        "claude",
-        "mcp",
-        "context7",
-        "nextjs"
-      ]
+      "tags": ["claude", "mcp", "context7", "nextjs"]
     },
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/db1a22c2d097257383db8e1dae49e034ec3fb75d",
@@ -85,12 +70,7 @@
       "title": "Check background jobs from a clean checkout",
       "content_text": "Four commands for checking duplicate writes, a retry budget, a public Stripe MPP offer and the hosted client. All four work without logging in or starting a hosted job.",
       "date_published": "2026-12-18T21:55:00Z",
-      "tags": [
-        "agent-skills",
-        "mcp",
-        "mpp",
-        "typescript"
-      ]
+      "tags": ["agent-skills", "mcp", "mpp", "typescript"]
     },
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/624e562d5bbb8e3b7367cba4e5ffc19bd0eae38f",
@@ -98,12 +78,7 @@
       "title": "Run a Monte Carlo inventory simulation in TypeScript",
       "content_text": "Check 100,000 synthetic months locally. Use the public documentation tools to estimate a 25-minute run and compare the usage charge with the amount held for retries.",
       "date_published": "2026-12-18T21:41:32Z",
-      "tags": [
-        "typescript",
-        "background-jobs",
-        "monte-carlo",
-        "inventory"
-      ]
+      "tags": ["typescript", "background-jobs", "monte-carlo", "inventory"]
     },
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/6960952f00e4d438c78540b95afecbccb2ffbec5",
@@ -111,12 +86,7 @@
       "title": "Check what the documentation tools receive",
       "content_text": "Plugin 1.0.3 links the data handling notice for the two bundled skills and the read-only MCP connector. The plugin release includes a ZIP and SHA-256 checksum.",
       "date_published": "2026-12-18T21:38:16Z",
-      "tags": [
-        "privacy",
-        "mcp",
-        "claude-code",
-        "codex"
-      ]
+      "tags": ["privacy", "mcp", "claude-code", "codex"]
     },
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/43c9495fe85110a131231d50bc1273ac672127d7",
@@ -124,12 +94,7 @@
       "title": "Check a live MPP offer for background jobs without paying",
       "content_text": "Use two public GET requests to verify the price, compute credit, card method and approval boundary. The TypeScript example runs without credentials or a wallet.",
       "date_published": "2026-12-18T21:12:53Z",
-      "tags": [
-        "mpp",
-        "stripe",
-        "typescript",
-        "background-jobs"
-      ]
+      "tags": ["mpp", "stripe", "typescript", "background-jobs"]
     },
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/189861049f221d1a93ceeefafcf9a28218c23f94",
@@ -137,12 +102,7 @@
       "title": "Check runtime fit and investigate retries with two documentation skills",
       "content_text": "Install version 1.0.2 from the public Codex or Claude Code marketplace source. The plugin reads public guides and estimates retry costs. The MIT grant covers the listed manifests and two bundled skills.",
       "date_published": "2026-12-18T20:41:35Z",
-      "tags": [
-        "agent-skills",
-        "codex",
-        "claude-code",
-        "mcp"
-      ]
+      "tags": ["agent-skills", "codex", "claude-code", "mcp"]
     },
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/de38157e1a207071e2d3f0e2942be30966738a6b",
