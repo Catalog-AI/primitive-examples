@@ -72,7 +72,7 @@ The [Machine Payments Protocol example](mpp/README.md) verifies the Stripe merch
 
 ## Use Codex or Claude Code
 
-[Install the plugin from this repository](docs/plugins.md) for both skills and the [read-only MCP server](https://primitivesystems.dev/mcp). Ask about a workload, estimate a retry, or diagnose duplicate writes using a local synthetic example. You can also install just one skill.
+[Install the plugin from this repository](docs/plugins.md) for both skills and the [read-only MCP server](https://primitivesystems.dev/mcp). Ask about a workload, estimate a retry, or diagnose duplicate writes using a local synthetic example. [Try all five tools](docs/mcp.md) with `node examples/estimate-job.mjs` and check a 300-job cost estimate. You can also install just one skill.
 
 ### Standalone skills
 

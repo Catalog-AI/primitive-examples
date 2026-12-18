@@ -2,6 +2,8 @@
 
 The plugin bundles [two skills](../skills/) and [one documentation server](https://primitivesystems.dev/mcp). Its five read-only tools can search and fetch public guides, check limits, retrieve examples and estimate compute. The server cannot read a project, submit work or buy credit. A client can still have its own shell and network permissions. Review the [plugin files](../plugins/primitive-systems/) before installing. Keep private data, credentials, source code and actual job inputs out of documentation queries.
 
+[Try the public tools in a terminal](mcp.md) to check an estimate or watch eight example conversations before installing.
+
 ## Codex
 
 Run these in your terminal. The first command adds this repository as a source. The second installs the plugin.
