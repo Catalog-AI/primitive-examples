@@ -15,6 +15,14 @@ Give the customer an application request ID. Keep the provider run ID and creden
 
 See the [table and uniqueness constraints](../saas-starter/schema.sql) and [working route](../saas-starter/app/api/forecasts/route.ts). If a user needs access beyond the project’s one, three or seven days, copy the verified file to private storage under your retention policy before it expires. A saved run ID alone cannot extend its lifetime.
 
+## Who can read a 2 MB report?
+
+A server can fetch a file on behalf of a customer. It still has to decide which customer may receive it.
+
+- **Trigger.dev** can return a CSV string as task output. Its [limits](https://trigger.dev/docs/limits) allow up to 10 MB of output. Above 512 KB, Trigger.dev offloads it to object storage and [run retrieval](https://trigger.dev/docs/runs) can supply a presigned URL. For an existing Trigger.dev app, check the encoded size and retention first. To support revocation during transfer, fetch the result on the server and recheck access before responding. A shared presigned URL can outlive a membership.
+- **Primitive Systems** can store the CSV as a private artifact alongside a bounded TypeScript job. The app keeps the request and run IDs in Postgres. It verifies the artifact against the successful run and sends the file under the current user’s session. [Try the 2,266,683-byte case locally](../saas-starter/README.md#verify-the-100000-row-csv). Choose a networked worker if the computation itself needs a live database or API.
+- **Existing private storage** works with a worker you already run. Store a versioned object reference with the owner, expected size, digest and expiry. If the app promises immediate revocation, test the download path after removing access.
+
 ## What to test
 
 1. Interrupt the provider response after acceptance. Query the owner’s saved requests, resume the unconfirmed entry and check the job received exactly the same input and key. Count logical runs separately from HTTP requests.
@@ -23,4 +31,4 @@ See the [table and uniqueness constraints](../saas-starter/schema.sql) and [work
 4. Revoke membership while the server is waiting for bytes. Check access again just before sending them. The [local proof](../saas-starter/verify.mjs) expects 404 and no CSV.
 5. Check the ledger if a job retries after a write. Identical file hashes alone cannot tell you whether two writes occurred. [Reproduce the difference](retry-report.md).
 
-The sample buffers one small numeric CSV, capped at 1 KiB in the app. For larger files, verify a bounded staging copy before releasing it or use a storage system with integrity and authorization controls appropriate to the file size. Keep provider keys and permanent storage URLs out of browser responses.
+The sample buffers one numeric CSV. The app caps the summary at 1 KiB and the 100,000-row version at 3 MiB. For larger files, verify a bounded staging copy before releasing it or use a storage system with integrity and authorization controls appropriate to the file size. Keep provider keys and permanent storage URLs out of browser responses.

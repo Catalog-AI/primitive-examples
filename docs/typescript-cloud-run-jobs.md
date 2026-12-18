@@ -42,4 +42,4 @@ Run `node examples/estimate-job.mjs` from the examples root. This sends syntheti
 {"timeoutSeconds":1800,"maxAttempts":2,"attemptSeconds":[1200],"runs":2}
 ```
 
-Then run the [Next.js SaaS Starter test](../saas-starter/README.md). Its small job simulates 100,000 months and writes a real CSV locally. It checks two different signed-in users, a lost reply, two server restarts and the byte digest. This sample tests the delivery path quickly. Replace the [illustrative demand model](inventory.md) and measure your own runtime before setting a production budget.
+Then run the [Next.js SaaS Starter test](../saas-starter/README.md). It runs the calculation locally and checks both a summary and [100,000 rows totaling 2,266,683 bytes](../saas-starter/README.md#verify-the-100000-row-csv). It checks two different signed-in users, a lost reply, two server restarts and the byte digest. This sample tests the delivery path quickly. Replace the [illustrative demand model](inventory.md) and measure your own runtime before setting a production budget.

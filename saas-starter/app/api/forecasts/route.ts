@@ -16,7 +16,7 @@ const json = (body: unknown, status = 200) =>
   Response.json(body, { status, headers });
 const missing = () => json({ error: "Report not found" }, 404);
 
-type Order = { id: string; stock: number };
+type Order = { id: string; stock: number; monthly: boolean };
 type Report = {
   request_id: string;
   submission_id: string;
@@ -24,6 +24,7 @@ type Report = {
   seed: number;
   stock: number;
   trials: number;
+  monthly: boolean;
   created_at: Date;
 };
 
@@ -92,7 +93,10 @@ async function readOrder(request: Request): Promise<Order | null> {
   try {
     const body = JSON.parse(Buffer.concat(parts).toString("utf8"));
     if (
-      Object.keys(body).sort().join(",") !== "id,stock" ||
+      !["id,stock", "id,monthly,stock"].includes(
+        Object.keys(body).sort().join(","),
+      ) ||
+      ("monthly" in body && typeof body.monthly !== "boolean") ||
       typeof body.id !== "string" ||
       !uuid.test(body.id) ||
       !Number.isInteger(body.stock) ||
@@ -100,7 +104,7 @@ async function readOrder(request: Request): Promise<Order | null> {
       body.stock > 10000
     )
       return null;
-    return { id: body.id, stock: body.stock };
+    return { id: body.id, stock: body.stock, monthly: body.monthly === true };
   } catch {
     return null;
   }
@@ -123,7 +127,7 @@ export async function POST(request: Request) {
     const order = await readOrder(request);
     if (!order)
       return json({ error: "Expected a request UUID and integer stock" }, 400);
-    const { id, stock } = order;
+    const { id, stock, monthly } = order;
     const jobs = connection();
     // Serialize each user's quota check. Never hold the transaction across an HTTP call.
     const limited = await sql.begin(async (tx) => {
@@ -136,8 +140,8 @@ export async function POST(request: Request) {
         WHERE owner_id = ${owner} AND created_at > now() - interval '1 hour'`;
       if (recent.n >= 3) return true;
       await tx`
-        INSERT INTO inventory_reports(request_id, owner_id, membership_id, stock, seed, trials)
-        SELECT ${id}, ${owner}, id, ${stock}, 41, 100000 FROM team_members
+        INSERT INTO inventory_reports(request_id, owner_id, membership_id, stock, seed, trials, monthly)
+        SELECT ${id}, ${owner}, id, ${stock}, 41, 100000, ${monthly} FROM team_members
         WHERE user_id = ${owner} ORDER BY id LIMIT 1
         ON CONFLICT (request_id) DO NOTHING`;
       return false;
@@ -146,7 +150,7 @@ export async function POST(request: Request) {
       return json({ error: "Limit of three new reports per hour" }, 429);
     const report = await owned(owner, id);
     if (!report) return missing();
-    if (report.stock !== stock)
+    if (report.stock !== stock || report.monthly !== monthly)
       return json({ error: "Request already used" }, 409);
     if (!report.run_id) {
       const receipt = await jobs.runs.create(job, {
@@ -154,6 +158,7 @@ export async function POST(request: Request) {
           seed: report.seed,
           stock: report.stock,
           trials: report.trials,
+          ...(report.monthly ? { monthly: true } : {}),
         },
         idempotencyKey: "inventory/" + report.submission_id,
       });
@@ -182,7 +187,7 @@ export async function GET(request: Request) {
     const id = params.get("id");
     if (id === null) {
       const reports = await sql`
-        SELECT r.request_id AS id, r.stock, r.created_at AS created,
+        SELECT r.request_id AS id, r.stock, r.monthly, r.created_at AS created,
                r.run_id IS NULL AS pending
         FROM inventory_reports r JOIN team_members m
         ON m.id = r.membership_id AND m.user_id = r.owner_id
@@ -211,7 +216,7 @@ export async function GET(request: Request) {
       file.contentType !== "text/csv" ||
       !Number.isSafeInteger(file.size) ||
       file.size < 1 ||
-      file.size > 1024 ||
+      file.size > (report.monthly ? 3 * 1024 * 1024 : 1024) ||
       !run.output ||
       typeof run.output !== "object" ||
       !("artifactId" in run.output) ||

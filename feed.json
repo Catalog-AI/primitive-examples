@@ -13,6 +13,20 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/Catalog-AI/primitive-examples/commit/f6c7b7ed1286791547240b2bfbaf9548b7a58dbb",
+      "url": "https://github.com/Catalog-AI/primitive-examples/blob/f6c7b7ed1286791547240b2bfbaf9548b7a58dbb/docs/private-downloads.md",
+      "title": "Verify a 100,000-row private CSV after a Next.js restart",
+      "content_text": "Try a 2,266,683-byte report in the Next.js SaaS Starter. Reproduce the digest, compare every row with the summary and revoke access mid-download. The example runs locally with Postgres and a simulated Jobs API.",
+      "date_published": "2026-12-18T23:44:52Z",
+      "tags": [
+        "nextjs",
+        "csv",
+        "postgresql",
+        "typescript",
+        "background-jobs"
+      ]
+    },
+    {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/8e2e1891268c49889a396b24998869c850cc752a",
       "url": "https://github.com/Catalog-AI/primitive-examples/blob/8e2e1891268c49889a396b24998869c850cc752a/saas-starter/README.md",
       "title": "Keep a private CSV available after a Next.js deploy",
