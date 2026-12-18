@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { hash } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import { relative as relativePath, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,11 +26,41 @@ const url = "https://primitivesystems.dev/mcp";
 assert.deepEqual((await load(root, "mcp.json")).mcpServers, { docs: { type: "streamable-http", url } });
 assert.deepEqual(await load(root, ".mcp.json"), { mcpServers: { docs: { type: "http", url } } });
 assert.deepEqual((await load(repo, "server.json")).remotes, [{ type: "streamable-http", url }]);
-const allowed = new Set(["plugin.json", "mcp.json", ".mcp.json", ".claude-plugin/plugin.json"]);
+const allowed = new Set(["plugin.json", "mcp.json", ".mcp.json", ".claude-plugin/plugin.json", ".claude-plugin/icon.png", "README.md", "LICENSE"]);
+assert.equal(cc.privacyPolicyUrl, "https://primitivesystems.dev/privacy");
+const license = await readFile(new URL("LICENSE", root), "utf8");
+const scope = license.split("\n").filter((l) => l.startsWith("  ")).map((l) => l.trim());
+assert.deepEqual(scope.sort(), [
+  "plugin.json", "mcp.json", ".claude-plugin/plugin.json", ".mcp.json",
+  "skills/primitive-background-jobs/SKILL.md", "skills/diagnose-job-retries/SKILL.md",
+].sort());
+assert.match(license, /MIT License\n\nCopyright \(c\) 2026 Agentic Commerce Inc\./);
+const icon = await readFile(new URL(".claude-plugin/icon.png", root));
+assert.equal(icon.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+assert(icon.byteLength < 2 * 1024 * 1024);
+assert.equal(icon.readUInt32BE(16), icon.readUInt32BE(20));
+assert(icon.readUInt32BE(16) >= 512 && icon.readUInt32BE(16) <= 2048);
+const ui = cfg.extensions["com.openai"].interface;
+assert(ui.shortDescription.length > 0 && ui.shortDescription.length <= 30);
+assert.equal(ui.privacyPolicyURL, cc.privacyPolicyUrl);
+assert.equal(ui.supportURL, "https://primitivesystems.dev/support");
+// Directory packages are documentation only. Standalone helpers have separate
+// checksums verified against the publisher's index by verify-skills.mjs.
+const reviewed = {
+  "diagnose-job-retries": "ba987f294624472acc0a5e7bf8e8504f9b9ed3a5b51d9112cfd1d380405a7c7c",
+  "primitive-background-jobs": "133cf5b8580cb3f7390bace3389ed9313412c33e1d1349cd6c3eb65a324de2ca",
+};
 for (const name of ["primitive-background-jobs", "diagnose-job-retries"]) {
   const skill = "skills/" + name + "/SKILL.md";
   allowed.add(skill);
-  assert.deepEqual(await readFile(new URL(skill, root)), await readFile(new URL(skill, repo)));
+  const text = await readFile(new URL(skill, root), "utf8");
+  assert.equal(hash("sha256", text), reviewed[name]);
+  assert(text.startsWith("---\nname: " + name + "\ndescription: "));
+  assert.doesNotMatch(text, /\b(?:curl|wget|npx|npm|bash|powershell)\b|\.mjs\b/i);
+  assert.match(text, /[Ss]ynthetic|[Ss]anitized/);
+  for (const match of text.matchAll(/\]\(([^)]+)\)/g)) {
+    assert.equal(new URL(match[1]).origin, "https://primitivesystems.dev");
+  }
 }
 for (const entry of await readdir(root, { recursive: true, withFileTypes: true })) {
   assert.ok(!entry.isSymbolicLink());
@@ -39,4 +70,4 @@ for (const entry of await readdir(root, { recursive: true, withFileTypes: true }
   }
 }
 assert.equal(allowed.size, 0);
-console.log(cfg.name, cfg.version, "2 matching skills, 1 public MCP server, no executables or hooks");
+console.log(cfg.name, cfg.version, "2 verified documentation skills, 1 public MCP server, no executables or hooks");

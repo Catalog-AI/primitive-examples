@@ -1,10 +1,11 @@
 {
   "name": "primitive-systems",
-  "version": "1.0.0",
-  "description": "Plan a TypeScript background job for a Next.js app, estimate usage and check whether a retried export wrote twice.",
+  "version": "1.0.1",
+  "description": "Plan TypeScript background jobs for Next.js, estimate retry costs and investigate duplicate exports using public guides and synthetic examples.",
   "author": {
-    "name": "Primitive Systems",
-    "url": "https://primitivesystems.dev"
+    "name": "Catalog-AI",
+    "url": "https://github.com/Catalog-AI",
+    "email": "hamish+primitive-support@getcatalog.ai"
   },
   "homepage": "https://primitivesystems.dev/agents",
   "repository": "https://github.com/Catalog-AI/primitive-examples",
@@ -15,5 +16,6 @@
     "retries",
     "idempotency",
     "csv"
-  ]
+  ],
+  "privacyPolicyUrl": "https://primitivesystems.dev/privacy"
 }
