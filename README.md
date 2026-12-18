@@ -40,6 +40,12 @@ Both runs simulate the worker exiting with 42 after committing. Both retries exi
 
 This demonstrates why file integrity alone cannot prove how many writes occurred. [Check an existing worker](https://primitivesystems.dev/guides/worker-crash-after-write) or [run a separate hosted demo](https://primitivesystems.dev/try) with synthetic rows.
 
+## Can a customer close the tab and get a private CSV after a deploy?
+
+The [Next.js SaaS Starter example](saas-starter/README.md) adds an inventory simulation to [nextjs/saas-starter](https://github.com/nextjs/saas-starter/tree/6e33e58b1e553a41fe22e6b941a7229a002de361). The app saves the request in Postgres before submitting the job. If the response is lost, it reuses the same idempotency key to recover the run. The [download route](saas-starter/app/api/forecasts/route.ts) checks ownership and team membership again after verifying the file.
+
+The [recovery test](saas-starter/verify.mjs) restarts Next.js twice. Two submissions produce one run and one write. Revoking access during the download returns 404. The test uses a local database and a simulated Jobs API. It doesn't measure hosted execution time.
+
 ## Should we replace an existing worker?
 
 [Reproduce the crash on PostgreSQL and SQLite](docs/retry-report.md). The same 100,000-row file can be written twice if a retry changes keys. [Compare 300 exports](docs/compare.md) across PostgreSQL, direct ECS on Fargate, Trigger.dev, Inngest and Primitive Systems. The offline calculator separates retry costs and invocation counts from the parts you need to measure on your host.
