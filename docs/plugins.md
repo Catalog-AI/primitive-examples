@@ -8,6 +8,20 @@ See [what your client sends and how long data is kept](documentation-privacy.md)
 
 The bundled skills help with workload selection and retry analysis using public tools or sanitized evidence. They contain no installation commands, hooks or executable downloads. The [standalone skills](../skills/) also include optional local demonstrations with pinned checksums. The two distributions have different contents and digests.
 
+## Documentation in your agent
+
+| Client | How to find the docs | What you get |
+| --- | --- | --- |
+| Claude | Open [Primitive Systems Docs](https://claude.ai/directory/primitive-systems-docs) by Agentic Commerce Inc. Workspace settings can limit which connectors are available. | A remote connector with five public tools. Use the separate Claude Code instructions below for the bundled skills. |
+| An MCP client | Search the [official registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=primitive-systems) for `primitive-systems`. Match `io.github.Catalog-AI/primitive-systems` and use the Streamable HTTP URL `https://primitivesystems.dev/mcp`. | Live lookups of public guides, examples, job limits and cost estimates. No Primitive login or API key is needed. |
+| Context7 | Select [Primitive Systems](https://context7.com/llmstxt/primitivesystems_dev_llms_txt) with library ID `/llmstxt/primitivesystems_dev_llms_txt`. | Indexed snippets from the [public documentation](https://primitivesystems.dev/llms.txt). Check the current [limits](https://primitivesystems.dev/limits) and [prices](https://primitivesystems.dev/pricing) before planning a deployment. |
+
+Try a question with synthetic values.
+
+> My Next.js app needs to export an 80 KiB JSON input to a private CSV. It takes 30 minutes without internet access. Which parts stay in the app, and how can I recover a lost response?
+
+A useful answer should cover app-side authorization and data access, durable storage of the request key, recovery with that same key and the original input, and checks before returning private bytes. Compare the answer with the [working Next.js example](../nextjs/README.md).
+
 ## Codex
 
 Run these in your terminal. The first command adds this repository as a source. The second installs the plugin.

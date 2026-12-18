@@ -80,7 +80,9 @@ node mpp/check-compute.ts
 
 The GET should return `enabled` and `livemode` set to `true`. The script reports `advertised` after both checks pass. A 402 asks for payment. The [offline verifier](mpp/README.md) checks the merchant, purchase ID, tax-inclusive amount and expiry on a challenge. [How to verify settlement and avoid paying twice](docs/machine-payments.md).
 
-## Use Codex or Claude Code
+## Use Claude, Codex or Claude Code
+
+In Claude, open [Primitive Systems Docs](https://claude.ai/directory/primitive-systems-docs) by Agentic Commerce Inc. It provides five read-only tools. Ask it to check the limits for a 30-minute private CSV export or [estimate the cost of retries](docs/mcp.md). For other clients, see [the MCP Registry and Context7 setup](docs/plugins.md#documentation-in-your-agent).
 
 [Review the versioned plugin ZIP and SHA-256 checksum](https://github.com/Catalog-AI/primitive-examples/releases/tag/plugin-v1.0.3). [Browse workload comparisons](https://primitivesystems.dev/blog) or read the [Markdown index](https://primitivesystems.dev/blog/llms.txt).
 
