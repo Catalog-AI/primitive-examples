@@ -13,6 +13,20 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/Catalog-AI/primitive-examples/commit/edaddfea2b9bdb711e340165cb0f11427e16fa3d",
+      "url": "https://github.com/Catalog-AI/primitive-examples/blob/edaddfea2b9bdb711e340165cb0f11427e16fa3d/docs/hosted-export.md",
+      "title": "Verify one private CSV after a worker crash without an account",
+      "content_text": "Reproduce a free hosted export, replay the original submission and check the evidence, file digest and trial token revocation. Includes a guide to TypeScript limits, pricing, verified installation and MPP.",
+      "date_published": "2026-12-18T20:02:58Z",
+      "tags": [
+        "background-jobs",
+        "idempotency",
+        "typescript",
+        "nextjs",
+        "mpp"
+      ]
+    },
+    {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/b950558a8e2b8fbefda216821168db04f76f3cc8",
       "url": "https://github.com/Catalog-AI/primitive-examples/blob/b950558a8e2b8fbefda216821168db04f76f3cc8/docs/compare.md",
       "title": "Compare 300 exports and reproduce a lost acknowledgement on PostgreSQL",
