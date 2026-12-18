@@ -14,6 +14,13 @@ jobs:
           node-version: 24.20.0
           package-manager-cache: false
       - run: npm test
+      - run: node examples/compare-cost.mjs
+      - name: Verify the retry on a disposable PostgreSQL cluster
+        run: |
+          set -eu
+          postgres_bin="$(find /usr/lib/postgresql -name initdb -type f | sort -V | tail -n 1)"
+          test -x "$postgres_bin"
+          PATH="$(dirname "$postgres_bin"):$PATH" node examples/postgres-retry.mjs
       - run: node examples/check-plugin.mjs
       - run: node examples/verify-skills.mjs
       - name: Verify MPP challenges offline without a wallet
