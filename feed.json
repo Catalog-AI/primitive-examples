@@ -13,6 +13,30 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/Catalog-AI/primitive-examples/commit/e53c841fe9f138e3d03ccb4bd56d445ea5abc292",
+      "url": "https://github.com/Catalog-AI/primitive-examples/blob/e53c841fe9f138e3d03ccb4bd56d445ea5abc292/docs/hosted-export.md",
+      "title": "What to do when a free hosted export returns HTTP 429",
+      "content_text": "Stop submissions, clean up the trial and verify write counts offline. Simulated responses show how to handle limited capacity. Report the hosted export as unverified.",
+      "date_published": "2026-12-18T22:20:44Z",
+      "tags": ["background-jobs", "csv-export", "retries", "testing"]
+    },
+    {
+      "id": "https://github.com/Catalog-AI/primitive-examples/commit/883252c609426c08757bd78a8c15aa17ce0b9762",
+      "url": "https://github.com/Catalog-AI/primitive-examples/blob/883252c609426c08757bd78a8c15aa17ce0b9762/README.md",
+      "title": "Check whether a slow job fits and whether a retry wrote twice",
+      "content_text": "Two standalone skills work entirely from a workload description or a sanitized ledger. Check the runtime limits, identify missing receipts and distinguish one confirmed write from a duplicate.",
+      "date_published": "2026-12-18T22:18:24Z",
+      "tags": ["agent-skills", "nextjs", "typescript", "idempotency"]
+    },
+    {
+      "id": "https://github.com/Catalog-AI/primitive-examples/commit/d1420671472e2f448bc0cb50b6c5a208dc5893a2",
+      "url": "https://github.com/Catalog-AI/primitive-examples/blob/d1420671472e2f448bc0cb50b6c5a208dc5893a2/docs/plugins.md",
+      "title": "Find the public guides in Claude, the MCP Registry and Context7",
+      "content_text": "Connect five read-only tools or select the indexed library. Check an agent’s answer to a private CSV export question against the Next.js example.",
+      "date_published": "2026-12-18T22:10:33Z",
+      "tags": ["claude", "mcp", "context7", "nextjs"]
+    },
+    {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/db1a22c2d097257383db8e1dae49e034ec3fb75d",
       "url": "https://github.com/Catalog-AI/primitive-examples/blob/db1a22c2d097257383db8e1dae49e034ec3fb75d/AGENTS.md",
       "title": "Check background jobs from a clean checkout",
