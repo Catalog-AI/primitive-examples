@@ -1,6 +1,7 @@
 import { strict as assert } from "node:assert";
-import { readFile, readdir } from "node:fs/promises";
+import { lstat, readFile, readdir } from "node:fs/promises";
 import { hash } from "node:crypto";
+import { join } from "node:path";
 
 const site = "https://primitivesystems.dev";
 const index = "/.well-known/agent-skills";
@@ -8,7 +9,16 @@ const aliases = {
   "primitive-background-jobs": "/SKILL.md",
   "diagnose-job-retries": "/skills/diagnose-job-retries/SKILL.md",
 };
-const offline = process.argv.includes("--offline");
+const clients = new Map([["codex", ".agents"], ["claude-code", ".claude"]]);
+const args = process.argv.slice(2);
+const offline = args[0] === "--offline";
+if (offline) args.shift();
+const [mode, project, ...targets] = args;
+if (args.length) {
+  assert(offline && mode === "--installed" && project && targets.length &&
+    targets.every(t => clients.has(t)) && new Set(targets).size === targets.length,
+  "Use --offline --installed PATH followed by codex, claude-code or both");
+}
 async function read(path) {
   const response = await fetch(site + path, {
     redirect: "error",
@@ -49,6 +59,21 @@ for (const [name, alias] of Object.entries(aliases)) {
     assert.equal(item.description, header[2]);
     assert.equal(item.digest, digest);
     for (const path of [route, alias]) assert.deepEqual(await read(path), bytes, path);
+  }
+  for (const target of targets) {
+    let installed = project;
+    for (const part of [clients.get(target), "skills", name]) {
+      installed = join(installed, part);
+      assert((await lstat(installed)).isDirectory(), "Expected copied directories for " + target);
+    }
+    const entries = await readdir(installed, { withFileTypes: true });
+    assert(entries.length === 1 && entries[0].name === "SKILL.md" && entries[0].isFile(),
+      target + " " + name + " should contain just one regular SKILL.md");
+    const file = join(installed, "SKILL.md");
+    assert.equal((await lstat(file)).size, bytes.length, target + " " + name + " changed size");
+    const saved = await readFile(file);
+    assert(bytes.equals(saved), target + " " + name + " differs from the checked-out source");
+    console.log(target, name, "matches");
   }
   console.log(name, digest, offline ? "local" : "live");
 }

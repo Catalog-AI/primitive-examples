@@ -6,6 +6,8 @@ This optional recipe uses the [Next.js SaaS Starter](https://github.com/nextjs/s
 
 **Choose it for computation on small, non-sensitive inputs.** The job receives three integers and cannot open your database. If the slow step is reading millions of rows, keep a [worker close to that database](../docs/retry-report.md). If you already run containers on Google Cloud, [compare the two operating models and costs](../docs/typescript-cloud-run-jobs.md).
 
+To compare this design with the worker in your app, try the [optional project checklists for Codex and Claude Code](../docs/plugins.md#compare-workers-inside-a-project). The test below works without either client.
+
 ## Run the proof locally
 
 Use macOS or Linux, Node 24.20+ on the 24.x line, npm 11 and a complete PostgreSQL installation with `initdb`, `pg_ctl` and `psql` on PATH. Run as an ordinary user. Start in the examples repository root.

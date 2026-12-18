@@ -106,6 +106,8 @@ In Claude, open [Primitive Systems Docs](https://claude.ai/directory/primitive-s
 
 After installation, both skills work offline as read-only checklists. They need no Primitive account or executable scripts to evaluate a workload or a sanitized ledger. For a separate runnable example, see the [offline crash test](examples/worker-crash.mjs).
 
+For a project shared by Codex and Claude Code, [add both checklists and verify the installed files offline](docs/plugins.md#compare-workers-inside-a-project).
+
 Review the skill and the target project before installing. Installation uses the network to fetch the skills CLI and the selected skill. Choose one command for your client in a trusted project. The [published skills index](https://primitivesystems.dev/.well-known/agent-skills/index.json) lists the current digests.
 
 ```sh

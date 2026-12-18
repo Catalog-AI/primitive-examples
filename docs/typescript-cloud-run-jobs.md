@@ -14,6 +14,12 @@ A store wants a private CSV for each simulation. A request supplies a stock leve
 | Keep results | [Run content retention](https://primitivesystems.dev/limits) defaults to seven days on new projects. Owners can choose one, three or seven days for new runs. | Configure an object lifecycle that matches how long customers need access. |
 | Outgrow this sample | Choose another runtime for native packages, network access or more than one hour per attempt. | A general container can use native packages. CPU tasks can run for up to seven days. |
 
+## Could a GitHub Actions workflow deliver this CSV?
+
+First identify the reader. For a developer testing the simulation in CI, a build artifact can be convenient. A [manual workflow run](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow) needs repository write access. A signed-in user with [repository read access can download the artifacts](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts).
+
+A customer who signs into your app has no reason to join its repository. Repository readers may also include people who should never see that customer’s report. Use the customer's existing app identity, authorize every download and test what happens if membership changes while the file is being fetched. [See the route and the revocation test](../saas-starter/README.md). GitHub's [Actions terms](https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features#actions) also restrict uses of hosted runners outside development of the associated software. Keep the customer workload on a job runtime.
+
 ## Compute cost for two successful runs
 
 Assume each launch is billed for exactly 1,200 seconds. Both estimates exclude retries, taxes and any separate storage, database, network, image or build charges. These are estimates using published rates checked on December 18, 2026. We did not benchmark equivalent hosted performance.
