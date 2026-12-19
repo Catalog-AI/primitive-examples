@@ -66,7 +66,7 @@ Expect one 4,107-byte CSV in a local test sink. This check uses a synthetic acco
 
 ## Recover a lost Next.js response
 
-Clone this repo and run the [App Router project](nextjs/README.md). Its loopback test drops a response after a durable write, restarts both processes and recovers the original request. It verifies the CSV with the SDK, denies a second session and blocks a corrupted download. Use the [integration guide](docs/nextjs.md) when moving to a hosted project.
+[Create just the App Router project](nextjs/README.md#create-a-local-app) with Create Next App or use the `nextjs` directory in this repository. The loopback test drops a response after a durable write, restarts both processes and recovers the original request. It verifies the CSV with the SDK, denies a second session and blocks a corrupted download. Use the [integration guide](docs/nextjs.md) when moving to a hosted project.
 
 ## Run a Monte Carlo inventory simulation in TypeScript
 

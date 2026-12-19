@@ -54,10 +54,15 @@ jobs:
           npm ci --ignore-scripts --no-fund --no-audit
           PATH="$(dirname "$postgres_bin"):$PATH" npm test
       - name: Recover a lost response in a fresh Next.js app
-        working-directory: nextjs
         env:
           NEXT_TELEMETRY_DISABLED: "1"
         run: |
+          set -euo pipefail
+          # Match Create Next App. The example cannot rely on parent imports or dependencies.
+          app="$(mktemp -d "$RUNNER_TEMP/private-csv.XXXXXXXX")"
+          git archive HEAD:nextjs | tar -x -C "$app"
+          cd "$app"
           npm ci --ignore-scripts --no-fund --no-audit
+          npm run validate
           npm run build
           npm test

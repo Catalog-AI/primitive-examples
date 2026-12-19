@@ -1,7 +1,6 @@
-import path from "node:path";
 export default {
   poweredByHeader: false,
   devIndicators: false,
-  turbopack: { root: path.resolve(import.meta.dirname, "..") },
+  turbopack: { root: import.meta.dirname },
   serverExternalPackages: ["@primitivesystems/sdk"],
 };
