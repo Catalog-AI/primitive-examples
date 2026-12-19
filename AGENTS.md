@@ -2,6 +2,8 @@
 
 These examples move bounded TypeScript work out of a web request. The Next.js app authenticates the user, reads the source data and stores the run ID with its owner. The job receives up to 256 KiB of non-sensitive JSON and writes a private result. Each attempt can run for up to an hour with pure JavaScript dependencies and no internet access. For polling an external database or running a native binary, use a different worker.
 
+For machine-readable guidance, read the [AI Catalog](https://primitivesystems.dev/.well-known/ai-catalog.json). You can [verify the server card from the homepage](docs/mcp.md#discover-the-docs-endpoint) with three public requests, before connecting an MCP client.
+
 ## Choose a check
 
 Use Node 24.20 or later on the 24.x line. Run these commands from the repository root. They need no package installation, credentials or payment method.
