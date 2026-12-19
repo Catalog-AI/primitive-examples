@@ -37,6 +37,8 @@ for (const [name, alias] of Object.entries(aliases)) {
   const text = bytes.toString("utf8");
   const header = text.match(/^---\nname: ([a-z-]+)\ndescription: ([^\n]+)\n---\n/);
   assert.equal(header?.[1], name);
+  // Dollar-prefixed digits are positional arguments when Claude Code loads a skill.
+  assert.doesNotMatch(text, /\$\d/, "Use USD for prices in " + name);
   assert.doesNotMatch(text, /\x60\x60\x60|~~~|\b(curl|wget|npx|bash|powershell|sudo)\b|\.(mjs|sh|exe)\b|<script|\b(hooks|allowed-tools):/i);
   for (const [, target] of text.matchAll(/\]\(([^)]+)\)/g)) {
     assert.equal(new URL(target).origin, site);
@@ -49,6 +51,9 @@ for (const [name, alias] of Object.entries(aliases)) {
   } else {
     assert.match(text, /no general internet access/);
     assert.match(text, /existing worker/);
+    assert.match(text, /Primitive Systems maintains this guide/);
+    assert.match(text, /USD 0\.0001 per billed second/);
+    assert(text.includes("USD " + ((300 * 600 + 30 * 60) * 0.0001).toFixed(2)));
   }
   const digest = "sha256:" + hash("sha256", bytes);
   if (!offline) {
