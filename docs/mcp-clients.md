@@ -40,6 +40,28 @@ Try a synthetic question that gives the agent a reason to compare options.
 
 Check the tool history for `job_limits` and `estimate_job`. At the [published rate](field-guide.md#how-much-does-a-retry-cost), two 1,200-second launches cost **$0.24** before credits and tax. A retry adds another launch. If the work needs a direct database connection, keep that step in the app or a worker with database access. The [starter example](../saas-starter/README.md) shows how to verify file ownership and bytes after restarting the app. If the connection fails, use the [HTTP examples](mcp.md) to check the service independently.
 
+## Validate the worker before deployment
+
+A Next.js route can pass its tests even when the job cannot be packaged. To check the actual worker locally, use a development checkout of these examples. No project key or hosted run is needed.
+
+1. Follow the [signed installation guide](https://primitivesystems.dev/docs/install) with Node 24.20+ on the 24.x line and npm 11. Review the installer and its published hash. Use its dry run before allowing changes. Install in the examples root, then review the dependency and lockfile changes. This adds the SDK and Zod, plus the CLI and esbuild for development. The documentation connection above installs none of them.
+2. Run the following from that same directory. Validation bundles the local code without deploying it. The second command runs the [deterministic calculation](inventory.md) with synthetic inputs.
+
+```sh
+./node_modules/.bin/primitivectl validate jobs/inventory-report.ts --json
+node examples/check-inventory.mjs
+```
+
+Look for `"mode":"offline"` and `"status":"preview"`. The file list should include [jobs/inventory-report.ts](../jobs/inventory-report.ts), [jobs/inventory-report.json](../jobs/inventory-report.json) and [jobs/inventory.ts](../jobs/inventory.ts). The calculation should report 49,415 stockouts and 1,319,085 units short. Run the [Next.js and PostgreSQL test](../saas-starter/README.md#run-the-proof-locally) separately to verify delivery.
+
+| CLI error | What to check |
+| --- | --- |
+| `INVALID_ENTRY` | Put the TypeScript entry at `jobs/NAME.ts` and its manifest at `jobs/NAME.json`. Run from the project root. |
+| `INVALID_MANIFEST` | Match both filenames to `name` in the manifest and job. Use the four fields in the example, including a bounded input schema. |
+| `BUILD_FAILED` | Keep local helpers under `jobs/`. For example, import `./inventory.ts` from the report. A web route can import the same pure helper from there. A job cannot import the web app or a helper above that directory. Check installed JS dependencies too. |
+
+A successful preview covers packaging. Review inputs, costs, file retention and access checks before authorizing a hosted deployment.
+
 ## VS Code with Copilot or GitHub Copilot CLI
 
 For a single project, merge the `primitiveDocs` entry into `mcpServers` in the workspace-root `.mcp.json`. Review the change before sharing a workspace configuration. To keep it personal, use `$COPILOT_HOME/mcp-config.json`, normally `~/.copilot/mcp-config.json`. Choose one location and preserve any other servers.
