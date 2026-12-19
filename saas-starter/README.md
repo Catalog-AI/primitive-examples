@@ -65,7 +65,7 @@ Bind `receipt.id` to the saved request and return 202. If the connection fails b
 
 ## Deliver the private CSV after a restart
 
-Look up the request using both the request ID and the current user. Check active team membership. Fetch the saved run and require a successful status, the expected job, a single matching output artifact, a valid expiry and a bounded size. The last lines check the bytes and the owner again before returning a download.
+Look up the request using both the request ID and the current user. Check active team membership. Fetch the saved run and require a successful status, the expected job, a single matching output artifact, a valid expiry and a bounded size. The [artifact metadata](../docs/private-downloads.md#which-field-contains-the-sha-256) uses `file.digest` for the SHA-256 of the file. The last lines check the bytes and the owner again before returning a download.
 
 ```ts
 const bytes = await jobs.artifacts.downloadVerified(file);

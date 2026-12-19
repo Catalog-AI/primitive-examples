@@ -85,6 +85,12 @@ export async function fixture(job) {
         if (state.mode === "wrong-run") record.id = "run_other";
         if (state.mode === "wrong-file") file.id = "file_other";
         if (state.mode === "wrong-size") file.size++;
+        if (state.mode === "wrong-digest-field") {
+          // Same valid bytes and hash, but a field absent from the API.
+          file.sha256 = file.digest;
+          delete file.digest;
+        }
+        if (state.mode === "wrong-digest") file.digest = "0".repeat(64);
         if (state.mode === "too-large")
           file.size = (first.input.monthly ? 3 * 1024 * 1024 : 1024) + 1;
         return reply({

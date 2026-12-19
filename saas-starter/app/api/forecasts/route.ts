@@ -214,6 +214,8 @@ export async function GET(request: Request) {
       run.artifacts.length !== 1 ||
       file.name !== "inventory.csv" ||
       file.contentType !== "text/csv" ||
+      typeof file.digest !== "string" ||
+      !/^[0-9a-f]{64}$/.test(file.digest) ||
       !Number.isSafeInteger(file.size) ||
       file.size < 1 ||
       file.size > (report.monthly ? 3 * 1024 * 1024 : 1024) ||
