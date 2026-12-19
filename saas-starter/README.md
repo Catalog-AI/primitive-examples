@@ -6,7 +6,7 @@ This optional recipe uses the [Next.js SaaS Starter](https://github.com/nextjs/s
 
 **Choose it for computation on small, non-sensitive inputs.** The job receives three integers and an optional choice of file format. It cannot open your database. If the slow step is reading millions of rows, keep a [worker close to that database](../docs/retry-report.md). If you already run containers on Google Cloud, [compare the two operating models and costs](../docs/typescript-cloud-run-jobs.md).
 
-To compare this design with the worker in your app, try the [optional project checklists for Codex and Claude Code](../docs/plugins.md#compare-workers-inside-a-project). The test below works without either client.
+To compare this design with the worker in your app, try the [optional project checklists for Codex and Claude Code](../docs/plugins.md#compare-workers-inside-a-project). The test below works without either client. Before adapting the worker, [check that the CLI can package it](../docs/mcp-clients.md#validate-the-worker-before-deployment).
 
 ## Run the proof locally
 

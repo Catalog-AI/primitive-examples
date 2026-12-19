@@ -43,6 +43,21 @@ assert.deepEqual(clients.match(/^claude mcp .+$/gm), [
   "claude mcp get primitive_docs",
 ]);
 assert.ok(clients.includes("claude mcp remove --scope local primitive_docs"));
+const layout = clients.split("## Validate the worker before deployment\n")[1].split("\n## ")[0];
+assert.deepEqual(layout.match(/^\x60{3}sh\n([\s\S]+?)\n\x60{3}/m)[1].split("\n"), [
+  "./node_modules/.bin/primitivectl validate jobs/inventory-report.ts --json",
+  "node examples/check-inventory.mjs",
+]);
+assert.ok(layout.includes("https://primitivesystems.dev/docs/install"));
+const report = await load(repo, "jobs/inventory-report.json");
+assert.equal(report.name, "inventory-report");
+assert.equal((await readFile(new URL("jobs/inventory-report.ts", repo), "utf8")).includes('from "./inventory.ts"'), true);
+for (const name of ["inventory-report.ts", "inventory-report.json", "inventory.ts"]) {
+  assert.ok(layout.includes("](../jobs/" + name + ")"));
+}
+assert.ok((await readFile(new URL("saas-starter/README.md", repo), "utf8")).includes(
+  "](../docs/mcp-clients.md#validate-the-worker-before-deployment)",
+));
 assert.deepEqual(configs, [
   { mcpServers: { primitiveDocs: { type: "http", url, tools } } },
   { mcpServers: { primitiveDocs: { httpUrl: url, includeTools: tools } } },
