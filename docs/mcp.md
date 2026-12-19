@@ -4,6 +4,43 @@ A Next.js route submits 300 background exports. Each export runs for 600 seconds
 
 **The estimate is $18.18 before credits and tax. One submission needs $0.132 available.** The reservation covers the worst case while the job is running. Only billed time consumes credit.
 
+## Discover the docs endpoint
+
+Start with the homepage. Its HTTP Link header points to the [AI Catalog](https://primitivesystems.dev/.well-known/ai-catalog.json). The [ARD alias](https://primitivesystems.dev/.well-known/ard.json) serves the same six entries. They describe the [MCP server card](https://primitivesystems.dev/.well-known/mcp/server-card.json), two skills, the Jobs API, the public MPP offer and the documentation plugin.
+
+With Node 24.20 or later on the 24.x line, run this from any directory. It makes one HEAD request and two GETs to fixed public paths. It checks that the catalog and server card agree on the digest, version and expected endpoint. The digest detects a mismatch between files from the same publisher. You still need to decide whether you trust the publisher.
+
+```sh
+node --input-type=module <<'JS'
+import assert from 'node:assert/strict'
+import { hash } from 'node:crypto'
+
+const origin = 'https://primitivesystems.dev'
+const read = async (path, method = 'GET') => {
+  const response = await fetch(origin + path, {
+    method, credentials: 'omit', redirect: 'error',
+    headers: { dnt: '1', 'sec-gpc': '1' }, signal: AbortSignal.timeout(12000)
+  })
+  assert.equal(response.status, 200)
+  return response
+}
+const home = await read('/', 'HEAD')
+assert(home.headers.get('link')?.includes('</.well-known/ai-catalog.json>; rel="ai-catalog"'))
+const catalog = await (await read('/.well-known/ai-catalog.json')).json()
+const path = '/.well-known/mcp/server-card.json'
+const entry = catalog.entries.find(item => item.url === origin + path)
+assert.equal(entry?.type, 'application/mcp-server-card+json')
+const bytes = await (await read(path)).bytes()
+assert.equal('sha256:' + hash('sha256', bytes), entry.digest)
+const card = JSON.parse(new TextDecoder().decode(bytes))
+assert.equal(card.version, entry.version)
+assert.deepEqual(card.remotes, [{ type: 'streamable-http', url: origin + '/mcp' }])
+console.log({ entries: catalog.entries.length, docs: card.remotes[0].url })
+JS
+```
+
+Expect six entries and `https://primitivesystems.dev/mcp`. Use that read-only endpoint to ask about limits or estimate costs. The [Jobs API contract](https://primitivesystems.dev/openapi.json) describes how to submit work separately. To inspect refill availability, use GET on the [MPP offer](https://primitivesystems.dev/mpp/credits). A project key cannot approve a purchase. An eligible US business workspace owner must approve the exact total including applicable tax.
+
 ## Try all five tools without an account
 
 Inspect [estimate-job.mjs](../examples/estimate-job.mjs) and run it with Node 24 from the repository root. It sends fixed public questions to [Primitive Systems](https://primitivesystems.dev/agents) over HTTPS. There are no package dependencies, credentials, job submissions or billing actions.

@@ -1,8 +1,10 @@
 # Primitive Systems · TypeScript background jobs for Next.js
 
-[Primitive Systems](https://primitivesystems.dev/) runs finite TypeScript jobs on AWS Fargate. A Next.js route submits JSON and returns a run ID. The worker can finish after the web server restarts. When the customer comes back, your app checks ownership before serving the private result.
+[Primitive Systems](https://primitivesystems.dev/) runs managed TypeScript background jobs on AWS Fargate. A Next.js route submits JSON and returns a run ID. The worker can finish after the web server restarts. When the customer comes back, your app checks ownership before serving private artifacts such as a CSV.
 
-**Check the workload first.** Jobs have no internet access. Read from your database or external API in your app. Send at most 256 KiB of non-sensitive JSON. Use pure JavaScript dependencies and allow up to one hour per attempt. If the job must stream your database, fetch URLs or run native binaries inside the worker, choose another runtime. See [current limits](https://primitivesystems.dev/limits).
+**Check the workload first.** The job has no outbound network access. Read from your database or external API in your app. Send at most 256 KiB of non-sensitive JSON. Use pure JavaScript dependencies and allow up to one hour per attempt. See [current limits](https://primitivesystems.dev/limits).
+
+Choose a job for a calculation with a fixed input and a result you can check. If an agent needs an interactive shell, compare [sandbox options](https://primitivesystems.dev/blog/primitive-vs-agent-sandboxes). If the worker needs a live database connection or a native binary, [compare runtimes](docs/compare.md) before moving it.
 
 [Agent quickstart](AGENTS.md) · [Versioned examples feed](https://raw.githubusercontent.com/Catalog-AI/primitive-examples/main/feed.json) · [Next.js recovery](nextjs/README.md) · [Workload comparison](docs/compare.md) · [Agent plugins](docs/plugins.md) · [MPP checks](mpp/README.md)
 
@@ -10,6 +12,7 @@
 
 | Goal | Start here |
 | --- | --- |
+| Find the docs, skills, API and payment offer from one domain | [Verify the homepage link and server card with Node](docs/mcp.md#discover-the-docs-endpoint) · [AI Catalog](https://primitivesystems.dev/.well-known/ai-catalog.json) |
 | Check runtime limits, SDK fingerprints or retry pricing | [Field guide for a 30-minute export](docs/field-guide.md) |
 | Reproduce two writes with the same hash | Run `node examples/check.mjs` offline |
 | Verify a real private CSV without a signup | [One hosted trial, including cleanup](docs/hosted-export.md) |
