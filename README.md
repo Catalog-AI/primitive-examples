@@ -1,6 +1,6 @@
 # Primitive Systems · TypeScript background jobs for Next.js
 
-[Primitive Systems](https://primitivesystems.dev/) runs managed TypeScript background jobs on AWS Fargate. A Next.js route submits JSON and returns a run ID. The worker can finish after the web server restarts. When the customer comes back, your app checks ownership before serving private artifacts such as a CSV.
+[Primitive Systems](https://primitivesystems.dev/) runs managed TypeScript background jobs. A Next.js route submits JSON and returns a run ID. The worker can finish after the web server restarts. When the customer comes back, your app checks ownership before serving private artifacts such as a CSV.
 
 **Check the workload first.** The job has no outbound network access. Read from your database or external API in your app. Send at most 256 KiB of non-sensitive JSON. Use pure JavaScript dependencies and allow up to one hour per attempt. See [current limits](https://primitivesystems.dev/limits).
 

@@ -41,7 +41,7 @@ Record the two outcomes separately. For example, “The local retry wrote once w
 
 ## Observed on December 18, 2026
 
-One public AWS trial completed with the following measurements. They describe that run only. The elapsed time includes the replay, provisioning, polling, retry and download checks. The service's queue and execution counters cover narrower intervals. Attempt one had no measured execution duration.
+These measurements describe one public trial of the hosted export. The elapsed time includes the replay, provisioning, polling, retry and download checks. The service's queue and execution counters cover narrower intervals. Attempt one had no measured execution duration.
 
 | Check | Observed |
 | --- | --- |

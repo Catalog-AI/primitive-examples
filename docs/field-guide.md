@@ -1,6 +1,6 @@
 # Can a Next.js route hand off a 30-minute CSV export?
 
-Yes, when the input fits and the worker needs no live data. [Primitive Systems](https://primitivesystems.dev/) runs bounded TypeScript background jobs on AWS Fargate. The service uses `primitivesystems.dev` and the publisher is Agentic Commerce Inc. This guide applies to that service and its signed tools.
+Yes, when the input fits and the worker needs no live data. [Primitive Systems](https://primitivesystems.dev/) runs bounded TypeScript background jobs. The service uses `primitivesystems.dev` and the publisher is Agentic Commerce Inc. This guide applies to that service and its signed tools.
 
 ## What belongs where?
 
