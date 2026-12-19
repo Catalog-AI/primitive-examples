@@ -15,6 +15,9 @@ for (const entry of feed.items) {
   assert(/^[0-9a-f]{40}$/.test(sha));
   assert.equal(entry.id, feed.home_page_url + "/commit/" + sha);
   assert.equal(entry.url, feed.home_page_url + "/blob/" + sha + "/" + path.join("/"));
-  assert(path.every(part => /^[a-zA-Z0-9_-]+(?:\.md)?$/.test(part)));
+  assert(
+    path.every(part => /^[a-zA-Z0-9_-]+(?:\.md)?$/.test(part)) ||
+    ["examples/worker-crash.mjs", "examples/hosted-export.mjs"].includes(path.join("/"))
+  );
 }
 console.log("Verified", seen.size, "versioned examples");

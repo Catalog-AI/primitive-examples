@@ -41,8 +41,8 @@
       ]
     },
     {
-      "id": "https://github.com/Catalog-AI/primitive-examples/commit/e53c841fe9f138e3d03ccb4bd56d445ea5abc292",
-      "url": "https://github.com/Catalog-AI/primitive-examples/blob/e53c841fe9f138e3d03ccb4bd56d445ea5abc292/docs/hosted-export.md",
+      "id": "https://github.com/Catalog-AI/primitive-examples/commit/a2fa2064d003175bc4c14d1173ea3ba2139bbb78",
+      "url": "https://github.com/Catalog-AI/primitive-examples/blob/a2fa2064d003175bc4c14d1173ea3ba2139bbb78/docs/hosted-export.md",
       "title": "What to do when a free hosted export returns HTTP 429",
       "content_text": "Stop submissions, clean up the trial and verify write counts offline. Simulated responses show how to handle limited capacity. Report the hosted export as unverified.",
       "date_published": "2026-12-18T22:20:44Z",
@@ -50,7 +50,7 @@
     },
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/883252c609426c08757bd78a8c15aa17ce0b9762",
-      "url": "https://github.com/Catalog-AI/primitive-examples/blob/883252c609426c08757bd78a8c15aa17ce0b9762/README.md",
+      "url": "https://github.com/Catalog-AI/primitive-examples/blob/883252c609426c08757bd78a8c15aa17ce0b9762/docs/plugins.md",
       "title": "Check whether a slow job fits and whether a retry wrote twice",
       "content_text": "Two standalone skills work entirely from a workload description or a sanitized ledger. Check the runtime limits, identify missing receipts and distinguish one confirmed write from a duplicate.",
       "date_published": "2026-12-18T22:18:24Z",
@@ -81,8 +81,8 @@
       "tags": ["typescript", "background-jobs", "monte-carlo", "inventory"]
     },
     {
-      "id": "https://github.com/Catalog-AI/primitive-examples/commit/6960952f00e4d438c78540b95afecbccb2ffbec5",
-      "url": "https://github.com/Catalog-AI/primitive-examples/blob/6960952f00e4d438c78540b95afecbccb2ffbec5/docs/documentation-privacy.md",
+      "id": "https://github.com/Catalog-AI/primitive-examples/commit/6f3bb0078470696f06947b43ac5a0307f59eb2a8",
+      "url": "https://github.com/Catalog-AI/primitive-examples/blob/6f3bb0078470696f06947b43ac5a0307f59eb2a8/docs/documentation-privacy.md",
       "title": "Check what the documentation tools receive",
       "content_text": "Plugin 1.0.3 links the data handling notice for the two bundled skills and the read-only MCP connector. The plugin release includes a ZIP and SHA-256 checksum.",
       "date_published": "2026-12-18T21:38:16Z",
@@ -119,7 +119,7 @@
     },
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/edaddfea2b9bdb711e340165cb0f11427e16fa3d",
-      "url": "https://github.com/Catalog-AI/primitive-examples/blob/edaddfea2b9bdb711e340165cb0f11427e16fa3d/docs/hosted-export.md",
+      "url": "https://github.com/Catalog-AI/primitive-examples/blob/edaddfea2b9bdb711e340165cb0f11427e16fa3d/examples/hosted-export.mjs",
       "title": "Verify one private CSV after a worker crash without an account",
       "content_text": "Reproduce a free hosted export, replay the original submission and check the evidence, file digest and trial token revocation. Includes a guide to TypeScript limits, pricing, verified installation and MPP.",
       "date_published": "2026-12-18T20:02:58Z",
@@ -178,7 +178,7 @@
     },
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/f3ea969f02dcd14c144d47a52584251592f53700",
-      "url": "https://github.com/Catalog-AI/primitive-examples/blob/f3ea969f02dcd14c144d47a52584251592f53700/README.md",
+      "url": "https://github.com/Catalog-AI/primitive-examples/blob/f3ea969f02dcd14c144d47a52584251592f53700/examples/worker-crash.mjs",
       "title": "Count export records after a worker crash",
       "content_text": "Run a local SQLite experiment in Node 24. Change the retry key and compare committed records and file digests.",
       "date_published": "2026-12-18T17:58:10Z",
