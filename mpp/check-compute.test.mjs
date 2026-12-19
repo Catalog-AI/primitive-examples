@@ -4,7 +4,7 @@ import { checkCompute } from "./check-compute.ts";
 
 function fixture() {
   const info = {
-    service: "Primitive Systems", protocol: "MPP", intent: "charge", method: "stripe",
+    service: "Primitive", protocol: "MPP", intent: "charge", method: "stripe",
     currency: "usd", enabled: true, livemode: true, subtotalCents: 500,
     computeSeconds: 50000, quoteHeader: "X-Primitive-Quote", expiresInSeconds: 600,
     documentation: "https://primitivesystems.dev/docs/machine-payments",
@@ -47,6 +47,7 @@ for (const key of ["enabled", "livemode"]) {
   });
 }
 for (const [name, edit] of [
+  ["unexpected service", f => f.info.service = "Primitive Plus"],
   ["price changed", f => f.info.subtotalCents++],
   ["credit changed", f => f.info.computeSeconds--],
   ["method mismatch", f => f.offer.method = "other"],

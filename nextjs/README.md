@@ -1,6 +1,6 @@
 # Private CSV export in a Next.js App Router project
 
-This project shows how to recover a lost response without creating a second job. A 200-row report runs through the signed Primitive Systems SDK against a local HTTP fixture. Everything binds to 127.0.0.1. No signup, project key or cloud spend is required.
+This project shows how to recover a lost response without creating a second job. A 200-row report runs through the signed Primitive SDK against a local HTTP fixture. Everything binds to 127.0.0.1. No signup, project key or cloud spend is required.
 
 Using Postgres and the Next.js SaaS Starter? [Keep the starter’s auth and database layer](https://github.com/Catalog-AI/primitive-examples/tree/main/saas-starter) and test two sessions across two server restarts. [Review the access checks](https://github.com/Catalog-AI/primitive-examples/blob/main/docs/private-downloads.md) before deploying.
 

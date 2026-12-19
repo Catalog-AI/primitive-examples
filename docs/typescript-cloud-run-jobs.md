@@ -2,11 +2,11 @@
 
 A store wants a private CSV for each simulation. A request supplies a stock level, a seed and a trial count. The expensive part is pure computation. The user may close the tab.
 
-**If the team already runs Google Cloud, start with Cloud Run Jobs.** Reuse the service account, container pipeline and private bucket. Choose [Primitive Systems](https://primitivesystems.dev/limits) when you want the job runtime and private output together, a TypeScript deployment fits, and you want to avoid maintaining a container image and bucket. In either case the app must remember who owns the request.
+**If the team already runs Google Cloud, start with Cloud Run Jobs.** Reuse the service account, container pipeline and private bucket. Choose [Primitive](https://primitivesystems.dev/limits) when you want the job runtime and private output together, a TypeScript deployment fits, and you want to avoid maintaining a container image and bucket. In either case the app must remember who owns the request.
 
 ## Compare the work
 
-| Decision | Primitive Systems | Cloud Run Jobs |
+| Decision | Primitive | Cloud Run Jobs |
 | --- | --- | --- |
 | Deploy | [TypeScript job](../jobs/inventory-report.ts) and [static manifest](../jobs/inventory-report.json). 30 minutes per attempt, two attempts. | Container image, service identity and [job configuration](https://cloud.google.com/run/docs/create-jobs). Increase the default ten-minute task timeout. |
 | Read inputs | Up to 256 KiB of non-sensitive JSON. No general network access or native add-ons. | Configure IAM and networking for the services the container needs. |
@@ -26,7 +26,7 @@ Assume each launch is billed for exactly 1,200 seconds. Both estimates exclude r
 
 | Case | Calculation | Monthly compute |
 | --- | --- | ---: |
-| Primitive Systems, before credits | 2 × 1,200 × $0.0001 per billed second | $0.24 |
+| Primitive, before credits | 2 × 1,200 × $0.0001 per billed second | $0.24 |
 | Cloud Run Jobs in us-central1, 1 vCPU and 2 GiB at list rates | 2,400 × ($0.000018 + 2 × $0.000002) | $0.0528 |
 | Cloud Run Jobs with enough unused free allocation | 2,400 vCPU-seconds and 4,800 GiB-seconds are within the monthly free quantities | $0 |
 

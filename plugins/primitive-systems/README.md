@@ -1,4 +1,4 @@
-# Primitive Systems
+# Primitive
 
 Plan a TypeScript background job for a slow Next.js route. The two skills help you check whether a workload fits, estimate retry costs and tell a repeated write from a repeated attempt. Five public documentation tools search guides, fetch a page by ID, check current limits, retrieve examples and calculate estimates.
 
@@ -16,6 +16,6 @@ For a retry investigation, the skill can reason about sanitized evidence already
 
 The [MIT license](LICENSE) covers the four manifests and two bundled skill files only. The icon, trademarks, SDK, CLI and hosted service are excluded.
 
-[Agentic Commerce Inc.](https://primitivesystems.dev/terms) operates [Primitive Systems](https://primitivesystems.dev/agents) and publishes these files through [Catalog-AI on GitHub](https://github.com/Catalog-AI/primitive-examples).
+[Agentic Commerce Inc.](https://primitivesystems.dev/terms) operates [Primitive](https://primitivesystems.dev/agents) and publishes these files through [Catalog-AI on GitHub](https://github.com/Catalog-AI/primitive-examples).
 
 [Installation](https://github.com/Catalog-AI/primitive-examples/blob/main/docs/plugins.md) · [Walkthrough](https://github.com/Catalog-AI/primitive-examples/blob/main/docs/mcp.md) · [Tool privacy](https://github.com/Catalog-AI/primitive-examples/blob/main/docs/documentation-privacy.md) · [Service privacy](https://primitivesystems.dev/privacy) · [Terms](https://primitivesystems.dev/terms) · [Support](https://primitivesystems.dev/support)

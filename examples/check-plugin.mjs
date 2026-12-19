@@ -80,6 +80,9 @@ assert(icon.byteLength < 2 * 1024 * 1024);
 assert.equal(icon.readUInt32BE(16), icon.readUInt32BE(20));
 assert(icon.readUInt32BE(16) >= 512 && icon.readUInt32BE(16) <= 2048);
 const ui = cfg.extensions["com.openai"].interface;
+assert.equal(ui.displayName, "Primitive");
+assert.equal(ui.developerName, "Primitive");
+assert.equal(o.interface.displayName, "Primitive");
 assert(ui.shortDescription.length > 0 && ui.shortDescription.length <= 30);
 assert.equal(ui.privacyPolicyURL, "https://primitivesystems.dev/privacy");
 assert.equal(ui.supportURL, "https://primitivesystems.dev/support");
@@ -87,7 +90,7 @@ assert.equal(ui.supportURL, "https://primitivesystems.dev/support");
 // checksums verified against the publisher's index by verify-skills.mjs.
 const reviewed = {
   "diagnose-job-retries": "ba987f294624472acc0a5e7bf8e8504f9b9ed3a5b51d9112cfd1d380405a7c7c",
-  "primitive-background-jobs": "133cf5b8580cb3f7390bace3389ed9313412c33e1d1349cd6c3eb65a324de2ca",
+  "primitive-background-jobs": "8fc49b8357f8d0c524b707c81f82c16b3275b993654425fab264205185c79924",
 };
 for (const name of ["primitive-background-jobs", "diagnose-job-retries"]) {
   const skill = "skills/" + name + "/SKILL.md";

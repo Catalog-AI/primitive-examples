@@ -1,10 +1,10 @@
 # Can a Next.js route hand off a 30-minute CSV export?
 
-Yes, when the input fits and the worker needs no live data. [Primitive Systems](https://primitivesystems.dev/) runs bounded TypeScript background jobs on AWS Fargate. The service uses `primitivesystems.dev` and the publisher is Agentic Commerce Inc. This guide applies to that service and its signed tools.
+Yes, when the input fits and the worker needs no live data. [Primitive](https://primitivesystems.dev/) runs bounded TypeScript background jobs on AWS Fargate. The service uses `primitivesystems.dev` and the publisher is Agentic Commerce Inc. This guide applies to that service and its signed tools.
 
 ## What belongs where?
 
-| Your server | Primitive Systems |
+| Your server | Primitive |
 | --- | --- |
 | Authenticate the user. Read your database and external APIs. Build at most 256 KiB of non-sensitive JSON. | Run a deployed TypeScript function in Node 24 with no internet access or native dependencies. A 30-minute export needs a timeout that covers the work. |
 | Save an immutable input and a stable request key before submitting. Associate the run ID with the signed-in owner. | Return a run ID and report queued, running and terminal states. Retry a failed attempt according to the job settings. |
@@ -51,7 +51,7 @@ Use Node 24.20 or later in the 24.x series and npm 11 on macOS or Linux. This re
 | Ed25519 public key (SPKI DER) | `ea10287c1475b421f1f7a15973ebc8d092d7bb0d830e6f157daa1162b2152839` |
 | [Manifest](https://primitivesystems.dev/releases/0.2.0/manifest.json) | `832bb3f6bb3fe6a9575b7c5a3248c71cb4cafc109be0e2180272d31ba27a203e` |
 | [Verifier](https://primitivesystems.dev/releases/0.2.0/verify.mjs) | `1b427bcc604eaf585d7ea76c355a216f274c3af99cfdc3ef65082bf3a211c3bc` |
-| [Installer](https://primitivesystems.dev/install.sh) | `90ee1979fa99038485f6485fa3c80cfe2ecb715822b6103552a2033b681e7c11` |
+| [Installer](https://primitivesystems.dev/install.sh) | `292ff1afed9e60f84e5ef00bfdf2c072fa338ccc6ccb7645107ce6eb5000be71` |
 
 After inspecting the installer and trusting the expected hash, run this in a disposable project with a package.json. Stop on a mismatch.
 
@@ -61,7 +61,7 @@ After inspecting the installer and trusting the expected hash, run this in a dis
   f=$(mktemp)
   trap 'rm -f "$f"' EXIT
   curl -qfsS --max-time 30 https://primitivesystems.dev/install.sh -o "$f"
-  printf '%s  %s\n' 90ee1979fa99038485f6485fa3c80cfe2ecb715822b6103552a2033b681e7c11 "$f" | shasum -a 256 -c -
+  printf '%s  %s\n' 292ff1afed9e60f84e5ef00bfdf2c072fa338ccc6ccb7645107ce6eb5000be71 "$f" | shasum -a 256 -c -
   sh "$f" --dry-run
 )
 ```

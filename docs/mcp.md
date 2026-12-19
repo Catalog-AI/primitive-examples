@@ -43,7 +43,7 @@ Expect six entries and `https://primitivesystems.dev/mcp`. Use that read-only en
 
 ## Try all five tools without an account
 
-Inspect [estimate-job.mjs](../examples/estimate-job.mjs) and run it with Node 24 from the repository root. It sends fixed public questions to [Primitive Systems](https://primitivesystems.dev/agents) over HTTPS. There are no package dependencies, credentials, job submissions or billing actions.
+Inspect [estimate-job.mjs](../examples/estimate-job.mjs) and run it with Node 24 from the repository root. It sends fixed public questions to [Primitive](https://primitivesystems.dev/agents) over HTTPS. There are no package dependencies, credentials, job submissions or billing actions.
 
 ```sh
 node examples/estimate-job.mjs
@@ -61,7 +61,7 @@ The second attempt uses the 60-second minimum. A 600-second timeout with two all
 
 ## What a coding agent can do
 
-[Watch the eight examples](https://raw.githubusercontent.com/Catalog-AI/primitive-examples/main/docs/plugin-walkthrough.mp4) (MP4, 1 min 57 s) or use the questions below in a client with the [public plugin](plugins.md). The walkthrough replays excerpts from eight fresh Codex sessions on December 18, 2026. Each session had the documentation MCP and a public question. We disabled shell access and web search, and explicitly allowed only public reads. The session had no access to a workspace, a payment tool or job execution. These are examples of how to use the server once connected. They do not measure how often an agent discovers the product on its own.
+[Watch the eight examples](https://raw.githubusercontent.com/Catalog-AI/primitive-examples/main/docs/plugin-walkthrough.mp4) (MP4, 1 min 57 s) or use the questions below in a client with the [public plugin](plugins.md). The walkthrough replays excerpts from eight Codex sessions on December 18, 2026. The prompts and answers retain the wording used at the time. Each session had the documentation MCP and a public question. We disabled shell access and web search, and explicitly allowed only public reads. The session had no access to a workspace, a payment tool or job execution. These are examples of how to use the server once connected. They do not measure how often an agent discovers the product on its own.
 
 | Question | What to check | Public tools observed |
 | --- | --- | --- |

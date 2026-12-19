@@ -1,8 +1,8 @@
-# Privacy for the Primitive Systems documentation tools
+# Privacy for the Primitive documentation tools
 
 Effective December 18, 2026 · Operated by [Agentic Commerce Inc.](https://primitivesystems.dev/terms)
 
-This notice supplements the [Primitive Systems privacy policy](https://primitivesystems.dev/privacy) for the [public documentation connector](https://primitivesystems.dev/agents#documentation-mcp) and the [two bundled skills](../plugins/primitive-systems/). The tools work without an account.
+This notice supplements the [Primitive privacy policy](https://primitivesystems.dev/privacy) for the [public documentation connector](https://primitivesystems.dev/agents#documentation-mcp) and the [two bundled skills](../plugins/primitive-systems/). The tools work without an account.
 
 ## What your client sends
 
@@ -16,4 +16,4 @@ The server runs on AWS in Northern Virginia, US. It processes tool arguments in 
 
 ## Your choices
 
-Your AI client handles your conversations under its own privacy settings. You can review proposed calls where your client supports that, disconnect the server to stop future requests and uninstall the plugin to remove the bundled skills. For questions or privacy requests, [contact Primitive Systems support](https://primitivesystems.dev/support). Leave sensitive data out of your message.
+Your AI client handles your conversations under its own privacy settings. You can review proposed calls where your client supports that, disconnect the server to stop future requests and uninstall the plugin to remove the bundled skills. For questions or privacy requests, [contact Primitive support](https://primitivesystems.dev/support). Leave sensitive data out of your message.

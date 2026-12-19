@@ -1,4 +1,4 @@
-# Use Primitive Systems from a coding agent
+# Use Primitive from a coding agent
 
 [Connect just the public documentation server to one project](mcp-clients.md#connect-one-project) in Codex or Claude Code to compare a slow TypeScript job with your current worker. No Primitive account or plugin is required. If you prefer to stay offline, [add the two checklists](#compare-workers-inside-a-project) instead.
 
@@ -12,7 +12,7 @@ The bundled skills help with workload selection and retry analysis using public 
 
 ## Compare workers inside a project
 
-If you use Codex or Claude Code, you can add two optional Markdown skills to one trusted project. Read [the workload checklist](../skills/primitive-background-jobs/SKILL.md) and [the retry checklist](../skills/diagnose-job-retries/SKILL.md) first. The skills come from Primitive Systems and describe where its runtime fits. They also cover when to keep your existing worker.
+If you use Codex or Claude Code, you can add two optional Markdown skills to one trusted project. Read [the workload checklist](../skills/primitive-background-jobs/SKILL.md) and [the retry checklist](../skills/diagnose-job-retries/SKILL.md) first. The skills come from Primitive and describe where its runtime fits. They also cover when to keep your existing worker.
 
 Run this from the project root. Omit either client you do not use. Installation fetches the skills CLI and the public repository over the network. Review the proposed changes. Stop if an existing skill would be overwritten.
 
@@ -44,9 +44,9 @@ To remove the checklists, undo only the additions for these two skills and their
 
 | Client | How to find the docs | What you get |
 | --- | --- | --- |
-| Claude | Open [Primitive Systems Docs](https://claude.ai/directory/primitive-systems-docs) by Agentic Commerce Inc. Workspace settings can limit which connectors are available. | A remote connector with five public tools. Use the separate Claude Code instructions below for the bundled skills. |
+| Claude | Open [Primitive Docs](https://claude.ai/directory/primitive-systems-docs) by Agentic Commerce Inc. Workspace settings can limit which connectors are available. | A remote connector with five public tools. Use the separate Claude Code instructions below for the bundled skills. |
 | An MCP client | Search the [official registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=primitive-systems) for `primitive-systems`. Match `io.github.Catalog-AI/primitive-systems` and use the Streamable HTTP URL `https://primitivesystems.dev/mcp`. | Live lookups of public guides, examples, job limits and cost estimates. No Primitive login or API key is needed. |
-| Context7 for product documentation | Select the verified [Primitive Systems](https://context7.com/llmstxt/primitivesystems_dev_llms_txt) with library ID `/llmstxt/primitivesystems_dev_llms_txt`. | Indexed snippets from the [public documentation](https://primitivesystems.dev/llms.txt). Check the current [limits](https://primitivesystems.dev/limits) and [prices](https://primitivesystems.dev/pricing) before planning a deployment. |
+| Context7 for product documentation | Select the verified [Primitive](https://context7.com/llmstxt/primitivesystems_dev_llms_txt) with library ID `/llmstxt/primitivesystems_dev_llms_txt`. | Indexed snippets from the [public documentation](https://primitivesystems.dev/llms.txt). Check the current [limits](https://primitivesystems.dev/limits) and [prices](https://primitivesystems.dev/pricing) before planning a deployment. |
 | Context7 for working examples | Choose [Next.js background jobs](https://context7.com/catalog-ai/primitive-examples) with library ID `/catalog-ai/primitive-examples`. | TypeScript routes, private CSV downloads and retry tests from this repository. [Run the Next.js and PostgreSQL test](../saas-starter/README.md) before adapting the code. |
 
 For example, ask “How can a customer start a report, close the tab and download it after a Next.js deploy without another user seeing it?” With the examples library, check the code against the [complete route](../saas-starter/app/api/forecasts/route.ts). A submission key recovers an interrupted request. The signed session and database checks decide who can download the result.

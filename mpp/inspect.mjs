@@ -15,7 +15,8 @@ export async function inspect({ quote, purchase, cents } = {}, request = fetch) 
     const reply = await request(endpoint, { ...options, signal: AbortSignal.timeout(10000) });
     requireMatch(reply.status === 200);
     const service = await reply.json();
-    requireMatch(service.service === "Primitive Systems" && service.method === "stripe" &&
+    requireMatch((service.service === "Primitive" || service.service === "Primitive Systems") &&
+      service.method === "stripe" &&
       service.intent === "charge" && service.livemode === true && typeof service.enabled === "boolean" &&
       service.currency === "usd" && service.subtotalCents === 500 && service.computeSeconds === 50000);
     return { enabled: service.enabled, ownerApprovalRequired: true, subtotalCents: 500,

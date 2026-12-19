@@ -1,12 +1,12 @@
 {
   "version": "https://jsonfeed.org/version/1.1",
-  "title": "Primitive Systems examples",
+  "title": "Primitive examples",
   "home_page_url": "https://github.com/Catalog-AI/primitive-examples",
   "feed_url": "https://raw.githubusercontent.com/Catalog-AI/primitive-examples/main/feed.json",
   "description": "Versioned TypeScript jobs, retry experiments and agent tools. Each entry links to the tested source revision.",
   "authors": [
     {
-      "name": "Primitive Systems",
+      "name": "Primitive",
       "url": "https://primitivesystems.dev"
     }
   ],

@@ -26,7 +26,7 @@ jobs:
       - run: node examples/check-plugin.mjs
       - name: Check public documentation and the 300-export estimate
         run: node examples/estimate-job.mjs
-      - run: node examples/verify-skills.mjs
+      - run: node examples/verify-skills.mjs --brand-rollout
       - name: Verify anonymous MPP discovery and its stop conditions offline
         run: node --test mpp/check-compute.test.mjs
       - name: Verify MPP challenges offline without a wallet
@@ -38,7 +38,12 @@ jobs:
         run: |
           set -eu
           curl -qfsS --max-time 30 https://primitivesystems.dev/install.sh -o "$RUNNER_TEMP/primitive-install.sh"
-          printf '%s  %s\n' 90ee1979fa99038485f6485fa3c80cfe2ecb715822b6103552a2033b681e7c11 "$RUNNER_TEMP/primitive-install.sh" | sha256sum -c -
+          # The two reviewed installers differ only in the printed product name.
+          case "$(sha256sum "$RUNNER_TEMP/primitive-install.sh" | cut -d' ' -f1)" in
+            292ff1afed9e60f84e5ef00bfdf2c072fa338ccc6ccb7645107ce6eb5000be71) ;;
+            90ee1979fa99038485f6485fa3c80cfe2ecb715822b6103552a2033b681e7c11) echo "Previous installer still live" ;;
+            *) echo "Unrecognized installer" >&2; exit 1 ;;
+          esac
           sh "$RUNNER_TEMP/primitive-install.sh" --install
           ./node_modules/.bin/primitivectl validate jobs/report.ts --json
           npm run test:report

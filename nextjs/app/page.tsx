@@ -36,7 +36,7 @@ export default function Page() {
   return (
     <main>
       <header>
-        <strong>Primitive Systems</strong>
+        <strong>Primitive</strong>
         <span>LOCAL DEMO</span>
       </header>
       <p className="tag">NEXT.JS / PRIVATE EXPORTS</p>

@@ -21,10 +21,10 @@
   "extensions": {
     "com.openai": {
       "interface": {
-        "displayName": "Primitive Systems",
+        "displayName": "Primitive",
         "shortDescription": "Plan TypeScript jobs",
         "longDescription": "Plan a Next.js export, estimate usage across retries and check what would prove a duplicate write. Five read-only tools use public search terms and numerical inputs. Use synthetic examples and keep sensitive data out of queries. The server cannot read projects, deploy, run jobs or take payments.",
-        "developerName": "Primitive Systems",
+        "developerName": "Primitive",
         "category": "Developer Tools",
         "websiteURL": "https://primitivesystems.dev",
         "privacyPolicyURL": "https://primitivesystems.dev/privacy",

@@ -20,12 +20,12 @@ See the [table and uniqueness constraints](../saas-starter/schema.sql) and [work
 A server can fetch a file on behalf of a customer. It still has to decide which customer may receive it.
 
 - **Trigger.dev** can return a CSV string as task output. Its [limits](https://trigger.dev/docs/limits) allow up to 10 MB of output. Above 512 KB, Trigger.dev offloads it to object storage and [run retrieval](https://trigger.dev/docs/runs) can supply a presigned URL. For an existing Trigger.dev app, check the encoded size and retention first. To support revocation during transfer, fetch the result on the server and recheck access before responding. A shared presigned URL can outlive a membership.
-- **Primitive Systems** can store the CSV as a private artifact alongside a bounded TypeScript job. The app keeps the request and run IDs in Postgres. It verifies the artifact against the successful run and sends the file under the current user’s session. [Try the 2,266,683-byte case locally](../saas-starter/README.md#verify-the-100000-row-csv). Choose a networked worker if the computation itself needs a live database or API.
+- **Primitive** can store the CSV as a private artifact alongside a bounded TypeScript job. The app keeps the request and run IDs in Postgres. It verifies the artifact against the successful run and sends the file under the current user’s session. [Try the 2,266,683-byte case locally](../saas-starter/README.md#verify-the-100000-row-csv). Choose a networked worker if the computation itself needs a live database or API.
 - **Existing private storage** works with a worker you already run. Store a versioned object reference with the owner, expected size, digest and expiry. If the app promises immediate revocation, test the download path after removing access.
 
 ## Which field contains the SHA-256?
 
-For Primitive Systems, use `file.digest` from the successful run’s `artifacts` array. The [OpenAPI Artifact schema](https://primitivesystems.dev/openapi.json#/components/schemas/Artifact) requires `id`, `name`, `size`, `digest`, `contentType` and `expiresAt`. The [test fixture](../saas-starter/fixture.mjs) builds the metadata from actual report bytes. A mock that uses `sha256` in place of `digest` can hide a broken download.
+For Primitive, use `file.digest` from the successful run’s `artifacts` array. The [OpenAPI Artifact schema](https://primitivesystems.dev/openapi.json#/components/schemas/Artifact) requires `id`, `name`, `size`, `digest`, `contentType` and `expiresAt`. The [test fixture](../saas-starter/fixture.mjs) builds the metadata from actual report bytes. A mock that uses `sha256` in place of `digest` can hide a broken download.
 
 For example, the [one-row report](../saas-starter/README.md#verify-the-100000-row-csv) has the following integrity fields.
 

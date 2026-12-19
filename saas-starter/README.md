@@ -2,7 +2,7 @@
 
 A merchant enters a stock level, closes the tab and comes back for a private CSV. The Next.js route saves who asked for it and returns a receipt. A TypeScript job computes the report outside the request. There is no queue consumer or storage bucket for this app to run.
 
-This optional recipe uses the [Next.js SaaS Starter](https://github.com/nextjs/saas-starter/tree/6e33e58b1e553a41fe22e6b941a7229a002de361) session, active-user lookup, team memberships and Postgres client. Primitive Systems maintains the example here. It is separate from the upstream template.
+This optional recipe uses the [Next.js SaaS Starter](https://github.com/nextjs/saas-starter/tree/6e33e58b1e553a41fe22e6b941a7229a002de361) session, active-user lookup, team memberships and Postgres client. Primitive maintains the example here. It is separate from the upstream template.
 
 **Choose it for computation on small, non-sensitive inputs.** The job receives three integers and an optional choice of file format. It cannot open your database. If the slow step is reading millions of rows, keep a [worker close to that database](../docs/retry-report.md). If you already run containers on Google Cloud, [compare the two operating models and costs](../docs/typescript-cloud-run-jobs.md).
 
@@ -47,7 +47,7 @@ The route buffers a verified file before responding. Its limits are 1 KiB for a 
 
 ## Submit a background report from Next.js
 
-The [route](app/api/forecasts/route.ts) checks the user’s session and the request origin. It commits a row with a server-generated submission ID before calling Primitive Systems. These excerpts are checked against that route.
+The [route](app/api/forecasts/route.ts) checks the user’s session and the request origin. It commits a row with a server-generated submission ID before calling Primitive. These excerpts are checked against that route.
 
 ```ts
 const receipt = await jobs.runs.create(job, {

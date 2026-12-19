@@ -1,7 +1,7 @@
 {
   "name": "primitive-tools",
   "interface": {
-    "displayName": "Primitive Systems"
+    "displayName": "Primitive"
   },
   "plugins": [
     {

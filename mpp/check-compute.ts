@@ -29,7 +29,8 @@ export async function checkCompute(request: Request = fetch) {
     return record(await res.json());
   }
   const info = await get("/mpp/credits");
-  assert.equal(info.service, "Primitive Systems");
+  // The public endpoint and the examples can be released independently.
+  assert.ok(info.service === "Primitive" || info.service === "Primitive Systems");
   assert.equal(info.protocol, "MPP");
   assert.equal(typeof info.enabled, "boolean");
   if (!info.enabled || info.livemode !== true) {

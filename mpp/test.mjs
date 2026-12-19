@@ -31,7 +31,7 @@ test("public GET sends no credentials", async () => {
     assert.equal(init.headers, undefined);
     assert.equal(init.method, undefined);
     assert.equal(init.redirect, "error");
-    return Response.json({service:"Primitive Systems",method:"stripe",intent:"charge",currency:"usd",
+    return Response.json({service:"Primitive",method:"stripe",intent:"charge",currency:"usd",
       enabled:false,livemode:true,computeSeconds:50000,subtotalCents:500});
   });
   assert.equal(result.enabled,false);

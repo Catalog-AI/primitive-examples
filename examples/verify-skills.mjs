@@ -11,6 +11,10 @@ const aliases = {
 };
 const clients = new Map([["codex", ".agents"], ["claude-code", ".claude"]]);
 const args = process.argv.slice(2);
+// The site and repository roll out independently. The default check still
+// requires an exact match with this checkout, including the displayed name.
+const rollout = args[0] === "--brand-rollout";
+if (rollout) args.shift();
 const offline = args[0] === "--offline";
 if (offline) args.shift();
 const [mode, project, ...targets] = args;
@@ -51,19 +55,30 @@ for (const [name, alias] of Object.entries(aliases)) {
   } else {
     assert.match(text, /no general internet access/);
     assert.match(text, /existing worker/);
-    assert.match(text, /Primitive Systems maintains this guide/);
+    assert.match(text, /Primitive maintains this guide/);
     assert.match(text, /USD 0\.0001 per billed second/);
     assert(text.includes("USD " + ((300 * 600 + 30 * 60) * 0.0001).toFixed(2)));
   }
-  const digest = "sha256:" + hash("sha256", bytes);
+  let digest = "sha256:" + hash("sha256", bytes);
   if (!offline) {
     const route = index + "/" + name + "/SKILL.md";
     const item = skills.find(s => s.name === name);
     assert.equal(item.url, site + route);
     assert.equal(item.type, "skill-md");
-    assert.equal(item.description, header[2]);
+    const published = await read(route);
+    digest = "sha256:" + hash("sha256", published);
     assert.equal(item.digest, digest);
-    for (const path of [route, alias]) assert.deepEqual(await read(path), bytes, path);
+    assert.deepEqual(await read(alias), published, alias);
+    if (rollout && name === "primitive-background-jobs" &&
+        digest === "sha256:81cc9524918adfc73f123111ceb951adfd79d77bfb678907f9b54f9ec50ced0c") {
+      const renamed = value => value.replaceAll("Primitive Systems", "Primitive");
+      assert.equal(renamed(item.description), header[2]);
+      assert.deepEqual(Buffer.from(renamed(published.toString("utf8"))), bytes, route);
+      console.log("Checked the previous published skill during rollout");
+    } else {
+      assert.equal(item.description, header[2]);
+      assert.deepEqual(published, bytes, route);
+    }
   }
   for (const target of targets) {
     let installed = project;

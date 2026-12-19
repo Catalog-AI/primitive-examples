@@ -6,7 +6,7 @@ Review the [connection and data policy](documentation-privacy.md) first. Use syn
 
 ## Connect one project
 
-Use either of the following setups if you want current documentation without installing the plugin or skills. Skip this step if the plugin already connects the same server. Check the publisher and URL before allowing tool calls. The estimates come from Primitive Systems. Compare them with the alternatives you already run.
+Use either of the following setups if you want current documentation without installing the plugin or skills. Skip this step if the plugin already connects the same server. Check the publisher and URL before allowing tool calls. The estimates come from Primitive. Compare them with the alternatives you already run.
 
 ### Codex
 

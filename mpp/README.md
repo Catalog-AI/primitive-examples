@@ -1,6 +1,6 @@
-# Check a Primitive Systems MPP refill without paying
+# Check a Primitive MPP refill without paying
 
-A project key cannot spend money. Machine Payments Protocol (MPP) is for an owner-approved purchase of 50,000 compute seconds from Catalog, the merchant for Primitive Systems. Each block costs $5 plus applicable US sales tax. The owner must have a US business workspace and approve the final total in Billing. A hold on compute balance is separate from buying credit.
+A project key cannot spend money. Machine Payments Protocol (MPP) is for an owner-approved purchase of 50,000 compute seconds from Catalog, the merchant for Primitive. Each block costs $5 plus applicable US sales tax. The owner must have a US business workspace and approve the final total in Billing. A hold on compute balance is separate from buying credit.
 
 ## Check current availability
 

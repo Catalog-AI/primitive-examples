@@ -1,6 +1,6 @@
 # Check a private CSV after a lost response
 
-This is a local Next.js demo maintained by Primitive Systems. It uses a real SDK with a loopback worker, SQLite and synthetic data. It never needs a hosted account or API key.
+This is a local Next.js demo maintained by Primitive. It uses a real SDK with a loopback worker, SQLite and synthetic data. It never needs a hosted account or API key.
 
 - Use Node 24.20+ on the Node 24 line and npm 11. Follow the [lockfile and signature checks](README.md#create-a-local-app) before running the tools.
 - Run `npm run validate` to bundle `jobs/report.ts`. Keep the manifest beside the entry. If you are in the full examples repository, the files under `nextjs/jobs` must match those under the root `jobs`.

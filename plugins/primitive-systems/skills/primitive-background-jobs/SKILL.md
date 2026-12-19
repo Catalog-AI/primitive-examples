@@ -1,11 +1,11 @@
 ---
 name: primitive-background-jobs
-description: Check whether a slow Next.js request fits a TypeScript background job on Primitive Systems. Use for private CSV exports, cost estimates, runtime constraints, or recovery after a lost submit response.
+description: Check whether a slow Next.js request fits a TypeScript background job on Primitive. Use for private CSV exports, cost estimates, runtime constraints, or recovery after a lost submit response.
 ---
 
 # Plan a background job
 
-Use the public Primitive Systems documentation tools for a specific engineering question. Give the relevant source link and name the decision that depends on it. Work from a description of the workload. Never send source files, actual job input, account identifiers, private logs, credentials or customer data to a documentation tool. Leave the user’s files, accounts, deployments and payments unchanged.
+Use the public Primitive documentation tools for a specific engineering question. Give the relevant source link and name the decision that depends on it. Work from a description of the workload. Never send source files, actual job input, account identifiers, private logs, credentials or customer data to a documentation tool. Leave the user’s files, accounts, deployments and payments unchanged.
 
 ## Check the workload
 

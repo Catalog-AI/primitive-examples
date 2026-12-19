@@ -1,4 +1,4 @@
-# Working with the Primitive Systems examples
+# Working with the Primitive examples
 
 These examples move bounded TypeScript work out of a web request. The Next.js app authenticates the user, reads the source data and stores the run ID with its owner. The job receives up to 256 KiB of non-sensitive JSON and writes a private result. Each attempt can run for up to an hour with pure JavaScript dependencies and no internet access. For polling an external database or running a native binary, use a different worker.
 

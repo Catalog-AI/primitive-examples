@@ -1,6 +1,6 @@
 # Can I prepay for TypeScript background jobs by card over MPP?
 
-Yes. [Primitive Systems](https://primitivesystems.dev/) lets an eligible US business workspace owner buy **50,000 compute seconds for $5 plus applicable tax** through the Machine Payments Protocol (MPP). An authorized wallet supplies a Stripe Shared Payment Token for the approved amount. Your server uses the workspace balance for jobs. It keeps the project key separate from the payment approval.
+Yes. [Primitive](https://primitivesystems.dev/) lets an eligible US business workspace owner buy **50,000 compute seconds for $5 plus applicable tax** through the Machine Payments Protocol (MPP). An authorized wallet supplies a Stripe Shared Payment Token for the approved amount. Your server uses the workspace balance for jobs. It keeps the project key separate from the payment approval.
 
 ## Check the live offer without paying
 
