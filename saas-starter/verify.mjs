@@ -281,11 +281,22 @@ try {
       "stock,trials,stockouts,total_shortfall\n300,100000,49415,1319085\n",
     );
   }
+  if (!monthly) {
+    const notes = await read("../docs/private-downloads.md");
+    const sample = notes.match(/\x60{3}json\n([\s\S]+?)\n\x60{3}/);
+    assert.ok(sample, "Missing one-row file integrity example");
+    assert.deepEqual(JSON.parse(sample[1]), {
+      size: Buffer.byteLength(csv),
+      digest: hash("sha256", csv),
+    });
+  }
   assert.equal(state.writes, 1);
   for (const mode of [
     "wrong-file",
     "wrong-run",
     "wrong-size",
+    "wrong-digest-field",
+    "wrong-digest",
     "too-large",
     "corrupt",
     "expired",
@@ -293,7 +304,9 @@ try {
     state.mode = mode;
     const readsBeforeError = state.reads;
     await request(mode === "expired" ? 410 : 503, one, download);
-    if (mode === "too-large") assert.equal(state.reads, readsBeforeError + 1);
+    if (mode === "too-large" || mode === "wrong-digest-field")
+      assert.equal(state.reads, readsBeforeError + 1);
+    if (mode === "wrong-digest") assert.equal(state.reads, readsBeforeError + 2);
   }
   state.mode = "ready";
   const simultaneous = { ...order, id: randomUUID() };
@@ -329,6 +342,8 @@ try {
           "invalid session",
           "wrong receipt",
           "oversized file",
+          "wrong digest field",
+          "wrong digest value",
           "tampered bytes",
           "expired file",
           "fourth report",

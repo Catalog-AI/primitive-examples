@@ -23,6 +23,21 @@ A server can fetch a file on behalf of a customer. It still has to decide which 
 - **Primitive Systems** can store the CSV as a private artifact alongside a bounded TypeScript job. The app keeps the request and run IDs in Postgres. It verifies the artifact against the successful run and sends the file under the current user’s session. [Try the 2,266,683-byte case locally](../saas-starter/README.md#verify-the-100000-row-csv). Choose a networked worker if the computation itself needs a live database or API.
 - **Existing private storage** works with a worker you already run. Store a versioned object reference with the owner, expected size, digest and expiry. If the app promises immediate revocation, test the download path after removing access.
 
+## Which field contains the SHA-256?
+
+For Primitive Systems, use `file.digest` from the successful run’s `artifacts` array. The [OpenAPI Artifact schema](https://primitivesystems.dev/openapi.json#/components/schemas/Artifact) requires `id`, `name`, `size`, `digest`, `contentType` and `expiresAt`. The [test fixture](../saas-starter/fixture.mjs) builds the metadata from actual report bytes. A mock that uses `sha256` in place of `digest` can hide a broken download.
+
+For example, the [one-row report](../saas-starter/README.md#verify-the-100000-row-csv) has the following integrity fields.
+
+```json
+{
+  "size": 64,
+  "digest": "1141a7182acad08bed39b618d16870c765cfc764646566bd74faa973498106d2"
+}
+```
+
+Give the complete record to `jobs.artifacts.downloadVerified(file)`. The SDK compares the length and SHA-256 with those fields. When using HTTP directly in Node, compare `bytes.byteLength` with `file.size` and `hash("sha256", bytes, "hex")` from `node:crypto` with `file.digest`. Use the raw bytes before decoding or changing line endings. Reject any mismatch and recheck membership before returning the file.
+
 ## What to test
 
 1. Interrupt the provider response after acceptance. Query the owner’s saved requests, resume the unconfirmed entry and check the job received exactly the same input and key. Count logical runs separately from HTTP requests.
