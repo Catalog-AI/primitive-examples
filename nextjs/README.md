@@ -6,35 +6,24 @@ Using Postgres and the Next.js SaaS Starter? [Keep the starter’s auth and data
 
 ## Create a local app
 
-Use macOS or Linux, Node 24.20+ on the 24.x line and npm 11. From an empty parent directory, [Create Next App](https://nextjs.org/docs/app/api-reference/cli/create-next-app) can download just this example. Skip this step if you already have the project. If you cloned the whole repository, change into `nextjs` instead.
+Use macOS or Linux, Node 24.20+ on the 24.x line and npm 11. [Create Next App](https://nextjs.org/docs/app/api-reference/cli/create-next-app) downloads this example into a new `private-csv` directory. Start in an empty parent directory. If you already have the project, open its directory (`nextjs` in the full repository) and start at `npm ci`.
+
+Review the [source](https://github.com/Catalog-AI/primitive-examples/tree/main/nextjs), including [the project notes for coding agents](AGENTS.md). Check the verifier digest and publisher fingerprint against the [installation guide](https://primitivesystems.dev/docs/install). The commands install with scripts disabled, verify the signed SDK and CLI, validate the worker, build the app and test a lost response. The test runs on loopback without a hosted account. No editor settings, plugins or skills are installed.
 
 ```sh
-npx --yes create-next-app@16.5.2 private-csv --example https://github.com/Catalog-AI/primitive-examples/tree/main/nextjs --use-npm --skip-install --disable-git --yes
-cd private-csv
-```
-
-Review the files, including [the project notes for coding agents](AGENTS.md). The SDK and CLI entries point to the publisher's signed HTTPS archives. No npm login or global install is needed. This example adds no editor settings, plugins or agent skills.
-
-```sh
-npm ci --ignore-scripts
-```
-
-To authenticate the installed tools, compare the verifier digest and publisher fingerprint with the [installation guide](https://primitivesystems.dev/docs/install) before running the following check. It reads the public release metadata, the lockfile and installed files. It never submits a job.
-
-```sh
+npx --yes create-next-app@16.5.2 private-csv --example https://github.com/Catalog-AI/primitive-examples/tree/main/nextjs --use-npm --skip-install --disable-git --yes &&
+cd private-csv &&
+npm ci --ignore-scripts &&
 checkdir="$(mktemp -d)" &&
 curl -qfsS --max-time 30 https://primitivesystems.dev/releases/0.2.0/verify.mjs -o "$checkdir/verify.mjs" &&
 printf '%s  %s\n' 1b427bcc604eaf585d7ea76c355a216f274c3af99cfdc3ef65082bf3a211c3bc "$checkdir/verify.mjs" | shasum -a 256 -c - &&
-node "$checkdir/verify.mjs" lock 0.2.0 ea10287c1475b421f1f7a15973ebc8d092d7bb0d830e6f157daa1162b2152839 package-lock.json
+node "$checkdir/verify.mjs" lock 0.2.0 ea10287c1475b421f1f7a15973ebc8d092d7bb0d830e6f157daa1162b2152839 package-lock.json &&
+npm run validate &&
+npm run build &&
+npm test
 ```
 
 ## Reproduce it
-
-```sh
-npm run validate
-npm run build
-npm test
-```
 
 Validation bundles [the local report](jobs/report.ts) against its [manifest](jobs/report.json) offline.
 
