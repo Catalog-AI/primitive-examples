@@ -3,6 +3,15 @@ import assert from "node:assert/strict";
 import { hash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import job from "../jobs/report.ts";
+// Create Next App downloads only nextjs/. Its worker and manifest must stay
+// identical to the standalone source used in other examples.
+for (const name of ["report.ts", "report.json"]) {
+  assert.deepEqual(
+    await readFile(new URL("../nextjs/jobs/" + name, import.meta.url)),
+    await readFile(new URL("../jobs/" + name, import.meta.url)),
+    "Update both copies of " + name,
+  );
+}
 const manifest = JSON.parse(await readFile(new URL("../jobs/report.json", import.meta.url)));
 for (const key of ["name", "timeoutSeconds", "maxAttempts"]) assert.equal(job[key], manifest[key]);
 const input = job.input.parse({ accountId: "demo", month: "2026-11" });

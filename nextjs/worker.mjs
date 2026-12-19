@@ -5,7 +5,8 @@ import { DatabaseSync } from "node:sqlite";
 import { hash, randomBytes } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import job from "../jobs/report.ts";
+import { once } from "node:events";
+import job from "./jobs/report.ts";
 
 const dir = resolve(process.env.DEMO_DIR || ".receipts");
 mkdirSync(dir, { recursive: true, mode: 0o700 });
@@ -14,7 +15,6 @@ db.exec(
   "CREATE TABLE IF NOT EXISTS receipts (key TEXT PRIMARY KEY, run TEXT UNIQUE, file TEXT UNIQUE, bytes BLOB NOT NULL, digest TEXT NOT NULL)",
 );
 const auth = randomBytes(32).toString("hex");
-writeFileSync(resolve(dir, "loopback-key"), auth, { mode: 0o600 });
 const port = Number(process.env.DEMO_WORKER_PORT || 4471);
 const uid = (what) => what + "_" + randomBytes(16).toString("hex");
 const trial = async () => {
@@ -110,6 +110,8 @@ const http = createServer(async (req, res) => {
     return reply(400, { error: "Invalid fixture request" });
   }
 });
-http.listen(port, "127.0.0.1", () =>
-  console.log("Local report fixture listening on 127.0.0.1:" + port),
-);
+http.listen(port, "127.0.0.1");
+await once(http, "listening");
+// A second launch on a busy port must not invalidate the running demo's key.
+writeFileSync(resolve(dir, "loopback-key"), auth, { mode: 0o600 });
+console.log("Local report fixture listening on 127.0.0.1:" + port);

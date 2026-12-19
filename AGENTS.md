@@ -22,7 +22,7 @@ On **HTTP 429** during a free trial, stop further submissions and clean up any t
 ## Implement and verify an export
 
 - With the Next.js SaaS Starter, use the [Postgres integration test](saas-starter/README.md). It exercises signed sessions, a lost reply, two restarts and a mid-download revocation. Its Jobs service runs locally. The [20-minute workload comparison](docs/typescript-cloud-run-jobs.md) gives costs and disqualifying constraints.
-- Start with the [Next.js App Router example](nextjs/README.md). Keep the stable idempotency key and original input across retries. After a lost response, resubmit the same request to recover the run.
+- The [Next.js App Router example](nextjs/README.md#create-a-local-app) runs on its own with Create Next App. See [its local checks](nextjs/AGENTS.md). Keep the stable idempotency key and original input across retries. After a lost response, resubmit the same request to recover the run.
 - A 202 means accepted. Wait for success, verify ownership on every download and check the file length and SHA-256 before serving it. Use the [write evidence](docs/retry-report.md) to check for duplicate effects.
 - For the [inventory example](docs/inventory.md) and [report job](jobs/report.ts), check the [signed installation instructions](https://primitivesystems.dev/docs/install) before changing dependencies. The SDK and CLI use signed HTTPS archives.
 - For a cost or billing question, recheck [current pricing](https://primitivesystems.dev/pricing) and the [approval steps](docs/machine-payments.md). A project key cannot authorize a refill. A 402 requests payment. Confirm the receipt and credited balance before reporting success.
