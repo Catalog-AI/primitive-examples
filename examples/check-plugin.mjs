@@ -31,6 +31,18 @@ const allowed = new Set(["plugin.json", "mcp.json", ".mcp.json", ".claude-plugin
 const clients = await readFile(new URL("docs/mcp-clients.md", repo), "utf8");
 const configs = [...clients.matchAll(/\x60{3}json\n([\s\S]*?)\n\x60{3}/g)].map(m => JSON.parse(m[1]));
 const tools = ["search", "fetch", "job_limits", "estimate_job", "get_example"];
+const codex = [...clients.matchAll(/\x60{3}toml\n([\s\S]*?)\n\x60{3}/g)].map(m => m[1]);
+assert.deepEqual(codex, [[
+  "[mcp_servers.primitive_docs]",
+  'url = "' + url + '"',
+  "enabled_tools = " + JSON.stringify(tools).replaceAll(",", ", "),
+  "startup_timeout_sec = 20.0",
+].join("\n")]);
+assert.deepEqual(clients.match(/^claude mcp .+$/gm), [
+  "claude mcp add --transport http --scope local primitive_docs " + url,
+  "claude mcp get primitive_docs",
+]);
+assert.ok(clients.includes("claude mcp remove --scope local primitive_docs"));
 assert.deepEqual(configs, [
   { mcpServers: { primitiveDocs: { type: "http", url, tools } } },
   { mcpServers: { primitiveDocs: { httpUrl: url, includeTools: tools } } },

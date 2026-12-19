@@ -18,7 +18,7 @@
 | Let a customer close the tab and download a report after a deploy | [Next.js SaaS Starter and Postgres proof](saas-starter/README.md) · [Owner-only downloads](docs/private-downloads.md) |
 | Run a 20-minute TypeScript job twice a month | [Cloud Run Jobs and Primitive Systems, including a private CSV](docs/typescript-cloud-run-jobs.md) |
 | Run a Monte Carlo inventory simulation | [Check 100,000 synthetic months and estimate a longer run](docs/inventory.md) |
-| Estimate job cost from an agent | [Connect the public docs MCP](docs/plugins.md) and call `estimate_job` |
+| Compare a 20-minute job with an existing worker | [Connect the public docs to one Codex or Claude Code project](docs/mcp-clients.md#connect-one-project) and check `job_limits` and `estimate_job` |
 | Check card prepayment for TypeScript background jobs over MPP | [Verify the offer without a wallet](docs/machine-payments.md) |
 
 The docs MCP is read-only. For a 600-second timeout and two possible attempts, the maximum hold is **$0.132**. A batch of 300 attempts billed at 600 seconds and 30 additional 20-second retries costs **$18.18** before credits and tax. The 60-second minimum applies to each launch. [Reproduce the numbers](docs/field-guide.md#how-much-does-a-retry-cost).
@@ -92,6 +92,8 @@ The GET should return `enabled` and `livemode` set to `true`. The script reports
 ## Use the public docs in a coding agent
 
 In [VS Code, GitHub Copilot CLI or Gemini CLI](docs/mcp-clients.md), add the public Streamable HTTP endpoint and check a retry estimate. The configuration examples list the five tools by name and require no Primitive key.
+
+In Codex or Claude Code, [connect the read-only documentation server to one project](docs/mcp-clients.md#connect-one-project). Check the price and limits of a twice-monthly simulation, compare with an existing worker and disconnect from the same project. No Primitive login, plugin or API key is required.
 
 In Claude, open [Primitive Systems Docs](https://claude.ai/directory/primitive-systems-docs) by Agentic Commerce Inc. It provides five read-only tools. Ask it to check the limits for a 30-minute private CSV export or [estimate the cost of retries](docs/mcp.md). For other clients, see [the MCP Registry and Context7 setup](docs/plugins.md#documentation-in-your-agent).
 

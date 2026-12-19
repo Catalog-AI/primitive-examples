@@ -57,6 +57,12 @@ One public AWS trial completed with the following measurements. They describe th
 | Customer charge | $0 |
 | Cleanup | Deletion requested and token revoked |
 
+## Repeat check on December 19, 2026 UTC
+
+A [second check using the same client](https://github.com/Catalog-AI/primitive-examples/blob/953181090600393f4a9693dc66026fa6ebf7ae80/examples/hosted-export.mjs) started at 00:00:16 UTC. Replaying the submission returned the same run. The first attempt exited 42 and the retry exited 0. There was one confirmed write. All 200 rows, the byte count and the SHA-256 matched the table above. Anonymous access returned 401. The trial reported $0, and the client requested deletion and verified token revocation.
+
+The client measured 164.729 seconds to verify the download. The service reported 67 ms in queue and 210 ms of execution. These are two individual checks of the small hosted sample. The [100,000-row starter test](../saas-starter/README.md) uses a simulated Jobs API and exercises application restarts and authorization separately.
+
 [Offline tests](../examples/hosted-export.test.mjs) cover the success path, capacity limits, error redaction, a nonzero price, two receipts that disagree, incomplete write evidence, a terminal failure, accidental public access, corrupt bytes and failed revocation. Run them with `node --test examples/hosted-export.test.mjs`. Continuous integration uses these fixtures and never consumes a trial slot.
 
 [How to use a real Next.js app](../nextjs/README.md) · [Limits, pricing and payments](field-guide.md)
