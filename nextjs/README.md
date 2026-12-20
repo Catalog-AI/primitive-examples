@@ -6,9 +6,13 @@ Using Postgres and the Next.js SaaS Starter? [Keep the starter’s auth and data
 
 ## Create a local app
 
-Use macOS or Linux, Node 24.20+ on the 24.x line and npm 11. [Create Next App](https://nextjs.org/docs/app/api-reference/cli/create-next-app) downloads this example into a new `private-csv` directory. Start in an empty parent directory. If you already have the project, open its directory (`nextjs` in the full repository) and start at `npm ci`.
+Use macOS or Linux, Node 24.20+ on the 24.x line and npm 11. Start in an empty parent directory. If you already have the project, open its directory (`nextjs` in the full repository) and start at `npm ci`.
 
-Review the [source](https://github.com/Catalog-AI/primitive-examples/tree/main/nextjs), including [the project notes for coding agents](AGENTS.md). Check the verifier digest and publisher fingerprint against the [installation guide](https://primitivesystems.dev/docs/install). The commands install with scripts disabled, verify the signed SDK and CLI, validate the worker, build the app and test a lost response. The test runs on loopback without a hosted account. No editor settings, plugins or skills are installed.
+Review the [source](https://github.com/Catalog-AI/primitive-examples/tree/main/nextjs) and [project notes](AGENTS.md). Check the verifier digest and publisher fingerprint against the [installation guide](https://primitivesystems.dev/docs/install).
+
+### Download the private CSV app and validate its worker
+
+To download only the App Router example, point [Create Next App](https://nextjs.org/docs/app/api-reference/cli/create-next-app) at the `nextjs` subdirectory. The generator may suggest starting the app immediately. With `--skip-install` you still need to install the locked dependencies, verify the signed SDK and CLI, then run `npm run validate` inside `private-csv` before starting the local app.
 
 ```sh
 npx --yes create-next-app@16.5.2 private-csv --example https://github.com/Catalog-AI/primitive-examples/tree/main/nextjs --use-npm --skip-install --disable-git --yes &&
@@ -25,13 +29,13 @@ npm test
 
 ## Reproduce it
 
-Validation bundles [the local report](jobs/report.ts) against its [manifest](jobs/report.json) offline.
+Look for `"status":"verified"` from the signature check. Then `npm run validate` bundles [the report worker](jobs/report.ts) against its [manifest](jobs/report.json) offline. Expect `"name":"report"`, `"mode":"offline"` and `"status":"preview"`. No job has been deployed. If verification fails, stop and check the source, lockfile and publisher fingerprint. If validation fails, check the entry and its adjacent manifest before you retry.
 
 The test drops the worker connection **after** its SQLite commit. It then restarts the Next.js server and worker, recovers the request, checks another session cannot claim or download it, and verifies the original SHA-256. Finally it corrupts the file without changing its length and checks that the download fails. The test prints elapsed time from process launch through the first verified file. It removes its temporary databases.
 
 ## Open the demo
 
-Run `npm run dev` to start both processes. Open [the report](http://127.0.0.1:4470) and choose **Generate CSV**, then **Verify and download**. Keep both ports (4470 and 4471) on loopback. Stop with Ctrl+C. For a production build on the same machine, run `npm run worker` and `npm start` in separate terminals after `npm run build`.
+After the checks pass, run `npm run dev`. It validates the worker again before starting either process. Open [the report](http://127.0.0.1:4470) and choose **Generate CSV**, then **Verify and download**. Keep both ports (4470 and 4471) on loopback. Stop with Ctrl+C. For a production build on the same machine, run `npm run worker` and `npm start` in separate terminals after `npm run build`.
 
 To try a lost response, launch with `DEMO_DROP_FIRST=1 npm run dev`. Generate a report, stop the demo, start it again and reload the page in the same browser. Choose **Recover request**. A new browser session cannot see the saved receipt.
 
