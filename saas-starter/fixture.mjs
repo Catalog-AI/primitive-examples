@@ -36,7 +36,7 @@ export async function fixture(job) {
         assert.match(key, /^inventory\/[a-f0-9-]{36}$/);
         let run = runs.get(key);
         if (!run) {
-          const id = "run_" + runs.size;
+          const id = "run_" + (runs.size + 1).toString(16).padStart(32, "0");
           const receipt = { id, job: job.name, status: "queued" };
           run = { receipt, input };
           runs.set(key, run);
@@ -49,7 +49,7 @@ export async function fixture(job) {
       assert.equal(method, "GET");
       state.reads++;
       const first = runs.values().next().value;
-      if (url === "/v1/runs/run_0") {
+      if (url === "/v1/runs/" + first.receipt.id) {
         const record = { ...first.receipt };
         if (state.mode === "queued") return reply(record);
         if (!first.file) {

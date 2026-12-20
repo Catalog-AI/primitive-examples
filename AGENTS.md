@@ -21,6 +21,8 @@ On **HTTP 429** during a free trial, stop further submissions and clean up any t
 
 ## Implement and verify an export
 
+- When the app needs completion updates, [test both webhook arrival orders](docs/completion-webhooks.md). The local relay simulator sends six concurrent copies. Expect one PostgreSQL receipt, no extra provider reads for history and a separate authorization check at download. Never use the signing secret in a client or prompt.
+
 - To compare retries on an existing queue, [build a trace from PostgreSQL receipts](docs/retry-trace.md). Check the CLI's `verification.verdict`. A duplicate can return exit code 0. Missing evidence can return 6. Keep raw destination data local.
 
 - With the Next.js SaaS Starter, use the [Postgres integration test](saas-starter/README.md). It exercises signed sessions, a lost reply, two restarts and a mid-download revocation. Its Jobs service runs locally. The [20-minute workload comparison](docs/typescript-cloud-run-jobs.md) gives costs and disqualifying constraints.

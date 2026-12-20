@@ -10,6 +10,8 @@ To compare this design with the worker in your app, try the [optional project ch
 
 For a result that goes back into Postgres, the [separate forecast test](../docs/inventory.md#save-a-background-job-result-to-postgres) checks a lost submission reply, concurrent completions, ownership changes and edits during calculation. It uses the JSON job and a disposable table. Use the CSV routes below for a private file.
 
+To show completed reports when an owner returns, try the [optional completion webhook](../docs/completion-webhooks.md). The same test covers delivery before and after the app recovers its receipt. Six concurrent requests leave one completion in PostgreSQL. With the signing secret unset, the page uses the manual status check.
+
 ## Run the proof locally
 
 Use macOS or Linux, Node 24.20+ on the 24.x line, npm 11 and a complete PostgreSQL installation with `initdb`, `pg_ctl` and `psql` on PATH. Run as an ordinary user. Start in the examples repository root.
