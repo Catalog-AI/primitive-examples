@@ -44,7 +44,7 @@ To remove the checklists, undo only the additions for these two skills and their
 
 | Client | How to find the docs | What you get |
 | --- | --- | --- |
-| Claude | Open [Primitive Systems Docs](https://claude.ai/directory/primitive-systems-docs) by Agentic Commerce Inc. Workspace settings can limit which connectors are available. | A remote connector with five public tools. Use the separate Claude Code instructions below for the bundled skills. |
+| Claude | Use the [custom connector instructions](#connect-claude-to-the-public-docs) for your account or choose a connector your organization already provides. | A remote connector with five public tools. Use the separate Claude Code instructions below for the bundled skills. |
 | An MCP client | Search the [official registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=primitive-systems) for `primitive-systems`. Match `io.github.Catalog-AI/primitive-systems` and use the Streamable HTTP URL `https://primitivesystems.dev/mcp`. | Live lookups of public guides, examples, job limits and cost estimates. No Primitive login or API key is needed. |
 | Context7 for product documentation | Select the verified [Primitive Systems](https://context7.com/llmstxt/primitivesystems_dev_llms_txt) with library ID `/llmstxt/primitivesystems_dev_llms_txt`. | Indexed snippets from the [public documentation](https://primitivesystems.dev/llms.txt). Check the current [limits](https://primitivesystems.dev/limits) and [prices](https://primitivesystems.dev/pricing) before planning a deployment. |
 | Context7 for working examples | Choose [Next.js background jobs](https://context7.com/catalog-ai/primitive-examples) with library ID `/catalog-ai/primitive-examples`. | TypeScript routes, private CSV downloads and retry tests from this repository. [Run the Next.js and PostgreSQL test](../saas-starter/README.md) before adapting the code. |
@@ -58,6 +58,19 @@ Try a question with synthetic values.
 > My Next.js app needs to export an 80 KiB JSON input to a private CSV. It takes 30 minutes without internet access. Which parts stay in the app, and how can I recover a lost response?
 
 A useful answer should cover app-side authorization and data access, durable storage of the request key, recovery with that same key and the original input, and checks before returning private bytes. Compare the answer with the [working Next.js example](../nextjs/README.md).
+
+### Connect Claude to the public docs
+
+Use the remote MCP server at `https://primitivesystems.dev/mcp`. It answers questions about public documentation and pricing. It cannot read projects, deploy jobs or spend credit. Review the [data policy](documentation-privacy.md) and use synthetic inputs.
+
+If your workspace already offers [Primitive Systems Docs](https://claude.ai/directory/primitive-systems-docs) by Agentic Commerce Inc., check its address and tools before connecting. You can also use the server directly without a directory listing.
+
+- **Individual account.** In Claude on the web, open Connectors and choose **+ Add** and **Add custom connector**.
+- **Team or Enterprise.** An authorized administrator can open **Organization settings** and **Connectors**, then choose **Add**, **Custom** and **Web**. Members can use the connector once their workspace allows it.
+
+Enter the full URL above, including `/mcp`. Check the displayed name and choose **No sign-in** if prompted. You don’t need a Primitive key, custom headers or OAuth credentials. Review the [Claude setup instructions](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) for account permissions and current controls.
+
+Check for five read-only tools, `search`, `fetch`, `job_limits`, `estimate_job` and `get_example`. Ask Claude to fetch `/limits` and explain whether an offline job can query Postgres directly. The app must do the read. For a separate check without connecting Claude, [inspect the public tools](mcp.md).
 
 ## Codex
 
