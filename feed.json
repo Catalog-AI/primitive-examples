@@ -13,6 +13,20 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/Catalog-AI/primitive-examples/commit/c6e380935f40f1fbf7d5d0cc12de6d827b5ae6ae",
+      "url": "https://github.com/Catalog-AI/primitive-examples/blob/c6e380935f40f1fbf7d5d0cc12de6d827b5ae6ae/nextjs/README.md",
+      "title": "Create a private CSV app and validate the worker before startup",
+      "content_text": "Download only the App Router example with Create Next App, verify the signed SDK and CLI, then run npm run validate. Recover one 4,107-byte file across restarts with a loopback worker and SQLite.",
+      "date_published": "2026-12-20T13:57:55Z",
+      "tags": [
+        "nextjs",
+        "create-next-app",
+        "app-router",
+        "csv",
+        "typescript"
+      ]
+    },
+    {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/0e580ae980e8e8de0ec7782ee08c96a6ade788f1",
       "url": "https://github.com/Catalog-AI/primitive-examples/blob/0e580ae980e8e8de0ec7782ee08c96a6ade788f1/python/README.md",
       "title": "How a FastAPI app can recover a TypeScript job after a restart",
