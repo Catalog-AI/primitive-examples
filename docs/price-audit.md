@@ -63,7 +63,9 @@ If both snapshots agree but Merchant Center still flags a mismatch, check the se
 
 Keep the local command for a one-off comparison. Use the [TypeScript job](../jobs/price-audit.ts) when a private app needs durable execution and a recoverable report from small approved snapshots. It uses the [same parser](../jobs/lib/price-audit.ts). Any unresolved row stops the job before it publishes a file.
 
-`job.bytes` includes both file strings, JSON escaping and currency. Primitive accepts **262,144 bytes** for the job input. A 50,000-SKU [synthetic test](../examples/price-audit.test.mjs) produces a 6,388,986-byte input and 2,500 differences. Run it locally. A job cannot fetch a file from a URL. Do not split a comparison across arbitrary batches. A SKU on both sides of a split could hide a duplicate.
+The local check measures two sizes. `job.sourceBytes` counts the original file strings and currency as JSON. `job.bytes` counts the proposed job input after keeping just the SKU, the prices in cents and the currency. Both counts include UTF-8 encoding and JSON escaping. If a row needs review, `job.bytes` is null and no input file is offered.
+
+The input must fit **262,144 bytes**. A 50,000-SKU [synthetic test](../examples/price-audit.test.mjs) drops from 6,388,986 to 1,700,100 bytes and still needs to run locally. It finds 2,500 differences. A job cannot fetch a file from a URL. Keep both full populations together. Splitting the files into arbitrary batches could hide a duplicate.
 
 To try a small job, follow the [signed install guide](https://primitivesystems.dev/docs/install) in a disposable checkout. Use a fresh private directory for this synthetic input.
 
@@ -74,6 +76,8 @@ node examples/check-price-audit.mjs
 ./node_modules/.bin/primitivectl validate jobs/price-audit.ts --json
 ```
 
-The optional `--write-job-input` adds `input.json` with **both original snapshots**, including any unused columns. It requires complete coverage and a fitting input. It never uploads anything. Do not use sensitive or regulated data. The local test simulates an interruption after the write, repeats the request and checks the file ID separately from the commit receipt.
+The optional `--write-job-input` adds `input.json` only with complete coverage and a fitting input. It creates two new CSV tables in feed order with the exact SKU and price in cents for **every matched row**, including unchanged prices. It discards titles, product IDs, notes, links and other unused fields. It never uploads anything. Inspect the file before using it. SKUs and prices can still be commercially sensitive. Keep sensitive or regulated data local.
+
+The local test runs the prepared input, simulates an interruption after the write, retries the same input and checks the file ID separately from the commit receipt.
 
 The [manifest](../jobs/price-audit.json) allows two attempts of 30 seconds. At the [current rate](https://primitivesystems.dev/pricing), the maximum credit reservation is $0.018 and a launched attempt costs at least $0.006. Validate is an offline preview. For an approved deployment, follow the [project setup](https://primitivesystems.dev/docs) with the `price-audit` job and use the reviewed input file. Reuse the exact same idempotency key for a lost submission response. Keep the returned run ID with its owner. Verify the artifact against `reportSha256` before [serving a private download](private-downloads.md).

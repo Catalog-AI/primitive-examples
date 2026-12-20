@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { PermanentError } from "@primitivesystems/sdk";
 import job from "../jobs/price-audit.ts";
-import { currencies } from "../jobs/lib/price-audit.ts";
+import { currencies, preparePriceJob } from "../jobs/lib/price-audit.ts";
 
 const plan = JSON.parse(
   execFileSync(
@@ -24,11 +24,15 @@ for (const key of ["name", "timeoutSeconds", "maxAttempts"]) {
   assert.equal(job[key], spec[key]);
   assert.equal(plan[key], spec[key]);
 }
-const input = job.input.parse({
-  catalog: "sku,price_cents\nA,1299\nB,1099\n",
-  feed: "sku,price\nB,10.99 USD\nA,14.50 USD\n",
+const source = {
+  catalog: "sku,price_cents,note\nA,1299,private\nB,1099,private\n",
+  feed: "sku,price,description\nB,10.99 USD,private\nA,14.50 USD,private\n",
   currency: "USD",
-});
+};
+const { inputJson, job: size } = preparePriceJob(source);
+assert(inputJson && size.fits);
+assert.doesNotMatch(inputJson, /private|note|description/);
+const input = job.input.parse(JSON.parse(inputJson));
 const committed = new Set();
 let staged = 0;
 const run = async (data, attempt) =>

@@ -16,10 +16,9 @@ import { parseArgs } from "node:util";
 import { join } from "node:path";
 import {
   AuditError,
-  comparePrices,
   currencies,
   maxFileBytes,
-  measureInput,
+  preparePriceJob,
   pricesCsv,
   reviewCsv,
 } from "../jobs/lib/price-audit.ts";
@@ -35,7 +34,7 @@ prices use --currency (${currencies.join(", ")}). One market per check.
 At most 16 MiB and 100,000 rows per file. Output is a JSON summary.
 No files are written unless you request a new private directory with --out.
 --strict exits 3 for review items or 1 for differences. Input errors exit 2.
---write-job-input with --out saves both raw snapshots for local review only.
+--write-job-input with --out saves only matched SKUs, prices in cents and currency.
 It requires full coverage and at most 262,144 bytes of JSON. No upload.`;
 
 const example = {
@@ -183,8 +182,7 @@ function main() {
   const input = demo
     ? example
     : { catalog: read(catalog, "catalog"), feed: read(feed, "feed"), currency };
-  const { summary, changes, review } = comparePrices(input);
-  const job = measureInput(input);
+  const { summary, changes, review, job, inputJson } = preparePriceJob(input);
   const report = pricesCsv(changes);
   const sha256 = createHash("sha256").update(report).digest("hex");
   const result = {
@@ -193,7 +191,7 @@ function main() {
     reportSha256: sha256,
     job,
   };
-  if (write && (!job.fits || review.length))
+  if (write && inputJson === null)
     throw new AuditError(
       "job_input",
       "Keep this comparison local. Resolve review items and check JSON size without --write-job-input.",
@@ -203,7 +201,7 @@ function main() {
     save(out, {
       "feed-audit.csv": report,
       "review.csv": reviewCsv(review),
-      ...(write ? { "input.json": JSON.stringify(input) } : {}),
+      ...(write ? { "input.json": inputJson } : {}),
       "summary.json": json,
     });
   process.stdout.write(json);
