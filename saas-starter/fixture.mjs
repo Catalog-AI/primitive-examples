@@ -80,8 +80,16 @@ export async function fixture(job) {
           });
         }
         const file = { ...first.file };
+        if (state.replacement) {
+          file.size = state.replacement.length;
+          file.digest = hash("sha256", state.replacement);
+        }
         if (state.mode === "expired")
           file.expiresAt = new Date(0).toISOString();
+        if (state.mode === "expiring") {
+          state.deadline = Date.now() + 1200;
+          file.expiresAt = new Date(state.deadline).toISOString();
+        }
         if (state.mode === "wrong-run") record.id = "run_other";
         if (state.mode === "wrong-file") file.id = "file_other";
         if (state.mode === "wrong-size") file.size++;
@@ -105,7 +113,7 @@ export async function fixture(job) {
       response.end(
         state.mode === "corrupt"
           ? Buffer.alloc(first.bytes.length)
-          : first.bytes,
+          : (state.replacement ?? first.bytes),
       );
     } catch (error) {
       state.failure = error;
