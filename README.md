@@ -20,6 +20,7 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 | Recover a Next.js export after a restart | [App Router integration test](nextjs/README.md) |
 | Let a customer close the tab and download a report after a deploy | [Next.js SaaS Starter and Postgres proof](saas-starter/README.md) · [Owner-only downloads](docs/private-downloads.md) |
 | Run a 20-minute TypeScript job twice a month | [Cloud Run Jobs and Primitive Systems, including a private CSV](docs/typescript-cloud-run-jobs.md) |
+| Save a CPU-intensive Node.js calculation to Postgres | [Reject an outdated forecast and let only one of two retries write](docs/inventory.md#save-a-background-job-result-to-postgres) |
 | Run a Monte Carlo inventory simulation | [Check 100,000 synthetic months and estimate a longer run](docs/inventory.md) |
 | Compare a 20-minute job with an existing worker | [Connect the public docs to one Codex or Claude Code project](docs/mcp-clients.md#connect-one-project) and check `job_limits` and `estimate_job` |
 | Check card prepayment for TypeScript background jobs over MPP | [Verify the offer without a wallet](docs/machine-payments.md) |

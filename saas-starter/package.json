@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node verify.mjs --both"
+    "test": "node verify-forecast.mjs && node verify.mjs --both",
+    "test:forecast": "node verify-forecast.mjs"
   },
   "engines": {
     "node": ">=24.20.0 <25"

@@ -27,6 +27,44 @@ The simulation draws 30 integer demands between 0 and 20 units per month, one pe
 
 Demand exceeded stock in **49.415%** of the simulated months. The average shortfall across **all** simulated months was **13.19085 units**. The test reruns the same seed, checks that 600 units cover the maximum demand, rejects excessive trial counts and verifies cancellation. This local check uses no hosted credit.
 
+## Save a background job result to Postgres
+
+A store has 300 units when a forecast starts. Stock falls to 250 and returns to 300 before the job finishes. Comparing quantities would let the earlier forecast through. Give every edit a new revision and accept a result only for the current one.
+
+The Node.js app reads Postgres, sends the job three numbers and saves the validated answer. The TypeScript worker can run without a connection to the database. If the expensive step is the query itself or the calculation needs live rows, keep it near the data.
+
+To test the complete sequence from the examples root, use Node 24.20+ on the 24.x line, npm 11 and a full PostgreSQL installation on macOS or Linux. Run as an ordinary user with `initdb`, `postgres` and `pg_ctl` from the same installation on PATH.
+
+```sh
+cd saas-starter
+npm ci --ignore-scripts
+npm run test:forecast
+```
+
+On macOS with Homebrew PostgreSQL 17, put `$(brew --prefix postgresql@17)/bin` first on PATH. The [local test](../saas-starter/verify-forecast.mjs) uses a disposable Postgres database on a private socket and runs the actual inventory calculation. It simulates the Jobs API. After dependency installation the test needs no network, service account or database credentials.
+
+### What prevents two retries from saving a forecast twice?
+
+The [server functions](../saas-starter/record-forecast.mjs) keep one current forecast per item. The app derives the owner from its session and uses a fixed Jobs project. The client supplies only the revision.
+
+1. In the same update that changes the stock, owner or model inputs, generate a new revision and clear the old run ID and forecast. Keep the seed and trial count stable within a revision.
+2. Call `submitForecast` with the signed-in owner and revision. The app sends `seed`, `stock` and `trials` using a stable key derived from that revision. After a lost reply, retry the same submission. Save the accepted run ID only if the row still matches.
+3. Call `recordForecast` on a status check. It checks ownership before looking up the saved run, then validates the job, run ID, status and output. The app holds no database transaction open during the network request. The following excerpt applies the result in one conditional update.
+
+```js
+const updated = await sql`
+  UPDATE stock SET forecast = ${sql.json(result)}
+  WHERE revision = ${requestId} AND owner_id = ${owner}
+    AND run_id = ${request.run_id} AND units = ${request.units}
+    AND seed = ${request.seed} AND trials = ${request.trials} AND forecast IS NULL
+  RETURNING id`;
+return updated.length === 1;
+```
+
+Two callers in the test fetch the same successful result. One updates the row. The other sees zero rows updated. A third check stops at the database without contacting the provider. A false return means this call saved nothing. Recheck the authorized row before deciding if the job is still pending, has already finished or was superseded.
+
+This example stores only the current value. It does not guarantee a single execution or delivery to an external service. Keep a separate receipt history if you need to audit past forecasts. For a file, follow the [private download checks](private-downloads.md).
+
 ## What would a longer simulation cost?
 
 Run `node examples/estimate-job.mjs` to ask the [public documentation MCP](mcp.md) for both examples. This read-only command needs Node 24 and internet access. It sends synthetic values and does not submit a job.

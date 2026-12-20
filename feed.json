@@ -13,6 +13,20 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/Catalog-AI/primitive-examples/commit/dc36427ef59ab88552414a1b584415861cfcee23",
+      "url": "https://github.com/Catalog-AI/primitive-examples/blob/dc36427ef59ab88552414a1b584415861cfcee23/docs/inventory.md",
+      "title": "Save a Node.js job result to Postgres without overwriting a newer forecast",
+      "content_text": "Retry a lost submission, change stock from 300 to 250 and back, and race two completions. Only the current forecast can be saved. Run the calculation on synthetic inputs with local Postgres and a simulated Jobs API.",
+      "date_published": "2026-12-20T04:41:06Z",
+      "tags": [
+        "nodejs",
+        "postgresql",
+        "typescript",
+        "background-jobs",
+        "idempotency"
+      ]
+    },
+    {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/f6c7b7ed1286791547240b2bfbaf9548b7a58dbb",
       "url": "https://github.com/Catalog-AI/primitive-examples/blob/f6c7b7ed1286791547240b2bfbaf9548b7a58dbb/docs/private-downloads.md",
       "title": "Verify a 100,000-row private CSV after a Next.js restart",

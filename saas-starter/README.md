@@ -8,6 +8,8 @@ This optional recipe uses the [Next.js SaaS Starter](https://github.com/nextjs/s
 
 To compare this design with the worker in your app, try the [optional project checklists for Codex and Claude Code](../docs/plugins.md#compare-workers-inside-a-project). The test below works without either client. Before adapting the worker, [check that the CLI can package it](../docs/mcp-clients.md#validate-the-worker-before-deployment).
 
+For a result that goes back into Postgres, the [separate forecast test](../docs/inventory.md#save-a-background-job-result-to-postgres) checks a lost submission reply, concurrent completions, ownership changes and edits during calculation. It uses the JSON job and a disposable table. Use the CSV routes below for a private file.
+
 ## Run the proof locally
 
 Use macOS or Linux, Node 24.20+ on the 24.x line, npm 11 and a complete PostgreSQL installation with `initdb`, `pg_ctl` and `psql` on PATH. Run as an ordinary user. Start in the examples repository root.
@@ -20,7 +22,7 @@ npm test
 
 On a Mac with Homebrew PostgreSQL 17, use `PATH="$(brew --prefix postgresql@17)/bin:$PATH" npm test`. The test reads five [hash-pinned files](proof-app.mjs) from the starter on GitHub. To use a local checkout of that revision instead, run `npm test -- /path/to/saas-starter`. It builds a minimal Next.js 16 app with those exact auth, database and migration files. It does not start the starter’s billing flow or require a signup.
 
-[The test](verify.mjs) runs once for a one-row summary and once for all 100,000 simulated months. Each run uses an isolated Postgres cluster on a private Unix socket, fresh signed sessions and the [real SDK release](https://primitivesystems.dev/releases/0.2.0/manifest.json). Its [loopback Jobs API](fixture.mjs) calls the actual [inventory report job](../jobs/inventory-report.ts). No hosted job runs. It exercises recovery and access checks, without measuring hosted latency, retention or uptime.
+After the forecast test, the [CSV test](verify.mjs) runs once for a one-row summary and once for all 100,000 simulated months. Each run uses an isolated Postgres cluster on a private Unix socket, fresh signed sessions and the [real SDK release](https://primitivesystems.dev/releases/0.2.0/manifest.json). Its [loopback Jobs API](fixture.mjs) calls the actual [inventory report job](../jobs/inventory-report.ts). No hosted job runs. It exercises recovery and access checks, without measuring hosted latency, retention or uptime.
 
 | Step | Expected observation |
 | --- | --- |
