@@ -13,6 +13,20 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/Catalog-AI/primitive-examples/commit/3b2a8e8c645250fed8bd2424e6e1b810d92f00c0",
+      "url": "https://github.com/Catalog-AI/primitive-examples/blob/3b2a8e8c645250fed8bd2424e6e1b810d92f00c0/docs/daily-inventory.md",
+      "title": "Recover daily inventory reports after missed or duplicate cron calls",
+      "content_text": "Reconnect to Postgres after a lost response, reuse the submission key and recover three daily forecasts. Run the local TypeScript and SDK test with a simulated provider. See why a missing closing balance must block the combined CSV.",
+      "date_published": "2026-12-20T17:13:05Z",
+      "tags": [
+        "postgresql",
+        "cron",
+        "typescript",
+        "csv",
+        "idempotency"
+      ]
+    },
+    {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/d5108b53382c5460598b9f060b0e6e0c8211ee90",
       "url": "https://github.com/Catalog-AI/primitive-examples/blob/d5108b53382c5460598b9f060b0e6e0c8211ee90/docs/private-downloads.md",
       "title": "Can a file with a valid SHA-256 still be the wrong report?",
