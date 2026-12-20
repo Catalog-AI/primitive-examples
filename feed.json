@@ -13,6 +13,19 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/Catalog-AI/primitive-examples/commit/1ac68b2a0b9b43af5d8294a13168ae29b39c4c10",
+      "url": "https://github.com/Catalog-AI/primitive-examples/blob/1ac68b2a0b9b43af5d8294a13168ae29b39c4c10/docs/completion-webhooks.md",
+      "title": "What if a webhook arrives before the API response?",
+      "content_text": "Test both arrival orders in a Next.js report app. Six concurrent deliveries leave one PostgreSQL receipt. Recover a lost submission, load the owner’s history and recheck access before serving the CSV. Uses a local relay simulator.",
+      "date_published": "2026-12-20T05:36:15Z",
+      "tags": [
+        "nextjs",
+        "postgresql",
+        "webhooks",
+        "idempotency"
+      ]
+    },
+    {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/da253d69569e3d6adb8c6c2ab309a95f60dbf52e",
       "url": "https://github.com/Catalog-AI/primitive-examples/blob/da253d69569e3d6adb8c6c2ab309a95f60dbf52e/docs/retry-trace.md",
       "title": "Did a retry write the same PostgreSQL export twice?",
