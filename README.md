@@ -27,6 +27,7 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 | Run a 20-minute TypeScript job twice a month | [Cloud Run Jobs and Primitive Systems, including a private CSV](docs/typescript-cloud-run-jobs.md) |
 | Save a CPU-intensive Node.js calculation to Postgres | [Reject an outdated forecast and let only one of two retries write](docs/inventory.md#save-a-background-job-result-to-postgres) |
 | Run a Monte Carlo inventory simulation | [Check 100,000 synthetic months and estimate a longer run](docs/inventory.md) |
+| Call a TypeScript job from Python or FastAPI | [Recover a missing response after a restart and reject an outdated forecast](python/README.md) |
 | Compare a 20-minute job with an existing worker | [Connect the public docs to one Codex or Claude Code project](docs/mcp-clients.md#connect-one-project) and check `job_limits` and `estimate_job` |
 | Check card prepayment for TypeScript background jobs over MPP | [Verify the offer without a wallet](docs/machine-payments.md) |
 

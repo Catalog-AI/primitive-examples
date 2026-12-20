@@ -1,0 +1,115 @@
+# How can FastAPI start a TypeScript job and get the result after a restart?
+
+Save the stock revision and a private request key in the app database **before** sending a job. After a disconnect, check the saved receipt. If the receipt is missing, repeat the same input and key only with approval. Return the result only if the signed-in owner still owns that revision.
+
+[This Python app](forecasts.py) asks [one TypeScript model](../jobs/inventory.ts) how often a shop with 300 units runs out of stock across 100,000 simulated months. The worker receives only stock, seed and trial count. The app keeps its credentials, customer identity and database connection.
+
+Use this pattern when a Python server calls an existing TypeScript calculation. For small models, run them locally. For work that needs Python libraries, a GPU or live database access, use a worker with those capabilities. [FastAPI's background tasks](https://fastapi.tiangolo.com/tutorial/background-tasks/#caveat) work well for small tasks in the serving process. Primitive runs isolated JavaScript and TypeScript with [bounded JSON and no outbound network](https://primitivesystems.dev/limits).
+
+## Reproduce the lost reply offline
+
+From a checkout of this repository, run the [standard library tests](test_forecasts.py) with Python 3.11 or later and SQLite support. No account, network, Node installation or payment is needed.
+
+```sh
+python3 -B python/test_forecasts.py
+```
+
+The simulated service accepts the request, reserves the last available seconds and drops the response. The app closes SQLite, opens the file again, checks status without submitting, and explicitly retries. Expect two identical requests and one accepted operation. The tests also change stock from 300 to 250 and back to 300 while a result is coming in. Only a fresh revision can publish a forecast for the final 300.
+
+The offline service supplies a known answer. For an independent run of the [actual calculation](../docs/inventory.md#run-the-local-example), use the Node check. Its synthetic result for seed 41 is `{"trials":100000,"stockouts":49415,"totalShortfall":1319085}`. This exercise tests software behavior, not demand forecasting accuracy.
+
+### Exercise the FastAPI routes
+
+In a disposable Python environment, install the two optional dependencies and run the [in-process HTTP tests](route_test.py). The commands below use the versions tested on Python 3.14. Package installation uses the network. Both tests run offline.
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install fastapi==0.168.3 httpx==0.29.0
+.venv/bin/python -B python/route_test.py
+```
+
+[The router](forecast_routes.py) requires two authorization dependencies from your app. One identifies the reader. The other must also verify permission to spend credit, the specific requested revision and any required CSRF protection. Both return a positive integer owner ID from a trusted session. The test doubles in `route_test.py` are for in-process tests only.
+
+| App request | What happens |
+| --- | --- |
+| `POST /forecasts/{revision}` | Checks ownership and budget, then submits one approved calculation. Returns 202 while pending. A repeated POST uses the persisted key or saved receipt. |
+| `GET /forecasts/{revision}` | Reads at most one job status. An unconfirmed submission stays unconfirmed. The app never submits from a GET. |
+| Missing, stale or other owner's revision | Returns 404. A transfer during a POST can leave a private receipt for reconciliation. It cannot publish to the new owner. |
+| Uncertain response, conflicting version, invalid data or failed checks | Returns 409. Inspect [Runs](https://primitivesystems.dev/console/runs) and settings before taking further action. |
+
+The app reports `pending` until it sees a terminal outcome. Poll every few seconds with a deadline. Stop on `succeeded`, `cancelled`, `failed` or `timed_out`. Only success can include validated output. Avoid sending private responses to a shared cache.
+
+
+## Connect a development project
+
+You need a verified account, an eligible development project, and permission to deploy there. The Python client only calls an already deployed job. A developer prepares that job once with the [signed CLI and SDK](https://primitivesystems.dev/docs/install) in the examples repository root. Use Node 24.20+ on the 24.x line. Keep `JOBS_API_KEY` unset in the CLI shell. Replace `PROJECT_ID` with the ID from [Settings](https://primitivesystems.dev/console/settings). Approve only your own device request.
+
+```sh
+p=./node_modules/.bin/primitivectl
+export JOBS_API_URL=https://primitivesystems.dev
+$p login --project PROJECT_ID --environment development --scopes read,run,deploy
+$p doctor --connect --json
+$p validate jobs/inventory.ts --json
+$p deploy --dry-run jobs/inventory.ts --json
+```
+
+Review the upload list, project, environment, digest, 120-second timeout and two attempts. The next command activates a version in development. Only after approval, replace `DEPLOY_PLAN_ID` with the plan from `deploy --dry-run`.
+
+```sh
+$p deploy --apply DEPLOY_PLAN_ID --json
+$p jobs --json
+```
+
+Check that the active `inventory` version matches the reviewed deploy response. Use `workspaceId` and `projectId` from the connected doctor output and `versionId` from deployment. Store them as `INVENTORY_WORKSPACE`, `INVENTORY_PROJECT` and `INVENTORY_VERSION` in your app configuration. Issue a **separate Read and run** development server key in Settings and inject it as `JOBS_API_KEY` into the app server only. Never store the key in this checkout, a browser or an app database. Rotate it before expiry.
+
+### Check the hold without submitting work
+
+Run this from the `python` directory in your server environment. [The client](inventory_api.py) uses the fixed HTTPS origin, checks the key and active version, asks for an estimate and checks remaining seconds. This step sends no job input.
+
+```python
+import os
+
+from inventory_api import Inventory, Target
+
+target = Target(
+    os.environ["INVENTORY_WORKSPACE"],
+    os.environ["INVENTORY_PROJECT"],
+    os.environ["INVENTORY_VERSION"],
+)
+api = Inventory(target, os.environ["JOBS_API_KEY"])
+quote = api.estimate()
+print(quote)
+```
+
+Expect `reservedSeconds` of 360. Each of two possible attempts allows 120 seconds and 60 seconds of overhead. At the [prepaid rate](https://primitivesystems.dev/pricing) of 100 microdollars per second, `maxCreditMicroUsd` of 36000 means a hold of $0.036. A hold is a reservation. Final usage depends on billable attempts, including the minimum. If the project uses included time the quoted credit amount can be zero while seconds are still consumed. Check the current plan and limits before proceeding.
+
+### Attach the router to an existing app
+
+The following excerpt runs inside your application. Supply `app`, the two authorization dependencies and a durable, private SQLite path outside the checkout. Run `initialize` once before serving traffic. Each request opens its own connection. Keep the file accessible only to the application.
+
+```python
+from contextlib import closing
+from forecast_routes import forecast_routes
+from forecasts import connect, initialize, record_stock
+
+database = os.environ["INVENTORY_DB"]
+with closing(connect(database)) as db:
+    initialize(db)
+
+app.include_router(forecast_routes(
+    database, api, reader=current_owner, approver=authorize_forecast,
+))
+```
+
+In the **trusted inventory write** path, record committed stock once per change, including ownership transfers. Use a globally unique item ID. Both IDs below come from your app's authorized records. Return the revision to the owner for approval.
+
+```python
+with closing(connect(database)) as db:
+    revision = record_stock(db, owner_id, item_id, units=300, target=target)
+```
+
+A POST can spend workspace credit. Keep the same revision on retry. Creating a new revision makes a new request key. Never call `record_stock` from a retry handler. The sample stops retries after one hour. The service can still accept a retry as the **first** submission when the original request never arrived. If an earlier hold used up the balance, a same-key retry can still recover that run. The service enforces budget on a new submission.
+
+A deployment can race the preflight. The service selects the active version at acceptance. The app checks the returned version and refuses mismatches, but a mismatched run can still cost credit. Coordinate deployments with submissions. Changing stock does not cancel work already sent. Retain the private receipt and investigate an uncertain response before authorizing another run.
+
+SQLite here models a single application host. For several hosts, put stock changes and revisions in your shared database transaction, lock the row before recording intent and check ownership again when saving and serving the answer. Apply your retention and backup policy to old snapshots and results. [See a Postgres example](../docs/inventory.md#save-a-background-job-result-to-postgres). Add rate limits and a request deadline to the host app. The HTTP timeout in this sample applies to individual blocking operations.
