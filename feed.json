@@ -13,6 +13,20 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/Catalog-AI/primitive-examples/commit/3914c98129e02f74355d509793230eeca752c31f",
+      "url": "https://github.com/Catalog-AI/primitive-examples/blob/3914c98129e02f74355d509793230eeca752c31f/docs/csv-completeness.md",
+      "title": "Can a CSV be missing rows when the row count is correct?",
+      "content_text": "Compare a private download with an independent source using Node 24. The PostgreSQL example inserts one invoice between pages. Both exports contain 2,000 rows and 19,795 bytes. Only the repeatable read transaction preserves the original selection.",
+      "date_published": "2026-12-20T14:57:15Z",
+      "tags": [
+        "csv",
+        "postgresql",
+        "pagination",
+        "nodejs",
+        "data-quality"
+      ]
+    },
+    {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/c6e380935f40f1fbf7d5d0cc12de6d827b5ae6ae",
       "url": "https://github.com/Catalog-AI/primitive-examples/blob/c6e380935f40f1fbf7d5d0cc12de6d827b5ae6ae/nextjs/README.md",
       "title": "Create a private CSV app and validate the worker before startup",
