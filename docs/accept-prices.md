@@ -1,0 +1,36 @@
+# How can an app trust a price report after a retry?
+
+Save `feed-audit.csv` only when the successful run belongs to the current shop approval, the export receipt agrees with the run evidence, and the downloaded bytes match the approved comparison. Check the shop again when saving and serving the file.
+
+Two catalogs can produce the same differences. If a mug goes from $12 to $13 in **both** tables, it still has no row in the differences CSV. That is why the [server example](../examples/accept-prices.mjs) also binds a digest of the complete prepared job input, including unchanged SKUs and the currency. This checks the values approved for comparison. It says nothing about shopper-visible prices or delivery to a marketplace.
+
+## Can the file ID change on a retry?
+
+Yes. A worker can commit an export, lose the reply and exit. The next attempt writes identical content and receives the original export receipt. Read the promoted file from the successful attempt.
+
+| Attempt in the test | Staged file | Export receipt | What the app can do |
+| --- | --- | --- | --- |
+| First, reply lost | `art_1` | `exp_A` committed | Wait. A commit alone cannot authorize a download. |
+| Second, succeeds | `art_2` | `exp_A` reused | Verify `art_2` against the approval and save once. |
+
+## Reproduce it locally
+
+Use a clean checkout with Node 24.20 or later on the 24.x line. [Install the signed 0.2.0 tools](https://primitivesystems.dev/docs/install) in the repository root, then run the [five tests](../examples/accept-prices.test.mjs).
+
+```sh
+node --test examples/accept-prices.test.mjs
+```
+
+The tests use the actual SDK, the [standalone job](../jobs/prepared-prices.mjs), a loopback simulation of the Jobs API, and temporary SQLite databases. No project key or credit is needed. The first test drops the submission reply, reopens the database and recovers the run. It rejects a same-length damaged file before saving a valid one. Four concurrent completions on one database connection share two metadata reads and one download. Independent connections can fetch separately. Exactly one conditional update can save the result.
+
+## Connect the example to a shop
+
+Use a server-owned `DatabaseSync` connection and a Jobs client for **one fixed project and environment**. Keep the key on the server. Call `setup(db)` on a separate example database. Populate `shops(shop, owner)` from the app's trusted account records. Both IDs are positive integers. The example models a single owner per shop.
+
+1. Obtain `owner` from the authenticated session. Review the [prepared-prices module, version and attempt policy](browser-prices.md) and the approved source snapshots. Keep the version ID on the server.
+2. On explicit approval, call `approve(db, owner, shop, versionId, source)` once. It returns the new revision and supersedes the previous one. Save this revision with the original request. The source has `catalog` and `feed` text plus `currency`. Keep the private source under your own access controls.
+3. Only after the user authorizes the cost, call `await submit(db, jobs, owner, revision, source)`. If the reply is lost, keep the project, revision and input identical. Check Runs before retrying. [Each launched attempt can incur charges](https://primitivesystems.dev/pricing). The API selects the active version at submission. If the version has changed, the example refuses to bind the receipt. The launch may already have happened.
+4. Before file expiry, call `await accept(db, jobs, owner, revision)` on a refresh or [verified completion](completion-webhooks.md). It returns `true` only for the winning save. A `false` result can mean an unfinished or unsuccessful run, a stale approval or a report already saved. Check status before considering another launch. Treat errors as unverified results.
+5. On every [private download](private-downloads.md), call `report(db, owner, revision)`. Return a generic unavailable response for `null`. Serve verified bytes as an attachment with private, no-store caching. A shop transfer clears the current approval.
+
+This example retains accepted reports in the app database. Apply your own retention, deletion and backup policies to those copies. Superseding an approval does not cancel a running job or erase old bytes. An app with teams must also recheck active membership at every access and write. Never accept a run ID, expected digest, version or file ID from the browser.

@@ -17,21 +17,23 @@ For your own exports, start with the [matching and currency rules](price-audit.m
 
 ## Review a job without building a bundle
 
-The [ES module](../jobs/prepared-prices.mjs) and [manifest](../jobs/prepared-prices.json) are plain text. No package install, SDK, browser extension or server credentials are needed to review them. Open both files at the same Git revision and use **Download raw file**. The module has no imports. It expects exactly the two prepared columns, unique SKUs in the same order, integer cents and one supported currency. It rejects extra fields and malformed or incomplete pairs.
+The [ES module](../jobs/prepared-prices.mjs) and [manifest](../jobs/prepared-prices.json) are plain text. No package install, SDK or browser extension is needed. The module has no imports. It expects exactly the two prepared columns, unique SKUs in the same order, integer cents and one supported currency. It rejects extra fields and malformed or incomplete pairs.
 
 | File | SHA-256 of the raw bytes at this revision |
 | --- | --- |
 | `prepared-prices.mjs` | `b6d26b2464de6fd510345fc8ca12e42adc602d7cb0d039ac7ed7d8590bf1e5ad` |
 | `prepared-prices.json` | `7c45aafdf5b0d19c46303c9a2f69549ca9433c4df0b2b900e10334a15177a491` |
 
-1. Open [Jobs](https://primitivesystems.dev/console/jobs) in a development project. If `prepared-prices` already exists, check its version and digest before proceeding. Use a separate development project if it belongs to another workflow.
-2. Select the module and manifest. Choose **Review files**. Check the project, environment, module SHA-256, schema, two attempts and 30-second timeout. Stop on any mismatch.
+1. Open [Jobs](https://primitivesystems.dev/console/jobs) in a development project. Expand **Deploy a job** and choose **Review price audit**. The starter is hidden when `prepared-prices` already exists. Check the active version and digest before using an existing job. Use a separate development project if it belongs to another workflow.
+2. Check the project, environment, module SHA-256, schema, two attempts and 30-second timeout. Stop on any mismatch. To review the files manually, use **Download raw file** on both files at this Git revision, select them in Jobs and choose **Review files**.
 3. Choose **Upload reviewed version**, then **Activate version**. Activation affects new submissions to that job. These are separate actions.
-4. Replace the example input with the contents of `input.json`. Check the current version, [reservation and per-attempt minimum](https://primitivesystems.dev/pricing). **Submit prepared-prices** sends the input to the service. The API selects the active version at submission.
+4. Keep the sample or choose **Open JSON file** and select `input.json`. Check **Expected report · local preview**, the current version and the [reservation and per-attempt minimum](https://primitivesystems.dev/pricing). **Submit prepared-prices** sends the input to the service. The API selects the active version at submission.
 5. Keep the run ID. If the response is lost, check **Runs** before trying again. Reloading and resubmitting can start another billable run.
 6. When the run succeeds, choose **Verify & download**. Compare `feed-audit.csv` with the local report before it expires. For the sample, verify 3 compared, 1 changed and the report SHA-256 above. A matching digest establishes equal file contents. It cannot prove which price a shopper saw.
 
 ## Reproduce the checks offline
+
+For an app that needs to associate a report with a particular shop, [verify the receipt and save once](accept-prices.md). A retry can return a different file ID under the same export receipt.
 
 From the repository root on Node 24.20 or later in the 24.x line, run the [standalone tests](../examples/prepared-prices.test.mjs).
 
