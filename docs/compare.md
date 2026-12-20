@@ -22,6 +22,8 @@ Assume 300 successful 600-second attempts and 30 additional 20-second attempts. 
 | [Primitive Systems](https://primitivesystems.dev/pricing) | **$18.18** at $0.0001 per billed second. Each short attempt counts as 60 seconds. A 600-second timeout with two attempts allowed reserves 1,320 seconds ($0.132) per run. | Runs one bounded TypeScript job with retries and private results. The app reads data, authorizes users and delivers the file. The hold is temporary. Use returned metering to check final usage. |
 | [Inngest](https://www.inngest.com/pricing) | One function plus one step per export gives **600 executions before retries**. Add the actual step retries and hosting charges. | Suitable for coordinating durable steps, waits and events. Budget for the server that runs the function and check its [runtime limits](https://www.inngest.com/docs/durable-execution/limits). An execution count alone does not price this CPU work. |
 
+**Check the deadline before choosing on price.** The [hosted schedule](mcp.md#can-300-exports-finish-overnight) allows one active attempt per project. Those 180,600 seconds take at least 50 hours and 10 minutes in one project. For a 24-hour deadline, the absolute minimum is three slots. Measure the worker under load or cut the work per export.
+
 Reproduce the arithmetic offline in Node 24 from the repository root.
 
 ```sh

@@ -1,7 +1,6 @@
 // List-price component model. See docs/compare.md for provider links, billing
 // boundaries and omissions. No account, package installation or network I/O.
 import assert from "node:assert/strict";
-import { pathToFileURL } from "node:url";
 
 export function model({
   runs = 300,
@@ -54,7 +53,7 @@ export function model({
     },
   };
 }
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   const values = model();
   assert.equal(values.primitive.computeUSD, 18.18);
   assert.equal(values.primitive.holdSecondsPerTwoAttemptRun, 1320);
