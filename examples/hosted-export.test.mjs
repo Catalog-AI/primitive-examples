@@ -6,11 +6,25 @@ import { failureMessage, runFreeSample } from "./hosted-export.mjs";
 const trial = "tr_" + "1".repeat(32);
 const run = "run_" + "2".repeat(32);
 const file = "file_" + "3".repeat(32);
-const csv =
-  "id,total\n" + Array.from({ length: 200 }, (_, i) => i + ",100\n").join("");
-const digest = createHash("sha256").update(csv).digest("hex");
+const original =
+  "id,total\n" +
+  Array.from({ length: 200 }, (_, i) => i + 1 + "," + (i + 1) * 10 + "\n").join(
+    "",
+  );
+const digest =
+  "276d2b32265d750026b009ccb6ae35e79b2d5d275381799a22b6e488c1182179";
 const response = (value, status = 200) => Response.json(value, { status });
 function service(fault) {
+  // These substitutions have a valid byte count and advertised checksum.
+  const csv =
+    fault === "total"
+      ? original.replace("200,2000", "200,2001")
+      : fault === "identifiers"
+        ? original.replace("200,2000", "201,2000")
+        : fault === "order"
+          ? original.replace("1,10\n2,20", "2,20\n1,10")
+          : original;
+  const digest = createHash("sha256").update(csv).digest("hex");
   const events = [];
   let last,
     deleted = false,
@@ -108,6 +122,7 @@ test("one logical submission, two attempts, complete evidence and verified clean
   const mock = service();
   const result = await runFreeSample(mock);
   assert.equal(result.sha256, digest);
+  assert.equal(result.bytes, 1593);
   assert.equal(result.writes, 1);
   assert.equal(result.rows, 200);
   assert.equal(result.tokenRevoked, true);
@@ -161,6 +176,9 @@ for (const fault of [
   "replay",
   "missing",
   "corrupt",
+  "total",
+  "identifiers",
+  "order",
   "terminal",
   "revocation",
 ]) {

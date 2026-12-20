@@ -16,7 +16,7 @@ It sends only the fixed sample selection and a count of 200 synthetic rows. Ther
 2. `POST /v1/jobs/worker-crash/runs` sends `{"input":{"rows":200}}` with a fresh `Idempotency-Key`. Repeating the same submission with that key should recover the original run, even after a lost response.
 3. Poll `GET /v1/runs/{id}`. A 202 means accepted. Wait for `status` to reach `succeeded` before verifying the result. The progress percentage may still be zero.
 4. Read `GET /v1/runs/{id}/evidence`. The worker commits and exits 42. The retry reuses the same write record and exits 0. Require one confirmed write, complete coverage and no missing evidence.
-5. Fetch `/v1/artifacts/{id}/download` with the artifact ID. Check that an anonymous request is denied. Verify the private response against its byte count and SHA-256, then count the unique data rows.
+5. Fetch `/v1/artifacts/{id}/download` with the artifact ID. Check that an anonymous request is denied. Verify the private response against its byte count and SHA-256. Compare the entire fixed CSV, including the heading, IDs 1 through 200 in order, each total equal to ten times its ID and a final LF. For your own data, [check against a trusted source](csv-completeness.md).
 6. `DELETE /v1/trials/{id}` requests cleanup using the trial ID. A 401 on a subsequent read confirms the token has stopped working. Physical deletion is asynchronous.
 
 If admission is closed or the run fails, stop. Do not retry with new keys or loop through new trials. Existing access expires within one hour. Use [the service status page](https://primitivesystems.dev/status) and the [API reference](https://primitivesystems.dev/openapi.json).

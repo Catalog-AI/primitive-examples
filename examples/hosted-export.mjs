@@ -183,13 +183,14 @@ export async function runFreeSample({ request = fetch, wait = pause } = {}) {
       size === file.size && sha256 === file.digest,
       "Download integrity check failed",
     );
-    const [header, ...rows] = bytes.toString("utf8").trimEnd().split(/\r?\n/);
-    requireCheck(
-      header === "id,total" &&
-        rows.length === 200 &&
-        new Set(rows.map((x) => x.split(",")[0])).size === 200,
-      "Unexpected CSV rows",
-    );
+    // A worker can publish the right hash for the wrong rows. For this
+    // deterministic sample the entire expected report is known up front.
+    const rows = Array.from({ length: 200 }, (_, i) => {
+      const id = i + 1;
+      return id + "," + id * 10 + "\n";
+    });
+    const expected = Buffer.from("id,total\n" + rows.join(""));
+    requireCheck(bytes.equals(expected), "Unexpected CSV rows");
     result = {
       backend: trial.backend,
       rows: rows.length,

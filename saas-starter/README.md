@@ -34,6 +34,10 @@ After the forecast test, the [CSV test](verify.mjs) runs once for a one-row summ
 | Give the ID to another user on the same team | Status and download both return 404 without reading the provider. |
 | Return the wrong run, change the bytes without changing file size or revoke membership mid-download | No CSV leaves the server. The test also covers expiration and the per-user request limit. |
 
+## Can the right row count hide a missing record?
+
+Run `npm run test:csv` in this directory after setup. The [two-connection example](verify-csv.mjs) compares an ordered database cursor with two PostgreSQL COPY pages. It commits another invoice between pages. The first export repeats an invoice and loses another without changing the byte or row count. The second uses a consistent snapshot and passes. [Check your own export](../docs/csv-completeness.md) before making it downloadable.
+
 ## Verify the 100,000-row CSV
 
 For 300 units and seed 41, **One-row summary** produces the following file. The SHA-256 of these two lines, including the final newline, is `1141a7182acad08bed39b618d16870c765cfc764646566bd74faa973498106d2`.

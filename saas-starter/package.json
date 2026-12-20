@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node verify-forecast.mjs && node verify.mjs --both",
+    "test": "node verify-forecast.mjs && node verify-csv.mjs && node verify.mjs --both",
+    "test:csv": "node verify-csv.mjs",
     "test:forecast": "node verify-forecast.mjs"
   },
   "engines": {
