@@ -11,6 +11,7 @@ Give the customer an application request ID. Keep the provider run ID and creden
 | Request ID, authenticated owner, active team membership and exact inputs | Application database, before submitting | The report can be found after a lost connection. The browser cannot choose the owner. |
 | Unique submission key | Same row, generated on the server | Retry in the same project and environment with the identical input and key. Changing the key can start a second billable run. |
 | Provider run ID | Same row after the service accepts the request | A 202 confirms submission. Retrieve status until the run succeeds or reaches another terminal state. |
+| Completion event ID | [Separate inbox keyed by event and run](completion-webhooks.md) | A verified, deduplicated event supplies a status for the owner’s history. Always authorize the download separately. |
 | File ID, length, digest, expiry and bytes | Provider’s private artifact store during its retention window | Match the file to the successful run, verify its bytes, then authorize the response again. |
 
 See the [table and uniqueness constraints](../saas-starter/schema.sql) and [working route](../saas-starter/app/api/forecasts/route.ts). If a user needs access beyond the project’s one, three or seven days, copy the verified file to private storage under your retention policy before it expires. A saved run ID alone cannot extend its lifetime.

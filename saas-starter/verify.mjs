@@ -11,6 +11,7 @@ import { SignJWT } from "jose";
 import { fixture, listen } from "./fixture.mjs";
 import { prepare, revision } from "./proof-app.mjs";
 import { startPostgres } from "./proof-postgres.mjs";
+import { delivery } from "./proof-completions.mjs";
 
 assert(
   process.getuid?.() > 0 && ["linux", "darwin"].includes(process.platform),
@@ -71,6 +72,7 @@ const run = (cmd, args, input, cwd = root) =>
   });
 const sql = (query) =>
   run("psql", ["-XqAt", "-v", "ON_ERROR_STOP=1"], query).trim();
+const hook = delivery(env);
 const next = "node_modules/next/dist/bin/next";
 let stopPostgres, service, child;
 async function session(id) {
@@ -138,6 +140,7 @@ try {
     INSERT INTO teams(name) VALUES ('Test');
     INSERT INTO team_members(user_id,team_id,role) VALUES (1,1,'owner'),(2,1,'member');`);
   run(process.execPath, [next, "build", "--webpack"], undefined, app);
+  if (!monthly) hook.enable();
   await start();
   const [one, two] = await Promise.all([session(1), session(2)]);
   const id = randomUUID();
@@ -175,7 +178,10 @@ try {
       );
       return text;
     }
-    assert.doesNotMatch(text, /submission_id|run_0|Bearer|fixture|file_0/);
+    assert.doesNotMatch(
+      text,
+      /submission_id|run_[a-f0-9]{32}|evt_\d+|Bearer|fixture|file_0/,
+    );
     return JSON.parse(text);
   }
   await request(401, "");
@@ -186,8 +192,16 @@ try {
   await request(400, one, "", { ...order, monthly: "true" });
   await request(400, one, "", { ...order, extra: "x".repeat(2048) });
   assert.equal(state.posts, 0);
+  await hook.send(503); // Missing table or disabled endpoint. Don't acknowledge.
+  if (!monthly) {
+    sql(await read("./completions.sql"));
+    await hook.checkRejections();
+    assert.equal(sql("SELECT count(*) FROM inventory_completions"), "0");
+  }
   await request(503, one, "", order);
   assert.equal(runs.size, 1);
+  assert.equal(runs.values().next().value.receipt.id, hook.event.runId);
+  if (!monthly) await hook.deliver(sql);
   assert.equal(
     sql("SELECT count(*) FROM inventory_reports WHERE run_id IS NULL"),
     "1",
@@ -196,6 +210,7 @@ try {
   await start();
   const pending = (await request(200)).reports;
   assert.equal(pending.length, 1);
+  assert.equal(pending[0].completion, null);
   assert.equal(pending[0].monthly, monthly);
   assert.deepEqual(
     [pending[0].id, pending[0].stock, pending[0].pending],
@@ -209,18 +224,30 @@ try {
   await request(202, one, "", order);
   assert.equal(state.posts, 2);
   assert.equal(runs.size, 1);
+  assert.equal(sql("SELECT run_id FROM inventory_reports"), hook.event.runId);
+  const beforeRead = state.reads;
   assert.equal(
-    sql("SELECT count(*) FROM inventory_reports WHERE run_id = 'run_0'"),
-    "1",
+    (await request(200)).reports[0].completion,
+    monthly ? null : "succeeded",
   );
+  assert.equal(state.reads, beforeRead);
+  // Even a signed success cannot authorize a download by itself.
   await request(409, one, download);
   await stop();
+  if (monthly) {
+    sql(await read("./completions.sql"));
+    hook.enable();
+  }
   await start();
   state.mode = "ready";
+  if (monthly) await hook.deliver(sql);
+  else await hook.send(204); // Redelivery across both restarts.
   const reads = state.reads;
   await request(404, two, status);
   await request(404, two, download);
   assert.deepEqual((await request(200, two)).reports, []);
+  assert.equal((await request(200)).reports[0].completion, "succeeded");
+  assert.equal(sql("SELECT count(*) FROM inventory_completions"), "1");
   assert.equal(state.reads, reads);
   assert.equal((await request(200, one, status)).status, "succeeded");
   const csv = await request(200, one, download);
@@ -280,15 +307,32 @@ try {
     await request(mode === "expired" ? 410 : 503, one, download);
     if (mode === "too-large" || mode === "wrong-digest-field")
       assert.equal(state.reads, readsBeforeError + 1);
-    if (mode === "wrong-digest") assert.equal(state.reads, readsBeforeError + 2);
+    if (mode === "wrong-digest")
+      assert.equal(state.reads, readsBeforeError + 2);
   }
   state.mode = "ready";
   const simultaneous = { ...order, id: randomUUID() };
   await Promise.all([1, 2].map(() => request(202, one, "", simultaneous)));
   assert.equal(runs.size, 2);
-  await request(202, one, "", { ...order, id: randomUUID() });
+  const cancelled = { ...order, id: randomUUID() };
+  await request(202, one, "", cancelled);
   await request(429, one, "", { ...order, id: randomUUID() });
   assert.equal(runs.size, 3);
+  const [, second, third] = Array.from(runs.values());
+  await hook.terminal("evt_2", second.receipt.id, "timed_out");
+  await hook.terminal("evt_3", third.receipt.id, "cancelled");
+  // A real signature alone creates no user-visible report.
+  await hook.terminal("evt_4", "run_" + "a".repeat(32), "failed");
+  const history = (await request(200)).reports;
+  assert.deepEqual(
+    Object.fromEntries(history.map((r) => [r.id, r.completion])),
+    {
+      [id]: "succeeded",
+      [simultaneous.id]: "timed_out",
+      [cancelled.id]: "cancelled",
+    },
+  );
+  assert.deepEqual((await request(200, two)).reports, []);
   state.beforeDownload = () => sql("DELETE FROM team_members WHERE user_id=1");
   await request(404, one, download);
   await request(404, one, status);
@@ -299,6 +343,12 @@ try {
         revision,
         backend: "loopback fixture",
         restarts: 2,
+        completion: {
+          order: monthly ? "after receipt" : "before receipt",
+          concurrentDeliveries: 6,
+          storedEventsForFirstReport: 1,
+          providerReadsForHistory: 0,
+        },
         firstReport: {
           submissions: 2,
           runs: 1,

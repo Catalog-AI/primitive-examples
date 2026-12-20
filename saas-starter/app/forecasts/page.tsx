@@ -9,8 +9,20 @@ type Report = {
   monthly: boolean;
   created: string;
   pending: boolean;
+  completion: "succeeded" | "failed" | "timed_out" | "cancelled" | null;
 };
 const url = "/api/forecasts";
+const terminal: Record<string, string> = {
+  succeeded: "Job complete",
+  failed: "Job failed",
+  timed_out: "Timed out",
+  cancelled: "Cancelled",
+};
+
+function label(status: string | undefined) {
+  if (!status) return "Submitted";
+  return terminal[status] ?? status.replaceAll("_", " ");
+}
 
 async function read(path: string, options?: RequestInit) {
   const response = await fetch(path, { ...options, cache: "no-store" });
@@ -116,34 +128,37 @@ export default function Forecasts() {
       </p>
       <p role="status">{message}</p>
       <ul>
-        {reports.map(({ id, stock, monthly, created, pending }) => (
-          <li key={id}>
-            <div>
-              <strong>
-                {stock} units · {monthly ? "All months" : "Summary"}
-              </strong>
-              <br />
-              <time dateTime={created}>
-                {new Date(created).toLocaleString()}
-              </time>
-            </div>
-            <span>{pending ? "Unconfirmed" : (states[id] ?? "Submitted")}</span>
-            {pending ? (
-              <button
-                disabled={busy}
-                onClick={() => submit(id, stock, monthly)}
-              >
-                Resume request
-              </button>
-            ) : states[id] === "succeeded" ? (
-              <a href={url + "?id=" + id + "&download=1"}>Download CSV</a>
-            ) : (
-              <button disabled={busy} onClick={() => check(id)}>
-                Check status
-              </button>
-            )}
-          </li>
-        ))}
+        {reports.map(({ id, stock, monthly, created, pending, completion }) => {
+          const status = completion ?? states[id];
+          return (
+            <li key={id}>
+              <div>
+                <strong>
+                  {stock} units · {monthly ? "All months" : "Summary"}
+                </strong>
+                <br />
+                <time dateTime={created}>
+                  {new Date(created).toLocaleString()}
+                </time>
+              </div>
+              <span>{pending ? "Unconfirmed" : label(status)}</span>
+              {pending ? (
+                <button
+                  disabled={busy}
+                  onClick={() => submit(id, stock, monthly)}
+                >
+                  Resume request
+                </button>
+              ) : status === "succeeded" ? (
+                <a href={url + "?id=" + id + "&download=1"}>Download CSV</a>
+              ) : (
+                <button disabled={busy} onClick={() => check(id)}>
+                  Check status
+                </button>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </main>
   );

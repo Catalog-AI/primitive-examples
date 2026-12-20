@@ -186,11 +186,17 @@ export async function GET(request: Request) {
     const params = new URL(request.url).searchParams;
     const id = params.get("id");
     if (id === null) {
+      // Only a run ID saved by this app can link a completion to an owner.
+      // Without the optional inbox the original polling path still works.
+      const completion = process.env.PRIMITIVE_SIGNING_SECRET
+        ? sql`(SELECT status FROM inventory_completions c WHERE c.run_id = r.run_id)`
+        : sql`NULL::text`;
       const reports = await sql`
         SELECT r.request_id AS id, r.stock, r.monthly, r.created_at AS created,
-               r.run_id IS NULL AS pending
+               r.run_id IS NULL AS pending, ${completion} AS completion
         FROM inventory_reports r JOIN team_members m
         ON m.id = r.membership_id AND m.user_id = r.owner_id
+        JOIN users u ON u.id = r.owner_id AND u.deleted_at IS NULL
         WHERE r.owner_id = ${owner} ORDER BY r.created_at DESC LIMIT 50`;
       return json({ reports });
     }
