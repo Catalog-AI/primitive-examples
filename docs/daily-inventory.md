@@ -1,0 +1,75 @@
+# How do I recover missed daily reports when a cron job runs twice?
+
+Keep one approved closing balance per day in Postgres. Use the same submission key whether a trigger arrives twice, the first response disappears or a deployment interrupts the request. Build the CSV from the full calendar range so a missing date stays visible.
+
+Imagine a store closes with 300 units on Saturday, 299 on Sunday and 302 on Monday. The reporting service is down over the weekend. Reading current stock on Monday gives you 302. You can recover all three forecasts only if the application saved each closing balance independently.
+
+## Try the failure locally
+
+Use Node 24.20+ on the 24.x line, npm 11 and PostgreSQL with `initdb` and `pg_ctl` on your path. Run as an ordinary user on macOS or Linux. Start at the repository root.
+
+```sh
+cd saas-starter
+npm ci --ignore-scripts --no-fund --no-audit
+npm run test:daily
+```
+
+The [test](../saas-starter/verify-daily.mjs) runs a private, temporary Postgres cluster, the SDK and the [TypeScript simulation](../jobs/inventory.ts). A loopback HTTP fixture stands in for the provider. After installation the test needs no network access beyond loopback, cloud account, timer or API key.
+
+Twelve callers try to submit Saturday's job. The fixture accepts it and closes the connection before the app receives its receipt. The worker finishes. The test reconnects to Postgres and advances the lease deadline to simulate a retry. The app reuses the key and gets the existing run ID. A separate read checks the result. Sunday's and Monday's jobs follow.
+
+Expect **four submission requests, three accepted jobs, three saved rows** for that scenario.
+
+```csv
+date_utc,stock,trials,stockouts,total_shortfall
+2024-03-09,300,100000,49415,1319085
+2024-03-10,299,100000,50603,1369688
+2024-03-11,302,100000,47046,1221446
+```
+
+Each row simulates 100,000 months with the same seed. The stockouts column counts months with demand above the closing balance. Total shortfall sums the unfilled units. These figures describe a toy demand model. Use SQL for a simple stock export. Consider a background job when the calculation itself outlasts a request.
+
+## Connect an existing trigger
+
+[Vercel Cron](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs#cron-job-delivery-and-idempotency) can deliver the same invocation twice or miss one. [Kubernetes CronJobs](https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/#job-creation) also need idempotent work. Treat a callback as a chance to check outstanding dates. Your existing application controls the schedule. The example installs no cron route and sends no email.
+
+Apply the optional [table](../saas-starter/daily-inventory.sql) to a development database after the [SaaS Starter](../saas-starter/README.md) user and team tables exist. Keep the [server functions](../saas-starter/daily-inventory.mjs) and [job manifest](../jobs/inventory.json) together. The example covers one stock series per owner membership and uses completed UTC dates. Each date represents the day the stock was measured, even if a retry arrives next week.
+
+1. When your source closes a day, call `approveDay(sql, { ...who, date, units, target })` inside the same transaction that saves the approved snapshot. Pass its transaction handle as `sql`. Repeating the approval is safe. Changing the units or target for an approved date fails. If you lost the snapshot, recover it from the original records before approving it.
+2. On each authenticated invocation, inspect a bounded window and take **one** approved or waiting day. Commit the approval before calling `advanceDay`. Pass a regular Postgres client here so no transaction stays open during provider calls.
+3. After a later invocation reports ready, call `dailyReport(sql, who, from, through)` on a signed-in owner's download request. A successful receipt alone cannot release a report. `dailyReport` returns a CSV only when every requested date has a settled success from the same project, environment and model digest.
+
+```js
+import { catchUpOnce } from "./daily-inventory.mjs";
+
+// Called by your server after authenticating its trigger and loading who.
+export async function reportStep(sql, jobs, who, from, through) {
+  const result = await catchUpOnce(sql, jobs, who, from, through);
+  if (!result) return { state: "unavailable" };
+  if (result.csv) return { state: "ready" };
+  if (result.reason) return { state: "review", reason: result.reason };
+  const open = result.days.filter((d) => d.state !== "succeeded");
+  return { state: "incomplete", open };
+}
+```
+
+Authenticate the trigger in your application. Derive `who` with integer `user`, `team` and `membership` IDs from server records. The queries require a current owner. Keep the Jobs client in that server with a fixed API origin and a read-and-run key. Never take a key, approved price, destination or run ID from the callback. Only stock, seed and trial count go into the job input. Use non-sensitive values.
+
+## What to check before spending credit
+
+Build `target` from a reviewed deployment in development. It contains `workspaceId`, `projectId`, `environment`, `versionId`, the deployed bundle's SHA-256 `digest` and the approved `maximumCreditMicroUsd` for one day. Check the [live limits](https://primitivesystems.dev/limits) and the estimate for that deployment.
+
+For the example, two attempts of 120 seconds each with 60 seconds of overhead each reserve 360 seconds. At 100 microdollars per second, the maximum hold is **$0.036 per day** or **$0.108 for three days**. Actual charges depend on usage. Limit aggregate spend and concurrency across callers separately. Pause submissions while changing the active deployment or price. The checks happen before submission, and a change during a request can still start billable work. A mismatched receipt stops adoption.
+
+## What happens after an interruption?
+
+| Observation | Action |
+| --- | --- |
+| `missing` | Look for the original closing balance. Never fill an old date with today's value. |
+| `busy` or a lost response | A 90-second database lease limits overlapping calls. After expiry, retry that date with the stored key. A stale caller cannot save over a new lease. |
+| `waiting` | The receipt is stored. Check that run again without submitting a replacement. |
+| `expired` | This example stops submitting unbound approvals after seven days. Inspect Runs before deciding what to do. The service's content retention is separate. |
+| `failed`, `timed_out` or `cancelled` | The date stays unresolved. Investigate the run. The helper never creates a replacement automatically. |
+| Complete days but no CSV | Split the requested range where the model or project changed. Each request covers 1 to 31 dates. |
+
+Keep the approval rows while reconciling. Removing a membership deletes its rows. Recreating an approval afterward would create a different key. A job already in flight can finish after access is revoked. Recheck access when serving the file and keep responses private. Deduplication covers the saved request and result. Email, webhooks and other downstream effects need [their own delivery record](completion-webhooks.md).

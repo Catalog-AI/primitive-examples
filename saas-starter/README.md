@@ -12,6 +12,8 @@ For a result that goes back into Postgres, the [separate forecast test](../docs/
 
 To show completed reports when an owner returns, try the [optional completion webhook](../docs/completion-webhooks.md). The same test covers delivery before and after the app recovers its receipt. Six concurrent requests leave one completion in PostgreSQL. With the signing secret unset, the page uses the manual status check.
 
+If you need a row for every day, the [daily report test](../docs/daily-inventory.md) keeps each approved closing balance in a separate table. Run `npm run test:daily` in this directory after installation. It checks recovery and a three-day CSV without installing a timer.
+
 ## Run the proof locally
 
 Use macOS or Linux, Node 24.20+ on the 24.x line, npm 11 and a complete PostgreSQL installation with `initdb`, `pg_ctl` and `psql` on PATH. Run as an ordinary user. Start in the examples repository root.

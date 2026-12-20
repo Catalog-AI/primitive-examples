@@ -3,8 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test validate.test.mjs && node verify-forecast.mjs && node verify-csv.mjs && node verify.mjs --both",
+    "test": "node --test validate.test.mjs && node verify-forecast.mjs && node verify-daily.mjs && node verify-csv.mjs && node verify.mjs --both",
     "test:csv": "node verify-csv.mjs",
+    "test:daily": "node verify-daily.mjs",
     "test:forecast": "node verify-forecast.mjs"
   },
   "engines": {
