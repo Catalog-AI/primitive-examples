@@ -188,12 +188,13 @@ export async function accept(db, jobs, owner, revision) {
   }
 }
 
-async function save(db, jobs, row) {
-  const { owner, revision } = row;
+// Only call with an authorized row loaded by the server. Batch processing
+// uses the same proof for each part before joining the files.
+export async function verifiedPriceFile(jobs, row) {
   const run = await jobs.runs.get(row.run);
   if (run.id !== row.run || run.versionId !== row.version || run.job !== job)
     throw Error("Unexpected run.");
-  if (run.status !== "succeeded") return false;
+  if (run.status !== "succeeded") return { status: run.status };
   const file = run.artifacts?.[0];
   const out = run.output;
   if (
@@ -217,13 +218,26 @@ async function save(db, jobs, row) {
   const bytes = await jobs.artifacts.downloadVerified(file);
   if (bytes.byteLength !== row.bytes || digest(bytes) !== row.csv_sha)
     throw Error("Downloaded bytes differ from approval.");
+  return {
+    status: "succeeded",
+    bytes,
+    artifact: file.id,
+    receipt: out.receipt,
+  };
+}
+
+async function save(db, jobs, row) {
+  const { owner, revision } = row;
+  const file = await verifiedPriceFile(jobs, row);
+  if (file.status !== "succeeded") return false;
   return (
     db
       .prepare(
         `UPDATE checks SET csv=?, artifact=?, receipt=?
     WHERE ${active} AND run=? AND csv IS NULL`,
       )
-      .run(bytes, file.id, out.receipt, revision, owner, row.run).changes === 1
+      .run(file.bytes, file.artifact, file.receipt, revision, owner, row.run)
+      .changes === 1
   );
 }
 

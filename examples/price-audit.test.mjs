@@ -13,6 +13,7 @@ import {
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { test } from "node:test";
+import { largeCatalog } from "./price-fixtures.mjs";
 import {
   AuditError,
   comparePrices,
@@ -40,20 +41,7 @@ const dir = (t) => {
 };
 
 test("two 50,000-row snapshots reproduce an independently generated report", () => {
-  let catalog = "",
-    feed = "sku,price_cents,currency\n";
-  for (let i = 1; i <= 50000; i++) {
-    const sku = "SKU-" + String(i).padStart(6, "0"),
-      p = 1000 + (i % 9000);
-    catalog +=
-      JSON.stringify({
-        id: "gid://shopify/Product/" + i,
-        sku,
-        price_cents: p,
-        currency: "USD",
-      }) + "\n";
-    feed += sku + "," + (p + (i % 20 ? 0 : 100)) + ",USD\n";
-  }
+  const { catalog, feed } = largeCatalog();
   const { changes, summary, review } = run(catalog, feed);
   assert.equal(summary.unchanged, 47500);
   assert.equal(changes.length, 2500);
@@ -72,6 +60,40 @@ test("two 50,000-row snapshots reproduce an independently generated report", () 
   const prepared = preparePriceJob({ catalog, feed, currency: "USD" });
   assert.equal(prepared.job.bytes, 1700100);
   assert.equal(prepared.inputJson, null);
+});
+
+test("preview a large batch without saving parts or disclosing rows", (t) => {
+  const { catalog, feed } = largeCatalog(),
+    d = dir(t);
+  const a = join(d, "catalog.jsonl"),
+    b = join(d, "offers.csv"),
+    out = join(d, "new");
+  writeFileSync(a, catalog);
+  writeFileSync(b, feed);
+  const args = [
+    "--catalog",
+    a,
+    "--feed",
+    b,
+    "--currency",
+    "USD",
+    "--plan-batch",
+  ];
+  const check = cli(...args, "--strict");
+  assert.equal(check.status, 1);
+  assert.equal(check.stderr, "");
+  const r = JSON.parse(check.stdout);
+  assert.equal(r.batch.runs, 7);
+  assert.equal(r.batch.largestInputBytes, 262118);
+  assert.equal(r.reportSha256, r.batch.reportSha256);
+  assert.doesNotMatch(check.stdout, /SKU-|gid:|shopify/);
+  assert.equal(cli(...args, "--out", out, "--write-job-input").status, 2);
+  assert.equal(existsSync(out), false);
+  writeFileSync(b, feed + "SKU-000001,199,USD\n");
+  const fail = cli(...args, "--out", out);
+  assert.equal(fail.status, 2);
+  assert.equal(JSON.parse(fail.stderr).code, "review");
+  assert.equal(existsSync(out), false);
 });
 
 test("quoted commas, multiline titles, escaped quotes, BOM, CRLF and tabs", () => {
