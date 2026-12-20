@@ -28,8 +28,16 @@ The [ES module](../jobs/prepared-prices.mjs) and [manifest](../jobs/prepared-pri
 2. Check the project, environment, module SHA-256, schema, two attempts and 30-second timeout. Stop on any mismatch. To review the files manually, use **Download raw file** on both files at this Git revision, select them in Jobs and choose **Review files**.
 3. Choose **Upload reviewed version**, then **Activate version**. Activation affects new submissions to that job. These are separate actions.
 4. Keep the sample or choose **Open JSON file** and select `input.json`. Check **Expected report · local preview**, the current version and the [reservation and per-attempt minimum](https://primitivesystems.dev/pricing). **Submit prepared-prices** sends the input to the service. The API selects the active version at submission.
-5. Keep the run ID. If the response is lost, check **Runs** before trying again. Reloading and resubmitting can start another billable run.
-6. When the run succeeds, choose **Verify & download**. Compare `feed-audit.csv` with the local report before it expires. For the sample, verify 3 compared, 1 changed and the report SHA-256 above. A matching digest establishes equal file contents. It cannot prove which price a shopper saw.
+5. Keep the run ID. If the response is lost, check **Runs** before trying again. If you find the run, open it. Otherwise follow the recovery steps below.
+6. When the run succeeds, choose **Verify & download** before the result expires. In the [local comparison](https://primitivesystems.dev/tools/price-audit), open **Check downloaded files** and select **Check report CSV** for `feed-audit.csv`. Use **Check input JSON** for the original `input.json`. If the local comparison has closed, recreate it from the same two source files and currency.
+
+For the sample, verify 3 compared, 1 changed and the report SHA-256 above. Two different catalogs can have identical differences. Checking both files covers the prepared input and the result bytes. It cannot prove which price a shopper saw or who owns a run.
+
+## What if the tab reloads before I get a run ID?
+
+When tab storage is available, [Jobs](https://primitivesystems.dev/console/jobs) can remember an unconfirmed request for one hour. Use the **same tab, account, project, environment, job and version**. Reopen your original JSON. The console did not save the input with the receipt. Choose **Retry same request** only after checking Runs and approving the possible charge. The console reuses the original key and checks the input. Formatting can change. The values and array order must stay the same.
+
+If the first request reached the service, reusing the key recovers its run. If the first request never arrived, the retry can start a billable run. **Forget this request** clears local recovery and leaves any existing run intact. A new request can spend credit again. When storage is blocked, keep the original form open. If you closed it or the hour has elapsed, reconcile [Runs](https://primitivesystems.dev/console/runs) before making another submission.
 
 ## Reproduce the checks offline
 

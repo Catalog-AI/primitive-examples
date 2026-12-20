@@ -3,6 +3,6 @@
   "url": "https://context7.com/catalog-ai/primitive-examples",
   "public_key": "pk_EqYD3IFDSDpCfJ7YEE6PP",
   "projectTitle": "Primitive Systems examples for Next.js background jobs",
-  "description": "TypeScript examples for moving CSV generation out of a Next.js request, resuming an interrupted submission, checking retry effects and delivering private files. Includes PostgreSQL and SQLite recovery tests, a SaaS Starter integration and a Monte Carlo inventory report.",
-  "folders": ["docs", "saas-starter", "nextjs"]
+  "description": "Run TypeScript jobs from a Next.js route or a Python FastAPI server. Recover a lost submission reply, check a retry in PostgreSQL or SQLite, deliver a private CSV and compare product feed prices. Includes a SaaS Starter integration and a reproducible inventory simulation.",
+  "folders": ["docs", "saas-starter", "nextjs", "python"]
 }
