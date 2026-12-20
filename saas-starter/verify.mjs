@@ -292,6 +292,49 @@ try {
     });
   }
   assert.equal(state.writes, 1);
+  // The service stored and hashed the wrong report successfully.
+  // downloadVerified must pass, then the app must reject the contents.
+  const invalidReports = [
+    csv.replace("300,", "301,"),
+    csv.replace("stock,", "price,"),
+    csv.replace("300,", "=1,"),
+    csv.slice(0, -1),
+    csv + "\n",
+    ...(monthly
+      ? [
+          csv.replace("\n99999,", "\n99998,"),
+          csv.slice(0, csv.lastIndexOf("\n100000,") + 1),
+          csv.replace(/\n100000,.+\n$/, "\n100000,300,200,100,100,200\n"),
+          csv.replace(/\n100000,.+\n$/, "\n100000,300,601,300,301,0\n"),
+        ]
+      : [
+          csv.replace("100000,", "100001,"),
+          csv.replace("49415,", "100001,"),
+          csv.replace("1319085", "49414"),
+          csv.replace("1319085", "14824501"),
+        ]),
+  ];
+  for (const replacement of invalidReports) {
+    assert.notEqual(replacement, csv);
+    state.replacement = Buffer.from(replacement);
+    const before = state.reads;
+    await request(503, one, download);
+    assert.equal(state.reads, before + 2);
+  }
+  delete state.replacement;
+  state.mode = "expiring";
+  state.beforeDownload = () => pause(state.deadline - Date.now() + 10);
+  const beforeExpiry = state.reads;
+  await request(410, one, download);
+  assert.equal(state.reads, beforeExpiry + 2);
+  delete state.beforeDownload;
+  state.mode = "ready";
+  state.beforeDownload = () =>
+    sql("UPDATE inventory_reports SET stock = 301 WHERE owner_id = 1");
+  await request(404, one, download);
+  await sql("UPDATE inventory_reports SET stock = 300 WHERE owner_id = 1");
+  delete state.beforeDownload;
+  assert.equal(await request(200, one, download), csv);
   for (const mode of [
     "wrong-file",
     "wrong-run",
@@ -353,7 +396,10 @@ try {
           submissions: 2,
           runs: 1,
           writes: state.writes,
-          downloads: 2,
+          downloads: 3,
+          rejectedWithMatchingDigest: invalidReports.length,
+          expiredDuringDownload: 410,
+          requestChangedDuringDownload: 404,
           rows: monthly ? 100000 : 1,
           bytes: Buffer.byteLength(csv),
           sha256: hash("sha256", csv),

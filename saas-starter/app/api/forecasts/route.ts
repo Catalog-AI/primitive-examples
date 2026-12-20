@@ -2,6 +2,7 @@ import "server-only";
 import { Jobs, JobsError } from "@primitivesystems/sdk";
 import { client as sql } from "@/lib/db/drizzle";
 import { getUser } from "@/lib/db/queries";
+import { validateInventory } from "./validate";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -235,8 +236,19 @@ export async function GET(request: Request) {
     if (!Number.isFinite(expires) || expires <= Date.now())
       return json({ error: "Expired" }, 410);
     const bytes = await jobs.artifacts.downloadVerified(file);
-    // The user may have left the team while the service was sending the file.
-    if ((await owned(owner, id))?.run_id !== run.id) return missing();
+    validateInventory(bytes, report);
+    // Recheck the owner and saved inputs after waiting for the bytes.
+    const current = await owned(owner, id);
+    if (
+      current?.run_id !== run.id ||
+      current.submission_id !== report.submission_id ||
+      current.stock !== report.stock ||
+      current.trials !== report.trials ||
+      current.seed !== report.seed ||
+      current.monthly !== report.monthly
+    )
+      return missing();
+    if (expires <= Date.now()) return json({ error: "Expired" }, 410);
     return new Response(new Uint8Array(bytes), {
       headers: {
         ...headers,

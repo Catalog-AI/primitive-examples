@@ -32,7 +32,9 @@ After the forecast test, the [CSV test](verify.mjs) runs once for a one-row summ
 | Sign back in, load the list and resume | Two submission attempts recover one run. Further repeats use the saved receipt. Changing the stock or file format for the same request returns 409. |
 | Restart Next.js again, then finish the simulated run | The original owner can download the same bytes twice. The job wrote one file. |
 | Give the ID to another user on the same team | Status and download both return 404 without reading the provider. |
-| Return the wrong run, change the bytes without changing file size or revoke membership mid-download | No CSV leaves the server. The test also covers expiration and the per-user request limit. |
+| Return the wrong run, change the bytes without changing file size or revoke membership mid-download | No CSV leaves the server. The test also covers expiration before and during transfer, and the per-user request limit. |
+| Save a different report with its own matching size and digest | The app rejects nine invalid files per format with HTTP 503 and accepts the original again. |
+| Change the stock in the saved request while the server waits for bytes | The server returns HTTP 404 and withholds the stale report. |
 
 ## Can the right row count hide a missing record?
 
@@ -49,9 +51,17 @@ stock,trials,stockouts,total_shortfall
 
 Choose **All 100,000 months** or supply `{"seed":41,"stock":300,"trials":100000,"monthly":true}` to the [report job](../jobs/inventory-report.ts). It sends batches of 1,000 numeric rows to the artifact writer. The columns are `trial,stock,demand,filled,shortfall,remaining`. The file is **2,266,683 bytes** with SHA-256 `4ad1b9b690d836594eed069cf77d27306a7ef80ee8cf0929b807964f23217021`.
 
-The test checks every row and downloads the same file twice after a restart. A shortage occurs in 49,415 months, totaling 1,319,085 units. This agrees with the summary. To run just this case, use `node verify.mjs --monthly` in this directory.
+The test checks every row, downloads the same file twice after a restart and checks it again after the delivery failures. A shortage occurs in 49,415 months, totaling 1,319,085 units. This agrees with the summary. To run just this case, use `node verify.mjs --monthly` in this directory.
 
 The route buffers a verified file before responding. Its limits are 1 KiB for a summary and 3 MiB for all months. It rejects oversized metadata before asking for bytes. [Compare file delivery and access checks](../docs/private-downloads.md#who-can-read-a-2-mb-report).
+
+## Can the wrong report have a valid digest?
+
+Yes. A successful upload of the wrong CSV can produce a correct size and SHA-256. Try replacing 300 with 301 in the summary above and computing a new digest. The bytes now match their metadata, but the saved request still says 300.
+
+After the SDK checks the bytes, [the inventory validator](app/api/forecasts/validate.ts) checks the requested stock, number of trials, exact header and numeric fields. A summary must have a possible number of shortages and a total within the simulation’s bounds. A monthly file must enumerate every trial in order. The validator checks filled units, shortage and remaining stock against demand on every row. It scans the bounded buffer once.
+
+These checks depend on the [specific job format](../jobs/inventory-report.ts). They cannot tell whether a plausible set of demands came from the right seed. For a general export, [compare the ordered rows with an independent reference](../docs/csv-completeness.md).
 
 ## Submit a background report from Next.js
 
@@ -73,12 +83,23 @@ Bind `receipt.id` to the saved request and return 202. If the connection fails b
 
 ## Deliver the private CSV after a restart
 
-Look up the request using both the request ID and the current user. Check active team membership. Fetch the saved run and require a successful status, the expected job, a single matching output artifact, a valid expiry and a bounded size. The [artifact metadata](../docs/private-downloads.md#which-field-contains-the-sha-256) uses `file.digest` for the SHA-256 of the file. The last lines check the bytes and the owner again before returning a download.
+Look up the request using both the request ID and the current user. Check active team membership. Fetch the saved run and require a successful status, the expected job, a single matching output artifact, a valid expiry and a bounded size. The [artifact metadata](../docs/private-downloads.md#which-field-contains-the-sha-256) uses `file.digest` for the SHA-256 of the file. Check the verified bytes against the saved order, then recheck membership and expiry just before responding.
 
 ```ts
 const bytes = await jobs.artifacts.downloadVerified(file);
-// The user may have left the team while the service was sending the file.
-if ((await owned(owner, id))?.run_id !== run.id) return missing();
+validateInventory(bytes, report);
+// Recheck the owner and saved inputs after waiting for the bytes.
+const current = await owned(owner, id);
+if (
+  current?.run_id !== run.id ||
+  current.submission_id !== report.submission_id ||
+  current.stock !== report.stock ||
+  current.trials !== report.trials ||
+  current.seed !== report.seed ||
+  current.monthly !== report.monthly
+)
+  return missing();
+if (expires <= Date.now()) return json({ error: "Expired" }, 410);
 return new Response(new Uint8Array(bytes), {
   headers: {
     ...headers,
@@ -97,7 +118,7 @@ The proof above exercises the server, signed sessions, real SDK and CSV generato
 Upgrading a previous copy of this example? Apply `ALTER TABLE inventory_reports ADD COLUMN IF NOT EXISTS monthly boolean NOT NULL DEFAULT false;` in a reviewed migration and deploy the updated job before enabling the format selector. Older requests keep their summary format. The app omits the optional flag on those submissions so it can recover a lost response with the same input.
 
 1. Review [schema.sql](schema.sql) and add it as a migration after the starter tables. The example uses the earliest active membership. For a multi-team product, resolve the current team on the server and restrict the insert to that team. Deleting the membership also deletes its report mappings.
-2. Copy [the route](app/api/forecasts/route.ts) and [the page and CSS](app/forecasts) to the corresponding paths under `app/`. Keep the starter’s `@/lib/db` and `@/lib/auth` imports. The proof uses `postgres@3.4.11`. Check the starter’s variable names and use a strong server-side `AUTH_SECRET` of at least 32 characters. Set `BASE_URL` to the app’s exact origin without a trailing slash.
+2. Copy [the route](app/api/forecasts/route.ts), [its validator](app/api/forecasts/validate.ts) and [the page and CSS](app/forecasts) to the corresponding paths under `app/`. Keep the starter’s `@/lib/db` and `@/lib/auth` imports. The proof uses `postgres@3.4.11`. Check the starter’s variable names and use a strong server-side `AUTH_SECRET` of at least 32 characters. Set `BASE_URL` to the app’s exact origin without a trailing slash.
 3. Follow the [signed SDK installation](https://primitivesystems.dev/docs/install) in a development branch. Inspect changes to the dependency lock. The app only imports the SDK. Keep job source in this separate examples checkout so the starter can retain its own schema dependencies.
 4. In the examples root, install the same verified tools and run `./node_modules/.bin/primitivectl validate jobs/inventory-report.ts --json`. Check [the manifest](../jobs/inventory-report.json), [the simulation](../jobs/inventory.ts) and the [cost calculation](../docs/typescript-cloud-run-jobs.md). This job has a 1,800-second attempt timeout and allows two attempts. The included small fixture finishes quickly.
 5. For an authorized hosted test only, use a development project, [review the CLI deployment plan](https://primitivesystems.dev/docs/cli) and deploy `inventory-report`. Set `JOBS_API_URL=https://primitivesystems.dev` and a server-only `JOBS_API_KEY` with read and run access for that same project. Keep deployment credentials out of the app. Sign in with an active team membership, then open `/forecasts`. Use synthetic inputs.

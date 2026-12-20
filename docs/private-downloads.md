@@ -41,12 +41,18 @@ For example, the [one-row report](../saas-starter/README.md#verify-the-100000-ro
 
 Give the complete record to `jobs.artifacts.downloadVerified(file)`. The SDK compares the length and SHA-256 with those fields. When using HTTP directly in Node, compare `bytes.byteLength` with `file.size` and `hash("sha256", bytes, "hex")` from `node:crypto` with `file.digest`. Use the raw bytes before decoding or changing line endings. Reject any mismatch and recheck membership before returning the file.
 
+## Can a file with a matching digest still be wrong?
+
+Yes. A report for 301 units can be saved and hashed correctly even if the user asked for 300. A file with 100,000 rows can also repeat trial 99,998 and skip 99,999. In the [Next.js example](../saas-starter/README.md#can-the-wrong-report-have-a-valid-digest), both files pass the transfer check. The server then rejects them with HTTP 503 before returning any CSV bytes.
+
+Compare the file with the inputs you saved before submission. For the example’s fixed numeric format, [the validator](../saas-starter/app/api/forecasts/validate.ts) checks the exact columns, row sequence and inventory arithmetic. A consistent report could still use the wrong data. For an export of database rows, [check against an independent read of the same snapshot](csv-completeness.md#verify-two-postgresql-sessions).
+
 ## What to test
 
 1. Interrupt the provider response after acceptance. Query the owner’s saved requests, resume the unconfirmed entry and check the job received exactly the same input and key. Count logical runs separately from HTTP requests.
 2. Restart the app. Visit the history with a new session for the owner. Verify that a second account, even on the same team, can neither check status nor download the result.
 3. Check the file name, type, size limit, expected artifact ID and expiry. Reject a same-length file with changed bytes. Always use a fixed download name and private, non-cacheable responses.
-4. Revoke membership while the server is waiting for bytes. Check access again just before sending them. The [local proof](../saas-starter/verify.mjs) expects 404 and no CSV.
+4. Revoke membership while the server is waiting for bytes. Check access and expiry again just before sending the bytes. The [local proof](../saas-starter/verify.mjs) expects 404 and no CSV.
 5. Check the ledger if a job retries after a write. Identical file hashes alone cannot tell you whether two writes occurred. [Reproduce the difference](retry-report.md).
 
 The sample buffers one numeric CSV. The app caps the summary at 1 KiB and the 100,000-row version at 3 MiB. For larger files, verify a bounded staging copy before releasing it or use a storage system with integrity and authorization controls appropriate to the file size. Keep provider keys and permanent storage URLs out of browser responses.
