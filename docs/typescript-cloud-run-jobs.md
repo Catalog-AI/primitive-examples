@@ -4,6 +4,8 @@ A store wants a private CSV for each simulation. A request supplies a stock leve
 
 **If the team already runs Google Cloud, start with Cloud Run Jobs.** Reuse the service account, container pipeline and private bucket. Choose [Primitive Systems](https://primitivesystems.dev/limits) when you want the job runtime and private output together, a TypeScript deployment fits, and you want to avoid maintaining a container image and bucket. In either case the app must remember who owns the request.
 
+**Check whether the two simulations can wait for each other.** Primitive runs [one active attempt per project](https://primitivesystems.dev/limits). If both arrive at noon and each needs 20 minutes, the second file cannot be ready before 12:40, even with no queue or startup delay. For a 12:30 deadline on both, use a runtime with two available slots and measure end-to-end delivery.
+
 ## Compare the work
 
 | Decision | Primitive Systems | Cloud Run Jobs |

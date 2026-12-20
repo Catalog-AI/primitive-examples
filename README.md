@@ -24,7 +24,7 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 | Compare a 20-minute job with an existing worker | [Connect the public docs to one Codex or Claude Code project](docs/mcp-clients.md#connect-one-project) and check `job_limits` and `estimate_job` |
 | Check card prepayment for TypeScript background jobs over MPP | [Verify the offer without a wallet](docs/machine-payments.md) |
 
-The docs MCP is read-only. For a 600-second timeout and two possible attempts, the maximum hold is **$0.132**. A batch of 300 attempts billed at 600 seconds and 30 additional 20-second retries costs **$18.18** before credits and tax. The 60-second minimum applies to each launch. [Reproduce the numbers](docs/field-guide.md#how-much-does-a-retry-cost).
+The docs MCP is read-only. For a 600-second timeout and two possible attempts, the maximum hold is **$0.132**. A batch of 300 attempts billed at 600 seconds and 30 additional 20-second retries costs **$18.18** before credits and tax. The 60-second minimum applies to each launch. [Reproduce the numbers](docs/field-guide.md#how-much-does-a-retry-cost). [Can all 300 finish overnight?](docs/mcp.md#can-300-exports-finish-overnight) One project needs at least 50 hours and 10 minutes under these assumptions.
 
 ## Did a retry write the same CSV twice?
 

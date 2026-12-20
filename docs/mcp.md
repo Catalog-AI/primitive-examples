@@ -59,6 +59,14 @@ The example initializes an MCP client at `https://primitivesystems.dev/mcp` usin
 
 The second attempt uses the 60-second minimum. A 600-second timeout with two allowed attempts reserves (600 + 60) × 2 = 1,320 seconds. The [pricing guide](https://primitivesystems.dev/pricing) explains the hold and release. Change the fixture and its expected answers together when you test a different workload.
 
+## Can 300 exports finish overnight?
+
+**No. One project would take at least 50 hours and 10 minutes for this batch.** It needs 180,600 seconds of work (300 × 600 + 30 × 20). The extra 40 seconds billed for each short retry affect the price. They add no execution time. A 24-hour deadline requires at least three active slots (180,600 ÷ 86,400, rounded up). Queueing, startup, retry delays and finalization can extend delivery.
+
+The [hosted limits](https://primitivesystems.dev/limits) allow one active attempt per project and two across the service. A project can have ten unfinished runs, a workspace 20 and the service 100. Running jobs count toward those limits. Keep a durable list of pending exports in your app and submit more as earlier ones finish. If every file must arrive tomorrow, use a worker with enough measured parallel capacity or reduce the work first.
+
+Check `oneProject` in the output above. The example verifies the hosted figures with `fetch` on `/limits`. If `jobLimitsMatchesGuide` is false, the structured tool response differs or omits a limit. Plan against the hosted guide and confirm the effective limits for your project before committing to a deadline. This is an estimate. No jobs were launched.
+
 ## What a coding agent can do
 
 [Watch the eight examples](https://raw.githubusercontent.com/Catalog-AI/primitive-examples/main/docs/plugin-walkthrough.mp4) (MP4, 1 min 57 s) or use the questions below in a client with the [public plugin](plugins.md). The walkthrough replays excerpts from eight fresh Codex sessions on December 18, 2026. Each session had the documentation MCP and a public question. We disabled shell access and web search, and explicitly allowed only public reads. The session had no access to a workspace, a payment tool or job execution. These are examples of how to use the server once connected. They do not measure how often an agent discovers the product on its own.

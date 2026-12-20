@@ -11,7 +11,7 @@ Use Node 24.20 or later on the 24.x line. Run these commands from the repository
 | Question | Command | What counts as evidence |
 | --- | --- | --- |
 | Did the retry write twice? | `node examples/check.mjs` | The offline SQLite test reports one write with a stable key and two with changed keys. The SHA-256 values match in both cases. |
-| How much would retries cost? | `node examples/estimate-job.mjs` | The public docs MCP returns a per-run hold and usage. Check the [300-job calculation](docs/mcp.md) separately from the inventory scenario. |
+| What would retries cost and can the batch finish overnight? | `node examples/estimate-job.mjs` | Compare the hold, usage and [minimum time in one project](docs/mcp.md#can-300-exports-finish-overnight). Verify concurrency with `fetch` on `/limits` before promising a deadline. |
 | Can I inspect a card-funded compute offer? | `node mpp/check-compute.ts` | Two public GETs compare the [MPP offer](https://primitivesystems.dev/mpp/credits) with its [OpenAPI contract](https://primitivesystems.dev/openapi.json). An advertised offer establishes neither eligibility nor payment. |
 | Can I test the hosted client offline? | `node --test examples/hosted-export.test.mjs` | The tests use simulated responses. For an explicitly authorized live trial, review the [separate free sample and cleanup](docs/hosted-export.md). |
 

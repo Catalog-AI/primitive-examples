@@ -12,6 +12,8 @@ async function send(method, params, notification = false) {
     method: "POST",
     headers: {
       accept: "application/json, text/event-stream",
+      dnt: "1",
+      "sec-gpc": "1",
       "content-type": "application/json",
       ...(method === "initialize" ? {} : { "mcp-protocol-version": version }),
     },
@@ -58,13 +60,32 @@ assert.equal(page.url, "https://primitivesystems.dev/examples/nextjs-csv");
 const limits = await call("job_limits");
 assert.equal(limits.internet, false);
 assert.equal(limits.limits.timeoutSeconds, 3600);
+
+// The hosted guide and the numeric tool response have differed during a rollout.
+// Check the hosted schedule before using any number in a deadline calculation.
+const guide = await call("fetch", { id: "/limits" });
+assert.equal(guide.url, "https://primitivesystems.dev/limits");
+assert.match(guide.text, /One active attempt per project and two across the service|Active attempts are limited to 1 per project and 2 across the service/i);
+assert.match(guide.text, /10 unfinished runs per project, 20 per workspace and 100 across the service/);
+const hosted = {
+  projectConcurrency: 1, globalConcurrency: 2,
+  projectBacklog: 10, workspaceBacklog: 20, backlog: 100,
+};
+const capacityMatches = Object.entries(hosted).every(([key, n]) => limits.limits[key] === n);
+
 const recovery = await call("get_example", { example: "recovery" });
 assert.equal(recovery.id, "/guides/idempotency");
 
 // Exactly 300 submissions. Only 30 have a second attempt.
 const policy = { timeoutSeconds: 600, maxAttempts: 2 };
-const single = await call("estimate_job", { ...policy, runs: 270, attemptSeconds: [600] });
-const retry = await call("estimate_job", { ...policy, runs: 30, attemptSeconds: [600, 20] });
+const once = { ...policy, runs: 270, attemptSeconds: [600] };
+const twice = { ...policy, runs: 30, attemptSeconds: [600, 20] };
+const single = await call("estimate_job", once);
+const retry = await call("estimate_job", twice);
+const work = ({ runs, attemptSeconds }) => runs * attemptSeconds.reduce((sum, n) => sum + n, 0);
+const executionSeconds = work(once) + work(twice);
+const minimumElapsedSeconds = executionSeconds / hosted.projectConcurrency;
+assert.equal(minimumElapsedSeconds, 180600);
 assert.equal(single.billedSecondsPerRun, 600);
 assert.equal(retry.billedSecondsPerRun, 660);
 assert.equal(retry.holdUsdPerRun, 0.132);
@@ -97,7 +118,14 @@ console.log(JSON.stringify({
   recovery: "https://primitivesystems.dev" + recovery.id,
   internet: limits.internet,
   maximumAttemptSeconds: limits.limits.timeoutSeconds,
-  totalBilledSeconds: 270 * single.billedSecondsPerRun + 30 * retry.billedSecondsPerRun,
+  oneProject: {
+    source: guide.url,
+    ...hosted,
+    jobLimitsMatchesGuide: capacityMatches,
+    minimumElapsedSeconds,
+    minimumSlotsFor24Hours: Math.ceil(executionSeconds / (24 * 3600)),
+  },
+  totalBilledSeconds: once.runs * single.billedSecondsPerRun + twice.runs * retry.billedSecondsPerRun,
   totalUsdBeforeCreditsAndTax: totalUsd,
   holdUsdForOneSubmission: single.holdUsdPerRun,
   hypotheticalInventoryRuns: {
