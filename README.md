@@ -52,6 +52,8 @@ The [recovery test](saas-starter/verify.mjs) restarts Next.js twice for each for
 
 ## Should we replace an existing worker?
 
+To check a worker you already run, [convert its PostgreSQL receipts to a local trace](docs/retry-trace.md). Try the [retry inspector](https://primitivesystems.dev/tools/retry-inspector) with the built-in cases or open a sanitized file. No Primitive account required.
+
 [Reproduce the crash on PostgreSQL and SQLite](docs/retry-report.md). The same 100,000-row file can be written twice if a retry changes keys. [Compare 300 exports](docs/compare.md) across PostgreSQL, direct ECS on Fargate, Trigger.dev, Inngest and Primitive Systems. The offline calculator separates retry costs and invocation counts from the parts you need to measure on your host.
 
 ## Run the report locally
