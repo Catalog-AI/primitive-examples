@@ -13,6 +13,19 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/Catalog-AI/primitive-examples/commit/0e580ae980e8e8de0ec7782ee08c96a6ade788f1",
+      "url": "https://github.com/Catalog-AI/primitive-examples/blob/0e580ae980e8e8de0ec7782ee08c96a6ade788f1/python/README.md",
+      "title": "How a FastAPI app can recover a TypeScript job after a restart",
+      "content_text": "The Python server saves the stock revision and request key before submission. Reopen its database after a lost reply, recover one operation even when the full balance was reserved, and reject a late result after stock or ownership changes. Run the standard library tests offline or exercise the FastAPI routes in process. The worker runs TypeScript.",
+      "date_published": "2026-12-20T12:55:00Z",
+      "tags": [
+        "Python",
+        "FastAPI",
+        "TypeScript",
+        "idempotency"
+      ]
+    },
+    {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/53461fc2ade78fbf99d2739dcf19ec4f6e0dd7c0",
       "url": "https://github.com/Catalog-AI/primitive-examples/blob/53461fc2ade78fbf99d2739dcf19ec4f6e0dd7c0/docs/price-batch.md",
       "title": "How do you resume a price report larger than 256 KiB?",
