@@ -1,6 +1,6 @@
 {
   "$schema": "https://context7.com/schema/context7.json",
-  "url": "https://context7.com/catalog-ai/primitive-examples",
+  "url": "https://context7.com/primitivesystemsdev/examples",
   "public_key": "pk_EqYD3IFDSDpCfJ7YEE6PP",
   "projectTitle": "Primitive Systems examples for Next.js background jobs",
   "description": "Run TypeScript jobs from a Next.js route or a Python FastAPI server. Recover a lost submission reply, check a retry in PostgreSQL or SQLite, deliver a private CSV and compare product feed prices. Includes a SaaS Starter integration and a reproducible inventory simulation.",
