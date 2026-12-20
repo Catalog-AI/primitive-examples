@@ -14,7 +14,7 @@ The bundled skills help with workload selection and retry analysis using public 
 
 If you use Codex or Claude Code, you can add two optional Markdown skills to one trusted project. Read [the workload checklist](../skills/primitive-background-jobs/SKILL.md) and [the retry checklist](../skills/diagnose-job-retries/SKILL.md) first. The skills come from Primitive Systems and describe where its runtime fits. They also cover when to keep your existing worker.
 
-Run this from the project root. Omit either client you do not use. Installation fetches the skills CLI and the public repository over the network. Review the proposed changes. Stop if an existing skill would be overwritten.
+Browse [both skills on skills.sh](https://www.skills.sh/primitivesystemsdev/examples). Run this from the project root. Omit either client you do not use. Installation fetches the skills CLI and the public repository over the network. Review the proposed changes. Stop if an existing skill would be overwritten.
 
 ```sh
 npx skills@1.11.0 add primitivesystemsdev/examples --skill primitive-background-jobs diagnose-job-retries --agent codex claude-code --copy
