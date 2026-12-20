@@ -13,6 +13,19 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/Catalog-AI/primitive-examples/commit/53461fc2ade78fbf99d2739dcf19ec4f6e0dd7c0",
+      "url": "https://github.com/Catalog-AI/primitive-examples/blob/53461fc2ade78fbf99d2739dcf19ec4f6e0dd7c0/docs/price-batch.md",
+      "title": "How do you resume a price report larger than 256 KiB?",
+      "content_text": "Check both full snapshots before splitting any pairs. Preview a 50,000-product comparison in seven requests and test recovery after lost replies. The local example verifies each export, rechecks the shop owner and assembles a single CSV in feed order. No account or network is needed for the tests.",
+      "date_published": "2026-12-20T12:12:02Z",
+      "tags": [
+        "Node.js",
+        "SQLite",
+        "CSV",
+        "idempotency"
+      ]
+    },
+    {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/989705e480d79707ae58b593779f273c9acba001",
       "url": "https://github.com/Catalog-AI/primitive-examples/blob/989705e480d79707ae58b593779f273c9acba001/docs/accept-prices.md",
       "title": "Can a file ID change after an export retry?",
