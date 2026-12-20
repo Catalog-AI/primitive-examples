@@ -17,6 +17,7 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 | Reproduce two writes with the same hash | Run `node examples/check.mjs` offline |
 | Compare a catalog with a shopping feed by SKU | [Check base prices locally and see whether the inputs fit a background job](docs/price-audit.md) |
 | Run an approved price report from the browser | [Review a standalone job and check its private CSV against the local result](docs/browser-prices.md) |
+| Save a verified price report after a lost reply | [Bind the approved comparison to a shop, check the export receipt and save once in SQLite](docs/accept-prices.md) |
 | Verify a real private CSV without a signup | [One hosted trial, including cleanup](docs/hosted-export.md) |
 | Continue after a free trial returns HTTP 429 | [Verify write counts offline and report the hosted result separately](docs/hosted-export.md#what-if-the-free-trial-returns-http-429) |
 | Recover a Next.js export after a restart | [App Router integration test](nextjs/README.md) |
