@@ -13,6 +13,20 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/Catalog-AI/primitive-examples/commit/ae73ffb2fec87be923f128cbfd0a21e6d0e4c0c2",
+      "url": "https://github.com/Catalog-AI/primitive-examples/blob/ae73ffb2fec87be923f128cbfd0a21e6d0e4c0c2/docs/price-audit.md",
+      "title": "How do I check shopping feed prices against my catalog?",
+      "content_text": "Compare CSV, TSV or flat JSONL by SKU with Node and no network. Review uncertain rows separately. Reproduce 2,500 differences across 50,000 synthetic products and validate a small TypeScript report with the signed CLI.",
+      "date_published": "2026-12-20T06:22:28Z",
+      "tags": [
+        "TypeScript",
+        "CSV",
+        "price audit",
+        "SKU",
+        "product feeds"
+      ]
+    },
+    {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/1ac68b2a0b9b43af5d8294a13168ae29b39c4c10",
       "url": "https://github.com/Catalog-AI/primitive-examples/blob/1ac68b2a0b9b43af5d8294a13168ae29b39c4c10/docs/completion-webhooks.md",
       "title": "What if a webhook arrives before the API response?",
