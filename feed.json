@@ -13,6 +13,19 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/Catalog-AI/primitive-examples/commit/da253d69569e3d6adb8c6c2ab309a95f60dbf52e",
+      "url": "https://github.com/Catalog-AI/primitive-examples/blob/da253d69569e3d6adb8c6c2ab309a95f60dbf52e/docs/retry-trace.md",
+      "title": "Did a retry write the same PostgreSQL export twice?",
+      "content_text": "Generate receipts for a 100,000-row export that crashed after commit. Inspect one write, duplicate writes and missing evidence locally. Adapt the example to an existing queue without sharing customer identifiers.",
+      "date_published": "2026-12-20T05:04:58Z",
+      "tags": [
+        "postgresql",
+        "retries",
+        "idempotency",
+        "nodejs"
+      ]
+    },
+    {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/dc36427ef59ab88552414a1b584415861cfcee23",
       "url": "https://github.com/Catalog-AI/primitive-examples/blob/dc36427ef59ab88552414a1b584415861cfcee23/docs/inventory.md",
       "title": "Save a Node.js job result to Postgres without overwriting a newer forecast",
