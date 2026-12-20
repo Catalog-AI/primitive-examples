@@ -4,6 +4,8 @@ These examples move bounded TypeScript work out of a web request. The Next.js ap
 
 For machine-readable guidance, read the [AI Catalog](https://primitivesystems.dev/.well-known/ai-catalog.json). You can [verify the server card from the homepage](docs/mcp.md#discover-the-docs-endpoint) with three public requests, before connecting an MCP client.
 
+For a new Next.js application, the [standalone template](https://github.com/primitivesystemsdev/nextjs-background-jobs) includes a persistent queue, a local skill and optional MCP configuration. The [SDK source and package tests](https://github.com/primitivesystemsdev/typescript-sdk) run independently.
+
 ## Choose a check
 
 Use Node 24.20 or later on the 24.x line. Run these commands from the repository root. They need no package installation, credentials or payment method.

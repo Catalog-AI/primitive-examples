@@ -13,7 +13,9 @@ for (const entry of feed.items) {
   assert(entry.title && entry.content_text);
   const [sha, ...path] = entry.url.slice((feed.home_page_url + "/blob/").length).split("/");
   assert(/^[0-9a-f]{40}$/.test(sha));
-  assert.equal(entry.id, feed.home_page_url + "/commit/" + sha);
+  // JSON Feed IDs stay stable for subscribers across the repository transfer.
+  assert.ok([feed.home_page_url, "https://github.com/Catalog-AI/primitive-examples"]
+    .some(base => entry.id === base + "/commit/" + sha));
   assert.equal(entry.url, feed.home_page_url + "/blob/" + sha + "/" + path.join("/"));
   assert(
     path.every(part => /^[a-zA-Z0-9_-]+(?:\.md)?$/.test(part)) ||

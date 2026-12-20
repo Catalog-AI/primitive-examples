@@ -2,20 +2,20 @@
 
 This project shows how to recover a lost response without creating a second job. A 200-row report runs through the signed Primitive Systems SDK against a local HTTP fixture. Everything binds to 127.0.0.1. No signup, project key or cloud spend is required.
 
-Using Postgres and the Next.js SaaS Starter? [Keep the starter’s auth and database layer](https://github.com/Catalog-AI/primitive-examples/tree/main/saas-starter) and test two sessions across two server restarts. [Review the access checks](https://github.com/Catalog-AI/primitive-examples/blob/main/docs/private-downloads.md) before deploying.
+Using Postgres and the Next.js SaaS Starter? [Keep the starter’s auth and database layer](https://github.com/primitivesystemsdev/examples/tree/main/saas-starter) and test two sessions across two server restarts. [Review the access checks](https://github.com/primitivesystemsdev/examples/blob/main/docs/private-downloads.md) before deploying.
 
 ## Create a local app
 
 Use macOS or Linux, Node 24.20+ on the 24.x line and npm 11. Start in an empty parent directory. If you already have the project, open its directory (`nextjs` in the full repository) and start at `npm ci`.
 
-Review the [source](https://github.com/Catalog-AI/primitive-examples/tree/main/nextjs) and [project notes](AGENTS.md). Check the verifier digest and publisher fingerprint against the [installation guide](https://primitivesystems.dev/docs/install).
+Review the [source](https://github.com/primitivesystemsdev/examples/tree/main/nextjs) and [project notes](AGENTS.md). Check the verifier digest and publisher fingerprint against the [installation guide](https://primitivesystems.dev/docs/install).
 
 ### Download the private CSV app and validate its worker
 
 To download only the App Router example, point [Create Next App](https://nextjs.org/docs/app/api-reference/cli/create-next-app) at the `nextjs` subdirectory. The generator may suggest starting the app immediately. With `--skip-install` you still need to install the locked dependencies, verify the signed SDK and CLI, then run `npm run validate` inside `private-csv` before starting the local app.
 
 ```sh
-npx --yes create-next-app@16.5.2 private-csv --example https://github.com/Catalog-AI/primitive-examples/tree/main/nextjs --use-npm --skip-install --disable-git --yes &&
+npx --yes create-next-app@16.5.2 private-csv --example https://github.com/primitivesystemsdev/examples/tree/main/nextjs --use-npm --skip-install --disable-git --yes &&
 cd private-csv &&
 npm ci --ignore-scripts &&
 checkdir="$(mktemp -d)" &&
@@ -47,4 +47,4 @@ The two local processes simulate restarts and response loss. The fixture complet
 
 ## Before using this pattern in production
 
-Replace the anonymous local cookie with your application's existing authentication and authorization. Use a durable shared database and persist a validated input snapshot, exact project, environment and job version with each request. Keep the server credential out of browser code. Recheck access on every status read and download. Add quotas and expiration, reconcile ambiguous results before reuse, and never keep retrying past the idempotency window. Only enable a hosted client after checking [workload limits](https://primitivesystems.dev/limits), [cost and project access](https://github.com/Catalog-AI/primitive-examples/blob/main/docs/nextjs.md) and [private download guidance](https://primitivesystems.dev/guides/private-downloads). Do not expose the demonstration server to the internet.
+Replace the anonymous local cookie with your application's existing authentication and authorization. Use a durable shared database and persist a validated input snapshot, exact project, environment and job version with each request. Keep the server credential out of browser code. Recheck access on every status read and download. Add quotas and expiration, reconcile ambiguous results before reuse, and never keep retrying past the idempotency window. Only enable a hosted client after checking [workload limits](https://primitivesystems.dev/limits), [cost and project access](https://github.com/primitivesystemsdev/examples/blob/main/docs/nextjs.md) and [private download guidance](https://primitivesystems.dev/guides/private-downloads). Do not expose the demonstration server to the internet.

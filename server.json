@@ -4,7 +4,7 @@
   "title": "Primitive Systems",
   "description": "Read-only guides, limits and retry pricing for TypeScript background jobs and Next.js CSV exports.",
   "repository": {
-    "url": "https://github.com/Catalog-AI/primitive-examples",
+    "url": "https://github.com/primitivesystemsdev/examples",
     "source": "github"
   },
   "version": "1.0.1",

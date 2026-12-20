@@ -1,8 +1,8 @@
 {
   "version": "https://jsonfeed.org/version/1.1",
   "title": "Primitive Systems examples",
-  "home_page_url": "https://github.com/Catalog-AI/primitive-examples",
-  "feed_url": "https://raw.githubusercontent.com/Catalog-AI/primitive-examples/main/feed.json",
+  "home_page_url": "https://github.com/primitivesystemsdev/examples",
+  "feed_url": "https://raw.githubusercontent.com/primitivesystemsdev/examples/main/feed.json",
   "description": "Versioned TypeScript jobs, retry experiments and agent tools. Each entry links to the tested source revision.",
   "authors": [
     {
@@ -14,7 +14,7 @@
   "items": [
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/3b2a8e8c645250fed8bd2424e6e1b810d92f00c0",
-      "url": "https://github.com/Catalog-AI/primitive-examples/blob/3b2a8e8c645250fed8bd2424e6e1b810d92f00c0/docs/daily-inventory.md",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/3b2a8e8c645250fed8bd2424e6e1b810d92f00c0/docs/daily-inventory.md",
       "title": "Recover daily inventory reports after missed or duplicate cron calls",
       "content_text": "Reconnect to Postgres after a lost response, reuse the submission key and recover three daily forecasts. Run the local TypeScript and SDK test with a simulated provider. See why a missing closing balance must block the combined CSV.",
       "date_published": "2026-12-20T17:13:05Z",
@@ -28,7 +28,7 @@
     },
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/d5108b53382c5460598b9f060b0e6e0c8211ee90",
-      "url": "https://github.com/Catalog-AI/primitive-examples/blob/d5108b53382c5460598b9f060b0e6e0c8211ee90/docs/private-downloads.md",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/d5108b53382c5460598b9f060b0e6e0c8211ee90/docs/private-downloads.md",
       "title": "Can a file with a valid SHA-256 still be the wrong report?",
       "content_text": "Change a saved order during delivery or return a CSV with matching metadata but repeated trials. The Next.js starter checks the requested inventory, row sequence and balances, then rechecks ownership and expiry before sending the file.",
       "date_published": "2026-12-20T15:45:12Z",
@@ -41,7 +41,7 @@
     },
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/3914c98129e02f74355d509793230eeca752c31f",
-      "url": "https://github.com/Catalog-AI/primitive-examples/blob/3914c98129e02f74355d509793230eeca752c31f/docs/csv-completeness.md",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/3914c98129e02f74355d509793230eeca752c31f/docs/csv-completeness.md",
       "title": "Can a CSV be missing rows when the row count is correct?",
       "content_text": "Compare a private download with an independent source using Node 24. The PostgreSQL example inserts one invoice between pages. Both exports contain 2,000 rows and 19,795 bytes. Only the repeatable read transaction preserves the original selection.",
       "date_published": "2026-12-20T14:57:15Z",
@@ -55,7 +55,7 @@
     },
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/c6e380935f40f1fbf7d5d0cc12de6d827b5ae6ae",
-      "url": "https://github.com/Catalog-AI/primitive-examples/blob/c6e380935f40f1fbf7d5d0cc12de6d827b5ae6ae/nextjs/README.md",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/c6e380935f40f1fbf7d5d0cc12de6d827b5ae6ae/nextjs/README.md",
       "title": "Create a private CSV app and validate the worker before startup",
       "content_text": "Download only the App Router example with Create Next App, verify the signed SDK and CLI, then run npm run validate. Recover one 4,107-byte file across restarts with a loopback worker and SQLite.",
       "date_published": "2026-12-20T13:57:55Z",
@@ -69,7 +69,7 @@
     },
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/0e580ae980e8e8de0ec7782ee08c96a6ade788f1",
-      "url": "https://github.com/Catalog-AI/primitive-examples/blob/0e580ae980e8e8de0ec7782ee08c96a6ade788f1/python/README.md",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/0e580ae980e8e8de0ec7782ee08c96a6ade788f1/python/README.md",
       "title": "How a FastAPI app can recover a TypeScript job after a restart",
       "content_text": "The Python server saves the stock revision and request key before submission. Reopen its database after a lost reply, recover one operation even when the full balance was reserved, and reject a late result after stock or ownership changes. Run the standard library tests offline or exercise the FastAPI routes in process. The worker runs TypeScript.",
       "date_published": "2026-12-20T12:55:00Z",
@@ -82,7 +82,7 @@
     },
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/53461fc2ade78fbf99d2739dcf19ec4f6e0dd7c0",
-      "url": "https://github.com/Catalog-AI/primitive-examples/blob/53461fc2ade78fbf99d2739dcf19ec4f6e0dd7c0/docs/price-batch.md",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/53461fc2ade78fbf99d2739dcf19ec4f6e0dd7c0/docs/price-batch.md",
       "title": "How do you resume a price report larger than 256 KiB?",
       "content_text": "Check both full snapshots before splitting any pairs. Preview a 50,000-product comparison in seven requests and test recovery after lost replies. The local example verifies each export, rechecks the shop owner and assembles a single CSV in feed order. No account or network is needed for the tests.",
       "date_published": "2026-12-20T12:12:02Z",
@@ -95,7 +95,7 @@
     },
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/989705e480d79707ae58b593779f273c9acba001",
-      "url": "https://github.com/Catalog-AI/primitive-examples/blob/989705e480d79707ae58b593779f273c9acba001/docs/accept-prices.md",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/989705e480d79707ae58b593779f273c9acba001/docs/accept-prices.md",
       "title": "Can a file ID change after an export retry?",
       "content_text": "A price report can keep one export receipt while its successful attempt returns a different file. Review the browser job, then use the Node and SQLite example to check the shop, approved input and returned bytes. Reproduce a lost response and four simultaneous completions with a local Jobs API simulation.",
       "date_published": "2026-12-20T11:38:06Z",
@@ -109,7 +109,7 @@
     },
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/ae73ffb2fec87be923f128cbfd0a21e6d0e4c0c2",
-      "url": "https://github.com/Catalog-AI/primitive-examples/blob/ae73ffb2fec87be923f128cbfd0a21e6d0e4c0c2/docs/price-audit.md",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/ae73ffb2fec87be923f128cbfd0a21e6d0e4c0c2/docs/price-audit.md",
       "title": "How do I check shopping feed prices against my catalog?",
       "content_text": "Compare CSV, TSV or flat JSONL by SKU with Node and no network. Review uncertain rows separately. Reproduce 2,500 differences across 50,000 synthetic products and validate a small TypeScript report with the signed CLI.",
       "date_published": "2026-12-20T06:22:28Z",
@@ -123,7 +123,7 @@
     },
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/1ac68b2a0b9b43af5d8294a13168ae29b39c4c10",
-      "url": "https://github.com/Catalog-AI/primitive-examples/blob/1ac68b2a0b9b43af5d8294a13168ae29b39c4c10/docs/completion-webhooks.md",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/1ac68b2a0b9b43af5d8294a13168ae29b39c4c10/docs/completion-webhooks.md",
       "title": "What if a webhook arrives before the API response?",
       "content_text": "Test both arrival orders in a Next.js report app. Six concurrent deliveries leave one PostgreSQL receipt. Recover a lost submission, load the owner’s history and recheck access before serving the CSV. Uses a local relay simulator.",
       "date_published": "2026-12-20T05:36:15Z",
@@ -136,7 +136,7 @@
     },
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/da253d69569e3d6adb8c6c2ab309a95f60dbf52e",
-      "url": "https://github.com/Catalog-AI/primitive-examples/blob/da253d69569e3d6adb8c6c2ab309a95f60dbf52e/docs/retry-trace.md",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/da253d69569e3d6adb8c6c2ab309a95f60dbf52e/docs/retry-trace.md",
       "title": "Did a retry write the same PostgreSQL export twice?",
       "content_text": "Generate receipts for a 100,000-row export that crashed after commit. Inspect one write, duplicate writes and missing evidence locally. Adapt the example to an existing queue without sharing customer identifiers.",
       "date_published": "2026-12-20T05:04:58Z",
@@ -149,7 +149,7 @@
     },
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/dc36427ef59ab88552414a1b584415861cfcee23",
-      "url": "https://github.com/Catalog-AI/primitive-examples/blob/dc36427ef59ab88552414a1b584415861cfcee23/docs/inventory.md",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/dc36427ef59ab88552414a1b584415861cfcee23/docs/inventory.md",
       "title": "Save a Node.js job result to Postgres without overwriting a newer forecast",
       "content_text": "Retry a lost submission, change stock from 300 to 250 and back, and race two completions. Only the current forecast can be saved. Run the calculation on synthetic inputs with local Postgres and a simulated Jobs API.",
       "date_published": "2026-12-20T04:41:06Z",
@@ -163,7 +163,7 @@
     },
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/f6c7b7ed1286791547240b2bfbaf9548b7a58dbb",
-      "url": "https://github.com/Catalog-AI/primitive-examples/blob/f6c7b7ed1286791547240b2bfbaf9548b7a58dbb/docs/private-downloads.md",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/f6c7b7ed1286791547240b2bfbaf9548b7a58dbb/docs/private-downloads.md",
       "title": "Verify a 100,000-row private CSV after a Next.js restart",
       "content_text": "Try a 2,266,683-byte report in the Next.js SaaS Starter. Reproduce the digest, compare every row with the summary and revoke access mid-download. The example runs locally with Postgres and a simulated Jobs API.",
       "date_published": "2026-12-18T23:44:52Z",
@@ -177,7 +177,7 @@
     },
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/8e2e1891268c49889a396b24998869c850cc752a",
-      "url": "https://github.com/Catalog-AI/primitive-examples/blob/8e2e1891268c49889a396b24998869c850cc752a/saas-starter/README.md",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/8e2e1891268c49889a396b24998869c850cc752a/saas-starter/README.md",
       "title": "Keep a private CSV available after a Next.js deploy",
       "content_text": "Try a TypeScript inventory report in the Next.js SaaS Starter. Two restarts, a lost response, two signed-in users and one verified CSV. The local proof uses Postgres and a simulated Jobs API.",
       "date_published": "2026-12-18T22:58:37Z",
@@ -191,7 +191,7 @@
     },
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/a2fa2064d003175bc4c14d1173ea3ba2139bbb78",
-      "url": "https://github.com/Catalog-AI/primitive-examples/blob/a2fa2064d003175bc4c14d1173ea3ba2139bbb78/docs/hosted-export.md",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/a2fa2064d003175bc4c14d1173ea3ba2139bbb78/docs/hosted-export.md",
       "title": "What to do when a free hosted export returns HTTP 429",
       "content_text": "Stop submissions, clean up the trial and verify write counts offline. Simulated responses show how to handle limited capacity. Report the hosted export as unverified.",
       "date_published": "2026-12-18T22:20:44Z",
@@ -199,7 +199,7 @@
     },
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/883252c609426c08757bd78a8c15aa17ce0b9762",
-      "url": "https://github.com/Catalog-AI/primitive-examples/blob/883252c609426c08757bd78a8c15aa17ce0b9762/docs/plugins.md",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/883252c609426c08757bd78a8c15aa17ce0b9762/docs/plugins.md",
       "title": "Check whether a slow job fits and whether a retry wrote twice",
       "content_text": "Two standalone skills work entirely from a workload description or a sanitized ledger. Check the runtime limits, identify missing receipts and distinguish one confirmed write from a duplicate.",
       "date_published": "2026-12-18T22:18:24Z",
@@ -207,7 +207,7 @@
     },
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/d1420671472e2f448bc0cb50b6c5a208dc5893a2",
-      "url": "https://github.com/Catalog-AI/primitive-examples/blob/d1420671472e2f448bc0cb50b6c5a208dc5893a2/docs/plugins.md",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/d1420671472e2f448bc0cb50b6c5a208dc5893a2/docs/plugins.md",
       "title": "Find the public guides in Claude, the MCP Registry and Context7",
       "content_text": "Connect five read-only tools or select the indexed library. Check an agent’s answer to a private CSV export question against the Next.js example.",
       "date_published": "2026-12-18T22:10:33Z",
@@ -215,7 +215,7 @@
     },
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/db1a22c2d097257383db8e1dae49e034ec3fb75d",
-      "url": "https://github.com/Catalog-AI/primitive-examples/blob/db1a22c2d097257383db8e1dae49e034ec3fb75d/AGENTS.md",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/db1a22c2d097257383db8e1dae49e034ec3fb75d/AGENTS.md",
       "title": "Check background jobs from a clean checkout",
       "content_text": "Four commands for checking duplicate writes, a retry budget, a public Stripe MPP offer and the hosted client. All four work without logging in or starting a hosted job.",
       "date_published": "2026-12-18T21:55:00Z",
@@ -223,7 +223,7 @@
     },
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/624e562d5bbb8e3b7367cba4e5ffc19bd0eae38f",
-      "url": "https://github.com/Catalog-AI/primitive-examples/blob/624e562d5bbb8e3b7367cba4e5ffc19bd0eae38f/docs/inventory.md",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/624e562d5bbb8e3b7367cba4e5ffc19bd0eae38f/docs/inventory.md",
       "title": "Run a Monte Carlo inventory simulation in TypeScript",
       "content_text": "Check 100,000 synthetic months locally. Use the public documentation tools to estimate a 25-minute run and compare the usage charge with the amount held for retries.",
       "date_published": "2026-12-18T21:41:32Z",
@@ -231,7 +231,7 @@
     },
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/6f3bb0078470696f06947b43ac5a0307f59eb2a8",
-      "url": "https://github.com/Catalog-AI/primitive-examples/blob/6f3bb0078470696f06947b43ac5a0307f59eb2a8/docs/documentation-privacy.md",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/6f3bb0078470696f06947b43ac5a0307f59eb2a8/docs/documentation-privacy.md",
       "title": "Check what the documentation tools receive",
       "content_text": "Plugin 1.0.3 links the data handling notice for the two bundled skills and the read-only MCP connector. The plugin release includes a ZIP and SHA-256 checksum.",
       "date_published": "2026-12-18T21:38:16Z",
@@ -239,7 +239,7 @@
     },
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/43c9495fe85110a131231d50bc1273ac672127d7",
-      "url": "https://github.com/Catalog-AI/primitive-examples/blob/43c9495fe85110a131231d50bc1273ac672127d7/docs/machine-payments.md",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/43c9495fe85110a131231d50bc1273ac672127d7/docs/machine-payments.md",
       "title": "Check a live MPP offer for background jobs without paying",
       "content_text": "Use two public GET requests to verify the price, compute credit, card method and approval boundary. The TypeScript example runs without credentials or a wallet.",
       "date_published": "2026-12-18T21:12:53Z",
@@ -247,7 +247,7 @@
     },
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/189861049f221d1a93ceeefafcf9a28218c23f94",
-      "url": "https://github.com/Catalog-AI/primitive-examples/blob/189861049f221d1a93ceeefafcf9a28218c23f94/plugins/primitive-systems/README.md",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/189861049f221d1a93ceeefafcf9a28218c23f94/plugins/primitive-systems/README.md",
       "title": "Check runtime fit and investigate retries with two documentation skills",
       "content_text": "Install version 1.0.2 from the public Codex or Claude Code marketplace source. The plugin reads public guides and estimates retry costs. The MIT grant covers the listed manifests and two bundled skills.",
       "date_published": "2026-12-18T20:41:35Z",
@@ -255,7 +255,7 @@
     },
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/de38157e1a207071e2d3f0e2942be30966738a6b",
-      "url": "https://github.com/Catalog-AI/primitive-examples/blob/de38157e1a207071e2d3f0e2942be30966738a6b/docs/mcp.md",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/de38157e1a207071e2d3f0e2942be30966738a6b/docs/mcp.md",
       "title": "Estimate background job costs without an account",
       "content_text": "Run all five public MCP tools with Node 24. Check the retry minimum, up-front balance and final usage for 300 exports, then watch eight recorded documentation sessions.",
       "date_published": "2026-12-18T20:15:33Z",
@@ -268,7 +268,7 @@
     },
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/edaddfea2b9bdb711e340165cb0f11427e16fa3d",
-      "url": "https://github.com/Catalog-AI/primitive-examples/blob/edaddfea2b9bdb711e340165cb0f11427e16fa3d/examples/hosted-export.mjs",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/edaddfea2b9bdb711e340165cb0f11427e16fa3d/examples/hosted-export.mjs",
       "title": "Verify one private CSV after a worker crash without an account",
       "content_text": "Reproduce a free hosted export, replay the original submission and check the evidence, file digest and trial token revocation. Includes a guide to TypeScript limits, pricing, verified installation and MPP.",
       "date_published": "2026-12-18T20:02:58Z",
@@ -282,7 +282,7 @@
     },
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/b950558a8e2b8fbefda216821168db04f76f3cc8",
-      "url": "https://github.com/Catalog-AI/primitive-examples/blob/b950558a8e2b8fbefda216821168db04f76f3cc8/docs/compare.md",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/b950558a8e2b8fbefda216821168db04f76f3cc8/docs/compare.md",
       "title": "Compare 300 exports and reproduce a lost acknowledgement on PostgreSQL",
       "content_text": "Run the price model with your own attempt durations and verify the same 100,000-row crash on PostgreSQL and SQLite.",
       "date_published": "2026-12-18T19:26:27Z",
@@ -294,7 +294,7 @@
     },
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/12b013ac665952535d583c48a961e2a864718e49",
-      "url": "https://github.com/Catalog-AI/primitive-examples/blob/12b013ac665952535d583c48a961e2a864718e49/mpp/README.md",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/12b013ac665952535d583c48a961e2a864718e49/mpp/README.md",
       "title": "Inspect a machine payment request without paying",
       "content_text": "Use mppx to check a Stripe challenge against one owner-approved quote. Test substitution and expiry with offline data.",
       "date_published": "2026-12-18T19:20:28Z",
@@ -305,7 +305,7 @@
     },
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/c6481f7518e4640e022cb7a4bf24d39e53c55aa0",
-      "url": "https://github.com/Catalog-AI/primitive-examples/blob/c6481f7518e4640e022cb7a4bf24d39e53c55aa0/docs/plugins.md",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/c6481f7518e4640e022cb7a4bf24d39e53c55aa0/docs/plugins.md",
       "title": "Connect Codex and Claude Code to the documentation server",
       "content_text": "Version 1.0.0 includes two skills and five read-only tools. Check job limits, search examples and estimate a hold.",
       "date_published": "2026-12-18T19:07:49Z",
@@ -316,7 +316,7 @@
     },
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/618634c60c1ff7476f18da414d16e6e00af03916",
-      "url": "https://github.com/Catalog-AI/primitive-examples/blob/618634c60c1ff7476f18da414d16e6e00af03916/nextjs/README.md",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/618634c60c1ff7476f18da414d16e6e00af03916/nextjs/README.md",
       "title": "Restart a Next.js export and check the private download",
       "content_text": "Drop the first response after a durable write, restart two processes, recover by request key and reject an unauthorized or corrupted download. Try the separate seeded TypeScript inventory simulation.",
       "date_published": "2026-12-18T18:20:44Z",
@@ -327,7 +327,7 @@
     },
     {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/f3ea969f02dcd14c144d47a52584251592f53700",
-      "url": "https://github.com/Catalog-AI/primitive-examples/blob/f3ea969f02dcd14c144d47a52584251592f53700/examples/worker-crash.mjs",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/f3ea969f02dcd14c144d47a52584251592f53700/examples/worker-crash.mjs",
       "title": "Count export records after a worker crash",
       "content_text": "Run a local SQLite experiment in Node 24. Change the retry key and compare committed records and file digests.",
       "date_published": "2026-12-18T17:58:10Z",

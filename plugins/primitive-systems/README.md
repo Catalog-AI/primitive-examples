@@ -12,10 +12,10 @@ Plan a TypeScript background job for a slow Next.js route. The two skills help y
 
 The documentation server at [primitivesystems.dev/mcp](https://primitivesystems.dev/mcp) works without an account. It receives public queries, example selectors and numerical inputs. Use synthetic examples only. Keep private logs, customer data, file contents and credentials out of documentation queries. The server cannot inspect accounts, run jobs, deploy code, upload files or buy credit.
 
-For a retry investigation, the skill can reason about sanitized evidence already shared with your AI client. It does not send that evidence to Primitive. These bundled instructions contain no executable downloads. Separate [standalone skills](https://github.com/Catalog-AI/primitive-examples/tree/main/skills) include optional local verification steps.
+For a retry investigation, the skill can reason about sanitized evidence already shared with your AI client. It does not send that evidence to Primitive. These bundled instructions contain no executable downloads. Separate [standalone skills](https://github.com/primitivesystemsdev/examples/tree/main/skills) include optional local verification steps.
 
 The [MIT license](LICENSE) covers the four manifests and two bundled skill files only. The icon, trademarks, SDK, CLI and hosted service are excluded.
 
-[Agentic Commerce Inc.](https://primitivesystems.dev/terms) operates [Primitive Systems](https://primitivesystems.dev/agents) and publishes these files through [Catalog-AI on GitHub](https://github.com/Catalog-AI/primitive-examples).
+[Agentic Commerce Inc.](https://primitivesystems.dev/terms) operates [Primitive Systems](https://primitivesystems.dev/agents) and publishes these files through [Catalog-AI on GitHub](https://github.com/primitivesystemsdev/examples).
 
-[Installation](https://github.com/Catalog-AI/primitive-examples/blob/main/docs/plugins.md) · [Walkthrough](https://github.com/Catalog-AI/primitive-examples/blob/main/docs/mcp.md) · [Tool privacy](https://github.com/Catalog-AI/primitive-examples/blob/main/docs/documentation-privacy.md) · [Service privacy](https://primitivesystems.dev/privacy) · [Terms](https://primitivesystems.dev/terms) · [Support](https://primitivesystems.dev/support)
+[Installation](https://github.com/primitivesystemsdev/examples/blob/main/docs/plugins.md) · [Walkthrough](https://github.com/primitivesystemsdev/examples/blob/main/docs/mcp.md) · [Tool privacy](https://github.com/primitivesystemsdev/examples/blob/main/docs/documentation-privacy.md) · [Service privacy](https://primitivesystems.dev/privacy) · [Terms](https://primitivesystems.dev/terms) · [Support](https://primitivesystems.dev/support)

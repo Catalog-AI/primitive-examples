@@ -69,7 +69,7 @@ Check `oneProject` in the output above. The example verifies the hosted figures 
 
 ## What a coding agent can do
 
-[Watch the eight examples](https://raw.githubusercontent.com/Catalog-AI/primitive-examples/main/docs/plugin-walkthrough.mp4) (MP4, 1 min 57 s) or use the questions below in a client with the [public plugin](plugins.md). The walkthrough replays excerpts from eight fresh Codex sessions on December 18, 2026. Each session had the documentation MCP and a public question. We disabled shell access and web search, and explicitly allowed only public reads. The session had no access to a workspace, a payment tool or job execution. These are examples of how to use the server once connected. They do not measure how often an agent discovers the product on its own.
+[Watch the eight examples](https://raw.githubusercontent.com/primitivesystemsdev/examples/main/docs/plugin-walkthrough.mp4) (MP4, 1 min 57 s) or use the questions below in a client with the [public plugin](plugins.md). The walkthrough replays excerpts from eight fresh Codex sessions on December 18, 2026. Each session had the documentation MCP and a public question. We disabled shell access and web search, and explicitly allowed only public reads. The session had no access to a workspace, a payment tool or job execution. These are examples of how to use the server once connected. They do not measure how often an agent discovers the product on its own.
 
 | Question | What to check | Public tools observed |
 | --- | --- | --- |

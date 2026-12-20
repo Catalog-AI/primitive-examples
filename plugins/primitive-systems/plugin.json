@@ -9,7 +9,7 @@
     "email": "hamish+primitive-support@getcatalog.ai"
   },
   "homepage": "https://primitivesystems.dev/agents",
-  "repository": "https://github.com/Catalog-AI/primitive-examples",
+  "repository": "https://github.com/primitivesystemsdev/examples",
   "keywords": [
     "nextjs",
     "typescript",

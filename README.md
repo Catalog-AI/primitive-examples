@@ -2,13 +2,15 @@
 
 [Primitive Systems](https://primitivesystems.dev/) runs managed TypeScript background jobs. A Next.js route submits JSON and returns a run ID. The worker can finish after the web server restarts. When the customer comes back, your app checks ownership before serving private artifacts such as a CSV.
 
+**[Use the Next.js starter](https://github.com/primitivesystemsdev/nextjs-background-jobs)** for a private CSV export that survives a lost reply and a worker restart. Run the full recovery test locally without an account. If you already have a backend, [see the TypeScript SDK](https://github.com/primitivesystemsdev/typescript-sdk).
+
 Already have a Python server? [Start a TypeScript calculation from FastAPI](python/README.md) and recover its result after a lost reply. You can test the Python integration offline without Node.
 
 **Check the workload first.** The job has no outbound network access. Read from your database or external API in your app. Send at most 256 KiB of non-sensitive JSON. Use pure JavaScript dependencies and allow up to one hour per attempt. See [current limits](https://primitivesystems.dev/limits).
 
 Choose a job for a calculation with a fixed input and a result you can check. If an agent needs an interactive shell, compare [sandbox options](https://primitivesystems.dev/blog/primitive-vs-agent-sandboxes). If the worker needs a live database connection or a native binary, [compare runtimes](docs/compare.md) before moving it.
 
-[Agent quickstart](AGENTS.md) · [Versioned examples feed](https://raw.githubusercontent.com/Catalog-AI/primitive-examples/main/feed.json) · [Next.js recovery](nextjs/README.md) · [Workload comparison](docs/compare.md) · [Agent plugins](docs/plugins.md) · [MPP checks](mpp/README.md)
+[Agent quickstart](AGENTS.md) · [Versioned examples feed](https://raw.githubusercontent.com/primitivesystemsdev/examples/main/feed.json) · [Next.js recovery](nextjs/README.md) · [Workload comparison](docs/compare.md) · [Agent plugins](docs/plugins.md) · [MPP checks](mpp/README.md)
 
 ## Which example should I run?
 
@@ -117,7 +119,7 @@ In Codex or Claude Code, [connect the read-only documentation server to one proj
 
 In Claude on the web, [connect the public docs](docs/plugins.md#connect-claude-to-the-public-docs) at `https://primitivesystems.dev/mcp`. The connector provides five read-only tools and needs no Primitive key. Ask it to check the limits for a 30-minute private CSV export or [estimate the cost of retries](docs/mcp.md). For other clients, see [the MCP Registry and Context7 setup](docs/plugins.md#documentation-in-your-agent).
 
-[Review the versioned plugin ZIP and SHA-256 checksum](https://github.com/Catalog-AI/primitive-examples/releases/tag/plugin-v1.0.3). [Browse workload comparisons](https://primitivesystems.dev/blog) or read the [Markdown index](https://primitivesystems.dev/blog/llms.txt).
+[Review the versioned plugin ZIP and SHA-256 checksum](https://github.com/primitivesystemsdev/examples/releases/tag/plugin-v1.0.3). [Browse workload comparisons](https://primitivesystems.dev/blog) or read the [Markdown index](https://primitivesystems.dev/blog/llms.txt).
 
 [Install the plugin from this repository](docs/plugins.md) for both skills and the [read-only MCP server](https://primitivesystems.dev/mcp). Ask about a workload, estimate a retry, or diagnose duplicate writes using a local synthetic example. [Try all five tools](docs/mcp.md) with `node examples/estimate-job.mjs` and check a 300-job cost estimate. You can also install just one skill.
 
@@ -143,3 +145,9 @@ npx skills@1.11.0 add https://primitivesystems.dev -a claude-code -s primitive-b
 Try asking “Can this Next.js route finish after the app restarts? Compare it with an existing worker and describe how to verify a private download without changing the project.”
 
 [Integration and cost checks](docs/nextjs.md) · [API reference](https://primitivesystems.dev/openapi.json) · [Agent guide](https://primitivesystems.dev/agents) · [Service status](https://primitivesystems.dev/status)
+
+## License
+
+The [MIT license](LICENSE) applies to the first-party example code and accompanying documentation in `examples/`, `jobs/`, `mpp/`, `nextjs/`, `python/`, `saas-starter/` and `skills/`. The [plugin license](plugins/primitive-systems/LICENSE) lists its six covered files. The [public TypeScript SDK](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/LICENSE) has its own MIT license.
+
+These grants exclude branding, trademarks, the CLI, the hosted service and private platform code. Third-party code and dependencies retain their own licenses.

@@ -17,7 +17,7 @@ If you use Codex or Claude Code, you can add two optional Markdown skills to one
 Run this from the project root. Omit either client you do not use. Installation fetches the skills CLI and the public repository over the network. Review the proposed changes. Stop if an existing skill would be overwritten.
 
 ```sh
-npx skills@1.11.0 add Catalog-AI/primitive-examples --skill primitive-background-jobs diagnose-job-retries --agent codex claude-code --copy
+npx skills@1.11.0 add primitivesystemsdev/examples --skill primitive-background-jobs diagnose-job-retries --agent codex claude-code --copy
 ```
 
 Look for `SKILL.md` under each selected skill in `.agents/skills/` for Codex or `.claude/skills/` for Claude Code. Review the new files and `skills-lock.json` before committing them. The Markdown contains no executable or hook. Your agent still has its own tool permissions. No project key, server connection or global install is required to use the checklists.
@@ -77,7 +77,7 @@ Check for five read-only tools, `search`, `fetch`, `job_limits`, `estimate_job` 
 Run these in your terminal. The first command adds this repository as a source. The second installs the plugin.
 
 ```sh
-codex plugin marketplace add https://github.com/Catalog-AI/primitive-examples.git
+codex plugin marketplace add https://github.com/primitivesystemsdev/examples.git
 codex plugin add primitive-systems@primitive-tools
 codex mcp list
 ```
@@ -87,7 +87,7 @@ Look for `https://primitivesystems.dev/mcp`. The public connection needs no logi
 ## Claude Code
 
 ```sh
-claude plugin marketplace add https://github.com/Catalog-AI/primitive-examples.git
+claude plugin marketplace add https://github.com/primitivesystemsdev/examples.git
 claude plugin install primitive-systems@primitive-tools
 claude mcp list
 ```
@@ -96,7 +96,7 @@ Look for `plugin:primitive-systems:docs`. Start a new session after installation
 
 ## Inspect a pinned version
 
-The [1.0.3 plugin release](https://github.com/Catalog-AI/primitive-examples/releases/tag/plugin-v1.0.3) includes a ZIP of the plugin directory and a SHA-256 checksum. Use the [tagged source](https://github.com/Catalog-AI/primitive-examples/tree/6960952f00e4d438c78540b95afecbccb2ffbec5/plugins/primitive-systems) to inspect the exact files. The marketplace commands above follow the public repository. The release ZIP and the signed SDK and CLI have separate versions.
+The [1.0.3 plugin release](https://github.com/primitivesystemsdev/examples/releases/tag/plugin-v1.0.3) includes a ZIP of the plugin directory and a SHA-256 checksum. Use the [tagged source](https://github.com/primitivesystemsdev/examples/tree/6960952f00e4d438c78540b95afecbccb2ffbec5/plugins/primitive-systems) to inspect the exact files. The marketplace commands above follow the public repository. The release ZIP and the signed SDK and CLI have separate versions.
 
 ## Check the result
 
