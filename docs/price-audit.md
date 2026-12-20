@@ -10,6 +10,8 @@ node examples/price-audit.mjs --demo
 
 Expect three compared SKUs, two unchanged, one different and zero review items. The second mug costs $18.95 in the catalog and $19.95 in the feed. In `feed-audit.csv` the row is `MUG-02,1895,1995`. The complete 49-byte CSV has SHA-256 `4c28b95ac64e8445ccaf474dd875b32baf81745268fff4d5c28c8d59906d030e`.
 
+For a hosted run without a CLI, [review the browser job](browser-prices.md). It accepts only the prepared output from a complete local comparison. A one-off report already works locally.
+
 ## Check your own files
 
 Keep files and results in a private folder outside your repository. Trim both exports to the columns you need. Choose the currency the unlabeled amounts actually use.
