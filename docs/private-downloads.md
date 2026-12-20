@@ -26,6 +26,20 @@ A server can fetch a file on behalf of a customer. It still has to decide which 
 - **Primitive Systems** can store the CSV as a private artifact alongside a bounded TypeScript job. The app keeps the request and run IDs in Postgres. It verifies the artifact against the successful run and sends the file under the current user’s session. [Try the 2,266,683-byte case locally](../saas-starter/README.md#verify-the-100000-row-csv). Choose a networked worker if the computation itself needs a live database or API.
 - **Existing private storage** works with a worker you already run. Store a versioned object reference with the owner, expected size, digest and expiry. If the app promises immediate revocation, test the download path after removing access.
 
+## Which ID should a retried job return?
+
+Return the current attempt’s `file.id` in `artifactId`. The receipt records the write for the logical run. A retry can reuse that receipt while creating a new file.
+
+```ts
+const file = await ctx.artifacts.put("report.csv", csv, "text/csv");
+const receipt = await ctx.artifacts.commit(file.id);
+return { artifactId: file.id, receipt: receipt.id };
+```
+
+In the [report job](../jobs/report.ts), returning `receipt.id` or the failed attempt’s file ID can pass the build check and still fail at runtime. A committed write alone cannot establish that a file is available. Check the original run and [its write history](retry-report.md) before deciding whether to start another run.
+
+[Run the local check](../README.md#run-the-report-locally) before deploying. It exercises the same code that ships with the Next.js example. Attempt one commits and exits with code 42. Attempt two must stage the same filename, type and bytes, receive the existing receipt, and return the second file ID. The test uses an in-memory store. Verify the promoted artifact and the caller’s access separately on the successful hosted run.
+
 ## Which field contains the SHA-256?
 
 For Primitive Systems, use `file.digest` from the successful run’s `artifacts` array. The [OpenAPI Artifact schema](https://primitivesystems.dev/openapi.json#/components/schemas/Artifact) requires `id`, `name`, `size`, `digest`, `contentType` and `expiresAt`. The [test fixture](../saas-starter/fixture.mjs) builds the metadata from actual report bytes. A mock that uses `sha256` in place of `digest` can hide a broken download.
