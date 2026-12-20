@@ -2,6 +2,8 @@
 
 Save `feed-audit.csv` only when the successful run belongs to the current shop approval, the export receipt agrees with the run evidence, and the downloaded bytes match the approved comparison. Check the shop again when saving and serving the file.
 
+If the prepared input exceeds 256 KiB, [preview the full comparison and resume a multipart report](price-batch.md).
+
 Two catalogs can produce the same differences. If a mug goes from $12 to $13 in **both** tables, it still has no row in the differences CSV. That is why the [server example](../examples/accept-prices.mjs) also binds a digest of the complete prepared job input, including unchanged SKUs and the currency. This checks the values approved for comparison. It says nothing about shopper-visible prices or delivery to a marketplace.
 
 ## Can the file ID change on a retry?

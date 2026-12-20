@@ -35,7 +35,9 @@ At most 16 MiB and 100,000 rows per file. Output is a JSON summary.
 No files are written unless you request a new private directory with --out.
 --strict exits 3 for review items or 1 for differences. Input errors exit 2.
 --write-job-input with --out saves only matched SKUs, prices in cents and currency.
-It requires full coverage and at most 262,144 bytes of JSON. No upload.`;
+It requires full coverage and at most 262,144 bytes of JSON.
+--plan-batch previews the number and size of prepared-prices runs instead.
+It requires full coverage. No part files, uploads or job launches.`;
 
 const example = {
   catalog:
@@ -134,7 +136,7 @@ function save(directory, files) {
   }
 }
 
-function main() {
+async function main() {
   let args;
   try {
     const options = Object.fromEntries(
@@ -143,7 +145,7 @@ function main() {
         { type: "string" },
       ]),
     );
-    for (const k of ["demo", "strict", "write-job-input", "help"])
+    for (const k of ["demo", "strict", "write-job-input", "plan-batch", "help"])
       options[k] = { type: "boolean" };
     const { values, tokens } = parseArgs({ options, tokens: true });
     if (new Set(tokens.map((t) => t.name)).size !== tokens.length)
@@ -167,13 +169,14 @@ function main() {
     out,
     strict,
     "write-job-input": write,
+    "plan-batch": batch,
   } = args;
   if (
     (demo
       ? [catalog, feed, currency].some((x) => x !== undefined)
       : !catalog || !feed || !currencies.includes(currency)) ||
     out === "" ||
-    (write && !out)
+    (write && (!out || batch))
   )
     throw new AuditError(
       "usage",
@@ -191,6 +194,10 @@ function main() {
     reportSha256: sha256,
     job,
   };
+  if (batch) {
+    const { planPrices } = await import("./price-batch.mjs");
+    result.batch = planPrices(input).review;
+  }
   if (write && inputJson === null)
     throw new AuditError(
       "job_input",
@@ -208,7 +215,7 @@ function main() {
   if (strict) process.exitCode = review.length ? 3 : changes.length ? 1 : 0;
 }
 try {
-  main();
+  await main();
 } catch (e) {
   const err =
     e instanceof AuditError

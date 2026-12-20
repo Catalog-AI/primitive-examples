@@ -67,7 +67,7 @@ Keep the local command for a one-off comparison. Use the [TypeScript job](../job
 
 The local check measures two sizes. `job.sourceBytes` counts the original file strings and currency as JSON. `job.bytes` counts the proposed job input after keeping just the SKU, the prices in cents and the currency. Both counts include UTF-8 encoding and JSON escaping. If a row needs review, `job.bytes` is null and no input file is offered.
 
-The input must fit **262,144 bytes**. A 50,000-SKU [synthetic test](../examples/price-audit.test.mjs) drops from 6,388,986 to 1,700,100 bytes and still needs to run locally. It finds 2,500 differences. A job cannot fetch a file from a URL. Keep both full populations together. Splitting the files into arbitrary batches could hide a duplicate.
+One input must fit **262,144 bytes**. A 50,000-SKU [synthetic test](../examples/price-audit.test.mjs) drops from 6,388,986 to 1,700,100 bytes and still exceeds the limit. It finds 2,500 differences locally. A job cannot fetch a file from a URL. Splitting files before checking both populations could hide a duplicate. If your app needs background export receipts, [preview a batch with `--plan-batch`](price-batch.md). It validates the complete comparison before splitting any pairs.
 
 To try a small job, follow the [signed install guide](https://primitivesystems.dev/docs/install) in a disposable checkout. Use a fresh private directory for this synthetic input.
 

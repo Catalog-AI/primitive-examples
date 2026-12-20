@@ -390,6 +390,14 @@ export function measureInput({ catalog, feed, currency }: Snapshot) {
   return { bytes, limit: jobInputBytes, fits: bytes <= jobInputBytes };
 }
 
+function pairedLines(sku: string, expected: number, actual: number) {
+  const left = sku + "," + expected + "\n";
+  const right = sku + "," + actual + "\n";
+  // Includes escaped newlines and UTF-8, excluding enclosing quotes.
+  const extra = size(JSON.stringify(left)) + size(JSON.stringify(right)) - 4;
+  return { left, right, extra };
+}
+
 // Only exact one-to-one comparisons can be sent to the example job. Build two
 // new tables from validated values. Never copy through other columns or send
 // a subset of the rows when a price, currency or SKU needs investigation.
@@ -398,11 +406,8 @@ export function preparePriceJob(input: Snapshot) {
   const projected = { catalog: header, feed: header, currency: input.currency };
   let bytes = measureInput(projected).bytes;
   const result = compare(input, (sku, expected, actual) => {
-    const left = sku + "," + expected + "\n";
-    const right = sku + "," + actual + "\n";
-    // Count escaped line endings and Unicode in JSON, excluding each string's
-    // enclosing quotes. Stop retaining rows when the limit is exceeded.
-    bytes += size(JSON.stringify(left)) - 2 + (size(JSON.stringify(right)) - 2);
+    const { left, right, extra } = pairedLines(sku, expected, actual);
+    bytes += extra;
     if (bytes <= jobInputBytes) {
       projected.catalog += left;
       projected.feed += right;
@@ -421,4 +426,39 @@ export function preparePriceJob(input: Snapshot) {
     job,
     inputJson: fits ? JSON.stringify(projected) : null,
   };
+}
+
+// Validate both complete snapshots together. A duplicate in the last row can
+// invalidate the first row. Expose no part until the whole comparison passes.
+export function preparePriceParts(input: Snapshot) {
+  const header = "sku,price_cents\n";
+  const { currency } = input;
+  const parts: string[] = [];
+  const base = measureInput({ catalog: header, feed: header, currency }).bytes;
+  let catalog = header,
+    feed = header,
+    bytes = base;
+  function flush() {
+    if (catalog === header) return;
+    const json = JSON.stringify({ catalog, feed, currency });
+    if (bytes !== size(json) || bytes > jobInputBytes)
+      throw new AuditError("size", "Check the prepared job size.");
+    parts.push(json);
+    catalog = feed = header;
+    bytes = base;
+  }
+  const { summary, changes } = compare(input, (sku, expected, actual) => {
+    const { left, right, extra } = pairedLines(sku, expected, actual);
+    if (bytes + extra > jobInputBytes) flush();
+    catalog += left;
+    feed += right;
+    bytes += extra;
+  });
+  if (summary.review)
+    throw new AuditError(
+      "review",
+      "Resolve all review items before preparing parts.",
+    );
+  flush();
+  return { summary, changes, parts };
 }
