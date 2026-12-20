@@ -6,6 +6,8 @@ For a private CSV, see the [30-minute job configuration](../jobs/inventory-repor
 
 ## Run the local example
 
+Using Python on the server? [Test a FastAPI caller](../python/README.md) that uses this TypeScript calculation, recovers a lost submission receipt and checks the stock revision before saving the result.
+
 Review [the job](../jobs/inventory.ts) and [the test](../examples/check-inventory.mjs). From this repository with Node 24.20+ on the 24.x line, npm 11 and the [verified SDK and CLI](https://primitivesystems.dev/docs/install) installed, run the following offline.
 
 ```sh
