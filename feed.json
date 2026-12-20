@@ -13,6 +13,20 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/Catalog-AI/primitive-examples/commit/989705e480d79707ae58b593779f273c9acba001",
+      "url": "https://github.com/Catalog-AI/primitive-examples/blob/989705e480d79707ae58b593779f273c9acba001/docs/accept-prices.md",
+      "title": "Can a file ID change after an export retry?",
+      "content_text": "A price report can keep one export receipt while its successful attempt returns a different file. Review the browser job, then use the Node and SQLite example to check the shop, approved input and returned bytes. Reproduce a lost response and four simultaneous completions with a local Jobs API simulation.",
+      "date_published": "2026-12-20T11:38:06Z",
+      "tags": [
+        "Node.js",
+        "SQLite",
+        "idempotency",
+        "CSV",
+        "price audit"
+      ]
+    },
+    {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/ae73ffb2fec87be923f128cbfd0a21e6d0e4c0c2",
       "url": "https://github.com/Catalog-AI/primitive-examples/blob/ae73ffb2fec87be923f128cbfd0a21e6d0e4c0c2/docs/price-audit.md",
       "title": "How do I check shopping feed prices against my catalog?",
