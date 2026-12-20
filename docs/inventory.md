@@ -65,7 +65,7 @@ return updated.length === 1;
 
 Two callers in the test fetch the same successful result. One updates the row. The other sees zero rows updated. A third check stops at the database without contacting the provider. A false return means this call saved nothing. Recheck the authorized row before deciding if the job is still pending, has already finished or was superseded.
 
-This example stores only the current value. It does not guarantee a single execution or delivery to an external service. Keep a separate receipt history if you need to audit past forecasts. For a file, follow the [private download checks](private-downloads.md).
+This example stores only the current value. It does not guarantee a single execution or delivery to an external service. For a report covering several closing balances, [recover each approved date after a missed or duplicate trigger](daily-inventory.md). For a file, follow the [private download checks](private-downloads.md).
 
 ## What would a longer simulation cost?
 

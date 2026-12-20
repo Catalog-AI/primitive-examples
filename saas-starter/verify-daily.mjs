@@ -1,0 +1,462 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { cp, mkdtemp, readFile, rm, symlink } from "node:fs/promises";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { Jobs } from "@primitivesystems/sdk";
+import postgres from "postgres";
+import spec from "../jobs/inventory.json" with { type: "json" };
+import { startPostgres } from "./proof-postgres.mjs";
+import { listen } from "./fixture.mjs";
+import {
+  approveDay,
+  advanceDay,
+  dailyReport,
+  catchUpOnce,
+} from "./daily-inventory.mjs";
+
+const who = { user: 7, team: 11, membership: 23 };
+const site = {
+  workspaceId: "ws_" + "1".repeat(32),
+  projectId: "prj_" + "2".repeat(32),
+  environment: "development",
+};
+const target = {
+  ...site,
+  versionId: "ver_" + "3".repeat(32),
+  digest: "de0f1c65486f1a68f5764b9288dfb4e8e4ab5212a57076ef4e554d8561ea8bc0",
+  maximumCreditMicroUsd: 36000,
+};
+const dates = ["2024-03-09", "2024-03-10", "2024-03-11"];
+const key = (date) => ({ ...who, date });
+const prepared = (date, units) => ({ ...key(date), units, target });
+const root = await mkdtemp("/tmp/inventory-proof-");
+let stop, sql, server;
+try {
+  await cp(
+    new URL("../jobs/inventory.ts", import.meta.url),
+    join(root, "inventory.ts"),
+  );
+  await symlink(
+    join(import.meta.dirname, "node_modules"),
+    join(root, "node_modules"),
+    "dir",
+  );
+  const { default: worker } = await import(
+    pathToFileURL(join(root, "inventory.ts"))
+  );
+  stop = startPostgres(root);
+  const connect = () =>
+    postgres({
+      host: root,
+      port: 5432,
+      user: "sample",
+      database: "postgres",
+      ssl: false,
+      max: 5,
+    });
+  sql = connect();
+  await sql`CREATE TABLE users (id integer PRIMARY KEY,deleted_at timestamptz)`;
+  await sql`CREATE TABLE teams (id integer PRIMARY KEY)`;
+  await sql`CREATE TABLE team_members (id integer PRIMARY KEY,team_id integer,user_id integer,role text)`;
+  await sql`INSERT INTO users(id) VALUES(7),(8)`;
+  await sql`INSERT INTO teams VALUES(11),(12)`;
+  await sql`INSERT INTO team_members VALUES(23,11,7,'owner'),(24,12,8,'owner')`;
+  await sql.file(new URL("daily-inventory.sql", import.meta.url));
+  const requests = [],
+    runs = new Map(),
+    accepted = new Map();
+  const state = { drop: true, creates: 0, models: 0 };
+  const version = {
+    ...spec,
+    id: target.versionId,
+    active: true,
+    digest: target.digest,
+  };
+  const mode = { site, version, hold: 36000 };
+  let before, fixtureError;
+  // Only the provider is simulated. No credentials and no outgoing traffic.
+  server = createServer(async (req, res) => {
+    try {
+      assert.equal(req.headers.authorization, "Bearer fixture");
+      requests.push([req.method, req.url]);
+      const send = async (data) => {
+        if (before) await before(req.url);
+        res.setHeader("content-type", "application/json");
+        res.end(JSON.stringify(data));
+      };
+      if (req.url === "/v1/me")
+        return await send({
+          ...mode.site,
+          backend: "aws",
+          scopes: ["read", "run"],
+        });
+      if (req.url === "/v1/jobs")
+        return await send({
+          items: [
+            {
+              name: spec.name,
+              activeVersionId: mode.version.id,
+              versions: [mode.version],
+            },
+          ],
+        });
+      if (req.url === "/v1/estimates")
+        return await send({
+          reservedSeconds: mode.reserved ?? 360,
+          microUsdPerSecond: 100,
+          maxCreditMicroUsd: mode.hold,
+        });
+      if (req.url === "/v1/jobs/inventory/runs") {
+        assert.equal(req.method, "POST");
+        state.creates++;
+        const idempotency = req.headers["idempotency-key"];
+        assert.match(idempotency, /^daily-inventory\/[a-f0-9-]{36}$/);
+        const chunks = [];
+        for await (const b of req) chunks.push(b);
+        const { input } = JSON.parse(Buffer.concat(chunks));
+        let record = accepted.get(idempotency);
+        if (!record) {
+          const id = "run_" + (runs.size + 1).toString(16).padStart(32, "0");
+          const run = {
+            id,
+            job: "inventory",
+            versionId: target.versionId,
+            status: "queued",
+          };
+          record = { run, input };
+          accepted.set(idempotency, record);
+          runs.set(id, record);
+        }
+        assert.deepEqual(record.input, input);
+        if (state.drop) {
+          state.drop = false;
+          res.destroy();
+          return;
+        }
+        return await send({ ...record.run, ...mode.receipt });
+      }
+      assert.equal(req.method, "GET");
+      assert.ok(req.url.startsWith("/v1/runs/"));
+      const { run } = runs.get(req.url.split("/").at(-1));
+      return await send({ ...run, ...mode.response });
+    } catch (e) {
+      fixtureError = e;
+      res.destroy();
+    }
+  });
+  const baseUrl = "http://127.0.0.1:" + (await listen(server));
+  const jobs = new Jobs({
+    baseUrl,
+    apiKey: "fixture",
+    retries: 0,
+    timeoutMs: 4000,
+  });
+  const advance = (date) => advanceDay(sql, jobs, key(date));
+  const report = () => dailyReport(sql, who, dates[0], dates[2]);
+  const tick = () => catchUpOnce(sql, jobs, who, dates[0], dates[2]);
+  // The fixture advances the database deadline instead of sleeping.
+  const expire = (
+    date,
+  ) => sql`UPDATE daily_inventory SET lease_until=now()-interval '1 second'
+    WHERE day=${date} AND lease IS NOT NULL`;
+  const settlement = {
+    settlementCount: 1,
+    settledAt: new Date().toISOString(),
+    reservedSeconds: 360,
+    usedSeconds: 60,
+    releasedSeconds: 300,
+  };
+  async function finish(record) {
+    const { input, run } = record;
+    assert.equal(run.status, "queued");
+    state.models++;
+    run.output = await worker.run(worker.input.parse(input), {
+      signal: new AbortController().signal,
+      progress: async () => {},
+    });
+    Object.assign(run, {
+      status: "succeeded",
+      finishedAt: new Date().toISOString(),
+      costMicroUsd: 6000,
+      usage: settlement,
+    });
+  }
+
+  assert.deepEqual(
+    (await report()).days.map((d) => d.state),
+    ["missing", "missing", "missing"],
+  );
+  await assert.rejects(
+    approveDay(sql, prepared("9999-12-30", 2)),
+    /not available/,
+  );
+  await assert.rejects(approveDay(sql, prepared("2025-02-29", 2)));
+  await assert.rejects(
+    dailyReport(sql, who, "2024-01-01", "2024-02-01"),
+    /1 to 31/,
+  );
+  await assert.rejects(dailyReport(sql, who, dates[2], dates[0]), /1 to 31/);
+  const accounts = [
+    { ...who, user: 8 },
+    { ...who, team: 12 },
+    { ...who, membership: 24 },
+  ];
+  for (const a of accounts) {
+    await assert.rejects(approveDay(sql, { ...prepared(dates[0], 300), ...a }));
+    assert.equal(await dailyReport(sql, a, dates[0], dates[2]), null);
+  }
+  const first = prepared(dates[0], 300);
+  await assert.rejects(
+    sql.begin(async (tx) => {
+      assert.equal(await approveDay(tx, first), "approved");
+      throw Error("Source transaction rolled back");
+    }),
+    /rolled back/,
+  );
+  assert.equal((await report()).days[0].state, "missing");
+  const approvals = await Promise.all(
+    Array.from({ length: 12 }, () => approveDay(sql, first)),
+  );
+  assert.equal(approvals.filter((x) => x === "approved").length, 1);
+  assert.equal(approvals.filter((x) => x === "unchanged").length, 11);
+  for (const changes of [
+    { units: 301 },
+    { target: { ...target, maximumCreditMicroUsd: 48000 } },
+  ])
+    await assert.rejects(
+      approveDay(sql, { ...first, ...changes }),
+      /not available/,
+    );
+  await approveDay(sql, prepared(dates[2], 302));
+  assert.equal(await advance(dates[1]), "unchanged");
+  assert.equal((await report()).csv, null);
+  assert.equal(requests.length, 0);
+  await approveDay(sql, prepared(dates[1], 299));
+  for (const a of accounts)
+    assert.equal(
+      await advanceDay(sql, jobs, { ...a, date: dates[0] }),
+      "unchanged",
+    );
+  assert.equal(requests.length, 0);
+
+  const attempts = await Promise.allSettled(
+    Array.from({ length: 12 }, () => advance(dates[0])),
+  );
+  assert.equal(attempts.filter((t) => t.status === "rejected").length, 1);
+  assert.equal(attempts.filter((t) => t.value === "unchanged").length, 11);
+  assert.equal(state.creates, 1);
+  assert.equal(accepted.size, 1);
+  assert.equal((await report()).days[0].state, "busy");
+  assert.equal(await advance(dates[0]), "unchanged");
+  assert.equal((await tick()).days[0].state, "busy");
+  assert.equal(state.creates, 1);
+  // The worker finished before the lost acceptance response was recovered.
+  await finish([...accepted.values()][0]);
+  await sql.end();
+  sql = connect();
+  await expire(dates[0]);
+  assert.equal(await advance(dates[0]), "submitted");
+  assert.equal(accepted.size, 1);
+  assert.equal((await report()).csv, null);
+  const finishes = await Promise.all(
+    Array.from({ length: 12 }, () => advance(dates[0])),
+  );
+  assert.equal(finishes.filter((s) => s === "succeeded").length, 1);
+  assert.equal(finishes.filter((s) => s === "unchanged").length, 11);
+  assert.equal((await report()).csv, null);
+
+  for (const index of [1, 2]) {
+    const pending = await tick();
+    assert.equal(pending.days[index].state, "waiting");
+    assert.equal(pending.csv, null);
+    assert.equal(accepted.size, index + 1);
+    assert.equal((await tick()).days[index].state, "waiting");
+    await finish([...accepted.values()].at(-1));
+    assert.equal((await tick()).days[index].state, "succeeded");
+  }
+  const complete = await report();
+  const saved =
+    await sql`SELECT count(*)::int AS n FROM daily_inventory WHERE outcome='succeeded'`;
+  assert.equal(saved[0].n, 3);
+  assert.deepEqual(
+    [...accepted.values()].map((x) => x.input.stock),
+    [300, 299, 302],
+  );
+  assert.deepEqual(state, { drop: false, creates: 4, models: 3 });
+  const old = requests.length;
+  assert.equal((await tick()).csv, complete.csv);
+  for (const date of dates) assert.equal(await advance(date), "unchanged");
+  assert.equal(requests.length, old);
+  assert.equal((await report()).csv, complete.csv);
+  console.log(complete.csv);
+  assert.equal(fixtureError, undefined);
+  console.log(
+    JSON.stringify({ accepted: accepted.size, ...state, days: complete.days }),
+  );
+
+  assert.equal(
+    complete.csv,
+    "date_utc,stock,trials,stockouts,total_shortfall\n" +
+      "2024-03-09,300,100000,49415,1319085\n" +
+      "2024-03-10,299,100000,50603,1369688\n" +
+      "2024-03-11,302,100000,47046,1221446\n",
+  );
+  const next = "2024-03-12";
+  const window = async () => dailyReport(sql, who, dates[0], next);
+  assert.equal((await window()).csv, null);
+  assert.equal((await window()).days.at(-1).state, "missing");
+  await approveDay(sql, prepared(next, 300));
+  const totalBeforeOrigin = requests.length;
+  await assert.rejects(
+    advanceDay(sql, { baseUrl: "https://jobs.example.invalid" }, key(next)),
+    /origin/,
+  );
+  assert.equal(requests.length, totalBeforeOrigin);
+  await expire(next);
+  for (const changes of [
+    { site: { ...site, environment: "production" } },
+    { site: { ...site, workspaceId: "ws_" + "2".repeat(32) } },
+    { site: { ...site, projectId: "prj_" + "a".repeat(32) } },
+    { version: { ...version, active: false } },
+    { version: { ...version, digest: "f".repeat(64) } },
+    { version: { ...version, id: "ver_" + "c".repeat(32) } },
+    { version: { ...version, timeoutSeconds: 3600 } },
+    { hold: undefined },
+    { reserved: 240, hold: 24000 },
+    { hold: 12000 },
+    { hold: 48000 },
+  ]) {
+    Object.assign(mode, changes);
+    await assert.rejects(advance(next), /project|version|credit hold/);
+    await expire(next);
+    Object.assign(mode, { site, version, reserved: 360, hold: 36000 });
+  }
+  assert.equal(state.creates, 4);
+  const revoke = () => sql`UPDATE team_members SET role='member' WHERE id=23`;
+  const restore = () => sql`UPDATE team_members SET role='owner' WHERE id=23`;
+  before = async (path) => {
+    if (path === "/v1/estimates") await revoke();
+  };
+  assert.equal(await advance(next), "unchanged");
+  assert.equal(state.creates, 4);
+  assert.equal(await window(), null);
+  assert.equal(await report(), null);
+  before = null;
+  await restore();
+  await expire(next);
+  // A deployment changed just after preflight. No adoption of the new version.
+  mode.receipt = { versionId: "ver_" + "0".repeat(32) };
+  await assert.rejects(advance(next), /Check the inventory run/);
+  assert.equal((await window()).csv, null);
+  await expire(next);
+  mode.receipt = undefined;
+  assert.equal(await advance(next), "submitted");
+  assert.equal(accepted.size, 4);
+  await finish([...accepted.values()].at(-1));
+
+  for (const failure of [
+    { id: "run_" + "0".repeat(32) },
+    { job: "report" },
+    { versionId: "ver_" + "0".repeat(32) },
+    { status: "unsettled" },
+    { finishedAt: null },
+    { usage: { ...settlement, settlementCount: 2 } },
+    { usage: { ...settlement, usedSeconds: 61 } },
+    { usage: { ...settlement, reservedSeconds: 359, releasedSeconds: 299 } },
+    { costMicroUsd: target.maximumCreditMicroUsd + 1 },
+    { output: null },
+    { output: { trials: 100000, stockouts: 4, totalShortfall: 2 } },
+    { output: { trials: 100000, stockouts: 1, totalShortfall: 301 } },
+    { output: { trials: 10000, stockouts: 0, totalShortfall: 0 } },
+  ]) {
+    mode.response = failure;
+    await assert.rejects(advance(next));
+    assert.equal((await window()).csv, null);
+    await expire(next);
+  }
+  mode.response = undefined;
+  before = async (path) => {
+    if (path.startsWith("/v1/runs/")) await revoke();
+  };
+  assert.equal(await advance(next), "unchanged");
+  assert.equal(await window(), null);
+  before = null;
+  await restore();
+  await expire(next);
+  before = async (path) => {
+    if (path.startsWith("/v1/runs/")) await expire(next);
+  };
+  assert.equal(await advance(next), "unchanged");
+  before = null;
+  assert.equal((await window()).csv, null);
+  assert.equal(await advance(next), "succeeded");
+  assert.equal((await window()).csv.split("\n").length, 6);
+  // Two individually valid reports from different model builds must
+  // not become one unlabelled series.
+  const preceding = "2024-03-08";
+  const changed = {
+    ...target,
+    versionId: "ver_" + "7".repeat(32),
+    digest: "7".repeat(64),
+  };
+  await approveDay(sql, { ...prepared(preceding, 303), target: changed });
+  const alternate = {
+    ...mode.version,
+    id: changed.versionId,
+    digest: changed.digest,
+  };
+  mode.version = alternate;
+  mode.receipt = { versionId: changed.versionId };
+  mode.response = { versionId: changed.versionId };
+  assert.equal(await advance(preceding), "submitted");
+  await finish([...accepted.values()].at(-1));
+  assert.equal(await advance(preceding), "succeeded");
+  assert.ok((await dailyReport(sql, who, preceding, preceding)).csv);
+  const mixed = await dailyReport(sql, who, preceding, dates[0]);
+  assert.equal(mixed.csv, null);
+  assert.match(mixed.reason, /model/);
+  Object.assign(mode, { version, receipt: undefined, response: undefined });
+  const missed = "2024-03-13";
+  await approveDay(sql, prepared(missed, 303));
+  await sql`UPDATE daily_inventory SET approved_at=now()-interval '8 days' WHERE day=${missed}`;
+  const n = requests.length;
+  assert.equal(await advance(missed), "unchanged");
+  assert.equal(requests.length, n);
+  assert.equal(
+    (await dailyReport(sql, who, missed, missed)).days[0].state,
+    "expired",
+  );
+  assert.equal(await approveDay(sql, prepared(missed, 303)), "unchanged");
+  assert.equal(await advance(missed), "unchanged");
+  assert.equal(requests.length, n);
+
+  const failed = "2024-03-14";
+  await approveDay(sql, prepared(failed, 1));
+  assert.equal(await advance(failed), "submitted");
+  mode.response = {
+    status: "failed",
+    finishedAt: new Date().toISOString(),
+    costMicroUsd: 6000,
+    usage: settlement,
+  };
+  assert.equal(await advance(failed), "failed");
+  assert.equal(await advance(failed), "unchanged");
+  const stopped = await dailyReport(sql, who, failed, failed);
+  assert.equal(stopped.days[0].state, "failed");
+  assert.equal(stopped.csv, null);
+  await sql`UPDATE users SET deleted_at=now() WHERE id=7`;
+  assert.equal(await report(), null);
+  assert.equal(fixtureError, undefined);
+  console.log(
+    "Rejected unapproved destinations, changed versions and estimates, expired approval, incorrect results and settlement, lease loss and revoked membership.",
+  );
+} finally {
+  if (server) {
+    server.closeAllConnections();
+    server.close();
+  }
+  await sql?.end();
+  stop?.();
+  await rm(root, { recursive: true, force: true });
+}
