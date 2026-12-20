@@ -24,6 +24,12 @@ Select **Open JSON** in the [local retry inspector](https://primitivesystems.dev
 
 Both files describe the [same 100,000-row payload](retry-report.md). Every stored CSV is 2,377,880 bytes and has the same hash. That hash confirms identical content. Only the receipts distinguish these two histories. The stable-key fixture also checks that a conflicting submission with different content rolls back without adding a receipt.
 
+## Can I check a saved trial after it expires?
+
+Before expiry, download the CSV from [Try](https://primitivesystems.dev/try). Choose **Export evidence** to save one run or **Export trial** to save all runs. Keep these files private.
+
+Open the JSON in the [local retry inspector](https://primitivesystems.dev/tools/retry-inspector). Select the run, choose a file record and compare your original download. This works after expiry if you already have both files. The inspector cannot recover a lost download. A matching size and SHA-256 establish agreement with the selected record. The JSON itself still needs a trusted source. To detect missing or incorrect rows in a report, [compare it with the approved snapshot](csv-completeness.md).
+
 ## Adapt an existing queue
 
 1. Generate a durable request ID when the user requests the export. Include the owner, export parameters and input revision in the identity or bind them to it. Reuse the same ID and payload on retry. A new, intentional export gets a new request ID.

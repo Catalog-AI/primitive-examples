@@ -4,6 +4,8 @@ Give the customer an application request ID. Keep the provider run ID and creden
 
 [Try this in the Next.js SaaS Starter](../saas-starter/README.md) with Postgres and signed sessions. For a standalone SQLite demonstration use the [App Router example](../nextjs/README.md).
 
+For paginated reports, [check the CSV against a trusted source](csv-completeness.md) before marking it ready. A duplicate row can replace a missing record while keeping both the row count and byte count unchanged.
+
 ## Which state survives the deploy?
 
 | Record | Store it in | Why it matters |
