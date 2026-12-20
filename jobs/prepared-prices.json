@@ -1,0 +1,24 @@
+{
+  "name": "prepared-prices",
+  "timeoutSeconds": 30,
+  "maxAttempts": 2,
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "catalog": {
+        "type": "string",
+        "minLength": 1
+      },
+      "feed": {
+        "type": "string",
+        "minLength": 1
+      },
+      "currency": {
+        "type": "string",
+        "enum": ["USD", "EUR", "GBP", "CAD", "AUD", "NZD"]
+      }
+    },
+    "required": ["catalog", "feed", "currency"],
+    "additionalProperties": false
+  }
+}
