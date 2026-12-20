@@ -14,6 +14,7 @@ Use Node 24.20 or later on the 24.x line. Run these commands from the repository
 | What would retries cost and can the batch finish overnight? | `node examples/estimate-job.mjs` | Compare the hold, usage and [minimum time in one project](docs/mcp.md#can-300-exports-finish-overnight). Verify concurrency with `fetch` on `/limits` before promising a deadline. |
 | Can I inspect a card-funded compute offer? | `node mpp/check-compute.ts` | Two public GETs compare the [MPP offer](https://primitivesystems.dev/mpp/credits) with its [OpenAPI contract](https://primitivesystems.dev/openapi.json). An advertised offer establishes neither eligibility nor payment. |
 | Can I test the hosted client offline? | `node --test examples/hosted-export.test.mjs` | The tests use simulated responses. For an explicitly authorized live trial, review the [separate free sample and cleanup](docs/hosted-export.md). |
+| Do the feed prices match my catalog? | `node examples/price-audit.mjs --demo` | Expect three comparisons and one price difference. [Check your own files locally](docs/price-audit.md). Resolve every review item before reporting agreement. Keep raw inputs and CSVs private. |
 
 The second and third checks contact public endpoints. The [five MCP tools](docs/mcp.md) accept public examples and estimates. Keep project keys, customer data and payment credentials out of their inputs. They have no access to private runs and cannot deploy or buy credit.
 
