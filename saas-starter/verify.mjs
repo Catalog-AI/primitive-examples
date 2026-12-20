@@ -10,6 +10,7 @@ import { pathToFileURL } from "node:url";
 import { SignJWT } from "jose";
 import { fixture, listen } from "./fixture.mjs";
 import { prepare, revision } from "./proof-app.mjs";
+import { startPostgres } from "./proof-postgres.mjs";
 
 assert(
   process.getuid?.() > 0 && ["linux", "darwin"].includes(process.platform),
@@ -45,7 +46,6 @@ for (const [, snippet] of snippets)
   );
 const root = await mkdtemp("/tmp/inventory-proof-");
 const app = join(root, "app");
-const db = join(root, "pg");
 const secret = randomBytes(32).toString("hex");
 const env = {
   PATH: process.env.PATH,
@@ -72,9 +72,7 @@ const run = (cmd, args, input, cwd = root) =>
 const sql = (query) =>
   run("psql", ["-XqAt", "-v", "ON_ERROR_STOP=1"], query).trim();
 const next = "node_modules/next/dist/bin/next";
-let pg = false,
-  service,
-  child;
+let stopPostgres, service, child;
 async function session(id) {
   const expires = new Date(Date.now() + 3600000).toISOString();
   return (
@@ -133,31 +131,7 @@ try {
   service = await fixture(job);
   env.JOBS_API_URL = service.url;
   const { runs, state } = service;
-  run("initdb", [
-    "-D",
-    db,
-    "-U",
-    "sample",
-    "--no-locale",
-    "--encoding=UTF8",
-    "--auth-local=trust",
-    "--auth-host=reject",
-  ]);
-  try {
-    run("pg_ctl", [
-      "-D",
-      db,
-      "-l",
-      join(root, "postgres.log"),
-      "-o",
-      `-k ${root} -c listen_addresses= -c max_connections=16 -c shared_buffers=16MB`,
-      "start",
-    ]);
-  } catch (error) {
-    console.error(await readFile(join(root, "postgres.log"), "utf8"));
-    throw error;
-  }
-  pg = true;
+  stopPostgres = startPostgres(root);
   sql(migration);
   sql(await readFile(new URL("./schema.sql", import.meta.url), "utf8"));
   sql(`INSERT INTO users(email, password_hash) VALUES ('one@example.invalid','-'), ('two@example.invalid','-');
@@ -356,6 +330,6 @@ try {
 } finally {
   await stop();
   if (service) service.server.close();
-  if (pg) run("pg_ctl", ["-D", db, "-m", "immediate", "stop"]);
+  stopPostgres?.();
   await rm(root, { recursive: true, force: true });
 }
