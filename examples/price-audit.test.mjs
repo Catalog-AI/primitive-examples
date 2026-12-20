@@ -20,6 +20,7 @@ import {
   maxFileBytes,
   maxRows,
   measureInput,
+  preparePriceJob,
   pricesCsv,
   reviewCsv,
 } from "../jobs/lib/price-audit.ts";
@@ -68,6 +69,9 @@ test("two 50,000-row snapshots reproduce an independently generated report", () 
     limit: 262144,
     fits: false,
   });
+  const prepared = preparePriceJob({ catalog, feed, currency: "USD" });
+  assert.equal(prepared.job.bytes, 1700100);
+  assert.equal(prepared.inputJson, null);
 });
 
 test("quoted commas, multiline titles, escaped quotes, BOM, CRLF and tabs", () => {
@@ -284,6 +288,102 @@ test("CLI summary is private by default, strict failures are actionable, existin
     pricesCsv(comparePrices(JSON.parse(input)).changes),
     readFileSync(file, "utf8"),
   );
+});
+
+test("job input keeps both sides of every match and no incidental source columns", (t) => {
+  const root = dir(t);
+  const dest = join(root, "prepared");
+  const catalog =
+    "Variant SKU,Variant Price,Title,Private note\r\n" +
+    '001,0.10,"New, blue","private memo\n' +
+    "x".repeat(180000) +
+    '"\r\n' +
+    "東京é,1.05,formula,=HYPERLINK(1)\r\n";
+  const feed =
+    "sku\tprice\tlink\n東京é\t1.05 EUR\t" +
+    "y".repeat(100000) +
+    "\n001\t0.09 EUR\thttps://example.invalid\n";
+  const a = join(root, "catalog.csv"),
+    b = join(root, "feed.tsv");
+  writeFileSync(a, catalog);
+  writeFileSync(b, feed);
+  const result = cli(
+    "--catalog",
+    a,
+    "--feed",
+    b,
+    "--currency",
+    "EUR",
+    "--out",
+    dest,
+    "--write-job-input",
+  );
+  assert.equal(result.status, 0);
+  const summary = JSON.parse(result.stdout);
+  assert.equal(summary.compared, 2);
+  assert(summary.job.sourceBytes > jobInputBytes);
+  const path = join(dest, "input.json");
+  const body = readFileSync(path, "utf8");
+  assert.equal(statSync(path).mode & 0o777, 0o600);
+  assert.equal(summary.job.bytes, Buffer.byteLength(body));
+  assert.doesNotMatch(
+    result.stdout,
+    /private|"001"|東京|HYPERLINK|link|example\.invalid/,
+  );
+  const input = JSON.parse(body);
+  assert.deepEqual(input, {
+    catalog: "sku,price_cents\n東京é,105\n001,10\n",
+    feed: "sku,price_cents\n東京é,105\n001,9\n",
+    currency: "EUR",
+  });
+  assert.deepEqual(comparePrices(input), run(catalog, feed, "EUR"));
+  assert.equal(
+    pricesCsv(comparePrices(input).changes),
+    readFileSync(join(dest, "feed-audit.csv"), "utf8"),
+  );
+});
+
+test("projected UTF-8 JSON fits at the limit, never truncates a larger input", () => {
+  const rows = Array.from(
+    { length: 9359 },
+    (_, i) => String(i).padStart(7, "0") + (i === 0 ? "東京é" : "") + ",1000\n",
+  ).join("");
+  const catalog = "sku,price_cents\n" + rows;
+  for (const [extra, amount] of [
+    [0, "10000"],
+    [1, "100000"],
+  ]) {
+    const feed = catalog.replace("é,1000\n", "é," + amount + "\n");
+    const data = { catalog, feed, currency: "USD" };
+    assert.equal(measureInput(data).bytes, jobInputBytes + extra);
+    const result = preparePriceJob(data);
+    assert.equal(result.summary.compared, 9359);
+    assert.equal(result.job.bytes, jobInputBytes + extra);
+    assert.equal(result.job.fits, extra === 0);
+    assert.equal(result.inputJson, extra === 0 ? JSON.stringify(data) : null);
+  }
+});
+
+test("never prepare an apparently complete job from the matched subset", () => {
+  for (const tail of [
+    "B,4,",
+    "A,2,",
+    "=cmd,3,",
+    "Z,1.011,",
+    "Z,1 USD,2",
+    "Z,2 CAD,",
+  ]) {
+    const data = {
+      catalog: "sku,price\nA,1\nZ,2\n",
+      feed: "sku,price,sale_price\nA,1,\n" + tail + "\n",
+      currency: "USD",
+    };
+    const result = preparePriceJob(data);
+    assert(result.summary.review > 0);
+    assert.equal(result.inputJson, null);
+    assert.equal(result.job.bytes, null);
+    assert.equal(result.job.fits, false);
+  }
 });
 
 test("partial comparisons are labeled. Invalid files and unsafe job requests fail before writes", (t) => {

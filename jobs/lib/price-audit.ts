@@ -239,7 +239,8 @@ function amount(row: Raw, currency: Currency): number | Uncertain {
   return Number(parts[1]) * 100 + Number((parts[2] ?? "").padEnd(2, "0"));
 }
 
-const size = (s: string) => new TextEncoder().encode(s).length;
+const encoder = new TextEncoder();
+const size = (s: string) => encoder.encode(s).length;
 function index(text: string, side: Side, currency: Currency, review: Review[]) {
   if (
     typeof text !== "string" ||
@@ -280,6 +281,13 @@ function index(text: string, side: Side, currency: Currency, review: Review[]) {
 }
 
 export function comparePrices(input: Snapshot) {
+  return compare(input);
+}
+
+function compare(
+  input: Snapshot,
+  paired?: (sku: string, expected: number, actual: number) => void,
+) {
   const { catalog, feed, currency } = input;
   if (!currencies.includes(currency))
     throw new AuditError(
@@ -299,6 +307,7 @@ export function comparePrices(input: Snapshot) {
     else if (typeof left.amount !== "number") reason = left.amount;
     else if (typeof right.amount !== "number") reason = right.amount;
     else {
+      paired?.(sku, left.amount, right.amount);
       if (left.amount !== right.amount)
         changes.push({ sku, expected: left.amount, actual: right.amount });
       else unchanged++;
@@ -379,4 +388,37 @@ export function reviewCsv(items: Review[]) {
 export function measureInput({ catalog, feed, currency }: Snapshot) {
   const bytes = size(JSON.stringify({ catalog, feed, currency }));
   return { bytes, limit: jobInputBytes, fits: bytes <= jobInputBytes };
+}
+
+// Only exact one-to-one comparisons can be sent to the example job. Build two
+// new tables from validated values. Never copy through other columns or send
+// a subset of the rows when a price, currency or SKU needs investigation.
+export function preparePriceJob(input: Snapshot) {
+  const header = "sku,price_cents\n";
+  const projected = { catalog: header, feed: header, currency: input.currency };
+  let bytes = measureInput(projected).bytes;
+  const result = compare(input, (sku, expected, actual) => {
+    const left = sku + "," + expected + "\n";
+    const right = sku + "," + actual + "\n";
+    // Count escaped line endings and Unicode in JSON, excluding each string's
+    // enclosing quotes. Stop retaining rows when the limit is exceeded.
+    bytes += size(JSON.stringify(left)) - 2 + (size(JSON.stringify(right)) - 2);
+    if (bytes <= jobInputBytes) {
+      projected.catalog += left;
+      projected.feed += right;
+    }
+  });
+  const complete = result.summary.review === 0;
+  const fits = complete && bytes <= jobInputBytes;
+  const job = {
+    sourceBytes: measureInput(input).bytes,
+    bytes: complete ? bytes : null,
+    limit: jobInputBytes,
+    fits,
+  };
+  return {
+    ...result,
+    job,
+    inputJson: fits ? JSON.stringify(projected) : null,
+  };
 }
