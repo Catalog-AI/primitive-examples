@@ -17,6 +17,7 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 | Find the docs, skills, API and payment offer from one domain | [Verify the homepage link and server card with Node](docs/mcp.md#discover-the-docs-endpoint) · [AI Catalog](https://primitivesystems.dev/.well-known/ai-catalog.json) |
 | Check runtime limits, SDK fingerprints or retry pricing | [Field guide for a 30-minute export](docs/field-guide.md) |
 | Reproduce two writes with the same hash | Run `node examples/check.mjs` offline |
+| Catch a wrong file ID before deploying a report | [Exercise the report’s crash and retry locally](#run-the-report-locally) |
 | Check for missing rows even when the CSV size and count agree | [Compare ordered records with a private source receipt](docs/csv-completeness.md) |
 | Compare a catalog with a shopping feed by SKU | [Check base prices locally and see whether the inputs fit a background job](docs/price-audit.md) |
 | Run an approved price report from the browser | [Review a standalone job and check its private CSV against the local result](docs/browser-prices.md) |
@@ -76,7 +77,9 @@ To check a worker you already run, [convert its PostgreSQL receipts to a local t
 node examples/check-report.mjs
 ```
 
-Expect one 4,107-byte CSV in a local test sink. This check uses a synthetic account and an in-memory artifact store. It sends nothing to Primitive. The optional crash flag in the generated job deliberately stops the process and belongs only in controlled retry tests.
+The first command checks the build. The second runs the sample normally, then with a crash after the first commit. Expect a 4,107-byte CSV each time. The retry must return its [own file ID and the original receipt](docs/private-downloads.md#which-id-should-a-retried-job-return). The check uses a synthetic account and an in-memory store. It sends nothing to Primitive.
+
+The crash flag calls `process.exit(42)` in a disposable Node worker. Keep it in controlled tests. A worker thread shares your machine’s permissions, so run only reviewed code.
 
 ## Recover a lost Next.js response
 
