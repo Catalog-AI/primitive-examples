@@ -89,4 +89,6 @@ node --test total.test.mjs &&
 
 Expect two passing tests and a local `preview`. Check the file list. With the SDK it includes `node_modules/@primitivesystemsdev/sdk/index.mjs`. A build alone can succeed even if `run` is missing or the manifest specifies a different retry count.
 
+On macOS, you can also [run the exact packaged total](../verify-bundle/README.md) before upload. This optional local check matches the code and deployment settings to the preview and tests the result in a fresh Node process. It works with either version above. Use only trusted synthetic code.
+
 Stop here. CLI 0.2.0 writes a local plan and suggests deployment even for `validate`. Ignore the plan ID and suggested command. A later upload needs separate deployment authorization and a new preview against the intended project and environment.
