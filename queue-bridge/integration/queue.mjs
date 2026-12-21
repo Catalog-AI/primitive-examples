@@ -651,6 +651,63 @@ test(
     );
 
     await t.test(
+      "a late hosted result cannot replace a newer thread report on redelivery",
+      async (s) => {
+        const { data, key } = await seed("overlap");
+        const sim = createHostedSimulator({
+          jobs: { [job.name]: job },
+          autoRun: false,
+        });
+        const hosted = { client: sim.client };
+        const first = makeBridge({ rollout: () => "hosted", hosted });
+        await assert.rejects(first.processPlanJob(data), {
+          code: "remote_pending",
+        });
+        const runId = (await getOp(key)).remote_run_id;
+        assert.ok(runId);
+
+        const plan = syntheticPlan({ seed: 43 });
+        await pool.query(
+          "update plan_sources set source_version=2, plan=$2 where tenant_id='demo' and plan_id=$1",
+          [data.planId, plan],
+        );
+        const next = makeBridge({ hosted });
+        const v2 = operationKey(data.tenantId, data.planId, 2);
+        await next.processPlanJob({ ...data, sourceVersion: 2 });
+        const current = await getReport(v2);
+        assert.equal(current.mode, "thread");
+        assert.deepEqual(
+          current.output,
+          allocate({ v: 1, operationKey: v2, ...plan }),
+        );
+        assert.equal((await getOp(key)).state, "pending");
+
+        sim.release();
+        await sim.settle();
+        const late = await sim.client.runs.get(runId);
+        assert.equal(late.status, "succeeded");
+        assert.notDeepEqual(late.output.totals, current.output.totals);
+
+        // Redelivery can reject the old source before contacting the service.
+        const identity = s.mock.method(sim.client, "me");
+        const poll = s.mock.method(sim.client.runs, "get");
+        assert.deepEqual(await next.processPlanJob(data), {
+          status: "superseded",
+          operationKey: key,
+        });
+        assert.equal(identity.mock.callCount(), 0);
+        assert.equal(poll.mock.callCount(), 0);
+        assert.equal(sim.counters.createCalls, 1);
+        const old = await getOp(key);
+        assert.equal(old.state, "superseded");
+        assert.equal(old.remote_run_id, runId);
+        assert.equal(await getReport(key), undefined);
+        assert.equal((await getOp(v2)).state, "written");
+        assert.deepEqual(await getReport(v2), current);
+      },
+    );
+
+    await t.test(
       "source drift with and without a version bump is checked under the final lock",
       async () => {
         for (const bump of [0, 1]) {

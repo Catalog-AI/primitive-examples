@@ -34,6 +34,8 @@ On **HTTP 429** during a free trial, stop further submissions and clean up any t
 
 - If PostgreSQL saved an edit but BullMQ never received a job, [check the enqueue transaction and relay](queue-bridge/RECOVERY.md#when-a-plan-edit-must-also-enqueue-work). If Redis acknowledged the job, reconcile queue state and the saved report before trying again.
 
+- If a report goes backwards after an edit, [test two Graphile Worker jobs with one key](examples/graphile-report/README.md). From the root, `./examples/graphile-report/run.sh` uses local Docker Compose and downloads dependencies on first build. Check for 11 successful tasks across seven cases and an empty queue. In the active race, expect 111 cents in `guarded` and 33 in `unchecked`.
+
 - If a pg-boss handler writes to an external service, check the effect separately from job status. The [shipping label lab](examples/pg-boss-recovery/README.md) requires Docker Compose and downloads images and dependencies on first build. From the root, run `./examples/pg-boss-recovery/run.sh`. Check for one purchase, one lookup and zero late database writes.
 
 - To compare retries on an existing queue, [build a trace from PostgreSQL receipts](docs/retry-trace.md). Check the CLI's `verification.verdict`. A duplicate can return exit code 0. Missing evidence can return 6. Keep raw destination data local.
