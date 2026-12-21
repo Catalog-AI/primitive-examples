@@ -1,0 +1,10 @@
+{
+  "name": "payload-jobs-batch-demo",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@payloadcms/db-postgres": "3.96.0",
+    "payload": "3.96.0",
+    "pg": "8.20.0"
+  }
+}

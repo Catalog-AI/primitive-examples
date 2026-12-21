@@ -1,0 +1,26 @@
+services:
+  db:
+    image: postgres:17.12-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    network_mode: none
+    environment:
+      POSTGRES_PASSWORD: ${LAB_ADMIN:?use run.sh}
+    command: ["postgres", "-c", "listen_addresses=127.0.0.1"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+  proof:
+    build: .
+    cpus: 2
+    mem_limit: 1152m
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,uid=1000,gid=1000,size=32m
+    network_mode: service:db
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      PGPASSWORD: ${LAB_PASSWORD:?use run.sh}
+    depends_on:
+      db: { condition: service_healthy }

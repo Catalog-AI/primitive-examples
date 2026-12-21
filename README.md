@@ -16,6 +16,7 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 
 | Goal | Start here |
 | --- | --- |
+| A Payload job waits after another handler finishes | [Compare shared and dedicated runners with a fixed batch](examples/payload-batches/README.md) |
 | A Graphile Worker job succeeded but displayed an older report | [Reproduce an out-of-order write and guard the current revision](examples/graphile-report/README.md) |
 | Decide whether to retry a pg-boss job after a lost HTTP reply | [Roll back a database write, then recover a shipping label](examples/pg-boss-recovery/README.md) |
 | The worker lost the submission reply and a delayed start is unsafe | [Stop after one attempt across restarts](queue-bridge/RECOVERY.md#can-i-stop-after-one-uncertain-submission) |
