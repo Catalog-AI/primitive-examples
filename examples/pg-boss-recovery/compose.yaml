@@ -1,0 +1,34 @@
+services:
+  db:
+    image: postgres:17.12-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    environment:
+      POSTGRES_DB: lab
+      POSTGRES_USER: lab
+      POSTGRES_PASSWORD: ${LAB_PASSWORD:?use run.sh}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "lab", "-d", "lab"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+  carrier:
+    build: .
+    command: ["node", "carrier.mjs"]
+    volumes: ["receipts:/data"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/ready').then(r => process.exit(r.ok ? 0 : 1))"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+  lab:
+    build: .
+    command: ["node", "lab.mjs"]
+    environment:
+      LAB_PASSWORD: ${LAB_PASSWORD:?use run.sh}
+    depends_on:
+      db: { condition: service_healthy }
+      carrier: { condition: service_healthy }
+
+networks:
+  default: { internal: true }
+volumes:
+  receipts:

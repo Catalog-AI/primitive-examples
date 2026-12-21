@@ -2,6 +2,8 @@
 
 An existing worker allocates warehouse capacity across SKUs. A long synchronous calculation can delay the timer that renews a BullMQ lock. Another worker may then receive the same job.
 
+Before moving the calculation, [check the event loop on the worker that took the job](https://github.com/primitivesystemsdev/worker-delay#install-the-library). A `stalled` event can arrive on a healthy replacement. Compare the timing with worker exits and Redis errors. If the process stayed responsive, a separate thread may change nothing.
+
 **Start with a worker thread.** It keeps the queue event loop free and needs no extra service. Consider Primitive when the calculation must survive a worker restart or the application hosts cannot spare the CPU. Both paths keep BullMQ scheduling, application permissions, source data and final writes in the application.
 
 | Mode | CPU location | What happens when the worker stops |
