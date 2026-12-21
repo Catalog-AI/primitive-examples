@@ -32,6 +32,28 @@ Take another synthetic month with four jobs per daily burst, 116 first-attempt s
 
 The figures are hypothetical. The last decision does not establish deployment access, available capacity or approval to spend.
 
+## What can I use from a queue replay?
+
+From this directory in the full checkout, replay two recordings with a 250 ms notice limit and a 1,200 ms batch deadline.
+
+```sh
+node ../queue-bridge/deadlines.mjs 250 1200
+node ../queue-bridge/deadlines.mjs 250 1200 --stdin < ../queue-bridge/measurements/notice-latency-repeat.ndjson
+```
+
+Priority met both limits in two of four bursts each time. Look at repeat 8 with the same nine plan seeds and 13 notices.
+
+| Recording | Time to last plan completion | Longest notice wait | Met both |
+| --- | ---: | ---: | --- |
+| [First](../queue-bridge/measurements/notice-latency.ndjson#L31) | 918 ms | 220 ms | Yes |
+| [Second](../queue-bridge/measurements/notice-latency-repeat.ndjson#L31) | 948 ms | 255 ms | No |
+
+Keep both deadlines in milliseconds for [this comparison](../queue-bridge/RESULTS.md#which-bullmq-setups-met-both-deadlines). On the second recording, separate processes met both limits in three of four bursts. Change only the batch limit to one second and just one burst passes. At two seconds all four pass.
+
+- The [batch timer](../queue-bridge/integration/compare.mjs#L187-L224) stops at queue completion. Reports are checked afterward with the same calculation. Leave `comparison.repairedPeakSeconds` and `checks.outputMatched` at `null` until you time verified owner retrieval and compare against an independent answer.
+- If each plan becomes one run, `peak.runs` is nine. The [job manifest](../queue-bridge/jobs/plan-allocation.json) specifies 600 seconds and two attempts. The queue's retry count serves a separate purpose.
+- Dividing a parallel batch by nine cannot establish `peak.workSeconds`. A plan that can finish in under a second has no positive whole-second lower bound. These recordings give no billable launch times or monthly outcomes. Leave the worksheet unfinished until you can replace every required assumption.
+
 ## Try your workload
 
 Keep your profile outside the checkout and replace every assumption in a copy of `example.json`. The example's `true` values apply only to synthetic data. Use only aggregate numbers and booleans. Set unknown checks, workspace totals and comparison inputs to `null`. Never supply records, logs, paths, source, IDs, keys or credentials.
@@ -42,27 +64,69 @@ node fit.mjs --stdin --json < /path/to/profile.json
 node fit.mjs --stdin --share < /path/to/profile.json
 ```
 
-Keep the input and full report private. `--share` prints a summary to your terminal. It does not publish anything. The share view uses fixed phrases and omits all numbers. Review it before sharing, including what the qualitative reasons reveal. A valid calculation exits zero even when the decision is to stop. Malformed or incomplete profiles exit two.
+Keep the input and full report private. `--share` prints a summary to your terminal. It does not publish anything. The share view uses fixed phrases and omits all numbers. Review it before sharing. It can reveal missed deadlines, missing results, failed checks and whether the estimate shows a higher monthly cost. A valid calculation exits zero even when the decision is to stop. Malformed or incomplete profiles exit two.
 
 | Group | Enter |
 | --- | --- |
 | `peak` | Simultaneous runs in one project, seconds until all results are needed, spacing between repeated bursts and an optimistic whole-second lower bound on calculation work per run. Use a homogeneous job class. |
-| `attempt` | Configured timeout and max attempts, estimated launch-to-stop seconds for a success and a failure, and failed launches before each recovered success. Only the two elapsed times accept fractional seconds. |
-| `month` | Calendar days and disjoint counts of first-attempt successes, recovered successes and runs exhausting every attempt. Each exhausted run has no successful result. Run separate scenarios for different retry patterns. |
+| `attempt` | Configured timeout and max attempts, estimated launch-to-stop seconds for a success and a failure, and failed launches before each recovered success. Elapsed times accept fractions. [Use groups](#what-if-retries-take-different-amounts-of-time) if durations vary. |
+| `month` | Calendar days and disjoint counts of first-attempt successes, recovered successes and runs exhausting every attempt. Each exhausted run has no successful result. Use groups for different retry patterns or a run that stopped early. |
 | `size` | Compact UTF-8 JSON bytes for input and return value, bundle bytes and whole encoded deployment request bytes. Include all staged files and bytes across attempts of one run. |
 | `workspace` | Projected high points across the entire workspace, including existing deployments, retained and pending files, and downloads on the busiest day. |
 | `comparison` | Elapsed seconds for the repaired worker on the same peak. Enter monthly USD cents that would actually disappear and new costs beyond the usage bill. Shared infrastructure that stays in place saves zero. |
 | `checks` | Record true, false or unknown for each item in the [evidence checklist](CHECKLIST.md). A failed check keeps the existing path. Passing every check only warrants considering a controlled comparison. |
 
+If the repair solved the original issue but still missed the deadline, confirm that you timed the right workload against the right target. Recheck the deadline before changing where the job runs.
+
+If a constraint still rules out a comparison, you can [ask about one blocker](https://primitivesystems.dev/support). Describe the kind of job, the repair you tried and the remaining constraint in general terms. Keep profiles, summaries, logs, code, inputs and identifiers private.
+
+### What if retries take different amounts of time?
+
+Use [grouped.json](grouped.json) when you know how many complete runs followed each pattern. Billing an average duration can change the answer. In this synthetic month 12,000 reports succeed after a 30-second final launch. Of those, 2,400 first have one failed launch.
+
+| Failed launches | Average | Usage for the month | If retiring the old worker saves $90 |
+| --- | ---: | ---: | ---: |
+| 2,400 at 60 seconds | 60 s | $86.40 | Save $3.60 |
+| 1,200 at 5 seconds and 1,200 at 115 seconds | 60 s | $93.00 | Spend $3.00 more |
+
+The second row adds 55 billable seconds to each short failure. That costs another $6.60. The successful launches cost $72 in either case.
+
+```sh
+node fit.mjs --stdin < grouped.json
+```
+
+Count each run once in your own records. Fetching a receipt adds no run. An automatic retry adds an attempt to the same run. An explicit replay creates another run even when the application delivers only one report. Keep IDs out of the worksheet. Check `recurring` against independent requests for useful work, such as a report due each day. Retries and repeated copies of the same file cannot establish demand.
+
+Keep the same timeout and retry limit for all groups. Replace the fixed durations and outcome counts with `month.groups`. Each entry describes whole runs that share one history. For example, `{"runs":1200,"failedSeconds":[5],"successSeconds":30}` includes the 1,200 successes. Counting them again as first tries would overstate the bill.
+
+- List billable failures in order. Use `[]` for success on the first attempt. Use `null` for the success duration when all attempts failed and all were billable.
+- For a **confirmed early stop**, include `"stoppedEarly":true` and `"successSeconds":null`. List at least one failed launch and fewer than the attempt limit. Use this only for a finished run where every launch was billable. Never use it for a missing receipt, an attempt still in progress or a gap in the record.
+- Each launch gets its own minimum and rounding. The hold caps the entire run. Enter extra expenses and avoidable costs once for the month. Keep customer IDs, traces and logs out of the file.
+- Keep elapsed times in seconds. The peak check also flags cases where the longer runs together could consume the deadline or the interval between peaks. A monthly distribution cannot tell you when they arrived.
+- Use up to 200 groups within the 16 KiB input limit. If you only have averages, try short and long failure scenarios before relying on a close estimate. If costs are uncertain, set the relevant comparison fields to `null`.
+
+### What if a timeout ends a run before its last attempt?
+
+Suppose a month includes 12,000 runs that each succeeded in 30 seconds. At the 60-second minimum that costs $72. Another 360 runs each timed out after one billable launch of 120 seconds. The job allows two attempts. With the same settings as `grouped.json`, replace `month.groups` with this list.
+
+```json
+[
+  { "runs": 12000, "failedSeconds": [], "successSeconds": 30 },
+  { "runs": 360, "failedSeconds": [120], "successSeconds": null, "stoppedEarly": true }
+]
+```
+
+The failed launches add $4.32, bringing the total to $76.32. Only 12,000 runs returned a result. The calculator withholds the comparison for this month even if later replays deliver every report. Keep the original charges and reconcile deliveries separately.
+
 ### Read the numbers
 
 - **Deadline.** Each slot completes at most `floor(deadlineSeconds / workSeconds)` whole jobs by the deadline. Divide the peak count by that capacity and round up. One job longer than the deadline cannot fit at any concurrency.
 - **Cadence.** Divide total peak work by the interval between bursts and round up. This estimates the minimum parallelism to avoid accumulating work if that burst recurs indefinitely. The separate monthly check counts only successful computation. Real launch overhead, contention, retries, collection and other traffic add time.
-- **Launch timing.** The calculator separately flags estimates that fill the deadline, cadence or monthly project time. It uses raw launch-to-stop seconds without billing minimums or charge ceilings. For the peak it assigns recoveries outside the burst first. Monthly totals cannot locate actual failures or model retry waits. Test the real burst.
+- **Launch timing.** The calculator separately flags estimates that fill the deadline, cadence or monthly project time. It uses raw launch-to-stop seconds without billing minimums or charge ceilings. For the peak it takes the shortest eligible runs first. Monthly totals cannot locate actual failures or model retry waits. Test the real burst.
 - **Admission.** Only the backlog overflow is an unconditional admission limit. The work-only staging estimate assumes first-attempt successes. The credit figure for simultaneous acceptance uses the unfinished cap alone. Stage with additional slack and backpressure.
 - **Last initial start.** For a burst within the backlog cap, consider the first launch of each job. A single slot serves the preceding jobs. The range shows how long they could occupy it using the specified launch durations and monthly outcome counts. For example, five successes at 750 seconds put the sixth start at 3,750 seconds. One failure at 430 seconds among the five brings it forward to 3,430 seconds. A retry gets a fresh queue deadline. The range omits retry competition, other traffic and scheduling gaps. A short first attempt can help the next job start while leaving more work to finish.
-- **Billing.** Model only confirmed billable launches. Round each launch up to a second with a 60-second floor and multiply by $0.0001. A run holds and caps its total at `(timeoutSeconds + 60) × maxAttempts` billable seconds. Exclude rejected launches and waived platform failures. Entering zero seconds still bills the minimum. Only count an exhausted run here if all attempts launched and were billable. Timeouts and some permanent errors end early. Mixed termination patterns need a separate ledger. Recover a missing receipt with the original key. An explicit replay is a new run. Estimates exclude credits and tax. JSON currency fields use integer microdollars.
-- **Comparison.** Monthly cash difference equals estimated usage plus extra operating costs minus avoidable incumbent costs. A positive number means higher spend. The calculator withholds this difference unless outputs match, recovery passes, no runs are exhausted and both cash inputs are known. Track maintenance time and incident impact separately.
+- **Billing.** Model only confirmed billable launches. Round each launch up to a second with a 60-second floor and multiply by $0.0001. A run holds and caps its total at `(timeoutSeconds + 60) × maxAttempts` billable seconds. Exclude rejected launches and waived platform failures. Entering zero seconds still bills the minimum. Only count an exhausted run here if all attempts launched and were billable. Use groups for early stops. Recover a missing receipt with the original key. If a run has waived attempts or incomplete records, reconcile it separately and set `comparison.extraMonthlyCents` to `null`. The estimate then covers only the modeled runs. Estimates exclude credits and tax. JSON currency fields use integer microdollars.
+- **Comparison.** Monthly cash difference equals estimated usage plus extra operating costs minus avoidable incumbent costs. A positive number means higher spend. The calculator withholds this difference unless outputs match, recovery passes, every modeled run succeeds and both cash inputs are known. Track maintenance time and incident impact separately.
 
 ### Limits snapshot
 

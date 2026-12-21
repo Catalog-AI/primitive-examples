@@ -28,7 +28,7 @@ const checks = {
   recurring: "One-off work lacks a recurring case.",
   selfContained: "The calculation depends on unsupported runtime features.",
   dataApproved: "The data or processing location is unsuitable.",
-  problemAfterRepair: "The repaired worker already solves the problem.",
+  problemAfterRepair: "The profile reports no remaining problem after repair.",
   outputMatched: "The results differ.",
   recoveryPassed: "Recovery or result delivery failed.",
   rollbackPassed: "Rollback failed.",
@@ -110,21 +110,33 @@ function shape(value, expected) {
     Object.keys(value).length !== Object.keys(expected).length ||
     Object.keys(expected).some((key) => !Object.hasOwn(value, key))
   ) {
-    throw Error("Use exactly the fields in example.json.");
+    throw Error("Use exactly the fields in example.json or grouped.json.");
   }
 }
 
 function validate(profile) {
   shape(profile, fields);
-  for (const [group, schema] of Object.entries(fields)) {
+  const grouped = Array.isArray(profile.month?.groups);
+  const expected = grouped
+    ? {
+        ...fields,
+        attempt: {
+          timeoutSeconds: fields.attempt.timeoutSeconds,
+          maxAttempts: fields.attempt.maxAttempts,
+        },
+        month: { days: fields.month.days, groups: "groups" },
+      }
+    : fields;
+  for (const [group, schema] of Object.entries(expected)) {
     shape(profile[group], schema);
     for (const [key, rule] of Object.entries(schema)) {
       const value = profile[group][key];
+      if (rule === "groups") continue;
       if (rule === "check") {
         if (![true, false, null].includes(value))
           throw Error(`Use true, false or null for checks.${key}.`);
       } else if (rule === "elapsed") {
-        if (!Number.isFinite(value) || value < 0 || value > 1_000_000_000) {
+        if (!elapsed(value)) {
           throw Error(`Use elapsed seconds for ${group}.${key}.`);
         }
       } else {
@@ -139,11 +151,15 @@ function validate(profile) {
     }
   }
   const { peak, month, attempt, size, workspace } = profile;
-  if (peak.runs > month.firstTry + month.recovered + month.exhausted)
-    throw Error("Peak runs exceed monthly runs.");
-  if (attempt.successSeconds < peak.workSeconds)
+  const groups = outcomes(month, attempt, peak.workSeconds);
+  const runCount = groups.reduce((sum, g) => sum + g.runs, 0);
+  if (runCount > 3 * count[1])
+    throw Error("Too many runs in the monthly profile.");
+  if (peak.runs > runCount) throw Error("Peak runs exceed monthly runs.");
+  if (!grouped && attempt.successSeconds < peak.workSeconds)
     throw Error("Success time must include the calculation.");
   if (
+    !grouped &&
     month.recovered &&
     (!attempt.failuresBeforeRecovery ||
       attempt.failuresBeforeRecovery >= attempt.maxAttempts)
@@ -166,24 +182,111 @@ function validate(profile) {
     throw Error("Workspace storage must include this run.");
   if (!size.filesPerRun && size.fileBytesPerRun)
     throw Error("Files are missing for the specified file bytes.");
+  return groups;
 }
 
-// Round each billable launch independently. Apply the reservation ceiling to
-// the entire run before multiplying by the number of runs in that outcome.
-function charges({ attempt: a, month: m, comparison: c, checks }, admitted) {
+// Keep all the launches of a run together. Both profile formats feed the same
+// meter. Never expand a run count into copies of a job.
+function outcomes(month, attempt, workSeconds) {
+  if (!month.groups) {
+    return [
+      {
+        runs: month.firstTry,
+        failedSeconds: [],
+        successSeconds: attempt.successSeconds,
+      },
+      {
+        runs: month.recovered,
+        failedSeconds: Array(attempt.failuresBeforeRecovery).fill(
+          attempt.failedSeconds,
+        ),
+        successSeconds: attempt.successSeconds,
+      },
+      {
+        runs: month.exhausted,
+        failedSeconds: Array(attempt.maxAttempts).fill(attempt.failedSeconds),
+        successSeconds: null,
+      },
+    ].filter((g) => g.runs > 0);
+  }
+  if (!month.groups.length || month.groups.length > 200)
+    throw Error("Use one to two hundred monthly groups.");
+  for (const row of month.groups) {
+    const keys = { runs: count, failedSeconds: [], successSeconds: null };
+    const stoppedEarly = row?.stoppedEarly === true;
+    shape(row, stoppedEarly ? { ...keys, stoppedEarly } : keys);
+    const { runs, failedSeconds: failed, successSeconds: success } = row;
+    if (!Number.isSafeInteger(runs) || runs < 1 || runs > count[1])
+      throw Error(
+        "Each group needs a positive whole run count up to one million.",
+      );
+    if (
+      !Array.isArray(failed) ||
+      failed.length > attempt.maxAttempts ||
+      !failed.every(elapsed)
+    )
+      throw Error(
+        "Use a list of elapsed seconds for each run’s failed launches.",
+      );
+    if (stoppedEarly) {
+      if (
+        success !== null ||
+        !failed.length ||
+        failed.length >= attempt.maxAttempts
+      )
+        throw Error(
+          "An early stop needs a failed launch, no success and an unused attempt.",
+        );
+    } else if (success === null) {
+      if (failed.length !== attempt.maxAttempts)
+        throw Error("An exhausted run must include every failed launch.");
+    } else if (
+      !elapsed(success) ||
+      success < workSeconds ||
+      failed.length >= attempt.maxAttempts
+    ) {
+      throw Error(
+        "Allow a remaining attempt and enough time for a successful calculation.",
+      );
+    }
+  }
+  return month.groups;
+}
+
+function elapsed(seconds) {
+  return Number.isFinite(seconds) && seconds >= 0 && seconds <= 1_000_000_000;
+}
+
+// Round each billable launch independently. Cap the entire run in launch
+// order before multiplying by the number of runs with that same history.
+function charges({ attempt: a, comparison: c, checks }, admitted, groups) {
   const hold = (a.timeoutSeconds + limits.holdOverheadSeconds) * a.maxAttempts;
-  const success = Math.max(limits.minimumSeconds, Math.ceil(a.successSeconds));
-  const failure = Math.max(limits.minimumSeconds, Math.ceil(a.failedSeconds));
-  const retries = m.recovered * a.failuresBeforeRecovery;
-  const failedLaunches = retries + m.exhausted * a.maxAttempts;
-  const successfulRuns = m.firstTry + m.recovered;
-  const recoveredFailures = Math.min(hold, failure * a.failuresBeforeRecovery);
-  const failedSeconds =
-    recoveredFailures * m.recovered +
-    Math.min(hold, failure * a.maxAttempts) * m.exhausted;
-  const successSeconds =
-    Math.min(hold, success) * m.firstTry +
-    Math.min(hold - recoveredFailures, success) * m.recovered;
+  const meter = (s) => Math.max(limits.minimumSeconds, Math.ceil(s));
+  let failedLaunches = 0,
+    successfulRuns = 0,
+    exhaustedRuns = 0,
+    stoppedEarlyRuns = 0;
+  let failedSeconds = 0,
+    successSeconds = 0;
+  for (const {
+    runs,
+    failedSeconds: failed,
+    successSeconds: success,
+    stoppedEarly,
+  } of groups) {
+    const used = Math.min(
+      hold,
+      failed.reduce((sum, s) => sum + meter(s), 0),
+    );
+    failedSeconds += runs * used;
+    failedLaunches += runs * failed.length;
+    if (stoppedEarly) stoppedEarlyRuns += runs;
+    else if (success === null) exhaustedRuns += runs;
+    else {
+      successfulRuns += runs;
+      successSeconds += runs * Math.min(hold - used, meter(success));
+    }
+  }
   const usd = (seconds) => seconds * limits.microUsdPerSecond;
   const monthly = usd(successSeconds + failedSeconds);
   const comparable =
@@ -191,11 +294,13 @@ function charges({ attempt: a, month: m, comparison: c, checks }, admitted) {
     checks.recoveryPassed === true &&
     c.extraMonthlyCents !== null &&
     c.avoidableMonthlyCents !== null &&
-    !m.exhausted;
+    !exhaustedRuns &&
+    !stoppedEarlyRuns;
   return {
     successfulRuns,
     failedLaunches,
-    exhaustedRuns: m.exhausted,
+    exhaustedRuns,
+    stoppedEarlyRuns,
     holdPerRunMicroUsd: usd(hold),
     initialHoldMicroUsd: usd(hold * admitted),
     failedLaunchMicroUsd: usd(failedSeconds),
@@ -206,37 +311,49 @@ function charges({ attempt: a, month: m, comparison: c, checks }, admitted) {
   };
 }
 
-// In a single empty project, each of the preceding first launches either
-// succeeds or fails. Monthly totals constrain their possible mix, not their
-// order. A retry has a new queue deadline. Ignore retry competition here.
-function firstStartRange(runs, month, attempt) {
+// Compute the ends of the possible range without assuming how the jobs
+// were ordered. Duration is raw elapsed time, independent of billing.
+const first = (g) => g.failedSeconds[0] ?? g.successSeconds;
+const total = (g) =>
+  g.failedSeconds.reduce((sum, s) => sum + s, g.successSeconds ?? 0);
+function occupied(groups, runs, duration, order = 1) {
+  let seconds = 0;
+  for (const g of [...groups].sort(
+    (a, b) => order * (duration(a) - duration(b)),
+  )) {
+    const take = Math.min(runs, g.runs);
+    seconds += take * duration(g);
+    runs -= take;
+    if (!runs) break;
+  }
+  return seconds;
+}
+
+function firstStartRange(runs, groups) {
   if (runs > limits.projectUnfinished) return null;
-  const ahead = runs - 1;
-  const fewestFailures = Math.max(0, ahead - month.firstTry);
-  const mostFailures = Math.min(ahead, month.recovered + month.exhausted);
-  const elapsed = (failures) =>
-    (ahead - failures) * attempt.successSeconds +
-    failures * attempt.failedSeconds;
-  const a = elapsed(fewestFailures);
-  const b = elapsed(mostFailures);
-  return { earliestSeconds: Math.min(a, b), latestSeconds: Math.max(a, b) };
+  return {
+    earliestSeconds: occupied(groups, runs - 1, first),
+    latestSeconds: occupied(groups, runs - 1, first, -1),
+  };
 }
 
 export function assess(profile) {
-  validate(profile);
+  const groups = validate(profile);
   const { peak: p, attempt, workspace, size, month, comparison } = profile;
   const work = p.runs * p.workSeconds;
-  const monthlyWork = (month.firstTry + month.recovered) * p.workSeconds;
+
   const perSlot = Math.floor(p.deadlineSeconds / p.workSeconds);
   const slots = perSlot ? Math.ceil(p.runs / perSlot) : null;
   const best = Math.ceil(p.runs / limits.projectSlots) * p.workSeconds;
   const admitted = Math.min(p.runs, limits.projectUnfinished);
+  const bill = charges(profile, admitted, groups);
+  const monthlyWork = bill.successfulRuns * p.workSeconds;
   // Starts must precede queue expiry. At exactly one hour the next start is too late.
   const starts = Math.min(
     admitted,
     Math.ceil(limits.queueSeconds / p.workSeconds) * limits.projectSlots,
   );
-  const lastInitialStart = firstStartRange(p.runs, month, attempt);
+  const lastInitialStart = firstStartRange(p.runs, groups);
   const blocked = [],
     review = [];
   for (const [key, reason] of Object.entries(checks)) {
@@ -267,25 +384,34 @@ export function assess(profile) {
     review.push(
       "Stage submissions. The modeled order of first launches can cause queue expiry.",
     );
-  if (month.exhausted)
+  const missingResults = bill.exhaustedRuns + bill.stoppedEarlyRuns;
+  if (missingResults)
     review.push(
-      "Some runs exhaust all attempts. Compare costs only after accounting for missing results.",
+      bill.successfulRuns
+        ? "Some modeled runs ended without success. Account for missing results before comparing costs."
+        : "No modeled run produces a result. Investigate failures before comparing costs.",
     );
   if (comparison.repairedPeakSeconds === null)
-    review.push("Measure the repaired worker on the same peak.");
+    review.push(
+      "Repaired peak timing is unknown. Measure the worker on the same peak.",
+    );
+  else if (
+    comparison.repairedPeakSeconds > p.deadlineSeconds &&
+    profile.checks.problemAfterRepair === false
+  )
+    review.push(
+      "The repair missed the deadline despite the reported fix. Check the target and the measured workload before deciding.",
+    );
   if (
     comparison.avoidableMonthlyCents === null ||
     comparison.extraMonthlyCents === null
   )
     review.push("Cash comparison incomplete.");
-  const bill = charges(profile, admitted);
+
   // Elapsed estimates can flag a bad plan, but are not hard computation bounds.
   // Count occupied time without billing minimums, rounding or reservation caps.
   if (!blocked.length) {
-    const success = attempt.successSeconds,
-      failure = attempt.failedSeconds;
-    const monthBusy =
-      bill.successfulRuns * success + bill.failedLaunches * failure;
+    const monthBusy = groups.reduce((sum, g) => sum + g.runs * total(g), 0);
     if (monthBusy >= month.days * 86400 * limits.projectSlots)
       review.push(
         "Modeled launch time leaves no monthly capacity for scheduling or other work.",
@@ -294,11 +420,17 @@ export function assess(profile) {
       review.push(
         "The calculation leaves no time inside the attempt timeout for setup or reporting.",
       );
-    if (!month.exhausted) {
-      // Assign recoveries outside this burst first. Count only those it cannot avoid.
-      const failed =
-        Math.max(0, p.runs - month.firstTry) * attempt.failuresBeforeRecovery;
-      const peakBusy = p.runs * success + failed * failure;
+    if (!missingResults) {
+      // Shortest observed runs first. A burst containing longer runs may do worse.
+      const peakBusy = occupied(groups, p.runs, total);
+      if (month.groups) {
+        const budget =
+          Math.min(p.deadlineSeconds, p.spacingSeconds) * limits.projectSlots;
+        if (peakBusy < budget && occupied(groups, p.runs, total, -1) >= budget)
+          review.push(
+            "Test a peak with the slower runs. They could consume the deadline or the time between peaks.",
+          );
+      }
       if (
         best < p.deadlineSeconds &&
         peakBusy >= p.deadlineSeconds * limits.projectSlots
