@@ -18,6 +18,14 @@ The operation key is derived from tenant, plan and immutable source version. Eac
 
 A crash before the result checkpoint can require local recomputation. An accepted hosted calculation can continue through the crash. A crash after committing the report but before acknowledging BullMQ returns to the duplicate path.
 
+## What if the old run finishes last?
+
+A rollout change can leave two valid calculations for different source revisions. In the [integration test](integration/queue.mjs), the app saves a run ID for revision 1. An edit advances the plan to revision 2. A local thread publishes revision 2 before the simulated remote service finishes revision 1.
+
+On redelivery, the worker sees the newer source before calling the service. It retains the old run ID for reconciliation, makes no additional identity lookup, poll or submission, and leaves the complete revision 2 report unchanged. The late run succeeded and still produced no application report.
+
+An edit can also happen *after* the initial read. Recheck the source and permission in the [final transaction](src/stores/postgres.mjs). The [PostgreSQL exercise](postgres/README.md#can-an-older-worker-still-publish) forces this order while the older worker still owns its lease. Discarding the output cannot cancel or refund an accepted run.
+
 ## When a plan edit must also enqueue work
 
 If your app already has a reliable delivery mechanism, keep it. Otherwise a crash after the plan commits but before `queue.add` can lose the request. The operations table has no row until a worker claims the plan.

@@ -4,6 +4,8 @@ import { once } from "node:events";
 import { readFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Pool } from "pg";
+import { allocate } from "../jobs/allocation.mjs";
+import { operationKey, planInput } from "../src/operation.mjs";
 import { syntheticPlan } from "../sim/synthetic.mjs";
 import { createPostgresStore, membership } from "../src/stores/postgres.mjs";
 import { enqueue, leased, queueSchema, simple } from "./worker.mjs";
@@ -16,7 +18,7 @@ const small = { weeks: 8, skus: 300, warehouses: 8, passes: 4000, seed: 1 };
 const schema = readFileSync(new URL("../schema.sql", import.meta.url), "utf8");
 
 function connect(name) {
-  assert.ok(["original", "repair", "crash_tx", "crash_save", "conditions"].includes(name));
+  assert.ok(["original", "repair", "crash_tx", "crash_save", "conditions", "late_revision"].includes(name));
   return new Pool({
     host: "db", database: "lab", user: "lab", password, max: 4,
     options: `-c search_path=${name} -c lock_timeout=2000 -c statement_timeout=10000`,
@@ -136,6 +138,36 @@ async function crashAfterSave(pool) {
   };
 }
 
+async function lateRevision(pool) {
+  const edited = syntheticPlan({ passes: 2 });
+  edited.skus[0].demand[0] += 100;
+  const expected = allocate(planInput(operationKey("shop", "north", 2), edited));
+
+  // Pause the first worker after staging, outside its database transaction.
+  const old = await leased(pool, { afterSave: async (op) => {
+    assert.equal(op.stagedOutput.totals.demand + 100, expected.totals.demand);
+    const edit = await pool.query(`UPDATE plan_sources SET source_version=2, plan=$1
+      WHERE tenant_id='shop' AND plan_id='north' AND source_version=1`, [edited]);
+    assert.equal(edit.rowCount, 1);
+    assert.ok((await enqueue(pool, { ...job, sourceVersion: 2 })).inserted);
+    assert.equal((await leased(pool)).state, "written");
+    assert.deepEqual(await report(pool, 2), expected);
+
+    // The first worker still owns revision 1. Its lease cannot authorize stale input.
+    const live = await pool.query(`SELECT 1 FROM plan_operations
+      WHERE operation_key=$1 AND lease_id=$2 AND source_version=1 AND state='pending'
+        AND staged_output IS NOT NULL AND lease_until > clock_timestamp()`, [op.operationKey, op.leaseId]);
+    assert.equal(live.rowCount, 1);
+  } });
+  assert.equal(old.state, "superseded");
+  assert.deepEqual((await pool.query(`SELECT source_version, state FROM plan_operations
+    ORDER BY source_version`)).rows, [
+    { source_version: 1, state: "superseded" }, { source_version: 2, state: "written" },
+  ]);
+  assert.deepEqual((await pool.query("SELECT source_version, output FROM allocation_reports")).rows,
+    [{ source_version: 2, output: expected }]);
+}
+
 async function conditions(pool) {
   // A second poller must skip a locked row and make progress elsewhere.
   await pool.query("INSERT INTO plan_sources SELECT tenant_id,'south',1,plan FROM plan_sources");
@@ -182,6 +214,7 @@ async function main() {
   const resume = await fixture("crash_save", small, crashAfterSave);
   assert.deepEqual(resume.output, rollback.output);
   await fixture("conditions", { passes: 2 }, conditions);
+  await fixture("late_revision", { passes: 2 }, lateRevision);
   console.log(JSON.stringify({
     node: process.version, postgres: baseline.version,
     ordinary: { ...ordinary, simple: baseline.timings, leased: repair.timings, checksum: repair.output.checksum },
@@ -190,7 +223,7 @@ async function main() {
       resumeMs: resume.redeliveryMs, simpleRecoveryMs: rollback.recoveryMs, leasedRecoveryMs: resume.recoveryMs,
       checksum: resume.output.checksum,
     },
-    checks: "identical reports, duplicate enqueue, skip locked, stale claim, revision, revocation, rollback and resume passed",
+    checks: "identical reports, duplicate enqueue, skip locked, stale claim, revision, late publication, revocation, rollback and resume passed",
   }, null, 2));
 }
 

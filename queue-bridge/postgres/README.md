@@ -33,6 +33,18 @@ For the interrupted run we used eight weeks, 300 SKUs, eight warehouses, a cap o
 
 **Recomputing was faster for this small job.** The lease protected a saved result but delayed takeover. The recovery totals include the harness checks and polling. The interrupted test shortens the lease to four seconds. Death during computation still requires a fresh calculation.
 
+## Can an older worker still publish?
+
+A live lease says which worker owns a job. The source row says which revision a customer should see. The [late revision case](compare.mjs) uses both checks.
+
+1. The first thread finishes a plan with demand of 21,757 units. The worker saves the output and pauses outside its transaction.
+2. An edit increases demand by 100 units and advances the revision. A second worker publishes the complete plan for 21,857 units.
+3. PostgreSQL verifies the first lease is still live. When the older worker resumes, the [publication transaction](../src/stores/postgres.mjs) checks the current source. Revision 1 becomes `superseded`. Only the revision 2 report exists and every field matches the new calculation.
+
+If an older report was already published before an edit, keep it as history. Read the current report by joining tenant, plan **and source revision**. Show a pending state until it exists. The exercise separates edit and enqueue to control timing. Use a single transaction if both must commit together.
+
+Using Graphile Worker? [Run the same ordering with a shared job key](../../examples/graphile-report/README.md). That example shows both the incorrect write and a one-predicate repair.
+
 ## Adapt the smallest useful part
 
 [worker.mjs](worker.mjs) uses the existing [schema](../schema.sql), [PostgreSQL store](../src/stores/postgres.mjs) and [thread executor](../src/executors.mjs). In a fresh schema apply the base SQL and then `queueSchema`. These are example tables. Use a migration for an existing application.
