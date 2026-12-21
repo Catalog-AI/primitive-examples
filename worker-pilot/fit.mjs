@@ -34,6 +34,14 @@ function format(report, share) {
     limits,
   } = report;
   const lines = [source, decision];
+  if (share && p.repairedPeakSeconds !== null) {
+    lines.push(
+      "",
+      p.repairedPeakSeconds <= p.deadlineSeconds
+        ? "The reported peak after repair met the deadline."
+        : "The reported peak after repair missed the deadline.",
+    );
+  }
   if (!share) {
     lines.push(
       "",
@@ -45,7 +53,7 @@ function format(report, share) {
       `Last initial start   ${p.lastInitialStart ? p.lastInitialStart.earliestSeconds + " to " + p.lastInitialStart.latestSeconds + " s before extra delays" : "stage the burst first"}`,
       `Repaired peak        ${p.repairedPeakSeconds === null ? "unknown" : p.repairedPeakSeconds + (p.repairedPeakSeconds <= p.deadlineSeconds ? " s (within deadline)" : " s (late)")}`,
       "",
-      `Monthly completions  ${b.successfulRuns} succeeded, ${b.exhaustedRuns} exhausted`,
+      `Monthly outcomes     ${b.successfulRuns} succeeded, ${b.exhaustedRuns} exhausted, ${b.stoppedEarlyRuns} stopped early`,
       `Modeled monthly bill ${usd(b.monthlyMicroUsd)} if all modeled attempts launch, before credits and taxes`,
       `Included failures    ${usd(b.failedLaunchMicroUsd)} for ${b.failedLaunches} launched failures`,
       `Credit held          ${usd(b.holdPerRunMicroUsd)} per run, ${usd(b.initialHoldMicroUsd)} for ${p.admitted} simultaneous admissions`,
@@ -82,13 +90,17 @@ async function main() {
     input = await profile(options.stdin);
   } catch {
     console.error(
-      "Expected a single JSON profile up to 16 KiB. Start with example.json.",
+      "Expected a single JSON profile up to 16 KiB. Start with example.json or grouped.json.",
     );
     process.exitCode = 2;
     return;
   }
   try {
-    const source = options.stdin ? "Supplied scenario" : "Synthetic example";
+    const source = !options.stdin
+      ? "Synthetic example"
+      : Array.isArray(input?.month?.groups)
+        ? "Grouped launch durations"
+        : "Supplied scenario";
     const report = { source, ...assess(input) };
     console.log(
       options.json

@@ -208,7 +208,7 @@ test("a solved problem, a failed check and an unknown check give different evide
   assert.equal(assess(s).decision, "Keep the current path");
   s.checks.problemAfterRepair = false;
   assert.ok(
-    assess(s).blocked.some((reason) => reason.includes("already solves")),
+    assess(s).blocked.some((reason) => reason.includes("no remaining problem")),
   );
   s.checks.outputMatched = false;
   assert.equal(assess(s).bill.cashDeltaMicroUsd, null);
@@ -307,4 +307,182 @@ test("one fast failure can free a slot before the successful-work estimate", () 
   });
   s.peak.runs = limits.projectUnfinished + 1;
   assert.equal(assess(s).peak.lastInitialStart, null);
+});
+
+test("share distinguishes reported repair timing from the original problem", () => {
+  const s = small();
+  s.checks.problemAfterRepair = false;
+  for (const [time, expected] of [
+    [null, /timing is unknown/],
+    [s.peak.deadlineSeconds, /met the deadline/],
+    [s.peak.deadlineSeconds + 1, /missed the deadline/],
+  ]) {
+    s.comparison.repairedPeakSeconds = time;
+    const shared = run(JSON.stringify(s), "--share");
+    assert.equal(shared.status, 0);
+    assert.match(shared.stdout, /Keep the current path/);
+    assert.match(shared.stdout, /profile reports no remaining problem/i);
+    assert.match(shared.stdout, expected);
+    assert.equal(
+      shared.stdout.includes("despite the reported fix"),
+      time !== null && time > s.peak.deadlineSeconds,
+    );
+    assert.doesNotMatch(shared.stdout, /[0-9]|USD|\.json/);
+  }
+});
+
+test("share distinguishes a partial result set from no results", () => {
+  const s = small();
+  s.month.exhausted = 1;
+  for (const [firstTry, recovered, expected] of [
+    [1, 0, /Some modeled runs/],
+    [0, 1, /Some modeled runs/],
+    [0, 0, /No modeled run/],
+  ]) {
+    s.month.firstTry = firstTry;
+    s.month.recovered = recovered;
+    const shared = run(JSON.stringify(s), "--share");
+    assert.equal(shared.status, 0);
+    assert.match(shared.stdout, /Resolve the open checks/);
+    assert.match(shared.stdout, expected);
+    assert.doesNotMatch(shared.stdout, /[0-9]|USD|\.json/);
+  }
+});
+
+test("equal mean failure times can reverse the monthly cash comparison", () => {
+  const profile = JSON.parse(
+    readFileSync(new URL("./grouped.json", import.meta.url)),
+  );
+  const report = assess(profile);
+  assert.equal(report.bill.successfulRuns, 12_000);
+  assert.equal(report.bill.failedLaunches, 2_400);
+  assert.equal(report.bill.monthlyMicroUsd, 93_000_000);
+  assert.equal(report.bill.cashDeltaMicroUsd, 3_000_000);
+  assert.equal(report.decision, "Resolve the open checks");
+  const shared = run(JSON.stringify(profile), "--share");
+  assert.equal(shared.status, 0);
+  assert.match(shared.stdout, /higher monthly cost/);
+  assert.doesNotMatch(shared.stdout, /[0-9]|USD|\.json/);
+  profile.month = { days: 30, firstTry: 9600, recovered: 2400, exhausted: 0 };
+  Object.assign(profile.attempt, {
+    successSeconds: 30,
+    failedSeconds: 60,
+    failuresBeforeRecovery: 1,
+  });
+  assert.equal(assess(profile).bill.cashDeltaMicroUsd, -3_600_000);
+});
+
+test("grouped runs preserve attempt order, caps, raw timing and missing results", () => {
+  const s = small();
+  s.attempt = { timeoutSeconds: 20, maxAttempts: 3 };
+  s.month = {
+    days: 30,
+    groups: [
+      { runs: 1, failedSeconds: [], successSeconds: 5.5 },
+      { runs: 2, failedSeconds: [7], successSeconds: 12 },
+      { runs: 1, failedSeconds: [61.01, 130], successSeconds: 22 },
+    ],
+  };
+  s.peak.runs = 2;
+  s.peak.deadlineSeconds = 200;
+  s.comparison.avoidableMonthlyCents = 100;
+  const { bill, peak, review } = assess(s);
+  assert.deepEqual(peak.lastInitialStart, {
+    earliestSeconds: 5.5,
+    latestSeconds: 61.01,
+  });
+  assert.equal(bill.monthlyMicroUsd, (60 + 2 * 120 + 240) * 100);
+  assert.equal(bill.failedLaunchMicroUsd, (2 * 60 + 62 + 130) * 100);
+  assert.equal(bill.cashDeltaMicroUsd, -946000);
+  assert.match(review.join(" "), /slower runs/);
+  const bad = { runs: 1, failedSeconds: [6, 10, 9], successSeconds: null };
+  s.month.groups.push(bad);
+  const exhausted = assess(s).bill;
+  assert.equal(exhausted.exhaustedRuns, 1);
+  assert.equal(exhausted.cashDeltaMicroUsd, null);
+  assert.equal(exhausted.monthlyMicroUsd, bill.monthlyMicroUsd + 18000);
+  for (const patch of [
+    { runs: 0 },
+    { runs: 1.5 },
+    { successSeconds: 10 },
+    { failedSeconds: [1] },
+    { failedSeconds: [0, 2, null] },
+    { failedSeconds: [-1, 2, 3] },
+    { owner: "must-not-print" },
+  ]) {
+    s.month.groups[3] = { ...bad, ...patch };
+    assert.throws(() => assess(s));
+  }
+  const invalid = run(JSON.stringify(s), "--share");
+  assert.equal(invalid.status, 2);
+  assert.doesNotMatch(invalid.stdout + invalid.stderr, /must-not-print/);
+});
+
+test("charge confirmed early stops once and withhold an incomplete comparison", () => {
+  const input = JSON.parse(
+    readFileSync(new URL("./grouped.json", import.meta.url)),
+  );
+  input.comparison.avoidableMonthlyCents = 7400;
+  input.month.groups = [{ runs: 12000, failedSeconds: [], successSeconds: 30 }];
+  assert.equal(assess(input).bill.cashDeltaMicroUsd, -2000000);
+  const stopped = {
+    runs: 360,
+    failedSeconds: [120],
+    successSeconds: null,
+    stoppedEarly: true,
+  };
+  input.month.groups.push(stopped);
+  const { bill, decision } = assess(input);
+  assert.equal(bill.monthlyMicroUsd, 76_320_000);
+  assert.equal(bill.failedLaunchMicroUsd, 4_320_000);
+  assert.equal(bill.failedLaunches, 360);
+  assert.equal(bill.successfulRuns, 12000);
+  assert.equal(bill.exhaustedRuns, 0);
+  assert.equal(bill.stoppedEarlyRuns, 360);
+  assert.equal(bill.cashDeltaMicroUsd, null);
+  assert.equal(decision, "Resolve the open checks");
+  const full = run(JSON.stringify(input));
+  assert.equal(full.status, 0);
+  assert.match(full.stdout, /360 stopped early/);
+  assert.match(full.stdout, /76\.3200 USD/);
+  assert.match(full.stdout, /no like-for-like comparison/);
+  const shared = run(JSON.stringify(input), "--share");
+  assert.equal(shared.status, 0);
+  assert.match(shared.stdout, /Some modeled runs/);
+  assert.doesNotMatch(shared.stdout, /[0-9]|USD|\.json/);
+});
+
+test("distinguish confirmed early stops from missing, malformed and exhausted attempts", () => {
+  const input = small();
+  input.attempt = { timeoutSeconds: 20, maxAttempts: 3 };
+  const stopped = {
+    runs: 2,
+    failedSeconds: [0, 200.1],
+    successSeconds: null,
+    stoppedEarly: true,
+  };
+  const exhausted = { runs: 1, failedSeconds: [3, 4, 5], successSeconds: null };
+  input.month = { days: 30, groups: [stopped, exhausted] };
+  const report = assess(input);
+  assert.equal(report.bill.monthlyMicroUsd, (2 * 240 + 180) * 100);
+  assert.equal(report.bill.cashDeltaMicroUsd, null);
+  assert.equal(report.bill.exhaustedRuns, 1);
+  assert.equal(report.bill.stoppedEarlyRuns, 2);
+  assert.match(report.review.join(" "), /No modeled run/);
+  for (const alternate of [
+    { stoppedEarly: false },
+    { stoppedEarly: "true" },
+    { stoppedEarly: null },
+    { successSeconds: 10 },
+    { failedSeconds: [] },
+    { failedSeconds: [5, 5, 5] },
+    { failedSeconds: [0, -1] },
+    { stoppedEarly: true, source: "private" },
+  ]) {
+    input.month.groups[0] = { ...stopped, ...alternate };
+    assert.throws(() => assess(input));
+  }
+  delete stopped.stoppedEarly;
+  input.month.groups[0] = stopped;
+  assert.throws(() => assess(input), /exhausted/);
 });

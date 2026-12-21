@@ -1,0 +1,59 @@
+{
+  "peak": {
+    "runs": 1,
+    "workSeconds": 20,
+    "deadlineSeconds": 180,
+    "spacingSeconds": 216
+  },
+  "month": {
+    "days": 30,
+    "groups": [
+      {
+        "runs": 9600,
+        "failedSeconds": [],
+        "successSeconds": 30
+      },
+      {
+        "runs": 1200,
+        "failedSeconds": [5],
+        "successSeconds": 30
+      },
+      {
+        "runs": 1200,
+        "failedSeconds": [115],
+        "successSeconds": 30
+      }
+    ]
+  },
+  "attempt": {
+    "maxAttempts": 2,
+    "timeoutSeconds": 120
+  },
+  "size": {
+    "inputBytes": 6000,
+    "resultBytes": 120,
+    "bundleBytes": 60000,
+    "deploymentRequestBytes": 70000,
+    "filesPerRun": 1,
+    "fileBytesPerRun": 1024
+  },
+  "workspace": {
+    "deployedBytes": 60000,
+    "storedBytes": 12288000,
+    "dailyDownloadBytes": 409600
+  },
+  "checks": {
+    "recurring": true,
+    "selfContained": true,
+    "dataApproved": true,
+    "problemAfterRepair": true,
+    "outputMatched": true,
+    "recoveryPassed": true,
+    "rollbackPassed": true
+  },
+  "comparison": {
+    "repairedPeakSeconds": 200,
+    "avoidableMonthlyCents": 9000,
+    "extraMonthlyCents": 0
+  }
+}
