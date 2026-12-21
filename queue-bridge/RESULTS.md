@@ -99,6 +99,14 @@ Every trial starts fresh workers. The plan timers exclude worker setup. In the n
 
 For an existing app, start a second consumer before routing new notices to it. Leave the old consumer running until waiting, delayed and retried jobs finish. To roll back, send new notices to the original queue and drain the new one. Reconcile uncertain deliveries with the destination before replaying. Keep the existing queue for both classes when that already meets the deadlines.
 
+### Would longer plans meet the batch deadline?
+
+Measure short notice delays on the queue. For plans lasting at least one second, open the [batch calculator](https://primitivesystems.dev/tools/job-deadline). Choose **Save offline copy** and try your own numbers in the downloaded file. Count only slots available for plans.
+
+For example, suppose nine plans arrive together, each takes seven minutes in either environment and the batch is due in an hour. Three available local slots could finish in 21 minutes. One empty Primitive project runs one at a time and needs at least 63 minutes. Keep the local worker if it meets both deadlines in practice. These are hypothetical durations.
+
+Check [runtime limits](https://primitivesystems.dev/limits) and [pricing](https://primitivesystems.dev/pricing) before deploying. If a constraint is unclear, [ask a general question](https://primitivesystems.dev/support). Leave out code, inputs, logs and identifiers.
+
 ## What this costs
 
 | Option | What changes | What the team still operates |
