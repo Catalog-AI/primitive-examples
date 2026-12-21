@@ -4,7 +4,7 @@ An existing worker allocates warehouse capacity across SKUs. A long synchronous 
 
 Before moving the calculation, [check the event loop on the worker that took the job](https://github.com/primitivesystemsdev/worker-delay#install-the-library). A `stalled` event can arrive on a healthy replacement. Compare the timing with worker exits and Redis errors. If the process stayed responsive, a separate thread may change nothing. [Measure notices and timer delays together](RESULTS.md#can-a-worker-keep-its-lock-and-still-delay-other-jobs) with the same local workload.
 
-**Start with a worker thread.** It keeps the queue event loop free and needs no extra service. Consider Primitive when the calculation must survive a worker restart or the application hosts cannot spare the CPU. Both paths keep BullMQ scheduling, permissions, database reads and final writes in the application. Hosted use requires uploading the calculation code and sending a [snapshot](#boundaries-to-check-before-rollout) that includes warehouse and SKU IDs, capacity, priority and demand. Stay local if those fields cannot leave the app.
+**Start with a worker thread.** It moves the calculation off the queue event loop without adding a service. Both threads still share the [container’s CPU limit](cpu-period/README.md). Consider Primitive when the calculation must survive a worker restart or the application hosts cannot spare the CPU. Both paths keep BullMQ scheduling, permissions, database reads and final writes in the application. Hosted use requires uploading the calculation code and sending a [snapshot](#boundaries-to-check-before-rollout) that includes warehouse and SKU IDs, capacity, priority and demand. Stay local if those fields cannot leave the app.
 
 | Mode | CPU location | What happens when the worker stops |
 | --- | --- | --- |
@@ -59,7 +59,7 @@ If the application already handles retries, deduplication and authorization, kee
 + const report = await threadExecutor().compute(input);
 ```
 
-Import `threadExecutor` from [src/executors.mjs](src/executors.mjs). This change frees the queue event loop. It does not preserve in-flight results if the process exits. Use the rest of the example for durable recovery and a gradual hosted rollout.
+Import `threadExecutor` from [src/executors.mjs](src/executors.mjs). The queue can now service timers while the calculation runs, subject to available CPU. A process exit still interrupts the calculation. Use the rest of the example for durable recovery and a gradual hosted rollout.
 
 ## Keep the existing scheduler
 

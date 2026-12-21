@@ -4,6 +4,8 @@
 
 The thread in this comparison starts fresh for each job. BullMQ can also reuse a worker. [Measure the first job after a pause](pools/README.md) and see which work repeats when a deployment interrupts it.
 
+If a thread helps locally but timers still run late in a container, [compare CPU limits and scheduling periods](cpu-period/README.md). The thread and queue can exhaust the same allowance.
+
 ## Reproduce it
 
 Start with Node 24.20.0. The first comparison needs no credentials, packages or network.
