@@ -1,4 +1,4 @@
-// Score the same four nine-plan bursts in each BullMQ configuration.
+// Score the recorded BullMQ bursts or matched pairs from your own worker.
 // No worker, database, hosted account or third-party package is required.
 import { readFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
@@ -9,7 +9,8 @@ const fixture = new URL(
   import.meta.url,
 );
 const maxBytes = 64 * 1024;
-const usage = "Usage: node deadlines.mjs NOTICE_MS BATCH_MS [--stdin]";
+const usage =
+  "Usage: node deadlines.mjs NOTICE_MS BATCH_MS [--stdin | --pairs COUNT]";
 const validMs = (value) => Number.isSafeInteger(value) && value >= 0;
 
 export function compare(text, noticeMs, batchMs) {
@@ -56,20 +57,81 @@ export function compare(text, noticeMs, batchMs) {
     }
     trials.set(repeat, row);
   }
-  const bursts = [5, 6, 7, 8];
-  const results = modes.map((mode) => {
+  return score(runs, [5, 6, 7, 8], 9, noticeMs, batchMs);
+}
+
+function score(runs, bursts, plansPerBurst, noticeMs, batchMs) {
+  const results = Array.from(runs, ([mode, trials]) => {
     const lateNotice = [],
       lateBatch = [];
     let metBoth = 0;
     for (const repeat of bursts) {
-      const { slowestNoticeMs, totalMs } = runs.get(mode).get(repeat);
+      const { slowestNoticeMs, totalMs } = trials.get(repeat);
       if (slowestNoticeMs > noticeMs) lateNotice.push(repeat);
       if (totalMs > batchMs) lateBatch.push(repeat);
       if (slowestNoticeMs <= noticeMs && totalMs <= batchMs) metBoth++;
     }
     return { mode, metBoth, lateNotice, lateBatch };
   });
-  return { noticeMs, batchMs, plansPerBurst: 9, repeats: bursts, results };
+  return { noticeMs, batchMs, plansPerBurst, repeats: bursts, results };
+}
+
+function comparePairs(text, count, noticeMs, batchMs) {
+  const [header, ...rows] = text.replace(/\r?\n$/, "").split(/\r?\n/);
+  const invalid = "Expected complete, verified pairs in the RESULTS.md format.";
+  if (
+    header !==
+      "repeat,plans,currentNotices,currentNoticeMs,currentBatchMs,candidateNotices,candidateNoticeMs,candidateBatchMs,verified" ||
+    rows.length !== count
+  )
+    throw Error(invalid);
+
+  const current = new Map();
+  const candidate = new Map();
+  const unequalNoticeCounts = [];
+  let plansPerBurst;
+  for (const [i, row] of rows.entries()) {
+    const fields = row.split(",");
+    if (
+      fields.pop() !== "true" ||
+      fields.length !== 8 ||
+      !fields.every((v) => /^(0|[1-9]\d*)$/.test(v) && validMs(Number(v)))
+    )
+      throw Error(invalid);
+    const [repeat, plans, countA, aNotice, aBatch, countB, bNotice, bBatch] =
+      fields.map(Number);
+    plansPerBurst ??= plans;
+    if (
+      repeat !== i + 1 ||
+      !countA ||
+      !countB ||
+      !plans ||
+      plans !== plansPerBurst
+    )
+      throw Error(invalid);
+    if (countA !== countB) unequalNoticeCounts.push(repeat);
+    current.set(repeat, { slowestNoticeMs: aNotice, totalMs: aBatch });
+    candidate.set(repeat, { slowestNoticeMs: bNotice, totalMs: bBatch });
+  }
+  const repeats = [...current.keys()];
+  const runs = new Map([
+    ["current", current],
+    ["candidate", candidate],
+  ]);
+  const report = score(runs, repeats, plansPerBurst, noticeMs, batchMs);
+  const [currentMiss, candidateMiss] = report.results.map(
+    (r) => new Set([...r.lateNotice, ...r.lateBatch]),
+  );
+  return {
+    ...report,
+    unequalNoticeCounts,
+    currentOnly: repeats.filter(
+      (n) => !currentMiss.has(n) && candidateMiss.has(n),
+    ),
+    candidateOnly: repeats.filter(
+      (n) => currentMiss.has(n) && !candidateMiss.has(n),
+    ),
+  };
 }
 
 async function capture() {
@@ -87,22 +149,34 @@ async function capture() {
 if (import.meta.main) {
   try {
     const { positionals, values } = parseArgs({
-      options: { stdin: { type: "boolean" } },
+      options: {
+        stdin: { type: "boolean" },
+        pairs: { type: "string", multiple: true },
+      },
       allowPositionals: true,
     });
     if (positionals.length !== 2 || !positionals.every((s) => /^\d+$/.test(s)))
       throw Error(usage);
-    const data = values.stdin
-      ? await capture()
-      : await readFile(fixture, "utf8");
-    const report = compare(data, ...positionals.map(Number));
-    console.log(
-      JSON.stringify(
-        { source: values.stdin ? "stdin" : "recorded", ...report },
-        null,
-        2,
-      ),
-    );
+    const limits = positionals.map(Number);
+    const pairs = values.pairs;
+    const count = Number(pairs?.[0]);
+    if (
+      !limits.every(validMs) ||
+      (pairs &&
+        (values.stdin ||
+          pairs.length !== 1 ||
+          !/^[1-9]\d*$/.test(pairs[0]) ||
+          !validMs(count) ||
+          count < 3))
+    )
+      throw Error(usage);
+    const source = pairs ? "pairs" : values.stdin ? "stdin" : "recorded";
+    const data =
+      source === "recorded" ? await readFile(fixture, "utf8") : await capture();
+    const report = pairs
+      ? comparePairs(data, count, ...limits)
+      : compare(data, ...limits);
+    console.log(JSON.stringify({ source, ...report }, null, 2));
   } catch (error) {
     console.error(error.code ? usage : error.message);
     process.exitCode = 1;
