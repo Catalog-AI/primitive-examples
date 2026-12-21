@@ -2,7 +2,7 @@
 
 An existing worker allocates warehouse capacity across SKUs. A long synchronous calculation can delay the timer that renews a BullMQ lock. Another worker may then receive the same job.
 
-Before moving the calculation, [check the event loop on the worker that took the job](https://github.com/primitivesystemsdev/worker-delay#install-the-library). A `stalled` event can arrive on a healthy replacement. Compare the timing with worker exits and Redis errors. If the process stayed responsive, a separate thread may change nothing.
+Before moving the calculation, [check the event loop on the worker that took the job](https://github.com/primitivesystemsdev/worker-delay#install-the-library). A `stalled` event can arrive on a healthy replacement. Compare the timing with worker exits and Redis errors. If the process stayed responsive, a separate thread may change nothing. [Measure notices and timer delays together](RESULTS.md#can-a-worker-keep-its-lock-and-still-delay-other-jobs) with the same local workload.
 
 **Start with a worker thread.** It keeps the queue event loop free and needs no extra service. Consider Primitive when the calculation must survive a worker restart or the application hosts cannot spare the CPU. Both paths keep BullMQ scheduling, application permissions, source data and final writes in the application.
 
@@ -15,6 +15,8 @@ Before moving the calculation, [check the event loop on the worker that took the
 After any mode saves a validated result, a replacement worker can finish from PostgreSQL without computing again. The database enforces a single report per tenant, plan and source version. Delivery and execution may occur more than once.
 
 [Compare the three paths](RESULTS.md). On a three-plan burst a worker thread cut the worst notice delay from 843 ms to 6 ms. The thread also beat the local container on report latency. The write-up explains how to reproduce the comparison and which managed limits differ.
+
+If you already know the duration and the peak batch size, [compare your current slots with one hosted project](https://primitivesystems.dev/tools/job-deadline). Check whether the last run can start before it expires. The offline calculator sends no inputs.
 
 Already using PostgreSQL as a queue? [Compare row locks with a leased worker](postgres/README.md) on one CPU. This version needs no Redis.
 

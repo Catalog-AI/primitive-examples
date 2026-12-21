@@ -16,6 +16,9 @@ import { syntheticPlan } from "../sim/synthetic.mjs";
 import { allocate } from "../src/allocation.mjs";
 import { planInput } from "../src/operation.mjs";
 
+const createMonitor = process.env.WORKER_DELAY === "1"
+  ? (await import("@primitivesystemsdev/worker-delay")).createMonitor
+  : undefined;
 const option = process.argv.slice(2);
 if (
   option.length > 1 ||
@@ -92,6 +95,12 @@ async function measure(mode, repeat, count) {
     },
     { connection, concurrency: 4, lockDuration: 120_000 },
   );
+  const monitor = createMonitor?.({
+    lockDurationMs: worker.opts.lockDuration,
+    lockRenewTimeMs: worker.opts.lockRenewTime,
+    stalledIntervalMs: worker.opts.stalledInterval,
+  });
+  monitor?.attach(worker);
   let thread;
   try {
     await Promise.all([events.waitUntilReady(), worker.waitUntilReady()]);
@@ -142,6 +151,9 @@ async function measure(mode, repeat, count) {
     const [sent] = await once(thread, "message");
     for (let i = 0; i < 120 && notices.length < sent; i++) await sleep(50);
     assert.equal(notices.length, sent);
+    // Drain before the synchronous reference calculation blocks this process.
+    if (monitor) await worker.close();
+    const sample = monitor?.stop();
     for (const { key, input } of items) {
       const reports = await pool.query(
         "select output from allocation_reports where operation_key=$1",
@@ -158,10 +170,17 @@ async function measure(mode, repeat, count) {
         totalMs,
         notices: sent,
         slowestNoticeMs: Math.max(...notices),
+        probe: sample && {
+          maxLateMs: sample.delay.maxLateMs,
+          stalls: sample.signals.stalled,
+          renewalFailures: sample.signals.lockRenewalFailed,
+          findings: sample.findings.map((item) => item.code),
+        },
         match: true,
       }),
     );
   } finally {
+    monitor?.stop();
     if (thread) await thread.terminate();
     await worker.close(true);
     await Promise.all([queue.close(), events.close()]);

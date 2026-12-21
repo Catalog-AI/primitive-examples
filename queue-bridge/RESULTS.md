@@ -28,6 +28,31 @@ The default test covers inline and threaded work. A separate thread produces a n
 
 The optional third path is for maintainers with a local Primitive Docker fixture. First deploy `jobs/plan-allocation.ts` to a disposable development project. Supply that fixture's scoped `JOBS_API_KEY`, `JOBS_PROJECT_ID`, `JOBS_VERSION_ID` and `JOBS_API_URL=http://127.0.0.1:4310` privately, then run `node integration/compare.mjs --sandbox-local`. It checks the local backend and active version, submits six synthetic calculations and consumes local test allowance. The comparison disables the bridge's duplicate calculation while timing and checks each report afterward. The worker polls at 500 ms intervals with up to eight reads per delivery. This path has no production target.
 
+## Can a worker keep its lock and still delay other jobs?
+
+Yes. In a local three-plan burst the slowest notice waited 800 ms while the worker reported zero stalls. The same calculation in a thread cut that wait to 8 ms. The 120-second lock was far too long to make stalls a useful measure of responsiveness here.
+
+After the setup above, try the optional [worker-delay monitor](https://github.com/primitivesystemsdev/worker-delay). Use this disposable checkout. The archive comes from its GitHub release. The command leaves the dependency files unchanged.
+
+```sh
+npm install --ignore-scripts --no-save https://github.com/primitivesystemsdev/worker-delay/releases/download/v0.1.0/primitivesystemsdev-worker-delay-0.1.0.tgz
+WORKER_DELAY=1 node integration/compare.mjs
+node integration/compare.mjs
+```
+
+The first command that runs the comparison adds a `probe` object to each line. The second repeats the workload without instrumentation. Run `npm ci --ignore-scripts` again to remove the optional package.
+
+| Work in one BullMQ process | Longest timer delay, ms | Slowest notice with monitor, ms | Slowest notice without monitor, ms |
+| --- | ---: | ---: | ---: |
+| One inline plan, three trials | 219.5–229.7 | 169–172 | 177–187 |
+| One threaded plan, three trials | 2.4–5 | 6–8 | 6–10 |
+| Three inline plans, one trial | 482.4 | 800 | 828 |
+| Three threaded plans, one trial | 4.5 | 8 | 9 |
+
+This separate run on December 21, 2026 used Node 24.20, BullMQ 6.7.16, worker-delay 0.1.0, PostgreSQL 17 and Redis 7.4. All 24 saved reports matched. Every monitored interval was shorter than one renewal period. No stall or renewal failure was observed. These timings cannot estimate how often a worker will lose a lock or how much overhead the monitor adds.
+
+A notice can wait through several pauses. A timer measures one late callback. Check both. Stop the monitor **before** recomputing the reference result in the test process. In a separate check, leaving that synchronous verification in the sample flagged a pause over 100 ms in all eight threaded intervals. With verification outside the sample, none of those intervals crossed 100 ms.
+
 ## One local run on December 21, 2026 UTC
 
 Node 24.20.0 on macOS arm64, BullMQ 6.7.16, disposable PostgreSQL 17 and Redis 7.4. Docker had eight CPUs available. Other work was running. Each single run had 500 SKUs, eight warehouses, 12 weeks and at most 17,000 refinement rounds per week. The three seeds were 10, 20 and 30, with mode order rotated. The burst was one set of three plans with seeds 40, 41 and 42. All 18 reports passed.
