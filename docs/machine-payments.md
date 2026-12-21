@@ -2,6 +2,18 @@
 
 Yes. [Primitive Systems](https://primitivesystems.dev/) lets an eligible US business workspace owner buy **50,000 compute seconds for $5 plus applicable tax** through the Machine Payments Protocol (MPP). An authorized wallet supplies a Stripe Shared Payment Token for the approved amount. Your server uses the workspace balance for jobs. It keeps the project key separate from the payment approval.
 
+## Which endpoint returns the 402 challenge?
+
+**`POST https://primitivesystems.dev/mpp/credits`** is the paid operation, named `purchaseMachineCredit` in [OpenAPI](https://primitivesystems.dev/openapi.json). The method and the owner’s approval determine what you receive.
+
+| Request to the same URL | Expected result |
+| --- | --- |
+| Public GET | 200 with the current offer. Check both availability flags. |
+| Empty POST without a quote | 403. A project key cannot approve a purchase. |
+| Empty POST with a fresh, approved `X-Primitive-Quote` only | 402 with the Stripe charge challenge in `WWW-Authenticate`. No payment has been submitted. |
+
+Keep the approval private. Never include it in a URL, log, chat or support request. To inspect the endpoint without an approved purchase, use the two public GETs below. Stop before supplying a payment credential.
+
 ## Check the live offer without paying
 
 The first check needs one anonymous GET. Look for both `enabled` and `livemode` set to `true`. Stop if either is false.

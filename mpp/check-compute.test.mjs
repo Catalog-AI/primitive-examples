@@ -13,8 +13,14 @@ function fixture() {
   const post = {
     operationId: "purchaseMachineCredit",
     security: [{ primitiveQuote: [] }, { primitiveQuote: [], paymentProof: [] }],
-    responses: { "402": { headers: { "WWW-Authenticate": {} } } },
+    responses: { "402": { headers: { "WWW-Authenticate": { required: true } } }, "403": {} },
     "x-payment-info": { offers: [offer] },
+  };
+  const quote = { type: "apiKey", in: "header", name: info.quoteHeader };
+  const spec = {
+    servers: [{ url: "https://primitivesystems.dev" }],
+    components: { securitySchemes: { primitiveQuote: quote } },
+    paths: { "/mpp/credits": { post } },
   };
   const urls = [];
   const read = async (url, options) => {
@@ -25,15 +31,23 @@ function fixture() {
     assert.equal(options.body, undefined);
     assert.equal(url, "https://primitivesystems.dev" + ["/mpp/credits", "/openapi.json"][urls.length]);
     urls.push(url);
-    return Response.json(urls.length === 1 ? info : { paths: { "/mpp/credits": { post } } });
+    return Response.json(urls.length === 1 ? info : spec);
   };
-  return { info, offer, post, urls, read };
+  return { info, offer, spec, quote, post, urls, read };
 }
 test("only fixed public GETs and never a quote or payment", async () => {
   const f = fixture();
   const a = await checkCompute(f.read);
   assert.equal(f.urls.length, 2);
   assert.equal(a.status, "advertised");
+  assert.deepEqual(a.challenge, {
+    method: "POST",
+    url: "https://primitivesystems.dev/mpp/credits",
+    operationId: "purchaseMachineCredit",
+    approvalHeader: "X-Primitive-Quote",
+    responseHeader: "WWW-Authenticate",
+    requested: false,
+  });
   assert.equal(a.plusTax, true);
   assert.equal(a.paymentSubmitted, false);
   assert.equal(a.workspaceEligibilityVerified, false);
@@ -51,7 +65,14 @@ for (const [name, edit] of [
   ["credit changed", f => f.info.computeSeconds--],
   ["method mismatch", f => f.offer.method = "other"],
   ["zero is not the dynamic total", f => f.offer.amount = "0"],
+  ["different server", f => f.spec.servers[0].url = "https://example.invalid"],
+  ["path overrides the server", f => f.spec.paths["/mpp/credits"].servers = []],
+  ["operation overrides the server", f => f.post.servers = [{ url: "https://example.invalid" }]],
+  ["quote moved to query", f => f.quote.in = "query"],
+  ["quote header mismatch", f => f.quote.name = "Authorization"],
+  ["missing approval response", f => delete f.post.responses["403"]],
   ["missing challenge", f => delete f.post.responses["402"]],
+  ["optional challenge header", f => f.post.responses["402"].headers["WWW-Authenticate"].required = false],
   ["missing authorization", f => f.post.security = [{}]],
   ["invalid mode", f => f.info.enabled = "true"],
   ["no offer", f => delete f.post["x-payment-info"]],
