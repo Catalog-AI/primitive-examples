@@ -396,6 +396,91 @@ test(
     );
 
     await t.test(
+      "a replacement worker cannot expand an interrupted submission budget",
+      async () => {
+        const { key, data } = await seed("limit");
+        const sim = createHostedSimulator({ jobs: { [job.name]: job } });
+        const started = Promise.withResolvers();
+        const finish = Promise.withResolvers();
+        const create = sim.client.runs.create;
+        sim.client.runs.create = async () => {
+          started.resolve();
+          await finish.promise;
+          throw new Error("lost response");
+        };
+        const options = {
+          rollout: () => "hosted",
+          hosted: { client: sim.client, compare: false },
+        };
+        const pending = makeBridge({
+          ...options,
+          maxSubmitAttempts: 1,
+        }).processPlanJob(data);
+        await started.promise;
+        try {
+          // Simulate a dead worker. It spent the attempt but has no receipt.
+          const row = await getOp(key);
+          assert.equal(row.submit_attempts, 1);
+          assert.equal(row.state, "pending");
+          await pool.query(
+            "update plan_operations set lease_until=now()-interval '1 second' where operation_key=$1",
+            [key],
+          );
+          sim.client.runs.create = create;
+          await assert.rejects(makeBridge(options).processPlanJob(data), {
+            code: "submit_unconfirmed",
+          });
+          assert.equal(sim.counters.createCalls, 0);
+          assert.equal((await getOp(key)).submit_limit, 1);
+          assert.equal((await getOp(key)).state, "blocked");
+          assert.equal(await getReport(key), undefined);
+        } finally {
+          finish.resolve();
+          await assert.rejects(pending, { code: "lease_lost" });
+        }
+      },
+    );
+
+    await t.test(
+      "legacy submissions without a saved limit use a receipt or stay on hold",
+      async () => {
+        for (const lost of [false, true]) {
+          const { data, key } = await seed(lost ? "old-lost" : "old-known");
+          const sim = createHostedSimulator({
+            jobs: { [job.name]: job },
+            autoRun: false,
+          });
+          if (lost) sim.loseNextAcks(1);
+          const bridge = makeBridge({
+            rollout: () => "hosted",
+            hosted: { client: sim.client, compare: false },
+          });
+          await assert.rejects(bridge.processPlanJob(data), {
+            code: lost ? "submit_unknown" : "remote_pending",
+          });
+          // A nullable column added to an existing table starts out empty.
+          await pool.query(
+            "update plan_operations set submit_limit=null where operation_key=$1",
+            [key],
+          );
+          sim.release();
+          await sim.settle();
+          if (lost) {
+            await assert.rejects(bridge.processPlanJob(data), {
+              code: "submit_unconfirmed",
+            });
+            assert.equal((await getOp(key)).state, "blocked");
+            assert.equal(await getReport(key), undefined);
+          } else {
+            assert.equal((await bridge.processPlanJob(data)).written, true);
+            assert.ok(await getReport(key));
+          }
+          assert.equal(sim.counters.createCalls, 1);
+        }
+      },
+    );
+
+    await t.test(
       "late hosted response cannot overwrite a replacement lease or switch to thread",
       async () => {
         const { key, data } = await seed("lease");

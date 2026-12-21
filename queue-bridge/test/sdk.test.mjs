@@ -69,12 +69,13 @@ async function fixture(t, respond) {
     environment: identity.environment,
     expectedVersionId: receipt.versionId,
   });
-  const processJob = () =>
+  const processJob = (maxSubmitAttempts) =>
     createPlanBridge({
       store,
       authorize: async () => true,
       rollout: () => "hosted",
       hosted,
+      maxSubmitAttempts,
     }).processPlanJob(data);
   return { requests, store, processJob };
 }
@@ -149,4 +150,78 @@ test("a malformed read cannot switch version or cause a fresh POST", async (t) =
   assert.equal(store.reports().length, 0);
   assert.equal(requests.filter((r) => r.method === "POST").length, 1);
   assert.equal(store.operation(key).remoteRunId, id);
+});
+
+test("one submission attempt blocks redelivery on either side of acceptance", async (t) => {
+  for (const accept of [false, true]) {
+    const accepted = new Map();
+    const { requests, processJob, store } = await fixture(t, (request, res) => {
+      if (request.method === "POST" && accept)
+        accepted.set(request.key, receipt.id);
+      res.destroy();
+    });
+    await assert.rejects(processJob(1), {
+      code: "submit_unconfirmed",
+      permanent: true,
+    });
+    // A new worker using the default budget must respect the durable hold.
+    await assert.rejects(processJob(), {
+      code: "submit_unconfirmed",
+      permanent: true,
+    });
+    assert.equal(accepted.has(key), accept);
+    assert.deepEqual(
+      requests.map(({ method, path }) => [method, path]),
+      [
+        ["GET", "/v1/me"],
+        ["POST", "/v1/jobs/plan-allocation/runs"],
+      ],
+    );
+    assert.equal(requests[1].key, key);
+    const op = store.operation(key);
+    assert.equal(op.state, "blocked");
+    assert.equal(op.submitAttempts, 1);
+    assert.equal(op.remoteRunId, null);
+    assert.equal(store.reports().length, 0);
+  }
+});
+
+test("a restart with a higher budget cannot resend after the hold write fails", async (t) => {
+  const { requests, processJob, store } = await fixture(t, (_request, res) => {
+    res.destroy();
+  });
+  const save = store.save;
+  store.save = async (op) => {
+    if (op.state === "blocked") throw new Error("interrupted before hold");
+    return save(op);
+  };
+  await assert.rejects(processJob(1), /interrupted before hold/);
+  assert.equal(store.operation(key).state, "pending");
+  assert.equal(store.operation(key).submitAttempts, 1);
+  store.save = save;
+  await assert.rejects(processJob(5), {
+    code: "submit_unconfirmed",
+    permanent: true,
+  });
+  assert.deepEqual(
+    requests.map((r) => r.method),
+    ["GET", "POST"],
+  );
+  assert.equal(store.operation(key).state, "blocked");
+  assert.equal(store.operation(key).submitLimit, 1);
+  assert.equal(store.reports().length, 0);
+});
+
+test("a smaller submission budget stays in force after a restart", async (t) => {
+  const { requests, processJob, store } = await fixture(t, (_request, res) => {
+    res.destroy();
+  });
+  for (const limit of [5, 3]) {
+    await assert.rejects(processJob(limit), { code: "submit_unknown" });
+    assert.equal(store.operation(key).submitLimit, limit);
+  }
+  await assert.rejects(processJob(5), { code: "submit_unconfirmed" });
+  assert.equal(store.operation(key).state, "blocked");
+  assert.equal(store.operation(key).submitLimit, 3);
+  assert.equal(requests.filter((r) => r.method === "POST").length, 3);
 });

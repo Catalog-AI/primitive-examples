@@ -29,6 +29,7 @@ create table plan_operations (
   hosted_target text,
   compare boolean,
   submit_attempts integer not null default 0 check (submit_attempts >= 0),
+  submit_limit integer check (submit_limit between 1 and 20 and submit_attempts <= submit_limit),
   remote_run_id text unique,
   remote_version_id text,
   expected_version_id text,
