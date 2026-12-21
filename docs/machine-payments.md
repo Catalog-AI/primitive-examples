@@ -28,7 +28,15 @@ For a second check, review [the TypeScript example](../mpp/check-compute.ts) and
 node mpp/check-compute.ts
 ```
 
-The example compares the [live offer](https://primitivesystems.dev/mpp/credits) with the [OpenAPI document](https://primitivesystems.dev/openapi.json). It makes two GET requests when the offer is active and refuses redirects. It never sends a POST. The [12 offline tests](../mpp/check-compute.test.mjs) cover a pause, test mode, missing owner authorization and changes to the offer.
+The example compares the [live offer](https://primitivesystems.dev/mpp/credits) with the [OpenAPI document](https://primitivesystems.dev/openapi.json). It makes two GET requests when the offer is active and refuses redirects. It never sends a POST.
+
+For an advertised offer, check the output before passing the result to another tool. `challenge.requested` and `paymentSubmitted` must both be `false`. The `challenge` object describes the operation. It contains no approval or payable challenge.
+
+To try the [offline tests](../mpp/check-compute.test.mjs) without a network connection, run this command from the repository root. The fixtures cover a paused offer, a changed price, a different server and missing approval or challenge headers.
+
+```sh
+node --test mpp/check-compute.test.mjs
+```
 
 | Result | What you know | Where to stop |
 | --- | --- | --- |

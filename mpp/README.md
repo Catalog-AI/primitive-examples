@@ -13,14 +13,20 @@ The paid endpoint is **`POST https://primitivesystems.dev/mpp/credits`**. An emp
 Use a clean shell without quote variables. The status endpoint is public.
 
 ```sh
-curl --fail --silent --show-error https://primitivesystems.dev/mpp/credits
+curl -qfsS --max-time 12 https://primitivesystems.dev/mpp/credits
 ```
 
 Check `enabled` and `livemode`. If disabled, stop and check Billing. A public metadata page or a listing in a directory cannot prove a purchase.
 
 ## Reproduce the checks offline
 
-Use Node 24.20+ on the 24.x line and npm 11. Review the [script](inspect.mjs), [tests](test.mjs) and lockfile. Only the dependency install needs network access.
+Use Node 24.20+ on the 24.x line. Start in the repository root. The [discovery tests](check-compute.test.mjs) need no packages or network.
+
+```sh
+node --test mpp/check-compute.test.mjs
+```
+
+To check the separate challenge inspector, use npm 11. Review the [script](inspect.mjs), [tests](test.mjs) and lockfile. Only the dependency install needs network access.
 
 ```sh
 cd mpp
