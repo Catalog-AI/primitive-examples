@@ -14,10 +14,28 @@ const args = process.argv.slice(2);
 const offline = args[0] === "--offline";
 if (offline) args.shift();
 const [mode, project, ...targets] = args;
+// Exact bytes from the GitHub CLI 2.94.0 project installs in docs/plugins.md.
+// This includes all generated metadata. Do not ignore or strip unknown fields.
+const githubRef = "1c8d8c0fa3f0806a2dc78775eea4d6eb149e726a";
+const githubCopies = new Map([
+  ["diagnose-job-retries", {
+    source: "90b313ef34fa30d2401c0c90e3558ee84bfc9b43d388089747904c481c1c58b0",
+    installed: "5222b67bf0d865b315faa1b7c883308e6b1c312371aee9d13ebb95c435b5ddbe",
+    size: 2718,
+  }],
+  ["primitive-background-jobs", {
+    source: "81cc9524918adfc73f123111ceb951adfd79d77bfb678907f9b54f9ec50ced0c",
+    installed: "4db99b9f1f8612606e3b0b288172c857542931e3966b15d22e3ca6e81c244395",
+    size: 3560,
+  }],
+]);
+const github = mode === "--gh-installed";
+const selection = github ? targets.shift() : undefined;
+const copy = githubCopies.get(selection);
 if (args.length) {
-  assert(offline && mode === "--installed" && project && targets.length &&
+  assert(offline && (github ? copy && Object.hasOwn(aliases, selection) : mode === "--installed") && project && targets.length &&
     targets.every(t => clients.has(t)) && new Set(targets).size === targets.length,
-  "Use --offline --installed PATH followed by codex, claude-code or both");
+  "Use --offline --installed PATH or --offline --gh-installed PATH SKILL followed by codex, claude-code or both");
 }
 async function read(path) {
   const response = await fetch(site + path, {
@@ -31,6 +49,7 @@ async function read(path) {
 const skills = offline ? [] : JSON.parse(await read(index + "/index.json")).skills;
 if (!offline) assert.deepEqual(skills.map(s => s.name).sort(), Object.keys(aliases).sort());
 for (const [name, alias] of Object.entries(aliases)) {
+  if (github && selection !== name) continue;
   const dir = new URL("../skills/" + name + "/", import.meta.url);
   assert.deepEqual(await readdir(dir), ["SKILL.md"]);
   const bytes = await readFile(new URL("SKILL.md", dir));
@@ -65,6 +84,7 @@ for (const [name, alias] of Object.entries(aliases)) {
     assert.equal(item.digest, digest);
     for (const path of [route, alias]) assert.deepEqual(await read(path), bytes, path);
   }
+  if (copy) assert.equal(digest, "sha256:" + copy.source, "Source changed since the pinned GitHub CLI install");
   for (const target of targets) {
     let installed = project;
     for (const part of [clients.get(target), "skills", name]) {
@@ -75,10 +95,11 @@ for (const [name, alias] of Object.entries(aliases)) {
     assert(entries.length === 1 && entries[0].name === "SKILL.md" && entries[0].isFile(),
       target + " " + name + " should contain just one regular SKILL.md");
     const file = join(installed, "SKILL.md");
-    assert.equal((await lstat(file)).size, bytes.length, target + " " + name + " changed size");
+    assert.equal((await lstat(file)).size, copy?.size ?? bytes.length, target + " " + name + " changed size");
     const saved = await readFile(file);
-    assert(bytes.equals(saved), target + " " + name + " differs from the checked-out source");
+    assert(copy ? hash("sha256", saved) === copy.installed : bytes.equals(saved), target + " " + name + " differs from the reviewed file");
     console.log(target, name, "matches");
   }
-  console.log(name, digest, offline ? "local" : "live");
+  if (github) console.log(name, "GitHub CLI", githubRef, "sha256:" + copy.installed);
+  else console.log(name, digest, offline ? "local" : "live");
 }
