@@ -24,11 +24,13 @@ Assume 300 successful 600-second attempts and 30 additional 20-second attempts. 
 
 **Check the deadline before choosing on price.** The [hosted schedule](mcp.md#can-300-exports-finish-overnight) allows one active attempt per project. Those 180,600 seconds take at least 50 hours and 10 minutes in one project. For a 24-hour deadline, the absolute minimum is three slots. Measure the worker under load or cut the work per export.
 
+Pass the configured `timeoutSeconds` when estimating a Primitive hold. The default is this example’s 600-second timeout, even if you change the measured launch times. For a 90-second success after a 1,500-second failed launch, `model({ runs: 1, seconds: 90, retries: 1, retrySeconds: 1500, timeoutSeconds: 1800 })` gives a $0.372 hold and a $0.159 charge. The hold must fit both workspace credit and the remaining project budget.
+
 Reproduce the arithmetic offline in Node 24 from the repository root.
 
 ```sh
 node examples/compare-cost.mjs
-node --input-type=module -e 'import { model } from "./examples/compare-cost.mjs"; console.log(model({runs:20,seconds:90,retries:2,retrySeconds:10,pullSeconds:12}))'
+node --input-type=module -e 'import { model } from "./examples/compare-cost.mjs"; console.log(model({runs:20,seconds:90,retries:2,retrySeconds:10,timeoutSeconds:300,pullSeconds:12}))'
 ```
 
 ## Check the specific alternative
