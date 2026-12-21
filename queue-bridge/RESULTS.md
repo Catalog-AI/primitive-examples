@@ -65,13 +65,47 @@ Node 24.20.0 on macOS arm64, BullMQ 6.7.16, disposable PostgreSQL 17 and Redis 7
 
 Single report medians were 266, 288 and 4,305 ms. In an earlier instrumented run before the early exit they were 3,760, 3,540 and 56,419 ms. A separate host-only check on the same three seeds measured 3,524 ms median for the original calculation and 221 ms after the early exit. With JIT disabled the medians were 55,505 and 3,365 ms. This is a small synthetic case with deliberately redundant work. Do not extrapolate the multiplier to another algorithm.
 
+## Should notices have their own queue?
+
+**Reserve a slot when a fast job needs to start during a backlog.** The main event loop can handle other work while a thread calculates. An active plan still holds a BullMQ slot while its processor awaits the thread. Priority changes who gets the next free slot. It cannot interrupt a running calculation.
+
+After the queue setup above, run `node integration/compare.mjs --compare-queues` with `WORKER_DELAY` unset. Allow a few minutes. All four configurations use one local Redis and one local PostgreSQL. The total concurrency limit is four.
+
+- **Shared** runs up to four plans or notices in one worker. Each plan starts a thread.
+- **Priority** uses the same worker with [explicit priorities](https://docs.bullmq.io/guide/jobs/prioritized) on both job types. Notices get 1 and plans get 10.
+- **Reserved** uses two queues and two BullMQ workers in one process. Three slots launch plan threads. One takes notices.
+- **Processes** keeps the same split and replaces the plan threads with three [Node processes](integration/dedicated.mjs), each running a single plan inline at a time.
+
+### Four bursts of nine plans
+
+The [trial summaries](measurements/notice-latency.ndjson) are in execution order. Rows with the same repeat use matching dimensions and demand seeds. Each queue has its own plan IDs and operation keys. Each configuration ran once in each position across repeats 5–8. The order was cyclic, so the preceding run may still affect the next one. The table shows those four bursts in repeat order. Times are milliseconds.
+
+| Configuration | Slowest notice in each burst | Notices over 100 ms / all notices | Time until all nine plans finished |
+| --- | --- | ---: | --- |
+| Shared | 562, 736, 801, 588 | 24 / 55 | 1,038, 968, 1,181, 919 |
+| Priority | 238, 299, 221, 220 | 13 / 61 | 914, 1,157, 1,669, 918 |
+| Reserved | 14, 8, 11, 7 | 0 / 68 | 1,227, 1,325, 1,738, 1,047 |
+| Processes | 6, 7, 5, 4 | 0 / 62 | 1,251, 1,325, 1,271, 967 |
+
+The reserved worker delayed the last plan by 128–557 ms compared with the shared worker in these four bursts. With only three plans (repeat 4), every notice handler started in 10 ms or less. Reproduce your own peak and measure both deadlines before changing the layout.
+
+### What the clock includes
+
+On December 21, 2026 UTC we ran Node 24.20.0 on macOS arm64 with BullMQ 6.7.16, PostgreSQL 17 and Redis 7.4. The [sender](integration/notices.mjs) uses a separate thread and requests a notice every 100 ms. We time from just before adding a notice until its handler starts. That includes the client, Redis and dispatch. A busy host could also delay the sender before it takes the timestamp. There is no email provider in this test.
+
+Each sample starts the sender 225 ms before the plans and asks it to stop 210 ms after the last plan. Slower batches get more observations. The 100 ms cutoff is the sender interval. These counts include quiet time and cannot predict a production percentile. Plan time includes requesting versioned work through the app, database work and waiting for completion. The [comparison](integration/compare.mjs) checks one stored report per operation against a fresh calculation after timing ends. All 168 reports matched across 32 trials including single plans and three-plan bursts.
+
+Every trial starts fresh workers. The plan timers exclude worker setup. In the nine-plan runs, three separate processes added startup work before the first request. Setup took 187–199 ms including a database connection for each child. Their combined idle RSS of 248–249 MiB counts shared pages more than once. The thread configurations started their threads on demand during timed work. The benchmark holds BullMQ slots constant. It does not equalize database pools, memory or CPU scheduling.
+
+For an existing app, start a second consumer before routing new notices to it. Leave the old consumer running until waiting, delayed and retried jobs finish. To roll back, send new notices to the original queue and drain the new one. Reconcile uncertain deliveries with the destination before replaying. Keep the existing queue for both classes when that already meets the deadlines.
+
 ## What this costs
 
 | Option | What changes | What the team still operates |
 | --- | --- | --- |
 | Inline | No new execution target. A long calculation can make other jobs wait. | Worker, database, Redis, safe retries and report access |
 | Thread | Add the thread entry, concurrency bound and timeout. A process exit can interrupt unfinished work. | The same services, with enough host CPU and memory for all active threads |
-| Separate worker deployment | Give a dedicated queue its own process and resource budget. This option was not timed here. | Additional deployment, drain policy and scaling |
+| Separate worker deployment | Give a dedicated queue its own process and resource budget. The [local split](#should-notices-have-their-own-queue) measures processes on one host. Cross-host deployment is unmeasured. | Additional deployment, drain policy and scaling |
 | Primitive | Add the job bundle, a scoped server credential, result polling, version checks, cost controls and a recovery record. | Existing queue and database, authentication, snapshot selection, validation and publication |
 
 The local service admitted three simultaneous runs. Managed capacity currently allows one per project with a separate shared limit. The local burst cannot predict managed throughput. Check [limits](https://primitivesystems.dev/limits) and measure with representative input before relying on a deadline.
