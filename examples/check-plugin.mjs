@@ -26,6 +26,11 @@ const url = "https://primitivesystems.dev/mcp";
 assert.deepEqual((await load(root, "mcp.json")).mcpServers, { docs: { type: "streamable-http", url } });
 assert.deepEqual(await load(root, ".mcp.json"), { mcpServers: { docs: { type: "http", url } } });
 assert.deepEqual((await load(repo, "server.json")).remotes, [{ type: "streamable-http", url }]);
+// The MCP endpoint accepts POST. A reader following an ordinary link gets an empty 405.
+for (const path of ["README.md", "docs/field-guide.md", "docs/plugins.md", "docs/mcp-clients.md", "docs/mcp.md", "plugins/primitive-systems/README.md"]) {
+  const doc = await readFile(new URL(path, repo), "utf8");
+  assert.ok(!doc.includes("](" + url + ")"), path + ": link readers to /agents#documentation-mcp");
+}
 const allowed = new Set(["plugin.json", "mcp.json", ".mcp.json", ".claude-plugin/plugin.json", ".claude-plugin/icon.png", "README.md", "LICENSE"]);
 // These are examples in Markdown only. Never edit or read an actual client profile.
 const clients = await readFile(new URL("docs/mcp-clients.md", repo), "utf8");
