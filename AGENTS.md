@@ -30,6 +30,8 @@ On **HTTP 429** during a free trial, stop further submissions and clean up any t
 
 - When the app needs completion updates, [test both webhook arrival orders](docs/completion-webhooks.md). The local relay simulator sends six concurrent copies. Expect one PostgreSQL receipt, no extra provider reads for history and a separate authorization check at download. Never use the signing secret in a client or prompt.
 
+- If a pg-boss handler writes to an external service, check the effect separately from job status. The [shipping label lab](examples/pg-boss-recovery/README.md) requires Docker Compose and downloads images and dependencies on first build. From the root, run `./examples/pg-boss-recovery/run.sh`. Check for one purchase, one lookup and zero late database writes.
+
 - To compare retries on an existing queue, [build a trace from PostgreSQL receipts](docs/retry-trace.md). Check the CLI's `verification.verdict`. A duplicate can return exit code 0. Missing evidence can return 6. Keep raw destination data local.
 
 - With the Next.js SaaS Starter, use the [Postgres integration test](saas-starter/README.md). It exercises signed sessions, a lost reply, two restarts and a mid-download revocation. Its Jobs service runs locally. The [20-minute workload comparison](docs/typescript-cloud-run-jobs.md) gives costs and disqualifying constraints.
