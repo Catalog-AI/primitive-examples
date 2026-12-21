@@ -2,6 +2,8 @@
 
 **Keep this example on a worker thread.** First remove unnecessary work. Even after that change, three simultaneous inline plans delayed an unrelated notice by 843 ms. One thread per plan cut that delay to 6 ms. Moving the calculation to a separate local container also protected notices but took longer and kept every existing service.
 
+The thread in this comparison starts fresh for each job. BullMQ can also reuse a worker. [Measure the first job after a pause](pools/README.md) and see which work repeats when a deployment interrupts it.
+
 ## Reproduce it
 
 Start with Node 24.20.0. The first comparison needs no credentials, packages or network.
