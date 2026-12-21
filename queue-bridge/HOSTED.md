@@ -6,7 +6,7 @@ This check sends one small synthetic plan to Primitive. The two allowed attempts
 
 1. Export `JOBS_API_URL=https://primitivesystems.dev`, `JOBS_PROJECT_ID` and `JOBS_ENVIRONMENT=development`. Use a CLI session authorized to read, deploy and run in this project. Check `primitivectl doctor --connect --json`, `primitivectl jobs --json` and `primitivectl usage --json`. Confirm the project, scopes and at least 1,320 seconds in **both** `availableSeconds` and `remainingProjectSeconds`.
 2. Run `primitivectl deploy --dry-run jobs/plan-allocation.ts --json` with that target. Review the listed files, digest, limits and destination. Only then use `primitivectl deploy --apply PLAN_ID --json` with the fresh plan ID and same identity within 15 minutes. Export its `versionId` as `PLAN_VERSION_ID`. Check the active ID and digest with `primitivectl jobs --json`.
-3. Prepare this input once. Keep the same project and environment. Keep the file through verification and save the operation key. If the reply is lost, retry only the submission line with the same file, target and key. Do not use replay, which starts another run.
+3. Prepare this input once. Keep the same project and environment. Keep the file through verification and save the operation key. If the reply is lost and a first execution on the current version is still acceptable, retry only the submission line with the same file, target and key. Otherwise [hold the request](RECOVERY.md#can-i-stop-after-one-uncertain-submission). Do not use replay, which starts another run.
 
 ```sh
 export PLAN_INPUT="$(mktemp)"

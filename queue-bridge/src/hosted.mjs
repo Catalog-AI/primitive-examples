@@ -75,6 +75,21 @@ export async function runHosted(op, store, hosted, maxSubmitAttempts) {
   )
     throw permanent("hosted_unconfigured");
 
+  // Decide an exhausted submission locally, even if the credential expired
+  // before the worker could save the hold. A known ID can still be polled.
+  const exhausted = () =>
+    new BridgeError("submit_unconfirmed", { terminal: "blocked" });
+  const limit = Math.min(
+    op.submitLimit ?? maxSubmitAttempts,
+    maxSubmitAttempts,
+  );
+  if (
+    !op.remoteRunId &&
+    ((op.submitAttempts > 0 && op.submitLimit == null) ||
+      op.submitAttempts >= limit)
+  )
+    throw exhausted();
+
   // Idempotency is scoped to project and environment. Retrying against a
   // different credential/endpoint must never accidentally create a second run.
   let identity;
@@ -105,9 +120,7 @@ export async function runHosted(op, store, hosted, maxSubmitAttempts) {
     throw permanent("hosted_target_changed");
 
   if (!op.remoteRunId) {
-    const exhausted = () =>
-      new BridgeError("submit_unconfirmed", { terminal: "blocked" });
-    if (op.submitAttempts >= maxSubmitAttempts) throw exhausted();
+    op.submitLimit = limit;
     if (!op.hostedTarget)
       op.expectedVersionId = hosted.expectedVersionId ?? null;
     op.hostedTarget = target;
@@ -136,7 +149,7 @@ export async function runHosted(op, store, hosted, maxSubmitAttempts) {
       }
       // This includes malformed successful responses, timeouts, and the
       // SDK's 413 LIMIT error when the *response* was too large to read.
-      if (op.submitAttempts >= maxSubmitAttempts) throw exhausted();
+      if (op.submitAttempts >= limit) throw exhausted();
       throw new BridgeError("submit_unknown");
     }
     op.remoteRunId = receipt.id;

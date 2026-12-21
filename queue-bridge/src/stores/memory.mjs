@@ -41,6 +41,7 @@ export function createMemoryStore({ now = Date.now } = {}) {
         hostedTarget: null,
         compare: null,
         submitAttempts: 0,
+        submitLimit: null,
         remoteRunId: null,
         remoteVersionId: null,
         stagedOutput: null,
@@ -65,6 +66,13 @@ export function createMemoryStore({ now = Date.now } = {}) {
     },
     async save(claim) {
       const op = owned(claim);
+      if (
+        claim.submitAttempts < op.submitAttempts ||
+        (op.submitLimit != null &&
+          (claim.submitLimit == null || claim.submitLimit > op.submitLimit)) ||
+        (claim.submitLimit != null && claim.submitAttempts > claim.submitLimit)
+      )
+        throw new BridgeError("lease_lost");
       if (op.hostedTarget && op.hostedTarget !== claim.hostedTarget)
         throw new BridgeError("lease_lost");
       if (

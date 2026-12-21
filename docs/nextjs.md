@@ -34,7 +34,8 @@ import { Jobs } from "@primitivesystems/sdk"
 export async function submitDemo(requestId: string) {
   const apiKey = process.env.JOBS_API_KEY
   if (!apiKey) throw new Error("Missing server credential")
-  const jobs = new Jobs({ baseUrl: "https://primitivesystems.dev", apiKey })
+  if (!requestId) throw new Error("Missing saved request ID")
+  const jobs = new Jobs({ baseUrl: "https://primitivesystems.dev", apiKey, retries: 0 })
   const run = await jobs.runs.create("report", {
     input: { accountId: "demo", month: "2026-11" },
     idempotencyKey: requestId
@@ -43,7 +44,7 @@ export async function submitDemo(requestId: string) {
 }
 ```
 
-Save the run ID against the authenticated owner before returning HTTP 202. If the response is lost, [reuse the same key and input](https://primitivesystems.dev/guides/idempotency). A replay is a separate run.
+Persist the attempt before sending and enforce the same limit on redelivery. Save the run ID against the authenticated owner before returning HTTP 202. If the response is lost, [reuse the same key and input](https://primitivesystems.dev/guides/idempotency) only when starting the first run now would still be acceptable. Otherwise [keep the request unresolved](https://github.com/primitivesystemsdev/typescript-sdk#what-can-i-do-after-a-lost-response). A replay is a separate run.
 
 ## Check the result
 

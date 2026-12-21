@@ -22,6 +22,7 @@ const toOp = (r) => ({
   hostedTarget: r.hosted_target,
   compare: r.compare,
   submitAttempts: r.submit_attempts,
+  submitLimit: r.submit_limit,
   remoteRunId: r.remote_run_id,
   remoteVersionId: r.remote_version_id,
   expectedVersionId: r.expected_version_id,
@@ -104,8 +105,9 @@ export function createPostgresStore(pool) {
           await pool.query(
             `update plan_operations set mode=$4, hosted_target=$5, compare=$6, submit_attempts=$7,
              remote_run_id=$8, remote_version_id=$9, staged_output=$10, output_digest=$11,
-             state=$12, error_code=$13, expected_version_id=$14, updated_at=now()
+             state=$12, error_code=$13, expected_version_id=$14, submit_limit=$15, updated_at=now()
            where ${owned} and (hosted_target is null or hosted_target = $5)
+             and submit_attempts <= $7 and (submit_limit is null or $15 <= submit_limit)
              and (remote_run_id is null or (remote_run_id = $8 and remote_version_id = $9))`,
             [
               ...token(op),
@@ -120,6 +122,7 @@ export function createPostgresStore(pool) {
               op.state,
               op.errorCode,
               op.expectedVersionId,
+              op.submitLimit,
             ],
           ),
         );

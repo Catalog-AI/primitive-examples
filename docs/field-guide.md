@@ -14,7 +14,7 @@ A 90-minute binary that calls Shopify once a minute is a poor fit. Each attempt 
 
 ## What happens when the server loses the response?
 
-Repeat the original submit with the same project, environment, job, exact input and `Idempotency-Key`. Check the returned ID. Never invent a new key just to retry a lost response. A 202 is an acknowledgement. Poll the original status until it reaches a terminal state. Only return a verified artifact from a successful run. A matching digest checks the bytes. The receipt ledger tells you how many committed writes were observed. [Run the App Router recovery test](../nextjs/README.md).
+Use the saved run ID if you have it. Otherwise a retry can recover a retained receipt or start the first run. Only if both are acceptable, repeat the original submit with the same target, project, environment, job, exact input and `Idempotency-Key`. [Stop after one attempt](../queue-bridge/RECOVERY.md#can-i-stop-after-one-uncertain-submission) if a delayed start could be unsafe. A single matching history row cannot prove acceptance. Never invent a new key just to retry a lost response. A 202 is an acknowledgement. Poll the original status until it reaches a terminal state. Only return a verified artifact from a successful run. A matching digest checks the bytes. The receipt ledger tells you how many committed writes were observed. [Run the App Router recovery test](../nextjs/README.md).
 
 ## How much does a retry cost?
 
