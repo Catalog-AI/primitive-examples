@@ -22,7 +22,7 @@ The [usage rate](https://primitivesystems.dev/pricing) is $0.0001 per billed sec
 
 A job with a 600-second timeout and two allowed attempts needs `(600 + 60) × 2 = 1,320` seconds available in both balance and project budget. That is a **$0.132 hold**. The unused portion is released. An estimate does not buy credit or launch a job.
 
-Use the [public documentation MCP](https://primitivesystems.dev/mcp) over Streamable HTTP, without a key. Try `search` for `Next.js private CSV export`, `job_limits` for the runtime and `get_example` for `nextjs`. Before promising a deadline, [check the hosted capacity](mcp.md#can-300-exports-finish-overnight) against `fetch` with ID `/limits`. To verify the cost, call `estimate_job` with the following two inputs and add `totalUsdBeforeCreditsAndTax`. [Plugin setup](plugins.md) includes both agent skills.
+Use the [public documentation MCP](https://primitivesystems.dev/agents#documentation-mcp) over Streamable HTTP at `https://primitivesystems.dev/mcp` without a key. Try `search` for `Next.js private CSV export`, `job_limits` for the runtime and `get_example` for `nextjs`. Before promising a deadline, [check the hosted capacity](mcp.md#can-300-exports-finish-overnight) against `fetch` with ID `/limits`. To verify the cost, call `estimate_job` with the following two inputs and add `totalUsdBeforeCreditsAndTax`. [Plugin setup](plugins.md) includes both agent skills.
 
 ```json
 {"timeoutSeconds":600,"maxAttempts":2,"attemptSeconds":[600],"runs":270}

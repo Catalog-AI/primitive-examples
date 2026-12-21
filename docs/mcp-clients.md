@@ -1,6 +1,8 @@
 # Check job limits and costs from your coding agent
 
-Use **Streamable HTTP** at `https://primitivesystems.dev/mcp` to look up TypeScript job limits, find a Next.js example or estimate the cost of retries. The endpoint is public. It needs no Primitive account, header, local command or SDK. It cannot read your project, submit a job or buy credit.
+Use **Streamable HTTP** at `https://primitivesystems.dev/mcp` to look up TypeScript job limits, find a Next.js example or estimate the cost of retries. The endpoint is public. It needs no Primitive account, credentials, local command or SDK. It cannot read your project, submit a job or buy credit.
+
+Paste the URL into your MCP client. Opening it in a browser sends a GET request and returns HTTP 405 by design. For a connection check, [try all five tools with Node](mcp.md#try-all-five-tools-without-an-account).
 
 Review the [connection and data policy](documentation-privacy.md) first. Use synthetic examples. Keep project secrets, real job inputs and customer records out of requests. Your editor or agent may have other tools and separate sign-in requirements.
 
