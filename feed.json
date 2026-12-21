@@ -13,6 +13,32 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/0d6c3bcd9e1578fed21d072ab7069681c9e5c29d",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/0d6c3bcd9e1578fed21d072ab7069681c9e5c29d/examples/statement-pdf/README.md",
+      "title": "How do I retry PDF generation without changing the file?",
+      "content_text": "Stop a report worker after a simulated write. Rebuild 50 pages in a new thread, compare every byte and check that a changed quantity cannot replace the first report.",
+      "date_published": "2026-12-21T17:56:10Z",
+      "tags": [
+        "nodejs",
+        "pdf-lib",
+        "typescript",
+        "job-recovery"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/ee074518ef58a7bb58c14aaa103bebee356070b7",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/ee074518ef58a7bb58c14aaa103bebee356070b7/queue-bridge/cpu-period/README.md",
+      "title": "Why is a Node timer still late after moving work to a thread?",
+      "content_text": "Measure callback delay and total batch time under a shared CPU limit. Compare two scheduling periods with the same CPU allowance, then change the number of workers.",
+      "date_published": "2026-12-21T17:47:40Z",
+      "tags": [
+        "nodejs",
+        "worker-threads",
+        "cpu",
+        "timers"
+      ]
+    },
+    {
       "id": "https://github.com/primitivesystemsdev/examples/commit/50658c39e4d24078a8fe99ba9b1a7110db074723",
       "url": "https://github.com/primitivesystemsdev/examples/blob/50658c39e4d24078a8fe99ba9b1a7110db074723/examples/bullmq-postgres-idle/README.md",
       "title": "Why does an idle BullMQ worker keep Postgres awake?",

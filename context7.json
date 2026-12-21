@@ -4,5 +4,5 @@
   "public_key": "pk_EqYD3IFDSDpCfJ7YEE6PP",
   "projectTitle": "Primitive Systems examples for Next.js background jobs",
   "description": "Run TypeScript jobs from Next.js or FastAPI. Measure idle BullMQ queries on Postgres, compare worker pools and Payload batches, test duplicate pg-boss requests, and prevent stale Graphile Worker reports. Add a local forecast to an Open SaaS app with Wasp. Check retry costs offline, recover a lost submission reply and deliver private CSV files.",
-  "folders": ["docs", "saas-starter", "nextjs", "python", "queue-bridge", "examples/pg-boss-recovery", "examples/bullmq-postgres-idle", "worker-pilot", "examples/graphile-report", "examples/payload-batches", "examples/wasp-forecast"]
+  "folders": ["docs", "saas-starter", "nextjs", "python", "queue-bridge", "examples/pg-boss-recovery", "examples/bullmq-postgres-idle", "examples/statement-pdf", "worker-pilot", "examples/graphile-report", "examples/payload-batches", "examples/wasp-forecast"]
 }
