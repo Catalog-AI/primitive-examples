@@ -51,10 +51,31 @@ Single report medians were 266, 288 and 4,305 ms. In an earlier instrumented run
 
 The local service admitted three simultaneous runs. Managed capacity currently allows one per project with a separate shared limit. The local burst cannot predict managed throughput. Check [limits](https://primitivesystems.dev/limits) and measure with representative input before relying on a deadline.
 
-At [published pricing](https://primitivesystems.dev/pricing), each launched attempt costs at least $0.006 at $0.0001 per second with a 60-second floor. Six successes at the floor would consume $0.036 of credit. One extra failed launch at the floor would bring that to $0.042, or $0.007 per delivered report. A job with the included 600-second limit and two attempts reserves $0.132. Unused reservation is released on settlement. These are projections. No managed compute was billed in this experiment.
+At [published pricing](https://primitivesystems.dev/pricing), each launched attempt costs at least $0.006 at $0.0001 per second with a 60-second floor. Six successes at the floor would consume $0.036 of credit. One extra failed launch at the floor would bring that to $0.042, or $0.007 per delivered report. A job with the included 600-second limit and two attempts reserves $0.132. Unused reservation is released on settlement. These are projections for the local comparison. The separate hosted check below consumed welcome credit.
 
 Compare the extra cost against capacity you can actually remove and the value of recovering a long run after your worker disappears. Track engineering hours separately. A spare thread may cost nothing incrementally. A thread on a saturated one-core host cannot create a second CPU. Test the busiest period and a worker restart before deciding.
 
 ## Recovery check
 
 In a separate loopback experiment the signed CLI deployed the job, the published SDK submitted it and a test deliberately discarded the first successful response. Two identical requests yielded one queue job. Reusing the original key recovered the same run ID, one execution and one matching report. A changed request under that key returned HTTP 409. After activating a new job version, resubmitting the original input and key returned the old receipt without another debit. The operation was synthetic. A worker restart still requires the durable state in the [recovery guide](RECOVERY.md). A receipt cannot prove an unrelated external side effect.
+
+## One hosted recovery
+
+On December 21, 2026 UTC we ran **one** synthetic plan in a fresh Primitive development project. We used seed 40 and the same dimensions and pass cap as the local burst. The SDK and CLI were 0.2.0. PostgreSQL, Redis and BullMQ ran locally with the example bridge. This was a recovery drill with a single input, so it cannot measure hosted throughput or predict tail latency.
+
+Two requests from the same actor shared one queue entry. Our test adapter received a successful submission, activated a second version that changed only the first progress message and withheld the first reply from the bridge. BullMQ retried. The same input and key returned the original run ID and version. A later delivery resumed polling by ID. The service recorded one attempt. A changed input under that key returned HTTP 409. We restored the original version.
+
+| Interval | Seconds |
+| --- | ---: |
+| Receipt creation to scheduling | 0.121 |
+| Scheduling to recorded execution start | 37.432 |
+| Recorded execution | 7.417 |
+| Recorded execution end to terminal status | 23.805 |
+| Receipt creation to terminal status | 68.776 |
+| Application request to observed queue completion | 70.042 |
+
+The service recorded millisecond timestamps and a separate execution duration. Rounding accounts for a 1 ms difference. The last row uses the application clock and includes a two-second retry delay, five-second polling intervals, local verification and publication. Do not add those times to the service total.
+
+We sent 45,640 bytes of compact JSON. The 10,960-byte result matched the complete local calculation. We checked a single report in PostgreSQL and repeated delivery after switching the local routing rule back to threads. The saved result remained unchanged. The service trace alone could not establish that application write.
+
+One settlement consumed **$0.006 of welcome credit**. The service held 1,320 seconds, charged the 60-second minimum and released 1,260 seconds. That covers one delivered report and excludes the existing queue and the local comparison work. On this workload, setup and completion took much longer than the calculation. Keep the [worker thread](README.md) for short jobs. Use the [synthetic walkthrough](HOSTED.md) to check your own setup before deciding.

@@ -96,7 +96,7 @@ The application supplies `authorize(tenantId, actorId, { planId, transaction })`
 
 ## Optional hosted cohort
 
-[The TypeScript entry](jobs/plan-allocation.ts) and [manifest](jobs/plan-allocation.json) work with `primitivectl` 0.2.0. Its builder requires a matching `jobs/NAME.ts` and JSON manifest. The shared module lives under `jobs/` so the application and deployed bundle use the same code. Validation is local.
+[The TypeScript entry](jobs/plan-allocation.ts) and [manifest](jobs/plan-allocation.json) work with `primitivectl` 0.2.0. Its builder requires a matching `jobs/NAME.ts` and JSON manifest. The shared module lives under `jobs/` so the application and deployed bundle use the same code. Validation is local. Run `npm ci --ignore-scripts` in this directory first to install esbuild and the SDK. Keep the signed CLI on your PATH separately.
 
 ```sh
 primitivectl validate jobs/plan-allocation.ts --json
@@ -108,7 +108,11 @@ If the queue process exits after submitting work, reuse the existing operation k
 
 **Check who can activate a version before enabling hosted work.** With SDK 0.2.0, `expectedVersionId` is a [receipt check](src/hosted.mjs). The service selects the active version when it accepts a new run. If that version changes, it can receive the input and consume credit before the bridge rejects the result. Listing versions first leaves the same race. Use only inputs approved for every version that could become active. If a specific version must run, keep the calculation local.
 
-Deployment is separate. Review the bundle, target, maximum reservation and data policy before activating it in an authorized project. Record the reviewed version ID and configure [the server-side SDK adapter](src/primitive.mjs). Keep that credential out of the browser, job input and bundle. The variable names below are application choices.
+[Check one synthetic hosted run](HOSTED.md) before connecting the worker. The walkthrough verifies the complete JSON report and reconciles the credit hold. See also [a measured lost-response test](RESULTS.md#one-hosted-recovery) with a version change.
+
+### Connect the worker
+
+Review the bundle, target, maximum reservation and data policy before activating a job in an authorized project. Record the reviewed version ID and configure [the server-side SDK adapter](src/primitive.mjs). Keep that credential out of the browser, job input and bundle. The variable names below are application choices.
 
 ```js
 import { primitiveTarget } from "./src/primitive.mjs";
