@@ -113,3 +113,52 @@ test("CLI distinguishes the recorded file from standard input and rejects bad ar
     assert.equal(result.stdout, "");
   }
 });
+
+test("paired bursts expose a lost deadline even when the total is unchanged", () => {
+  const cli = fileURLToPath(new URL("../deadlines.mjs", import.meta.url));
+  const run = (input, ...args) =>
+    spawnSync(process.execPath, [cli, "100", "1500", "--pairs", "3", ...args], {
+      encoding: "utf8",
+      input,
+    });
+  const sample = [
+    "repeat,plans,currentNotices,currentNoticeMs,currentBatchMs,candidateNotices,candidateNoticeMs,candidateBatchMs,verified",
+    "1,4,12,100,1500,12,40,1501,true",
+    "2,4,12,105,1420,12,45,1430,true",
+    "3,4,12,80,1420,12,50,1470,true",
+  ].join("\r\n");
+  const result = run(sample);
+  assert.equal(result.status, 0, result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.source, "pairs");
+  assert.equal(report.plansPerBurst, 4);
+  assert.deepEqual(report.unequalNoticeCounts, []);
+  const longer = run(sample.replace("12,40", "14,40"));
+  assert.equal(longer.status, 0, longer.stderr);
+  assert.deepEqual(JSON.parse(longer.stdout).unequalNoticeCounts, [1]);
+  assert.deepEqual(report.currentOnly, [1]);
+  assert.deepEqual(report.candidateOnly, [2]);
+  assert.deepEqual(report.results, [
+    { mode: "current", metBoth: 2, lateNotice: [2], lateBatch: [] },
+    { mode: "candidate", metBoth: 2, lateNotice: [], lateBatch: [1] },
+  ]);
+
+  for (const bad of [
+    run(sample, "--stdin"),
+    run(sample, "--pairs", "3"),
+    run(sample.split("\r\n").slice(0, 3).join("\n")),
+    run(sample.replace("3,4,12", "2,4,12")),
+    run(sample.replace("3,4,12", "3,9,12")),
+    run(sample.replace("3,4,12", "3,4,0")),
+    run(sample.replace("12,50", "0,50")),
+    run(sample.replace("1501", "1500.0001")),
+    run(sample.replace("1501", "9007199254740992")),
+    run(sample.replace("true", "false")),
+    run(sample + ",private-column"),
+    run(" ".repeat(65536) + sample),
+  ]) {
+    assert.equal(bad.status, 1);
+    assert.equal(bad.stdout, "");
+    assert.doesNotMatch(bad.stderr, /private-column/);
+  }
+});

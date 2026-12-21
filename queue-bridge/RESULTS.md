@@ -26,7 +26,11 @@ node integration/compare.mjs
 
 The default test covers inline and threaded work. A separate thread produces a notice every 100 ms. One BullMQ worker processes both plans and notices at concurrency four. A generous 120-second lock isolates latency from stalls. Each notice measures time from enqueue request to handler entry using the same machine clock. The benchmark includes a short lead-in and drain for notices. Plan timing runs from the application request to the last observed queue completion including PostgreSQL publication. Each run requires a single persisted report per request, equal to the complete inline calculation. That comparison happens outside the timed section.
 
-The optional third path is for maintainers with a local Primitive Docker fixture. First deploy `jobs/plan-allocation.ts` to a disposable development project. Supply that fixture's scoped `JOBS_API_KEY`, `JOBS_PROJECT_ID`, `JOBS_VERSION_ID` and `JOBS_API_URL=http://127.0.0.1:4310` privately, then run `node integration/compare.mjs --sandbox-local`. It checks the local backend and active version, submits six synthetic calculations and consumes local test allowance. The comparison disables the bridge's duplicate calculation while timing and checks each report afterward. The worker polls at 500 ms intervals with up to eight reads per delivery. This path has no production target.
+The optional third path is for maintainers with a local Primitive Docker fixture. First deploy `jobs/plan-allocation.ts` to a disposable development project. Supply that fixture's scoped `JOBS_API_KEY`, `JOBS_PROJECT_ID`, `JOBS_VERSION_ID` and `JOBS_API_URL=http://127.0.0.1:4310` privately, then run `node integration/compare.mjs --sandbox-local`. It checks the local backend and active version, submits six synthetic calculations and consumes local test allowance. The comparison disables the bridge's duplicate calculation while timing and checks each report afterward. This path has no production target.
+
+**Polling can change both deadlines.** The local Docker test checks status up to eight times per delivery, with 500 ms between checks and 500 ms before a retry. The [starter](RECOVERY.md) checks once per delivery and retries after ten seconds. BullMQ keeps a slot occupied between checks in one delivery. The three-plan comparison left a fourth slot available for notices.
+
+For example, suppose one shared slot starts a plan at 0 ms, a notice arrives at 100 ms and the result becomes available at 4,100 ms. Assume instantaneous requests and processing, exact timers and no other work. The test worker checks at 0 through 3,500 ms, frees the slot for the notice, then checks again at 4,000 and 4,500 ms. The notice waited 3,400 ms. The starter frees the slot immediately, so the notice can start on arrival, but the worker sees the result at 10,000 ms. This is a timing example. Test your actual polling policy with all plan slots busy before relying on either deadline.
 
 ## Can a worker keep its lock and still delay other jobs?
 
@@ -110,9 +114,30 @@ node deadlines.mjs 250 1200 --stdin < measurements/notice-latency-repeat.ndjson
 
 At 250 ms and 1,200 ms, separate processes went from one passing burst to three. For example, in repeat 5 the batch went from 1,251 ms to 1,041 ms. Priority met both deadlines twice in each recording, though it missed different notice deadlines. The most consistent result was narrower. With a 100 ms notice limit, both split queues kept every notice on time in both recordings. Neither shared configuration did so in any nine-plan burst. Recheck this with your own job sizes and available CPUs before reserving capacity.
 
+### Would a change help my own worker?
+
+Compare your current setup with one repair on the same peak. Choose the deadlines and number of repeats up front. With Node 24.20+ on 24.x, run this synthetic example from `queue-bridge/` offline. No setup is required.
+
+```sh
+node deadlines.mjs 100 1500 --pairs 3 <<'CSV'
+repeat,plans,currentNotices,currentNoticeMs,currentBatchMs,candidateNotices,candidateNoticeMs,candidateBatchMs,verified
+1,4,12,100,1500,12,40,1501,true
+2,4,12,105,1420,12,45,1430,true
+3,4,12,80,1420,12,50,1470,true
+CSV
+```
+
+Both paths met both limits in two of the three bursts. The candidate reduced the worst notice delay in each pair. It missed the batch deadline by 1 ms on repeat 1 (`currentOnly`) and fixed the late notice on repeat 2 (`candidateOnly`). If every burst must pass, **neither setup qualifies**.
+
+For your own [paired trial](../worker-pilot/CHECKLIST.md), repeat the same number of plans at least three times. Use the same frozen inputs, CPU budget and notice cadence within each pair. The `unequalNoticeCounts` list flags repeats where the counts differ. A longer batch can receive more notices, giving it more chances to record a long wait. Check how the notices were generated before comparing those repeats. Alternate which setup runs first. Separate cold runs. Record the longest wait from each notice’s enqueue request to handler entry. Time the batch from the first plan request through retrieval of the last verified result, including retries. Use whole milliseconds. Round fractional times up.
+
+Run `node deadlines.mjs 100 1500 --pairs 3 < private.csv` with your limits and planned pair count. Use the exact header above and one row per pair numbered from 1. Each setup needs positive plan and notice counts. Keep the file private, at most 64 KiB and free of identifiers, payloads and logs.
+
+Set `verified` to `true` only if both paths handled every expected notice and produced exactly one correct report per plan against an independent reference. A late, correct report still counts as verified. Keep missing, wrong or duplicate results in the sample with `false`. The tool rejects the comparison if any pair is missing or unverified. It cannot confirm the measurements or predict future performance.
+
 ### How do I collect my own BullMQ timings?
 
-Use a fresh checkout with Node, npm and a local Docker engine. Start in `queue-bridge/` with Bash or Zsh. Setup downloads packages and images. The test creates disposable PostgreSQL and Redis instances. No hosted account is needed.
+To rerun the four example configurations, use a fresh checkout with Node, npm and a local Docker engine. Start in `queue-bridge/` with Bash or Zsh. Setup downloads packages and images. The test creates disposable PostgreSQL and Redis instances. No hosted account is needed.
 
 ```sh
 set -o pipefail &&
@@ -192,7 +217,7 @@ Two requests from the same actor shared one queue entry. Our test adapter receiv
 | Receipt creation to terminal status | 68.776 |
 | Application request to observed queue completion | 70.042 |
 
-The service recorded millisecond timestamps and a separate execution duration. Rounding accounts for a 1 ms difference. The last row uses the application clock and includes a two-second retry delay, five-second polling intervals, local verification and publication. Do not add those times to the service total.
+The service recorded millisecond timestamps and a separate execution duration. Rounding accounts for a 1 ms difference. The last row uses the application clock and includes a two-second retry delay, five-second polling intervals, local verification and publication. Do not add those times to the service total. Neither clock measures activation to first verified retrieval by the owner. Time that separately on a fresh operation. Keep the original key and clock through retries. Count a recovered receipt or duplicate delivery only once.
 
 We sent 45,640 bytes of compact JSON. The 10,960-byte result matched the complete local calculation. We checked a single report in PostgreSQL and repeated delivery after switching the local routing rule back to threads. The saved result remained unchanged. The service trace alone could not establish that application write.
 

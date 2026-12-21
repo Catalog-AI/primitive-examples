@@ -79,6 +79,8 @@ Keep existing limits unknown. A previous attempt with no saved limit or run ID g
 
 By default the example submits at most five times per operation, using the SDK with automatic retries disabled and a ten-second per-request timeout. Each delivery normally polls once. The queue defaults to 240 attempts and ten-second fixed backoff. The 239 waits sum to 39 minutes and 50 seconds, plus processing and queueing. Budget for peak queue delays, remote attempts, the optional comparison and recovery after a hard stop. The default operation lease is 15 minutes. Size it above a single delivery's maximum work, including reference calculation and database waits. A longer lease also delays recovery after a crash.
 
+A result that becomes available just after the final poll can leave the application waiting even when the remote run succeeds. Run `node --test test/recovery-clock.test.mjs` from this directory to [replay that boundary](test/recovery-clock.test.mjs) without Redis or an account. A stand-in queue advances only for backoff. A new worker recovers the saved run after a manual redelivery and writes one report, even after a switch to threads. Measure actual delivery times before setting your retry budget.
+
 Configure bounded database connection, lock and statement timeouts on the application pool. Keep BullMQ's own stall detection enabled. A worker-thread timeout closes the operation. Queue backoff handles transient read failures and incomplete runs. A 404, missing output, wrong version, denied read or unrecognized receipt on status lookup stops automatic polling and preserves the pinned identity. Inspect it before retrying.
 
 ## Resume a retained failed job
