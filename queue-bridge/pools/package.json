@@ -1,0 +1,10 @@
+{
+  "name": "allocation-pools",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "bullmq": "6.7.14",
+    "ioredis": "5.11.1",
+    "piscina": "5.4.0"
+  }
+}

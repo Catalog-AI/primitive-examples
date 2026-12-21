@@ -1,0 +1,14 @@
+*
+!jobs/allocation.mjs
+!sim/synthetic.mjs
+!pools/package.json
+!pools/package-lock.json
+!pools/allocation-task.mjs
+!pools/compare.mjs
+!pools/fixtures.mjs
+!pools/measure.mjs
+!pools/memory.mjs
+!pools/once.mjs
+!pools/consumer.mjs
+!pools/processor.mjs
+!pools/rollout.mjs
