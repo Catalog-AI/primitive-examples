@@ -1,0 +1,18 @@
+model ForecastTicket {
+  id         String   @id @default(uuid())
+  ownerId    String
+  owner      User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  day        String
+  engine     String
+  target     String
+  snapshot   String
+  state      String   @default("pending")
+  checks     Int      @default(0)
+  dueAt      DateTime @default(now())
+  lease      String?
+  runId      String?
+  output     String?
+
+  @@unique([ownerId, day, engine])
+  @@index([state, dueAt])
+}

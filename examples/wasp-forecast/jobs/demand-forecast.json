@@ -1,0 +1,19 @@
+{
+  "name": "demand-forecast",
+  "timeoutSeconds": 60,
+  "maxAttempts": 2,
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "seed": { "type": "integer", "minimum": 1, "maximum": 4294967295 },
+      "units": {
+        "type": "array",
+        "minItems": 28,
+        "maxItems": 28,
+        "items": { "type": "integer", "minimum": 0, "maximum": 10000 }
+      }
+    },
+    "required": ["seed", "units"],
+    "additionalProperties": false
+  }
+}
