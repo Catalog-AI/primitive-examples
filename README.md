@@ -25,6 +25,7 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 | The worker lost the submission reply and a delayed start is unsafe | [Stop after one attempt across restarts](queue-bridge/RECOVERY.md#can-i-stop-after-one-uncertain-submission) |
 | The plan saved in PostgreSQL but no BullMQ job arrived | [Commit the request with the edit and recover a lost Redis reply](queue-bridge/RECOVERY.md#when-a-plan-edit-must-also-enqueue-work) |
 | Urgent BullMQ jobs still wait after adding worker threads | [Compare priority and separate queues with four slots](queue-bridge/RESULTS.md#should-notices-have-their-own-queue) · [Replay two deadlines without Docker](queue-bridge/RESULTS.md#which-bullmq-setups-met-both-deadlines) |
+| Did the BullMQ lock expire or was a timer just late? | [Check Redis at the write and measure redelivery](queue-bridge/cpu-period/README.md#did-bullmq-actually-lose-the-lock) |
 | Node timers still run late in a container | [Check CPU throttling and compare one or two worker threads](queue-bridge/cpu-period/README.md) |
 | Should a recurring calculation stay on the worker? | [Compare failed attempts, missing results and monthly costs offline](worker-pilot/README.md) |
 | Stop CPU work delaying a BullMQ worker | [Compare inline, threaded and isolated work](queue-bridge/README.md) · [Recover one report after a crash](queue-bridge/RECOVERY.md) |

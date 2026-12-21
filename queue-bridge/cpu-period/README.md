@@ -4,6 +4,8 @@ A worker thread gives the calculation its own JavaScript event loop. The parent 
 
 In one local comparison with half a CPU and one worker thread, **172 of 960 callbacks** ran over 20 ms late. With the same CPU allowance divided into shorter periods, **zero of 960** crossed that threshold. The second batch configuration took about 300 ms longer to finish. Both hit the CPU limit in nearly every active period.
 
+For a real Redis queue, [compare the timer with the BullMQ lock at the write](#did-bullmq-actually-lose-the-lock).
+
 ## Check your worker first
 
 1. Identify the process responsible for the timer. For a BullMQ renewal, start with the worker that took the job. A replacement can report the stall.
@@ -49,6 +51,45 @@ The [allocation](../jobs/allocation.mjs) processes twelve [synthetic plans](../s
 All 672 results matched their separately computed reference digests. That checks agreement across execution modes using the same algorithm. Each run registered 120 deadlines in advance, 17 ms apart, so long gaps still count. Each non-idle batch spanned the entire 2.04 seconds of deadlines. If a faster machine prints `underLoad: false` for a loaded case, some deadlines may fall after the batch. The per-run p95 is the 114th sorted delay. The independent monitor’s `probeMaxMs` and the CPU counters span the full observation, which lasts until both the batch and all timers finish.
 
 A separate run of the full command also matched all 672 results. For one thread on half a CPU, 202 of 960 callbacks ran over 20 ms late with 100 ms periods. None did with 10 ms periods. Median batch times were 7,516 ms and 8,049 ms. The counts can vary even when the workload stays fixed.
+
+## Did BullMQ actually lose the lock?
+
+**Check Redis separately from the timer.** With a quarter of a CPU the synchronous handler delayed its worst callback by 27.8, 29.2 and 30.6 seconds on three synthetic plans. The first two still held the lock at the write, with 2,202 and 811 milliseconds left. The third had already lost it. A threshold warning alone cannot tell you which job will run twice.
+
+These runs used one BullMQ 6.7.16 worker, a 30-second lock, a 15-second renewal setting, 30-second stall checks and concurrency one. We checked the actual worker options. Each job allocated stock across 1,000 items, 31 weeks and 12 warehouses. Refinement stopped on convergence or at 17,000 passes per week. The [worker](locks/measure.mjs) ran the calculation directly, yielded to Node after each week with `setImmediate`, or started a [new thread](locks/compute.mjs) for that job.
+
+| CPU allowance | Handler | Median worst timer delay | Median time to save | Median time to complete | Locks missing at write |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 50% | Direct | 11,673 ms | 11.7 s | 11.7 s | 0/3 |
+| 50% | Yield | 1,605 ms | 12.1 s | 12.1 s | 0/3 |
+| 50% | Thread | 59 ms | 11.5 s | 11.6 s | 0/3 |
+| 25% | Direct | 29,178 ms | 29.2 s | 29.2 s | 1/3 |
+| 25% | Yield | 4,156 ms | 31.5 s | 31.5 s | 0/3 |
+| 25% | Thread | 100 ms | 29.6 s | 29.7 s | 0/3 |
+| 15% | Direct | 76,381 ms | 76.7 s | 107.4 s | 3/3 |
+| 15% | Yield | 11,484 ms | 76.2 s | 76.4 s | 0/3 |
+| 15% | Thread | 301 ms | 77.0 s | 77.2 s | 0/3 |
+
+Times to save and complete start just before enqueue. `worker-delay` sampled the worker’s event loop every 20 ms. A second [observer](locks/observer.mjs) on the same CPU quota checked the active list and lock roughly every 250 ms. It sometimes went 623 ms between samples. We also read the lock TTL and saved the output in one Redis transaction. In all four missing-lock cases, the observer saw an active job without a lock, Redis returned `-2` at the write, and BullMQ reported a failed renewal and a stall.
+
+**The output existed before the queue finished.** On the next delivery, the handler read the saved bytes for that immutable input. Each of the 27 jobs computed and saved once, including four that started twice. In those four, completion took another 30.2–30.7 seconds after the write. A different worker or check schedule can change that gap.
+
+This deliberately lets a worker save a synthetic result after losing its lock. Redis holds a temporary receipt for one immutable operation with `SET NX`. It disappears with the container. In a real application, [protect the current revision and authorize publication](../RECOVERY.md) separately. Two deliveries can overlap. A worker that lost ownership must never overwrite current state or repeat an email, charge or other external effect.
+
+Choose the smallest change that meets your deadlines. Yielding kept renewals running here, even on jobs longer than a minute. One week could still block urgent work for several seconds. A thread cut that pause, but a busy worker with one slot can still delay the next job. Test queue wait and renewal separately.
+
+### Run the lock comparison
+
+Use the Node image from the [timer comparison](#reproduce-locally), npm and a local Docker engine with a Unix socket. Run from the repository root.
+
+```sh
+docker pull redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+node queue-bridge/cpu-period/locks/run.mjs
+```
+
+The [launcher](locks/run.mjs) downloads the pinned monitor, checks its digest and installs locked dependencies in a temporary folder with install scripts disabled. Each case runs in a fresh container pair sharing only private loopback, without a published port. It never connects to your Redis. A case that takes more than 170 seconds in Node can time out.
+
+Allow several minutes for the three handlers at 15% of a CPU. Append `all` for 27 cases, about 22 minutes on this machine. We used Linux arm64 Docker, Node 24.20.0, Redis 7.4.12 and 100 ms CPU periods. Each seed (22, 23, 24) ran all nine combinations, rotating the order by four positions. The launcher compares each result with the SHA-256 of a separate unqueued run. Expect different timing on other machines. One JSON line per case includes time to first write, completion, lock TTL, start count and digest. Three samples per cell are too few to predict a production stall rate.
 
 ## What to change
 
