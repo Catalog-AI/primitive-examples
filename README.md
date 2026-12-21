@@ -17,6 +17,7 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 | Goal | Start here |
 | --- | --- |
 | Decide whether to retry a pg-boss job after a lost HTTP reply | [Roll back a database write, then recover a shipping label](examples/pg-boss-recovery/README.md) |
+| The plan saved in PostgreSQL but no BullMQ job arrived | [Commit the request with the edit and recover a lost Redis reply](queue-bridge/RECOVERY.md#when-a-plan-edit-must-also-enqueue-work) |
 | Stop CPU work delaying a BullMQ worker | [Compare inline, threaded and isolated work](queue-bridge/README.md) · [Recover one report after a crash](queue-bridge/RECOVERY.md) |
 | Check whether a JSON job input will change before submission | [Detect duplicate names, rounded IDs and oversized input offline](docs/check-job-input.md) |
 | Find the docs, skills, API and payment offer from one domain | [Verify the homepage link and server card with Node](docs/mcp.md#discover-the-docs-endpoint) · [AI Catalog](https://primitivesystems.dev/.well-known/ai-catalog.json) |
@@ -70,7 +71,9 @@ The [recovery test](saas-starter/verify.mjs) restarts Next.js twice for each for
 
 For pg-boss, start with a transaction if the job writes to the same database. If it buys a shipping label, a transaction cannot tell you whether the carrier accepted the purchase. Run [the local recovery lab](examples/pg-boss-recovery/README.md) with Docker Compose. It checks a query that outlives its job and drops a real HTTP response. Two completed jobs should point to one label.
 
-For BullMQ, run `node queue-bridge/demo.mjs` with Node 24.20+ on the 24.x line. It compares identical work on the queue thread and a separate worker thread. Then it simulates losing a submission response. The pending plan should produce one report even after switching new work back to threads. No installation, API key or network is needed.
+For BullMQ, check whether the request ever reached Redis. If a server exits after a database commit and before enqueue, worker retries have nothing to pick up. A [transactional outbox](queue-bridge/RECOVERY.md#when-a-plan-edit-must-also-enqueue-work) keeps the request with the plan edit. The application still needs to schedule the relay.
+
+For a slow worker, run `node queue-bridge/demo.mjs` with Node 24.20+ on the 24.x line. It compares identical work on the queue thread and a separate worker thread. Then it simulates losing a submission response. The pending plan should produce one report even after switching new work back to threads. No installation, API key or network is needed.
 
 A worker thread won [our three-plan comparison](queue-bridge/RESULTS.md). If restarts are the problem, [interrupt a real BullMQ worker after it saves the calculation](queue-bridge/README.md#exercise-real-queue-recovery). A replacement must finish from the saved result with its calculation executors disabled. PostgreSQL teams can [compare holding a row lock with a short transaction and a lease](queue-bridge/postgres/README.md) without installing Redis.
 
