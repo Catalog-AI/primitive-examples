@@ -13,6 +13,71 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/5dfef206a43e1a999e019881902350c58089a7ae",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/5dfef206a43e1a999e019881902350c58089a7ae/queue-bridge/pools/README.md",
+      "title": "What happens to the first BullMQ job after a pause?",
+      "content_text": "Measure the delay before a job starts and the time it takes to finish. Compare fresh and reused workers on the same allocation task and inspect the impact of a restart.",
+      "date_published": "2026-12-21T15:45:48Z",
+      "tags": [
+        "bullmq",
+        "worker-threads",
+        "queues",
+        "nodejs"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/59bbeb20d8070e6ceef3b16e3f306bbe25e7ee7a",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/59bbeb20d8070e6ceef3b16e3f306bbe25e7ee7a/examples/wasp-forecast/README.md",
+      "title": "Run a forecast on a worker thread in an Open SaaS app",
+      "content_text": "Keep the Wasp queue and database in the application. Isolate a synthetic calculation, submit it twice and check which admin can read or recheck the result.",
+      "date_published": "2026-12-21T15:42:16Z",
+      "tags": [
+        "wasp",
+        "pg-boss",
+        "postgresql",
+        "worker-threads"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/76cc867c7656ad809e680fbb7c87ad90a7da8010",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/76cc867c7656ad809e680fbb7c87ad90a7da8010/examples/payload-batches/README.md",
+      "title": "Find out why a short Payload job waits for the rest of a batch",
+      "content_text": "Compare shared and dedicated runners with the same batch. Track the delay before urgent work begins separately from the time needed to finish the full batch.",
+      "date_published": "2026-12-21T15:39:58Z",
+      "tags": [
+        "payload",
+        "nodejs",
+        "batches",
+        "queues"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/32b34040c7c0d878cde41178fcde06cf5bd7d6d1",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/32b34040c7c0d878cde41178fcde06cf5bd7d6d1/examples/graphile-report/README.md",
+      "title": "Why can an older Graphile Worker report replace a newer one?",
+      "content_text": "Run competing reports against a disposable PostgreSQL database. Compare replacement by job key with a revision check when publishing the result.",
+      "date_published": "2026-12-21T15:36:15Z",
+      "tags": [
+        "graphile-worker",
+        "postgresql",
+        "queue",
+        "concurrency"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/cf8773e281f9e71aec2c116f3a67e8d982e6cdee",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/cf8773e281f9e71aec2c116f3a67e8d982e6cdee/worker-pilot/README.md",
+      "title": "How much did retries add to the monthly worker bill?",
+      "content_text": "Enter the durations of successful and failed attempts. Compare a repaired worker with a managed job and see why a timeout can change the decision even before the last retry.",
+      "date_published": "2026-12-21T15:33:59Z",
+      "tags": [
+        "typescript",
+        "worker-costs",
+        "timeouts",
+        "retries"
+      ]
+    },
+    {
       "id": "https://github.com/Catalog-AI/primitive-examples/commit/3b2a8e8c645250fed8bd2424e6e1b810d92f00c0",
       "url": "https://github.com/primitivesystemsdev/examples/blob/3b2a8e8c645250fed8bd2424e6e1b810d92f00c0/docs/daily-inventory.md",
       "title": "Recover daily inventory reports after missed or duplicate cron calls",

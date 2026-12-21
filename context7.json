@@ -3,6 +3,6 @@
   "url": "https://context7.com/primitivesystemsdev/examples",
   "public_key": "pk_EqYD3IFDSDpCfJ7YEE6PP",
   "projectTitle": "Primitive Systems examples for Next.js background jobs",
-  "description": "Run TypeScript jobs from a Next.js route or a Python FastAPI server. Recover a lost submission reply, check a retry in PostgreSQL or SQLite, deliver a private CSV and compare product feed prices. Includes a SaaS Starter integration, a BullMQ worker thread comparison and a pg-boss lab that recovers a shipping label after a lost HTTP reply.",
-  "folders": ["docs", "saas-starter", "nextjs", "python", "queue-bridge", "examples/pg-boss-recovery"]
+  "description": "Run TypeScript jobs from Next.js or FastAPI. Compare BullMQ worker pools and Payload batches, test duplicate pg-boss requests, and prevent stale Graphile Worker reports. Add a local forecast to an Open SaaS app with Wasp. Check retry costs offline, recover a lost submission reply and deliver private CSV files.",
+  "folders": ["docs", "saas-starter", "nextjs", "python", "queue-bridge", "examples/pg-boss-recovery", "worker-pilot", "examples/graphile-report", "examples/payload-batches", "examples/wasp-forecast"]
 }
