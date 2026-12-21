@@ -1,0 +1,10 @@
+{
+  "name": "bullmq-postgres-idle-lab",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "bullmq": "6.7.14",
+    "original": "npm:bullmq@6.2.0",
+    "pg": "8.23.1"
+  }
+}
