@@ -8,16 +8,23 @@ export function model({
   retries = 30,
   retrySeconds = 20,
   pullSeconds = 0,
+  timeoutSeconds = 600,
 } = {}) {
-  for (const n of [runs, seconds, retries, retrySeconds, pullSeconds])
+  for (const n of [runs, seconds, retries, retrySeconds, pullSeconds, timeoutSeconds])
     assert(Number.isSafeInteger(n) && n >= 0 && n <= 1e6);
   assert(
     runs > 0 &&
       seconds > 0 &&
-      seconds <= 3600 &&
+      seconds <= 3660 &&
       retries <= runs &&
       retrySeconds > 0 &&
-      retrySeconds <= 3600,
+      retrySeconds <= 3660,
+  );
+  // Compare elapsed launch times only within the same bounds as estimate_job.
+  assert(timeoutSeconds >= 1 && timeoutSeconds <= 3600, "Use a 1–3600 second timeout.");
+  assert(
+    seconds <= timeoutSeconds + 60 && (!retries || retrySeconds <= timeoutSeconds + 60),
+    "Pass the configured timeoutSeconds. Each modeled launch must fit timeout + 60 seconds.",
   );
   const executing = seconds * runs + retrySeconds * retries;
   const rounded = (extra) =>
@@ -27,13 +34,14 @@ export function model({
   const taskSeconds = rounded(pullSeconds);
   const money = (n) => Number(n.toFixed(7));
   return {
-    assumptions: { runs, seconds, retries, retrySeconds, pullSeconds },
+    assumptions: { runs, seconds, retries, retrySeconds, pullSeconds, timeoutSeconds },
     attempts: runs + retries,
     executingSeconds: executing,
     primitive: {
       billedSeconds: rounded(0),
       computeUSD: money(rounded(0) * 0.0001),
-      holdSecondsPerTwoAttemptRun: (seconds + 60) * 2,
+      holdSecondsPerTwoAttemptRun: (timeoutSeconds + 60) * 2,
+      holdUSDPerTwoAttemptRun: money((timeoutSeconds + 60) * 2 * 0.0001),
     },
     fargate: {
       billedSeconds: taskSeconds,

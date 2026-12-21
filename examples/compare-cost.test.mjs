@@ -28,3 +28,26 @@ test("the 24-hour capacity bound uses elapsed work before billing minimums", () 
   assert.equal(result.primitive.billedSeconds, 181800);
   assert.equal(Math.ceil(result.executingSeconds / (24 * 3600)), 3);
 });
+
+test("a recovered run holds against its timeout, independent of elapsed time", () => {
+  const job = { runs: 1, seconds: 90, retries: 1, retrySeconds: 1500 };
+  assert.throws(() => model(job), /timeoutSeconds/);
+  const quote = model({ ...job, timeoutSeconds: 1800 });
+  assert.equal(quote.primitive.holdSecondsPerTwoAttemptRun, 3720);
+  assert.equal(quote.primitive.holdUSDPerTwoAttemptRun, 0.372);
+  assert.equal(quote.primitive.billedSeconds, 1590);
+  assert.equal(quote.primitive.computeUSD, 0.159);
+  assert.equal(model().primitive.holdSecondsPerTwoAttemptRun, 1320);
+  assert.equal(model({ seconds: 90 }).primitive.holdSecondsPerTwoAttemptRun, 1320);
+});
+
+test("elapsed launch bounds agree with estimate_job", () => {
+  const job = { runs: 1, seconds: 60, retries: 1, timeoutSeconds: 90 };
+  assert.equal(model({ ...job, retrySeconds: 150 }).primitive.billedSeconds, 210);
+  assert.throws(() => model({ ...job, retrySeconds: 151 }), /timeoutSeconds/);
+  assert.throws(() => model({ ...job, seconds: 151 }), /timeoutSeconds/);
+  assert.throws(() => model({ ...job, timeoutSeconds: 3601 }), /timeout/);
+  const max = model({ ...job, timeoutSeconds: 3600, seconds: 3660, retrySeconds: 3660 });
+  assert.equal(max.primitive.billedSeconds, max.primitive.holdSecondsPerTwoAttemptRun);
+  assert.throws(() => model({ ...job, timeoutSeconds: 3600, seconds: 3661 }));
+});
