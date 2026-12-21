@@ -4,7 +4,7 @@ An existing worker allocates warehouse capacity across SKUs. A long synchronous 
 
 Before moving the calculation, [check the event loop on the worker that took the job](https://github.com/primitivesystemsdev/worker-delay#install-the-library). A `stalled` event can arrive on a healthy replacement. Compare the timing with worker exits and Redis errors. If the process stayed responsive, a separate thread may change nothing. [Measure notices and timer delays together](RESULTS.md#can-a-worker-keep-its-lock-and-still-delay-other-jobs) with the same local workload.
 
-**Start with a worker thread.** It keeps the queue event loop free and needs no extra service. Consider Primitive when the calculation must survive a worker restart or the application hosts cannot spare the CPU. Both paths keep BullMQ scheduling, application permissions, source data and final writes in the application.
+**Start with a worker thread.** It keeps the queue event loop free and needs no extra service. Consider Primitive when the calculation must survive a worker restart or the application hosts cannot spare the CPU. Both paths keep BullMQ scheduling, permissions, database reads and final writes in the application. Hosted use requires uploading the calculation code and sending a [snapshot](#boundaries-to-check-before-rollout) that includes warehouse and SKU IDs, capacity, priority and demand. Stay local if those fields cannot leave the app.
 
 | Mode | CPU location | What happens when the worker stops |
 | --- | --- | --- |
@@ -18,7 +18,7 @@ After any mode saves a validated result, a replacement worker can finish from Po
 
 When the [same four slots faced nine plans](RESULTS.md#should-notices-have-their-own-queue), a short notice waited up to 801 ms even with worker threads. Giving notices one of those slots cut the worst wait to 14 ms in the same application. The last plan also finished later in all four paired bursts.
 
-If you already know the duration and the peak batch size, [compare your current slots with one hosted project](https://primitivesystems.dev/tools/job-deadline). Check whether the last run can start before it expires. The offline calculator sends no inputs.
+For plans lasting at least one second, [compare your available plan slots with one hosted project](https://primitivesystems.dev/tools/job-deadline). Exclude the slot reserved for notices. Check whether the last run can start before it expires. The calculator sends no inputs.
 
 Already using PostgreSQL as a queue? [Compare row locks with a leased worker](postgres/README.md) on one CPU. This version needs no Redis.
 
