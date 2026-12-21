@@ -69,12 +69,61 @@ Single report medians were 266, 288 and 4,305 ms. In an earlier instrumented run
 
 **Reserve a slot when a fast job needs to start during a backlog.** The main event loop can handle other work while a thread calculates. An active plan still holds a BullMQ slot while its processor awaits the thread. Priority changes who gets the next free slot. It cannot interrupt a running calculation.
 
-After the queue setup above, run `node integration/compare.mjs --compare-queues` with `WORKER_DELAY` unset. Allow a few minutes. All four configurations use one local Redis and one local PostgreSQL. The total concurrency limit is four.
+All four configurations use one local Redis and one local PostgreSQL. The total concurrency limit is four. The names in parentheses match the recorded data.
 
-- **Shared** runs up to four plans or notices in one worker. Each plan starts a thread.
-- **Priority** uses the same worker with [explicit priorities](https://docs.bullmq.io/guide/jobs/prioritized) on both job types. Notices get 1 and plans get 10.
-- **Reserved** uses two queues and two BullMQ workers in one process. Three slots launch plan threads. One takes notices.
-- **Processes** keeps the same split and replaces the plan threads with three [Node processes](integration/dedicated.mjs), each running a single plan inline at a time.
+- **Shared** (`thread`) runs up to four plans or notices in one worker. Each plan starts a thread.
+- **Priority** (`priority`) uses the same worker with [explicit priorities](https://docs.bullmq.io/guide/jobs/prioritized) on both job types. Notices get 1 and plans get 10.
+- **Reserved** (`reserved`) uses two queues and two BullMQ workers in one process. Three slots launch plan threads. One takes notices.
+- **Processes** (`dedicated`) keeps the same split and replaces the plan threads with three [Node processes](integration/dedicated.mjs), each running a single plan inline at a time.
+
+### Which BullMQ setups met both deadlines?
+
+Replay [32 recorded trials](measurements/notice-latency.ndjson) with Node 24.20+ on the 24.x line. The [local script](deadlines.mjs) needs no packages, Docker or network. From `queue-bridge/`, set two limits in milliseconds. The first is the longest a notice can wait for its handler to start. The second is the time to finish all nine warehouse plans after the workers are ready.
+
+```sh
+node deadlines.mjs 100 1500
+node deadlines.mjs 250 1200
+```
+
+Each run scores the same four nine-plan bursts (repeats 5–8). A burst counts toward `metBoth` only if **every** notice starts on time and the last plan finishes on time. Equality counts. `lateNotice` and `lateBatch` list the repeat numbers that missed each limit. A burst can miss both.
+
+| Notice and batch limits | Shared threads | Priority | Reserved slot | Separate processes |
+| --- | ---: | ---: | ---: | ---: |
+| 100 ms and 1,500 ms | 0/4 | 0/4 | 3/4 | 4/4 |
+| 250 ms and 1,200 ms | 0/4 | 2/4 | 1/4 | 1/4 |
+
+In the second row, priority missed the notice limit on repeat 6 and the batch limit on repeat 7. Reserving a slot kept every notice on time but slowed the plans enough to miss three batch deadlines. These are observations on one machine. The process setup cost is outside the batch timer.
+
+### Did the ranking hold on a second run?
+
+We repeated the same workload on the same machine [in a fresh checkout](https://github.com/primitivesystemsdev/examples/tree/98fde97b72b7c7426cdc314f64a1be7c7f9e9eb7/queue-bridge) on December 21, 2026 UTC. All 168 plans matched the reference calculation in each run. Timing varied enough to change the decision. Use Node 24.20+ from `queue-bridge/` to score the [second recording](measurements/notice-latency-repeat.ndjson) without installing anything.
+
+```sh
+node deadlines.mjs 100 1500 --stdin < measurements/notice-latency-repeat.ndjson
+node deadlines.mjs 250 1200 --stdin < measurements/notice-latency-repeat.ndjson
+```
+
+| Notice and batch limits | Shared threads | Priority | Reserved slot | Separate processes |
+| --- | ---: | ---: | ---: | ---: |
+| 100 ms and 1,500 ms | 0/4 | 0/4 | 4/4 | 4/4 |
+| 250 ms and 1,200 ms | 0/4 | 2/4 | 2/4 | 3/4 |
+
+At 250 ms and 1,200 ms, separate processes went from one passing burst to three. For example, in repeat 5 the batch went from 1,251 ms to 1,041 ms. Priority met both deadlines twice in each recording, though it missed different notice deadlines. The most consistent result was narrower. With a 100 ms notice limit, both split queues kept every notice on time in both recordings. Neither shared configuration did so in any nine-plan burst. Recheck this with your own job sizes and available CPUs before reserving capacity.
+
+### How do I collect my own BullMQ timings?
+
+Use a fresh checkout with Node, npm and a local Docker engine. Start in `queue-bridge/` with Bash or Zsh. Setup downloads packages and images. The test creates disposable PostgreSQL and Redis instances. No hosted account is needed.
+
+```sh
+set -o pipefail &&
+npm ci --ignore-scripts &&
+docker pull postgres:17-alpine &&
+docker pull redis:7.4-alpine &&
+unset WORKER_DELAY &&
+node integration/compare.mjs --compare-queues | node deadlines.mjs 100 1500 --stdin
+```
+
+Check that the whole pipeline succeeds before using the report. Supply the complete output of one successful comparison. The script checks for all 32 distinct mode and repeat pairs and a matching result in each. It cannot authenticate a capture or detect rows mixed from different machines.
 
 ### Four bursts of nine plans
 
