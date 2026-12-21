@@ -22,13 +22,15 @@ Use Node 24.20 or later on the 24.x line. Run these commands from the repository
 | Do the feed prices match my catalog? | `node examples/price-audit.mjs --demo` | Expect three comparisons and one price difference. [Check your own files locally](docs/price-audit.md). Resolve every review item before reporting agreement. Keep raw inputs and CSVs private. |
 | How do I resume a large report? | `node --test examples/price-batch.test.mjs` | [Plan the entire comparison locally](docs/price-batch.md). The synthetic test resumes seven parts after two lost replies. No key or live requests needed. |
 
-The second and third checks contact public endpoints. The [five MCP tools](docs/mcp.md) accept public examples and estimates. Keep project keys, customer data and payment credentials out of their inputs. They have no access to private runs and cannot deploy or buy credit.
+Only `node examples/estimate-job.mjs` and `node mpp/check-compute.ts` in the table contact public endpoints. For a deadline estimate without a network request, use a saved copy of the [batch calculator](https://primitivesystems.dev/tools/job-deadline). The [five MCP tools](docs/mcp.md) accept public examples and estimates. Keep project keys, customer data and payment credentials out of their inputs. They have no access to private runs and cannot deploy or buy credit.
 
 On **HTTP 429** during a free trial, stop further submissions and clean up any trial you created. Report hosted verification as incomplete. Use `node examples/check.mjs` for local write counts and `node --test examples/hosted-export.test.mjs` for simulated API responses. [What each check proves](docs/hosted-export.md#what-if-the-free-trial-returns-http-429).
 
 ## Implement and verify an export
 
 - When the app needs completion updates, [test both webhook arrival orders](docs/completion-webhooks.md). The local relay simulator sends six concurrent copies. Expect one PostgreSQL receipt, no extra provider reads for history and a separate authorization check at download. Never use the signing secret in a client or prompt.
+
+- If PostgreSQL saved an edit but BullMQ never received a job, [check the enqueue transaction and relay](queue-bridge/RECOVERY.md#when-a-plan-edit-must-also-enqueue-work). If Redis acknowledged the job, reconcile queue state and the saved report before trying again.
 
 - If a pg-boss handler writes to an external service, check the effect separately from job status. The [shipping label lab](examples/pg-boss-recovery/README.md) requires Docker Compose and downloads images and dependencies on first build. From the root, run `./examples/pg-boss-recovery/run.sh`. Check for one purchase, one lookup and zero late database writes.
 
