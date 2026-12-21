@@ -1,0 +1,28 @@
+services:
+  db:
+    image: postgres:17.12-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    cpus: 1
+    mem_limit: 512m
+    environment:
+      POSTGRES_USER: lab
+      POSTGRES_DB: lab
+      POSTGRES_PASSWORD: ${LAB_PASSWORD:?use run.sh}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "lab", "-d", "lab"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+  comparison:
+    build:
+      context: ..
+      dockerfile: postgres/Dockerfile
+    cpus: 1
+    mem_limit: 768m
+    read_only: true
+    environment:
+      LAB_PASSWORD: ${LAB_PASSWORD:?use run.sh}
+    depends_on:
+      db: { condition: service_healthy }
+
+networks:
+  default: { internal: true }

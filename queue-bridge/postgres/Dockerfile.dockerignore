@@ -1,0 +1,11 @@
+*
+!schema.sql
+!jobs/allocation.mjs
+!sim/synthetic.mjs
+!src/allocation.mjs
+!src/operation.mjs
+!src/executors.mjs
+!src/thread-entry.mjs
+!src/stores/postgres.mjs
+!postgres/*.mjs
+!postgres/package*.json

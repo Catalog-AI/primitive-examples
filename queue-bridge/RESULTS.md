@@ -1,0 +1,81 @@
+# Does the calculation need another service?
+
+**Keep this example on a worker thread.** First remove unnecessary work. Even after that change, three simultaneous inline plans delayed an unrelated notice by 843 ms. One thread per plan cut that delay to 6 ms. Moving the calculation to a separate local container also protected notices but took longer and kept every existing service.
+
+## Reproduce it
+
+Start with Node 24.20.0. The first comparison needs no credentials, packages or network.
+
+```sh
+node compare.mjs
+node compare.mjs --standard    # three larger seeds, allow several minutes
+```
+
+Each child runs the included integer allocation algorithm in a new process. It records calculation time, input bytes, output bytes and the complete result hash. The check fails on any result difference for the same seed. The full version tries the specified number of rounds. The early exit stops after a complete rotation of offsets without a successful swap. With the same warehouse loads and allocation, repeating that sequence cannot change the result. Stopping after a single quiet round could miss a later improvement.
+
+Primitive runs the worker with V8's just-in-time compiler disabled. Compare ordinary Node with `node --jitless` to see how sensitive your own **trusted local** code is to this difference. The flag alone offers no sandbox and says nothing about the target CPU, queue delay, network, isolation or startup. Leave production isolation in place.
+
+For the queue comparison, use a local Docker engine with the images below already downloaded. The test creates disposable PostgreSQL and Redis instances and uses loopback ports. It ignores application database and Redis URLs.
+
+```sh
+npm ci --ignore-scripts
+docker pull postgres:17-alpine
+docker pull redis:7.4-alpine
+node integration/compare.mjs
+```
+
+The default test covers inline and threaded work. A separate thread produces a notice every 100 ms. One BullMQ worker processes both plans and notices at concurrency four. A generous 120-second lock isolates latency from stalls. Each notice measures time from enqueue request to handler entry using the same machine clock. The benchmark includes a short lead-in and drain for notices. Plan timing runs from the application request to the last observed queue completion including PostgreSQL publication. Each run requires a single persisted report per request, equal to the complete inline calculation. That comparison happens outside the timed section.
+
+The optional third path is for maintainers with a local Primitive Docker fixture. First deploy `jobs/plan-allocation.ts` to a disposable development project. Supply that fixture's scoped `JOBS_API_KEY`, `JOBS_PROJECT_ID`, `JOBS_VERSION_ID` and `JOBS_API_URL=http://127.0.0.1:4310` privately, then run `node integration/compare.mjs --sandbox-local`. It checks the local backend and active version, submits six synthetic calculations and consumes local test allowance. The comparison disables the bridge's duplicate calculation while timing and checks each report afterward. The worker polls at 500 ms intervals with up to eight reads per delivery. This path has no production target.
+
+## One local run on December 21, 2026 UTC
+
+Node 24.20.0 on macOS arm64, BullMQ 6.7.16, disposable PostgreSQL 17 and Redis 7.4. Docker had eight CPUs available. Other work was running. Each single run had 500 SKUs, eight warehouses, 12 weeks and at most 17,000 refinement rounds per week. The three seeds were 10, 20 and 30, with mode order rotated. The burst was one set of three plans with seeds 40, 41 and 42. All 18 reports passed.
+
+| Path after early exit | Single report times in ms | Worst single-run notice in ms | Three together in ms | Worst burst notice in ms |
+| --- | ---: | ---: | ---: | ---: |
+| Inline | 266, 269, 255 | 177 | 1,238 | 843 |
+| Worker thread | 288, 293, 282 | 6 | 589 | 6 |
+| Primitive local Docker | 4,305, 4,791, 4,175 | 10 | 9,458 | 13 |
+
+Single report medians were 266, 288 and 4,305 ms. In an earlier instrumented run before the early exit they were 3,760, 3,540 and 56,419 ms. A separate host-only check on the same three seeds measured 3,524 ms median for the original calculation and 221 ms after the early exit. With JIT disabled the medians were 55,505 and 3,365 ms. This is a small synthetic case with deliberately redundant work. Do not extrapolate the multiplier to another algorithm.
+
+## What this costs
+
+| Option | What changes | What the team still operates |
+| --- | --- | --- |
+| Inline | No new execution target. A long calculation can make other jobs wait. | Worker, database, Redis, safe retries and report access |
+| Thread | Add the thread entry, concurrency bound and timeout. A process exit can interrupt unfinished work. | The same services, with enough host CPU and memory for all active threads |
+| Separate worker deployment | Give a dedicated queue its own process and resource budget. This option was not timed here. | Additional deployment, drain policy and scaling |
+| Primitive | Add the job bundle, a scoped server credential, result polling, version checks, cost controls and a recovery record. | Existing queue and database, authentication, snapshot selection, validation and publication |
+
+The local service admitted three simultaneous runs. Managed capacity currently allows one per project with a separate shared limit. The local burst cannot predict managed throughput. Check [limits](https://primitivesystems.dev/limits) and measure with representative input before relying on a deadline.
+
+At [published pricing](https://primitivesystems.dev/pricing), each launched attempt costs at least $0.006 at $0.0001 per second with a 60-second floor. Six successes at the floor would consume $0.036 of credit. One extra failed launch at the floor would bring that to $0.042, or $0.007 per delivered report. A job with the included 600-second limit and two attempts reserves $0.132. Unused reservation is released on settlement. These are projections for the local comparison. The separate hosted check below consumed welcome credit.
+
+Compare the extra cost against capacity you can actually remove and the value of recovering a long run after your worker disappears. Track engineering hours separately. A spare thread may cost nothing incrementally. A thread on a saturated one-core host cannot create a second CPU. Test the busiest period and a worker restart before deciding.
+
+## Recovery check
+
+In a separate loopback experiment the signed CLI deployed the job, the published SDK submitted it and a test deliberately discarded the first successful response. Two identical requests yielded one queue job. Reusing the original key recovered the same run ID, one execution and one matching report. A changed request under that key returned HTTP 409. After activating a new job version, resubmitting the original input and key returned the old receipt without another debit. The operation was synthetic. A worker restart still requires the durable state in the [recovery guide](RECOVERY.md). A receipt cannot prove an unrelated external side effect.
+
+## One hosted recovery
+
+On December 21, 2026 UTC we ran **one** synthetic plan in a fresh Primitive development project. We used seed 40 and the same dimensions and pass cap as the local burst. The SDK and CLI were 0.2.0. PostgreSQL, Redis and BullMQ ran locally with the example bridge. This was a recovery drill with a single input, so it cannot measure hosted throughput or predict tail latency.
+
+Two requests from the same actor shared one queue entry. Our test adapter received a successful submission, activated a second version that changed only the first progress message and withheld the first reply from the bridge. BullMQ retried. The same input and key returned the original run ID and version. A later delivery resumed polling by ID. The service recorded one attempt. A changed input under that key returned HTTP 409. We restored the original version.
+
+| Interval | Seconds |
+| --- | ---: |
+| Receipt creation to scheduling | 0.121 |
+| Scheduling to recorded execution start | 37.432 |
+| Recorded execution | 7.417 |
+| Recorded execution end to terminal status | 23.805 |
+| Receipt creation to terminal status | 68.776 |
+| Application request to observed queue completion | 70.042 |
+
+The service recorded millisecond timestamps and a separate execution duration. Rounding accounts for a 1 ms difference. The last row uses the application clock and includes a two-second retry delay, five-second polling intervals, local verification and publication. Do not add those times to the service total.
+
+We sent 45,640 bytes of compact JSON. The 10,960-byte result matched the complete local calculation. We checked a single report in PostgreSQL and repeated delivery after switching the local routing rule back to threads. The saved result remained unchanged. The service trace alone could not establish that application write.
+
+One settlement consumed **$0.006 of welcome credit**. The service held 1,320 seconds, charged the 60-second minimum and released 1,260 seconds. That covers one delivered report and excludes the existing queue and the local comparison work. On this workload, setup and completion took much longer than the calculation. Keep the [worker thread](README.md) for short jobs. Use the [synthetic walkthrough](HOSTED.md) to check your own setup before deciding.

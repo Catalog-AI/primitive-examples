@@ -1,0 +1,24 @@
+{
+  "name": "queue-bridge-example",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.20.0 <25"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "compare": "node compare.mjs",
+    "demo": "node demo.mjs",
+    "integration": "node --test integration/queue.mjs"
+  },
+  "dependencies": {
+    "@primitivesystemsdev/sdk": "0.2.0",
+    "bullmq": "6.7.16",
+    "ioredis": "5.11.1",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

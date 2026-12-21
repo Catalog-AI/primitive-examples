@@ -1,0 +1,523 @@
+import assert from "node:assert/strict";
+import { fork } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { once } from "node:events";
+import { readFile } from "node:fs/promises";
+import { test } from "node:test";
+import { Queue, QueueEvents, Worker, UnrecoverableError } from "bullmq";
+import { Pool } from "pg";
+import { createPlanBridge, operationKey } from "../src/bridge.mjs";
+import { createPlanWorker } from "../src/bullmq-worker.mjs";
+import { createPostgresStore, membership } from "../src/stores/postgres.mjs";
+import { allocate } from "../src/allocation.mjs";
+import { createHostedSimulator } from "../sim/hosted-simulator.mjs";
+import { syntheticPlan } from "../sim/synthetic.mjs";
+import job from "../jobs/plan-allocation.ts";
+import { startServices } from "./services.mjs";
+
+const retry = {
+  attempts: 20,
+  backoff: { type: "fixed", delay: 150 },
+  removeOnComplete: false,
+};
+const scope = { tenantId: "demo", actorId: "planner" };
+
+test(
+  "real PostgreSQL 17, BullMQ and Redis 7.4",
+  { timeout: 120000 },
+  async (t) => {
+    const { database, connection, cleanup } = await startServices();
+    const pool = new Pool(database);
+    t.after(async () => {
+      try {
+        await pool.end();
+      } finally {
+        cleanup();
+      }
+    });
+    const store = createPostgresStore(pool);
+    const authorize = membership(pool);
+    const makeBridge = (options) =>
+      createPlanBridge({ store, authorize, ...options });
+    await pool.query(
+      await readFile(new URL("../schema.sql", import.meta.url), "utf8"),
+    );
+    await pool.query(
+      "insert into plan_members values ('demo', 'planner'), ('demo', 'other')",
+    );
+    const one = async (sql, args) => (await pool.query(sql, args)).rows[0];
+    const getOp = (key) =>
+      one("select * from plan_operations where operation_key=$1", [key]);
+    const getReport = (key) =>
+      one("select * from allocation_reports where operation_key=$1", [key]);
+    async function seed(planId) {
+      await pool.query("insert into plan_sources values ('demo', $1, 1, $2)", [
+        planId,
+        syntheticPlan(),
+      ]);
+      const actor = { ...scope, planId };
+      return {
+        actor,
+        data: { ...actor, sourceVersion: 1 },
+        key: operationKey("demo", planId, 1),
+      };
+    }
+    async function queueFor(s) {
+      const queueName = "bridge-" + randomUUID();
+      const queue = new Queue(queueName, { connection });
+      const events = new QueueEvents(queueName, { connection });
+      const workers = [];
+      s.after(async () => {
+        await Promise.all(workers.map((worker) => worker.close(true)));
+        await Promise.all([events.close(), queue.close()]);
+      });
+      await events.waitUntilReady();
+      return {
+        queueName,
+        queue,
+        events,
+        start(bridge) {
+          const worker = createPlanWorker({
+            Worker,
+            UnrecoverableError,
+            queueName,
+            connection,
+            bridge,
+            workerOptions: { lockDuration: 1000, stalledInterval: 250 },
+          });
+          workers.push(worker);
+          return worker;
+        },
+      };
+    }
+
+    await t.test(
+      "terminate a real worker after staging, recover automatically from the expired lease",
+      async (s) => {
+        const { actor, data, key } = await seed("crash");
+        const { queue, queueName, events, start } = await queueFor(s);
+        const producer = makeBridge();
+        const { jobId } = await producer.requestPlan(actor, queue, retry);
+        assert.equal(
+          (await producer.requestPlan(actor, queue, retry)).jobId,
+          jobId,
+        );
+        assert.equal(await queue.getWaitingCount(), 1);
+        const queued = await queue.getJob(jobId);
+        assert.deepEqual(queued.data, data);
+        const child = fork(
+          new URL("interrupted-worker.mjs", import.meta.url),
+          [],
+          {
+            env: { PATH: process.env.PATH },
+            timeout: 15_000,
+          },
+        );
+        s.after(() => {
+          if (child.exitCode === null) child.kill();
+        });
+        const stopped = once(child, "exit");
+        child.send({ database, connection, queueName });
+        assert.deepEqual(await stopped, [86, null]);
+        const saved = await getOp(key);
+        assert.ok(saved.lease_id);
+        assert.equal(saved.state, "pending");
+        assert.deepEqual(
+          saved.staged_output,
+          allocate({ v: 1, operationKey: key, ...syntheticPlan() }),
+        );
+        assert.equal(await getReport(key), undefined);
+
+        // A redeploy changes rollout and removes both executors. Only the durable
+        // checkpoint can satisfy this job, and the old mode must survive.
+        start(makeBridge({ rollout: () => "hosted", executors: {} }));
+        const result = await queued.waitUntilFinished(events, 15_000);
+        assert.deepEqual(result, {
+          status: "written",
+          operationKey: key,
+          mode: "thread",
+          written: true,
+        });
+        assert.deepEqual((await getReport(key)).output, saved.staged_output);
+        assert.equal((await getOp(key)).staged_output, null);
+        assert.equal((await producer.processPlanJob(data)).duplicate, true);
+      },
+    );
+
+    await t.test(
+      "lost receipt and exhausted BullMQ polling, operator retry after rollback",
+      async (s) => {
+        const { actor, key } = await seed("poll");
+        const { queue, events, start } = await queueFor(s);
+        const sim = createHostedSimulator({
+          jobs: { [job.name]: job },
+          autoRun: false,
+        });
+        sim.loseNextAcks(1);
+        let mode = "hosted";
+        const bridge = makeBridge({
+          rollout: () => mode,
+          hosted: { client: sim.client },
+        });
+        const { jobId } = await bridge.requestPlan(actor, queue, {
+          ...retry,
+          attempts: 2,
+        });
+        const queued = await queue.getJob(jobId);
+        start(bridge);
+        await assert.rejects(
+          queued.waitUntilFinished(events, 10_000),
+          /remote_pending/,
+        );
+        const op = await getOp(key);
+        assert.ok(op.remote_run_id);
+        assert.equal(op.state, "pending");
+        assert.equal(sim.runCount(), 1);
+        assert.equal(sim.counters.createCalls, 2);
+        mode = "thread";
+        sim.release();
+        await sim.settle();
+        await queued.retry("failed", {
+          resetAttemptsMade: true,
+          resetAttemptsStarted: true,
+        });
+        assert.equal(
+          (await queued.waitUntilFinished(events, 10_000)).mode,
+          "hosted",
+        );
+        assert.equal((await getReport(key)).mode, "hosted");
+        assert.equal(sim.counters.createCalls, 2);
+      },
+    );
+
+    await t.test(
+      "a revoked request cannot absorb another actor or a later reauthorization",
+      async (s) => {
+        const restore = () =>
+          pool.query(
+            "insert into plan_members values ('demo', 'planner') on conflict do nothing",
+          );
+        s.after(restore);
+        const { queue, events, start } = await queueFor(s);
+        const bridge = makeBridge();
+        const { actor, key } = await seed("actor");
+        const again = await seed("again");
+        const request = async (a) => {
+          const { jobId, operationKey: op } = await bridge.requestPlan(
+            a,
+            queue,
+            retry,
+          );
+          assert.equal(op, operationKey("demo", a.planId, 1));
+          return queue.getJob(jobId);
+        };
+        const before = await request(actor);
+        const denied = await request(again.actor);
+        await pool.query("delete from plan_members where actor_id='planner'");
+        const other = await request({ ...actor, actorId: "other" });
+        assert.notEqual(before.id, other.id);
+        start(bridge);
+        const wait = (j) => j.waitUntilFinished(events, 10_000);
+        assert.deepEqual(await wait(before), { status: "forbidden" });
+        assert.deepEqual(await wait(denied), { status: "forbidden" });
+        assert.equal((await wait(other)).written, true);
+        assert.ok(await getReport(key));
+        assert.equal(await getReport(again.key), undefined);
+        await assert.rejects(request(again.actor), { code: "forbidden" });
+        await restore();
+        const next = await request(again.actor);
+        assert.notEqual(next.id, denied.id);
+        assert.equal((await wait(next)).written, true);
+        assert.equal((await wait(await request(again.actor))).duplicate, true);
+        assert.equal(await denied.isCompleted(), true);
+      },
+    );
+
+    await t.test(
+      "a retained queue failure allows a new delivery to recover the same run",
+      async (s) => {
+        const { actor, key } = await seed("retained");
+        const { queue, events, start } = await queueFor(s);
+        const sim = createHostedSimulator({ jobs: { [job.name]: job } });
+        sim.loseNextAcks(1);
+        let mode = "hosted";
+        const bridge = makeBridge({
+          rollout: () => mode,
+          hosted: { client: sim.client },
+        });
+        const first = await bridge.requestPlan(actor, queue, {
+          ...retry,
+          attempts: 1,
+        });
+        const failed = await queue.getJob(first.jobId);
+        start(bridge);
+        await assert.rejects(
+          failed.waitUntilFinished(events, 10_000),
+          /submit_unknown/,
+        );
+        await sim.settle();
+        mode = "thread";
+        const next = await bridge.requestPlan(actor, queue, retry);
+        assert.equal(next.operationKey, key);
+        assert.notEqual(next.jobId, failed.id);
+        const queued = await queue.getJob(next.jobId);
+        assert.equal(
+          (await queued.waitUntilFinished(events, 10_000)).mode,
+          "hosted",
+        );
+        assert.equal(await failed.isFailed(), true);
+        assert.equal((await getOp(key)).submit_attempts, 2);
+        assert.equal(sim.runCount(), 1);
+        assert.equal((await getReport(key)).mode, "hosted");
+      },
+    );
+
+    await t.test(
+      "BullMQ receives only a safe error code on unexpected failure",
+      async (s) => {
+        const { actor } = await seed("redaction");
+        const { queue, events, start } = await queueFor(s);
+        const { jobId } = await makeBridge().requestPlan(actor, queue, {
+          ...retry,
+          attempts: 1,
+        });
+        const queued = await queue.getJob(jobId);
+        start(
+          makeBridge({
+            authorize: async () => {
+              throw new Error("private-database-detail");
+            },
+          }),
+        );
+        await assert.rejects(
+          queued.waitUntilFinished(events, 10_000),
+          /bridge_unavailable/,
+        );
+        const failed = await queue.getJob(jobId);
+        assert.equal(failed.failedReason, "bridge_unavailable");
+        assert.doesNotMatch(
+          JSON.stringify(failed.stacktrace),
+          /private-database-detail/,
+        );
+      },
+    );
+
+    await t.test(
+      "late hosted response cannot overwrite a replacement lease or switch to thread",
+      async () => {
+        const { key, data } = await seed("lease");
+        const sim = createHostedSimulator({
+          jobs: { [job.name]: job },
+          autoRun: false,
+        });
+        const create = sim.client.runs.create;
+        const paused = Promise.withResolvers();
+        const resume = Promise.withResolvers();
+        sim.client.runs.create = async (...args) => {
+          const receipt = await create(...args);
+          paused.resolve();
+          await resume.promise;
+          return receipt;
+        };
+        const first = makeBridge({
+          rollout: () => "hosted",
+          hosted: { client: sim.client, compare: false },
+        });
+        const attempt = first.processPlanJob(data);
+        await paused.promise;
+        const next = makeBridge({
+          hosted: { client: sim.client },
+          executors: {},
+        });
+        await assert.rejects(next.processPlanJob(data), {
+          code: "operation_busy",
+        });
+        await pool.query(
+          "update plan_operations set lease_until=now()-interval '1 second' where operation_key=$1",
+          [key],
+        );
+        sim.client.runs.create = create;
+        sim.release();
+        await sim.settle();
+        assert.equal((await next.processPlanJob(data)).mode, "hosted");
+        resume.resolve();
+        await assert.rejects(attempt, { code: "lease_lost" });
+        assert.equal(sim.runCount(), 1);
+        assert.equal((await getOp(key)).state, "written");
+      },
+    );
+
+    await t.test(
+      "the membership check holds a row lock through publication",
+      async () => {
+        const { data } = await seed("lock");
+        let locked = false;
+        const guarded = async (tenant, actor, context) => {
+          const ok = await authorize(tenant, actor, context);
+          if (context.transaction) {
+            await assert.rejects(
+              pool.query(
+                "select * from plan_members where tenant_id=$1 and actor_id=$2 for update nowait",
+                [tenant, actor],
+              ),
+              { code: "55P03" },
+            );
+            locked = true;
+          }
+          return ok;
+        };
+        assert.equal(
+          (await makeBridge({ authorize: guarded }).processPlanJob(data))
+            .written,
+          true,
+        );
+        assert.equal(locked, true);
+      },
+    );
+
+    await t.test(
+      "an unexpected accepted version stays visible after rollback and redelivery",
+      async () => {
+        const { data, key } = await seed("wrong-version");
+        const sim = createHostedSimulator({
+          jobs: { [job.name]: job },
+          autoRun: false,
+        });
+        const expectedVersionId = "ver_" + "1".repeat(32);
+        for (const mode of ["hosted", "thread"]) {
+          const bridge = makeBridge({
+            rollout: () => mode,
+            hosted: { client: sim.client, expectedVersionId },
+          });
+          await assert.rejects(bridge.processPlanJob(data), {
+            code: "unexpected_job_version",
+          });
+          const op = await getOp(key);
+          assert.equal(op.state, "failed");
+          assert.equal(op.error_code, "unexpected_job_version");
+          assert.ok(op.remote_run_id);
+          assert.equal(op.expected_version_id, expectedVersionId);
+          assert.equal(op.remote_version_id, "ver_" + "0".repeat(32));
+          assert.equal(await getReport(key), undefined);
+        }
+        assert.equal(sim.counters.createCalls, 1);
+      },
+    );
+
+    await t.test(
+      "a receipt already held by a different tenant cannot be attached",
+      async () => {
+        const { data, key } = await seed("foreign");
+        const sim = createHostedSimulator({
+          jobs: { [job.name]: job },
+          autoRun: false,
+        });
+        const bridge = makeBridge({
+          rollout: () => "hosted",
+          hosted: { client: sim.client },
+        });
+        await assert.rejects(bridge.processPlanJob(data), {
+          code: "remote_pending",
+        });
+        const held = await sim.client.runs.get(
+          (await getOp(key)).remote_run_id,
+        );
+        sim.client.runs.create = async () => held;
+        await pool.query(
+          "insert into plan_members values ('second', 'planner')",
+        );
+        await pool.query(
+          "insert into plan_sources values ('second', 'foreign', 1, $1)",
+          [syntheticPlan()],
+        );
+        await assert.rejects(
+          bridge.processPlanJob({ ...data, tenantId: "second" }),
+          { code: "scope_mismatch" },
+        );
+        const second = operationKey("second", "foreign", 1);
+        assert.equal((await getOp(second)).remote_run_id, null);
+        assert.equal(await getReport(second), undefined);
+      },
+    );
+
+    await t.test(
+      "revoked membership cannot publish, another authorized actor can resume",
+      async (s) => {
+        s.after(() =>
+          pool.query(
+            "insert into plan_members values ('demo', 'planner') on conflict do nothing",
+          ),
+        );
+        const { data, key } = await seed("membership");
+        const revoke = {
+          ...store,
+          async finish(...args) {
+            await pool.query(
+              "delete from plan_members where tenant_id='demo' and actor_id='planner'",
+            );
+            return store.finish(...args);
+          },
+        };
+        assert.deepEqual(
+          await makeBridge({ store: revoke }).processPlanJob(data),
+          { status: "forbidden" },
+        );
+        assert.equal(await getReport(key), undefined);
+        assert.ok((await getOp(key)).staged_output);
+        const next = makeBridge({ executors: {} });
+        assert.equal(
+          (await next.processPlanJob({ ...data, actorId: "other" })).written,
+          true,
+        );
+      },
+    );
+
+    await t.test(
+      "source drift with and without a version bump is checked under the final lock",
+      async () => {
+        for (const bump of [0, 1]) {
+          const { data, key } = await seed("edit" + bump);
+          const change = {
+            ...store,
+            async finish(...args) {
+              await pool.query(
+                "update plan_sources set source_version=source_version+$2, plan=$3 where tenant_id='demo' and plan_id=$1",
+                [data.planId, bump, syntheticPlan({ seed: 43 })],
+              );
+              return store.finish(...args);
+            },
+          };
+          const attempt = makeBridge({ store: change }).processPlanJob(data);
+          if (bump) assert.equal((await attempt).status, "superseded");
+          else
+            await assert.rejects(attempt, {
+              code: "source_changed_without_version",
+            });
+          assert.equal(await getReport(key), undefined);
+        }
+      },
+    );
+
+    await t.test(
+      "interruption after inserting output rolls back both writes, then reuses the staged report",
+      async () => {
+        const { data, key } = await seed("rollback");
+        await pool.query(
+          "alter table plan_operations add constraint interrupt check (plan_id <> 'rollback' or state <> 'written')",
+        );
+        await assert.rejects(makeBridge().processPlanJob(data), {
+          code: "23514",
+        });
+        assert.equal(await getReport(key), undefined);
+        assert.ok((await getOp(key)).staged_output);
+        await pool.query(
+          "alter table plan_operations drop constraint interrupt",
+        );
+        assert.equal(
+          (await makeBridge({ executors: {} }).processPlanJob(data)).written,
+          true,
+        );
+      },
+    );
+  },
+);

@@ -16,6 +16,7 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 
 | Goal | Start here |
 | --- | --- |
+| Stop CPU work delaying a BullMQ worker | [Compare inline, threaded and isolated work](queue-bridge/README.md) · [Recover one report after a crash](queue-bridge/RECOVERY.md) |
 | Check whether a JSON job input will change before submission | [Detect duplicate names, rounded IDs and oversized input offline](docs/check-job-input.md) |
 | Find the docs, skills, API and payment offer from one domain | [Verify the homepage link and server card with Node](docs/mcp.md#discover-the-docs-endpoint) · [AI Catalog](https://primitivesystems.dev/.well-known/ai-catalog.json) |
 | Check runtime limits, SDK fingerprints or retry pricing | [Field guide for a 30-minute export](docs/field-guide.md) |
@@ -65,6 +66,10 @@ The [Next.js SaaS Starter example](saas-starter/README.md) adds an inventory sim
 The [recovery test](saas-starter/verify.mjs) restarts Next.js twice for each format, a one-row summary and a [100,000-row CSV](saas-starter/README.md#verify-the-100000-row-csv) of 2,266,683 bytes. Two submissions produce one run and one write. Revoking access during the download returns 404. The test uses a local database and a simulated Jobs API. It doesn't measure hosted execution time.
 
 ## Should we replace an existing worker?
+
+For BullMQ, run `node queue-bridge/demo.mjs` with Node 24.20+ on the 24.x line. It compares identical work on the queue thread and a separate worker thread. Then it simulates losing a submission response. The pending plan should produce one report even after switching new work back to threads. No installation, API key or network is needed.
+
+A worker thread won [our three-plan comparison](queue-bridge/RESULTS.md). If restarts are the problem, [interrupt a real BullMQ worker after it saves the calculation](queue-bridge/README.md#exercise-real-queue-recovery). A replacement must finish from the saved result with its calculation executors disabled. PostgreSQL teams can [compare holding a row lock with a short transaction and a lease](queue-bridge/postgres/README.md) without installing Redis.
 
 To check a worker you already run, [convert its PostgreSQL receipts to a local trace](docs/retry-trace.md). Try the [retry inspector](https://primitivesystems.dev/tools/retry-inspector) with the built-in cases or open a sanitized file. No Primitive account required.
 
