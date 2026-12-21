@@ -16,6 +16,7 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 
 | Goal | Start here |
 | --- | --- |
+| Why does Postgres stay awake when my BullMQ queue is idle? | [Measure idle queries, scheduled starts and abandoned job recovery](examples/bullmq-postgres-idle/README.md) |
 | A Payload job waits after another handler finishes | [Compare shared and dedicated runners with a fixed batch](examples/payload-batches/README.md) |
 | A Graphile Worker job succeeded but displayed an older report | [Reproduce an out-of-order write and guard the current revision](examples/graphile-report/README.md) |
 | Keep an Open SaaS request responsive during a calculation | [Run a forecast on a worker thread with Wasp and pg-boss](examples/wasp-forecast/README.md) |
