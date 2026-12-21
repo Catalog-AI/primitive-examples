@@ -107,6 +107,8 @@ For example, suppose nine plans arrive together, each takes seven minutes in eit
 
 Check [runtime limits](https://primitivesystems.dev/limits) and [pricing](https://primitivesystems.dev/pricing) before deploying. If a constraint is unclear, [ask a general question](https://primitivesystems.dev/support). Leave out code, inputs, logs and identifiers.
 
+Use the [offline monthly worksheet](../worker-pilot/README.md) to count failed launches and missing results. Only subtract a worker expense when the bill actually disappears.
+
 ## What this costs
 
 | Option | What changes | What the team still operates |
