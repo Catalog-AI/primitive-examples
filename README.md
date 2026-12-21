@@ -16,6 +16,7 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 
 | Goal | Start here |
 | --- | --- |
+| Check whether a JSON job input will change before submission | [Detect duplicate names, rounded IDs and oversized input offline](docs/check-job-input.md) |
 | Find the docs, skills, API and payment offer from one domain | [Verify the homepage link and server card with Node](docs/mcp.md#discover-the-docs-endpoint) · [AI Catalog](https://primitivesystems.dev/.well-known/ai-catalog.json) |
 | Check runtime limits, SDK fingerprints or retry pricing | [Field guide for a 30-minute export](docs/field-guide.md) |
 | Reproduce two writes with the same hash | Run `node examples/check.mjs` offline |
