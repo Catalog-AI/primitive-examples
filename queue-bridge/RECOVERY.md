@@ -16,7 +16,43 @@ The operation key is derived from tenant, plan and immutable source version. Eac
 | Conflict or failed | Preserve the error. Inspect the original request or failed run before deliberately starting any new work. |
 | Blocked | Automatic submission attempts are exhausted. Reconcile first. |
 
-A crash before the result checkpoint can require local recomputation. An accepted hosted calculation can continue through the crash. A crash after committing the report but before acknowledging BullMQ returns to the duplicate path. The application still needs its normal reliable enqueue strategy, such as a transactional outbox when a database update and enqueue must not diverge.
+A crash before the result checkpoint can require local recomputation. An accepted hosted calculation can continue through the crash. A crash after committing the report but before acknowledging BullMQ returns to the duplicate path.
+
+## When a plan edit must also enqueue work
+
+If your app already has a reliable delivery mechanism, keep it. Otherwise a crash after the plan commits but before `queue.add` can lose the request. The operations table has no row until a worker claims the plan.
+
+Apply [outbox.sql](outbox.sql) once in the application's PostgreSQL database. In the transaction that edits the plan, use [recordPlan](src/stores/outbox.mjs) in place of a direct `requestPlan`. Pass the same checked-out client and authorization policy. Roll back on any error. Only return the saved identifiers after commit.
+
+```js
+import { recordPlan, relayPlan } from "./src/stores/outbox.mjs";
+
+// Inside the app's existing transaction, after writing the new source version.
+// Derive the scope from trusted application state.
+const intent = await recordPlan(tx, { tenantId, planId, actorId }, authorize);
+// intent includes requestId, operationKey and sourceVersion.
+
+// Separately, schedule this bounded drain on the server, including after restarts.
+// Give the producer a finite Redis command timeout and retry budget.
+async function drain() {
+  for (let n = 0; n < 20; n++) {
+    try {
+      if (!(await relayPlan(pool, bridge, queue))) break;
+    } catch {
+      console.error("plan_dispatch_unconfirmed");
+      break;
+    }
+  }
+}
+```
+
+The relay claims one row without holding a database lock over Redis. It rechecks authorization and only enqueues the recorded version. Changed or removed sources become `superseded`. A denied actor needs a new authorized request. A lost acknowledgement can cause another delivery. BullMQ coalesces live jobs and the report constraint handles a retry after completion.
+
+Each claim lasts one minute. The relay locks the row again before checking the deadline and attempt number. A late reply raises `dispatch_claim_lost` even if Redis accepted the job. Let a later tick reclaim the request. Never treat a timeout as evidence of failure.
+
+Use tenant-scoped access to inspect `plan_outbox` by request ID. Alert on old pending rows, especially those with `attempts >= 20 and due_at <= now()`. These have exhausted automatic dispatch. Reconcile the queue and operation before making another request. Never reset the attempt counter in place because it fences late replies. Keep the row through reconciliation, then apply your retention policy.
+
+`queued` means Redis acknowledged the job. Read report status from the database. Keep your Redis durability and failed-job recovery procedures. This example does not recover a subsequently lost Redis database.
 
 ## Retry budgets
 

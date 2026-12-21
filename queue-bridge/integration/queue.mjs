@@ -9,6 +9,7 @@ import { Pool } from "pg";
 import { createPlanBridge, operationKey } from "../src/bridge.mjs";
 import { createPlanWorker } from "../src/bullmq-worker.mjs";
 import { createPostgresStore, membership } from "../src/stores/postgres.mjs";
+import { recordPlan, relayPlan } from "../src/stores/outbox.mjs";
 import { allocate } from "../src/allocation.mjs";
 import { createHostedSimulator } from "../sim/hosted-simulator.mjs";
 import { syntheticPlan } from "../sim/synthetic.mjs";
@@ -90,6 +91,97 @@ test(
         },
       };
     }
+
+    await t.test(
+      "a committed outbox request survives lost Redis acknowledgement without changing source versions",
+      async (s) => {
+        await pool.query(
+          await readFile(new URL("../outbox.sql", import.meta.url), "utf8"),
+        );
+        const { queue, events, start } = await queueFor(s);
+        const bridge = makeBridge();
+        const actor = { ...scope, planId: "outbox" };
+        const relay = () => relayPlan(pool, bridge, queue);
+        const record = async (commit = true) => {
+          const tx = await pool.connect();
+          try {
+            await tx.query("begin");
+            await tx.query(
+              "insert into plan_sources values ('demo','outbox',1,$1) on conflict do nothing",
+              [syntheticPlan()],
+            );
+            const intent = await recordPlan(tx, actor, authorize);
+            await tx.query(commit ? "commit" : "rollback");
+            return intent;
+          } catch (error) {
+            await tx.query("rollback").catch(() => {});
+            throw error;
+          } finally {
+            tx.release();
+          }
+        };
+        await record(false);
+        assert.equal(await store.currentSource("demo", "outbox"), null);
+        assert.equal(await relay(), null);
+
+        const { requestId, operationKey: key } = await record();
+        await assert.rejects(
+          relayPlan(pool, bridge, {
+            async add(...args) {
+              await queue.add(...args);
+              throw new Error("lost acknowledgement");
+            },
+          }),
+          { code: "dispatch_unknown" },
+        );
+        const [queued] = await queue.getWaiting();
+        assert.deepEqual(queued.data, { ...actor, sourceVersion: 1 });
+        assert.equal(await relay(), null);
+        await pool.query("update plan_outbox set due_at=now() where id=$1", [
+          requestId,
+        ]);
+        // Redis accepts the retry, but its reply reaches a relay that
+        // has already lost its claim. Simulate expiry without sleeping.
+        await assert.rejects(
+          relayPlan(pool, bridge, {
+            async add(...args) {
+              const delivery = await queue.add(...args);
+              await pool.query("update plan_outbox set due_at=now() where id=$1", [
+                requestId,
+              ]);
+              return delivery;
+            },
+          }),
+          { code: "dispatch_claim_lost" },
+        );
+        const deliveries = await Promise.all([relay(), relay()]);
+        assert.deepEqual(deliveries.filter(Boolean), [
+          { requestId, state: "queued", jobId: queued.id },
+        ]);
+        assert.equal(await queue.getWaitingCount(), 1);
+        const finished = queued.waitUntilFinished(events, 15_000);
+        start(bridge);
+        assert.equal((await finished).written, true);
+        assert.equal((await getOp(key)).state, "written");
+
+        await record();
+        await pool.query(
+          "update plan_sources set source_version=2 where tenant_id='demo' and plan_id='outbox'",
+        );
+        assert.equal((await relay()).state, "superseded");
+        assert.equal(await getOp(operationKey("demo", "outbox", 2)), undefined);
+
+        const next = await record();
+        const revoked = makeBridge({ authorize: async () => false });
+        assert.deepEqual(await relayPlan(pool, revoked, queue), {
+          requestId: next.requestId,
+          state: "forbidden",
+          jobId: null,
+        });
+        assert.equal(await getOp(next.operationKey), undefined);
+        assert.equal(await relay(), null);
+      },
+    );
 
     await t.test(
       "terminate a real worker after staging, recover automatically from the expired lease",
