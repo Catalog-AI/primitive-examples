@@ -41,7 +41,11 @@ To try a lost response, launch with `DEMO_DROP_FIRST=1 npm run dev`. Generate a 
 
 ## How it works
 
-The [route](app/api/exports/route.ts) saves an owner and request ID before submitting. The input is fixed. The job key combines the owner, logical request and exact input. The worker fixture deduplicates that key and runs [the real report code](jobs/report.ts) with an in-memory file sink. Only the authenticated owner can map a request to a run and retrieve its promoted CSV. The SDK checks length and digest before any bytes reach the browser.
+The [route](app/api/exports/route.ts) saves an owner and request ID before submitting. The key combines the local session, request ID and fixed input. A retry can run [the calculation](jobs/report.ts) again. The worker saves only one receipt and file per key.
+
+The route selects the file ID returned by the job, even if an earlier attempt produced another `report.csv`. It checks the name, type, 4,107 bytes and expected SHA-256 for this sample. The SDK verifies the bytes, then the route rechecks ownership before sending them. Run `node --test reader.test.mjs` to test the handler without starting either server.
+
+Restart both processes after updating. The old worker omits the result ID, so the updated route refuses its downloads. The updated worker uses the single file ID already stored in each demo row. No migration is needed. Local files have no expiry. The route checks a supplied expiry before and after download. Require expiry for hosted files and replace the fixed sample checks with an independent expectation for each input.
 
 The two local processes simulate restarts and response loss. The fixture completes its work during the POST, so it cannot measure hosted queue time or model worker isolation. For a separate cloud demo, [try a managed retry](https://primitivesystems.dev/try).
 
