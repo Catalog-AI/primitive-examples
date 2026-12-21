@@ -2,6 +2,10 @@
 
 A project key cannot spend money. Machine Payments Protocol (MPP) is for an owner-approved purchase of 50,000 compute seconds from Catalog, the merchant for Primitive Systems. Each block costs $5 plus applicable US sales tax. The owner must have a US business workspace and approve the final total in Billing. A hold on compute balance is separate from buying credit.
 
+## Where does the challenge come from?
+
+The paid endpoint is **`POST https://primitivesystems.dev/mpp/credits`**. An empty request with the owner's fresh `X-Primitive-Quote` and no payment credential returns a 402 challenge in `WWW-Authenticate`. Without a quote the POST returns 403. A public GET at this URL only describes the offer.
+
 ## Check current availability
 
 [Check a card offer for TypeScript compute](../docs/machine-payments.md) using two anonymous GETs with [check-compute.ts](check-compute.ts). This read-only example needs no package install.

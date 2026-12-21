@@ -123,6 +123,8 @@ A seed of 41, 300 units of stock and 100,000 simulated months give 49,415 stocko
 
 An eligible US business workspace owner can prepay for **50,000 compute seconds for $5 plus applicable tax** using the Machine Payments Protocol (MPP) and a Stripe Shared Payment Token. Each purchase needs a recent sign-in and separate approval of the exact amount in Billing. A project key cannot authorize it.
 
+The [402 challenge](docs/machine-payments.md#which-endpoint-returns-the-402-challenge) comes from `POST https://primitivesystems.dev/mpp/credits` after owner approval. Without that approval a POST returns 403.
+
 Check the [public availability endpoint](https://primitivesystems.dev/mpp/credits) with one GET or run the [TypeScript check](mpp/check-compute.ts) from the repository root with Node 24.20+ on the 24.x line. The script compares the offer with OpenAPI. It needs no wallet, credentials or packages.
 
 ```sh
