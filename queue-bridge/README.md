@@ -1,0 +1,141 @@
+# Move one CPU-heavy step out of a BullMQ worker
+
+An existing worker allocates warehouse capacity across SKUs. A long synchronous calculation can delay the timer that renews a BullMQ lock. Another worker may then receive the same job.
+
+**Start with a worker thread.** It keeps the queue event loop free and needs no extra service. Consider Primitive when the calculation must survive a worker restart or the application hosts cannot spare the CPU. Both paths keep BullMQ scheduling, application permissions, source data and final writes in the application.
+
+| Mode | CPU location | What happens when the worker stops |
+| --- | --- | --- |
+| `inline` | Queue event loop, the baseline | Unfinished CPU work restarts on redelivery |
+| `thread` | One short-lived Node worker thread per active job | Unfinished CPU work restarts on redelivery |
+| `hosted` | A deployed Primitive job | Recover the receipt or poll the saved run ID |
+
+After any mode saves a validated result, a replacement worker can finish from PostgreSQL without computing again. The database enforces a single report per tenant, plan and source version. Delivery and execution may occur more than once.
+
+[Compare the three paths](RESULTS.md). On a three-plan burst a worker thread cut the worst notice delay from 843 ms to 6 ms. The thread also beat the local container on report latency. The write-up explains how to reproduce the comparison and which managed limits differ.
+
+Already using PostgreSQL as a queue? [Compare row locks with a leased worker](postgres/README.md) on one CPU. This version needs no Redis.
+
+## Try the migration
+
+Run these commands in this directory with Node 24.20.0 through 24.x.
+
+```sh
+node demo.mjs
+node demo.mjs --full    # optional CPU stress case, may take minutes
+
+npm ci --ignore-scripts
+npm test
+```
+
+The demo needs no packages or credentials. It measures a 100 ms timer alongside the same calculation inline and in a thread, compares the complete reports and prints the JSON byte counts. It then simulates an accepted submission with a lost response, a worker restart, a rollback and duplicate delivery. The synthetic pass count caps refinement work. A full round of offsets without an improvement stops it early. Run `node compare.mjs` to compare runtimes with and without this optimization.
+
+The tests include a hand-calculated two-week plan, the bundled job, same-length incorrect output and the **published SDK 0.2.0** against a loopback HTTP fixture. [The simulator](sim/hosted-simulator.mjs) models one attempt per run. Neither test path measures hosted latency, capacity, billing or durability.
+
+### Exercise real queue recovery
+
+With local Docker running, make these images available once. The test uses `--pull=never`, random loopback ports, ephemeral credentials and a dedicated network. It ignores application database and Redis URLs.
+
+```sh
+docker pull postgres:17-alpine
+docker pull redis:7.4-alpine
+npm run integration
+```
+
+[The integration test](integration/queue.mjs) starts a real BullMQ worker in a child process and exits after PostgreSQL has saved its result. Redis retains the active job. A replacement worker with **no calculation executors** picks up the stalled job after lease expiry and commits the original report. The suite also exercises lock ownership, authorization, a foreign receipt, polling exhaustion, rollback, revised plans and an interrupted transaction. Hosted responses here come from the simulator.
+
+## Start with the smallest change
+
+If the application already handles retries, deduplication and authorization, keep its worker intact. Replace only the inline call and keep the existing validation and write logic.
+
+```diff
+- const report = allocate(input);
++ const report = await threadExecutor().compute(input);
+```
+
+Import `threadExecutor` from [src/executors.mjs](src/executors.mjs). This change frees the queue event loop. It does not preserve in-flight results if the process exits. Use the rest of the example for durable recovery and a gradual hosted rollout.
+
+## Keep the existing scheduler
+
+1. Find the smallest deterministic calculation. Here [`allocate(input)`](jobs/allocation.mjs) takes bounded integers, warehouse IDs and SKU IDs and returns JSON. Database reads, secrets, network access, authentication, scheduling and publication stay outside the job.
+2. Map [the schema](schema.sql) to the application. `plan_sources`, `plan_members` and `allocation_reports` illustrate existing tables. Add the operation table and enforce uniqueness on the report. Bump the source version atomically for every edit. A recurring report that needs a fresh result must have its own immutable occurrence or version.
+3. Use [the PostgreSQL adapter](src/stores/postgres.mjs) with a bounded pool and application authorization. Start on a small cohort and compare with known reports. The example defaults to `thread`.
+
+```js
+import { Worker, UnrecoverableError } from "bullmq";
+import { createPlanBridge } from "./src/bridge.mjs";
+import { createPlanWorker } from "./src/bullmq-worker.mjs";
+import { createPostgresStore, membership } from "./src/stores/postgres.mjs";
+
+// pool, queue and connection belong to the application.
+const bridge = createPlanBridge({
+  store: createPostgresStore(pool),
+  authorize: membership(pool),
+  rollout: (tenantId) => threadTenants.has(tenantId) ? "thread" : "inline",
+});
+
+// Only for a dedicated plan-allocation queue.
+const worker = createPlanWorker({
+  Worker, UnrecoverableError, queueName: queue.name, connection, bridge,
+  concurrency: 2,
+});
+worker.on("error", () => console.error("plan_worker_error"));
+
+// Invoke from the existing request handler or scheduled occurrence.
+// Derive actor and tenant from trusted application state.
+const { operationKey, jobId } = await bridge.requestPlan({ tenantId, actorId, planId }, queue);
+```
+
+Save `jobId` for BullMQ inspection and `operationKey` for database recovery. Concurrent requests from the same actor for this operation share a live queue entry. Different actors get separate authorization checks and share one durable report. Completed deliveries are removed by default. Always read report status from the database, even if the queue entry is gone.
+
+On a shared queue, keep the existing worker and dispatch only `plan-allocation` jobs to `createPlanProcessor({ UnrecoverableError, bridge })` from [the BullMQ adapter](src/bullmq-worker.mjs). This keeps retry classification and error handling in both setups.
+
+Only trusted producers may write to the queue. A payload contains the three IDs and the source version. Treat those IDs and Redis as private. Worker results contain status metadata. Read the actual report through the application's authorized, tenant-scoped database query. Do not put reports, raw service errors, access tokens or source rows in queue logs.
+
+The application supplies `authorize(tenantId, actorId, { planId, transaction })`. It must return the boolean `true` to grant access. The bridge calls it at enqueue, on delivery and again before publication. The last call must query through the supplied PostgreSQL transaction, locking the rows that grant access. The sample locks tenant membership with `FOR SHARE`. Add resource-specific permissions if required. Revocation blocks publication. A worker that has already submitted data cannot recall it.
+
+## Optional hosted cohort
+
+[The TypeScript entry](jobs/plan-allocation.ts) and [manifest](jobs/plan-allocation.json) work with `primitivectl` 0.2.0. Its builder requires a matching `jobs/NAME.ts` and JSON manifest. The shared module lives under `jobs/` so the application and deployed bundle use the same code. Validation is local.
+
+```sh
+primitivectl validate jobs/plan-allocation.ts --json
+```
+
+The [signed CLI](https://primitivesystems.dev/docs/install) should report `mode: "offline"`, `status: "preview"` and `reservedSeconds: 1320`. The command uploads nothing and reserves no credit. A submitted run would reserve two attempts of 600 seconds plus 60 seconds of overhead each. At the [current rate](https://primitivesystems.dev/pricing), that holds **$0.132** against available credit. Unused credit is released on settlement. Check both workspace credit and project headroom in Usage.
+
+If the queue process exits after submitting work, reuse the existing operation key and snapshot. Read the saved run ID first. When only the submission reply is missing, the same key and input recover the receipt. Before changing a version or switching modes, [check the pending rows](RECOVERY.md#roll-back-a-cohort).
+
+**Check who can activate a version before enabling hosted work.** With SDK 0.2.0, `expectedVersionId` is a [receipt check](src/hosted.mjs). The service selects the active version when it accepts a new run. If that version changes, it can receive the input and consume credit before the bridge rejects the result. Listing versions first leaves the same race. Use only inputs approved for every version that could become active. If a specific version must run, keep the calculation local.
+
+Deployment is separate. Review the bundle, target, maximum reservation and data policy before activating it in an authorized project. Record the reviewed version ID and configure [the server-side SDK adapter](src/primitive.mjs). Keep that credential out of the browser, job input and bundle. The variable names below are application choices.
+
+```js
+import { primitiveTarget } from "./src/primitive.mjs";
+
+const hosted = primitiveTarget({
+  apiKey: process.env.JOBS_API_KEY,
+  baseUrl: process.env.JOBS_API_URL,
+  projectId: process.env.PLAN_PROJECT_ID,
+  environment: process.env.PLAN_ENVIRONMENT,
+  expectedVersionId: process.env.PLAN_VERSION_ID,
+  compare: true,
+});
+const bridge = createPlanBridge({
+  store: createPostgresStore(pool),
+  authorize: membership(pool),
+  rollout: (tenantId) => canaryTenants.has(tenantId) ? "hosted" : "thread",
+  hosted,
+});
+```
+
+Start with `compare: true`. The worker computes a local thread reference and compares the entire canonical report, including costs and checksum, before saving the candidate. This pays for both calculations and can detect a changed deployment or corrupt response. Both paths share the same algorithm, so also check known business answers. After reviewing equivalent outputs, set `compare: false` for new operations to offload the CPU fully. That path checks identity, input digest, priority, capacity, demand and cost bounds. It trusts the reviewed job for exact cost and checksum.
+
+### Boundaries to check before rollout
+
+- **Data.** Only the operation hash, dimensions, pass count, warehouse and SKU IDs, capacity, priority and demand leave the application. These fields can still be sensitive. Use approved pseudonymous identifiers or stay local. The operation table contains the full input and temporarily the staged result. Restrict access and apply your retention policy without discarding recovery keys for live work.
+- **Size.** Up to 1,200 SKUs, 52 weeks and 16 warehouses. Primitive input is limited to 262,144 JSON bytes and output to 65,536. The bridge checks input before any SDK call. A plan that exceeds the transport limit can still use a thread if it fits the local parser.
+- **Time and capacity.** Threads default to ten minutes and a 256 MiB old-generation limit. They share the host and provide no security sandbox. Inline CPU cannot be preempted from its own event loop. The manifest allows two attempts of 600 seconds each. Queue concurrency bounds simultaneous local threads. Hosted concurrency is separate because the queue releases a slot between polls. Check project limits and peak arrivals.
+- **Cost.** Measure queue delay, worker CPU time, restart frequency and end-to-end completion under peak load. Compare the cost of reserved local capacity with the sum of billed hosted attempts, including retries and superseded runs, divided by reports actually published. Include local verification CPU while comparison is enabled. Keep engineering time separate.
+
+See [recovery and rollback](RECOVERY.md) for the durable state, retry budgets and operator actions.
