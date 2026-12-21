@@ -1,0 +1,40 @@
+{
+  "name": "primitive-tools",
+  "owner": {
+    "name": "Agentic Commerce Inc."
+  },
+  "metadata": {
+    "description": "Diagnose BullMQ stalls or compare TypeScript jobs, retries and costs."
+  },
+  "plugins": [
+    {
+      "name": "primitive-systems",
+      "source": "./plugins/primitive-systems",
+      "description": "Plan TypeScript background jobs for Next.js, estimate retry costs and investigate duplicate exports using public guides and synthetic examples.",
+      "version": "1.0.3"
+    },
+    {
+      "name": "worker-delay",
+      "version": "0.1.2",
+      "description": "Triage BullMQ stalls, failed lock renewals and interrupted shutdowns using redacted timing summaries. Guidance only.",
+      "author": {
+        "name": "Agentic Commerce Inc."
+      },
+      "repository": "https://github.com/primitivesystemsdev/worker-delay",
+      "license": "MIT",
+      "keywords": [
+        "bullmq",
+        "worker-stalls",
+        "lock-renewal",
+        "event-loop-delay",
+        "graceful-shutdown"
+      ],
+      "source": {
+        "source": "github",
+        "repo": "primitivesystemsdev/worker-delay",
+        "ref": "v0.1.2",
+        "sha": "caaf458b3f3e2c72efb1a0405a23879912c9040c"
+      }
+    }
+  ]
+}

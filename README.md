@@ -84,7 +84,7 @@ For a slow worker, run `node queue-bridge/demo.mjs` with Node 24.20+ on the 24.x
 
 A worker thread won [our three-plan comparison](queue-bridge/RESULTS.md). If restarts are the problem, [interrupt a real BullMQ worker after it saves the calculation](queue-bridge/README.md#exercise-real-queue-recovery). A replacement must finish from the saved result with its calculation executors disabled. PostgreSQL teams can [compare holding a row lock with a short transaction and a lease](queue-bridge/postgres/README.md) without installing Redis.
 
-If you see `could not renew lock` or `job stalled more than allowable limit`, [measure timer delays on the worker that owns the lock](https://github.com/primitivesystemsdev/worker-delay). A different worker can report the stall. Check for a restart and count destination writes before you retry.
+If you see `could not renew lock` or `job stalled more than allowable limit`, [measure timer delays on the worker that owns the lock](https://github.com/primitivesystemsdev/worker-delay). A different worker can report the stall. Check for a restart and count destination writes before you retry. [Try a two-worker incident in Copilot CLI](docs/plugins.md#triage-a-bullmq-stall-in-copilot-cli) using synthetic timings.
 
 To check a worker you already run, [convert its PostgreSQL receipts to a local trace](docs/retry-trace.md). Try the [retry inspector](https://primitivesystems.dev/tools/retry-inspector) with the built-in cases or open a sanitized file. No Primitive account required.
 

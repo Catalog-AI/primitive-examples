@@ -82,6 +82,36 @@ Try this question with synthetic data.
 
 Check the answer against [the limits](https://primitivesystems.dev/limits) and [the recovery example](../queue-bridge/RECOVERY.md). The app reads Postgres and owns the final write. A thread can free the event loop, but restarting that process still interrupts the calculation. A separately accepted run can continue. The app needs to keep the original request key and input to recover the receipt.
 
+## Triage a BullMQ stall in Copilot CLI
+
+A healthy worker can report a stall that started on another process. The first question is which process owned the lock. [Read the incident checklist](https://github.com/primitivesystemsdev/worker-delay/blob/caaf458b3f3e2c72efb1a0405a23879912c9040c/skills/node-worker-stalls/SKILL.md) without installing anything, or add it to GitHub Copilot CLI.
+
+The `worker-delay` plugin adds one skill. It has no hooks or MCP server. The skill works from redacted timing summaries you provide. You can use your existing metrics. You don't need the Node library or a Primitive account. Your Copilot session still has its own permissions and usage limits.
+
+Review [our catalog](../.github/plugin/marketplace.json) and [the pinned source](https://github.com/primitivesystemsdev/worker-delay/tree/caaf458b3f3e2c72efb1a0405a23879912c9040c) first. Installation fetches files from GitHub. Follow your organization's [marketplace policy](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/plugins-finding-installing).
+
+```sh
+copilot plugin marketplace list
+```
+
+If `primitive-tools` is absent, run `copilot plugin marketplace add primitivesystemsdev/examples`. If it already points to this repository, use `copilot plugin marketplace update primitive-tools` to refresh it.
+
+```sh
+copilot plugin marketplace browse primitive-tools
+copilot plugin install worker-delay@primitive-tools
+copilot plugin list
+```
+
+Look for `worker-delay@primitive-tools (v0.1.2)`. The separate `primitive-systems` plugin includes the documentation server and two other skills. You can leave it uninstalled.
+
+Start a new session with this synthetic case. Keep real job IDs, logs, code and payloads private.
+
+> Use node-worker-stalls. Worker A stopped during a deploy. Worker B reported a stalled job a minute later. B's largest timer delay was 8 ms. We have no measurements from A. Can we rule out a pause? What would you check before retrying?
+
+B's 8 ms maximum cannot rule out a pause on A. Check whether A committed the output before exit. A retry could duplicate a write even though the queue has no completion record. [Reproduce that failure in a disposable queue](https://github.com/primitivesystemsdev/worker-delay/blob/caaf458b3f3e2c72efb1a0405a23879912c9040c/README.md#did-a-deploy-write-the-same-result-twice).
+
+Remove only the checklist with `copilot plugin uninstall worker-delay@primitive-tools`. If you added the catalog just for this check and no other installed plugin uses it, run `copilot plugin marketplace remove primitive-tools`.
+
 ## Codex
 
 Run these in your terminal. The first command adds this repository as a source. The second installs the plugin.
