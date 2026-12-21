@@ -13,6 +13,19 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/50658c39e4d24078a8fe99ba9b1a7110db074723",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/50658c39e4d24078a8fe99ba9b1a7110db074723/examples/bullmq-postgres-idle/README.md",
+      "title": "Why does an idle BullMQ worker keep Postgres awake?",
+      "content_text": "Count SQL statements while a worker waits for a future job. Measure how a longer recovery interval affects an abandoned claim and compare three ways to start a scheduled job.",
+      "date_published": "2026-12-21T17:08:46Z",
+      "tags": [
+        "bullmq",
+        "postgresql",
+        "nodejs",
+        "job-recovery"
+      ]
+    },
+    {
       "id": "https://github.com/primitivesystemsdev/examples/commit/5dfef206a43e1a999e019881902350c58089a7ae",
       "url": "https://github.com/primitivesystemsdev/examples/blob/5dfef206a43e1a999e019881902350c58089a7ae/queue-bridge/pools/README.md",
       "title": "What happens to the first BullMQ job after a pause?",
