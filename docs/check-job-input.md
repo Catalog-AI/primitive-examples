@@ -1,0 +1,50 @@
+# Will the CLI send the same job input I wrote?
+
+Check the **original UTF-8 file** before using `primitivectl run`. With the [signed 0.2.0 client](https://primitivesystems.dev/docs/install), duplicate fields can disappear, numbers can change, and an invalid UTF-8 sequence can turn into a replacement character. Once a parser has changed the input, the server cannot reconstruct it.
+
+Run [this local check](../examples/check-job-input.mjs) from the repository root with Node 24.20 or later in the 24.x series. It needs no install, account or network.
+
+```sh
+printf '%s\n' '{"orderId":9007199254740993}' | node examples/check-job-input.mjs
+```
+
+Expect exit 1 and a `number` error. An unquoted ID like this can become `9007199254740992`. If the job expects a string, preserve the original digits in quotes.
+
+```sh
+printf '%s\n' '{"orderId":"9007199254740993"}' | node examples/check-job-input.mjs
+```
+
+Expect exit 0 and byte counts. Keys, input values, source snippets and filenames stay out of the summary. The optional location uses one-based lines and Unicode code points. An error without a location applies to the file as a whole.
+
+## Check a real file once
+
+```sh
+node examples/check-job-input.mjs < input.json
+```
+
+For a changing file or a slow producer, keep a private copy of exactly what passed. Use a new output file in a directory you control outside source control. With a file, this shell example stops on failure.
+
+```sh
+set -eu
+umask 077
+work="$(mktemp -d)"
+node examples/check-job-input.mjs --save "$work/checked.json" < input.json
+printf 'Checked copy in %s\n' "$work"
+```
+
+Only after a successful check, use `--input-file "$work/checked.json"` in your separately authorized run command. The file still contains **every input value**. Protect it and remove it when you no longer need it for recovery. The helper writes with owner-only permissions on POSIX systems. It refuses to replace a file or follow an existing destination symlink. If saving fails, discard partial output. With a pipe, check the producer's exit status too. A producer can emit valid JSON even when it has dropped records.
+
+## What the check covers
+
+| Input | Action |
+| --- | --- |
+| Two properties with the same decoded name in one object, including escaped names | Choose the correct value at the source. Repeating a name in two different objects is fine. |
+| A number that overflows, underflows, rounds to a different decimal value or loses a negative zero | Fix the value or use an exact string representation if the job permits one. Equivalent forms such as `1.20` and `1.2` pass. |
+| More than 262,144 bytes on disk or after JSON serialization | Reduce the payload. Removing whitespace only helps with the original size. Small exponent tokens can expand when reserialized. |
+| Invalid encoding, syntax, unpaired surrogates, null characters or excessive nesting | Re-export from the source as UTF-8 JSON and simplify the structure. The service counts the enclosing request in its depth limit. |
+
+The comparison looks for value changes during a JSON round trip. It cannot make JavaScript arithmetic exact, verify the business meaning of the data, detect missing rows or validate a deployed job schema. Use the [independent CSV check](csv-completeness.md) for report completeness. Keep private data out of issues and logs.
+
+If you already sent a request and lost its reply, reconcile the original operation before correcting or retrying it. Reuse the same key only with the same job, project, environment and original input. Never silently issue a new key to resolve an input conflict.
+
+Run `node --test examples/check-job-input.test.mjs` for the offline checks.
