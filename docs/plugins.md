@@ -10,6 +10,33 @@ See [what your client sends and how long data is kept](documentation-privacy.md)
 
 The bundled skills help with workload selection and retry analysis using public tools or sanitized evidence. They contain no installation commands, hooks or executable downloads. The [standalone skills](../skills/) work from the conversation alone, including a small synthetic ledger for manual review. Run `node examples/verify-skills.mjs --offline` to check the guidance or omit the flag to compare both live aliases and public digests. The two distributions have different contents and digests.
 
+## Preview one checklist with GitHub CLI
+
+If a worker crashed after writing a file, start with the retry checklist. GitHub CLI 2.94.0 can show the bundled skill when you supply only its name. Include `skills/` to select the standalone file. This preview reads GitHub over the network and leaves the project unchanged.
+
+```sh
+rev=1c8d8c0fa3f0806a2dc78775eea4d6eb149e726a
+skill=diagnose-job-retries
+gh skill preview primitivesystemsdev/examples "skills/$skill@$rev"
+```
+
+Look for **Did the retry create two exports?** To review where a slow job should run, set `skill=primitive-background-jobs` and repeat the preview. You can stop here.
+
+To install the file you reviewed, choose `codex` or `claude-code` in the same shell. From the root of a trusted project, first check that the destination is free. Codex shares `.agents/skills/` with other clients. Claude Code uses `.claude/skills/`.
+
+```sh
+client=codex
+gh skill install primitivesystemsdev/examples "skills/$skill@$rev" --scope project --agent "$client"
+```
+
+GitHub CLI adds the source path, revision, repository and tree ID to the file. From an up-to-date checkout of these examples, replace `../my-app` with the project path and check the complete installed file offline. The check expects the pinned revision above and the formatting from GitHub CLI 2.94.0. If it fails, inspect the differences before using the skill.
+
+```sh
+node examples/verify-skills.mjs --offline --gh-installed ../my-app "$skill" "$client"
+```
+
+To remove it, undo only the new directory for that skill. The separate installation below uses plain copies and a different verification command.
+
 ## Compare workers inside a project
 
 If you use Codex or Claude Code, you can add two optional Markdown skills to one trusted project. Read [the workload checklist](../skills/primitive-background-jobs/SKILL.md) and [the retry checklist](../skills/diagnose-job-retries/SKILL.md) first. The skills come from Primitive Systems and describe where its runtime fits. They also cover when to keep your existing worker.

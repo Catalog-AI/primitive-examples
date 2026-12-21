@@ -14,8 +14,8 @@ function check(t, ...clients) {
   for (const dir of [".agents", ".claude"]) cpSync(source, join(project, dir, "skills"), { recursive: true });
   return {
     dir: join(project, ".agents", "skills", "primitive-background-jobs"),
-    run: () => spawnSync(process.execPath,
-      [verify, "--offline", "--installed", project, ...clients],
+    run: (skill) => spawnSync(process.execPath,
+      [verify, "--offline", ...(skill ? ["--gh-installed", project, skill] : ["--installed", project]), ...clients],
       { encoding: "utf8", cwd: project }),
   };
 }
@@ -24,6 +24,26 @@ test("both project clients can be verified offline", (t) => {
   const result = check(t, "codex", "claude-code").run();
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stdout.match(/ matches$/gm)?.length, 4);
+});
+test("accept the pinned GitHub CLI copy only in its own mode, including metadata", (t) => {
+  const { dir, run } = check(t, "codex");
+  const name = "primitive-background-jobs";
+  const file = join(dir, "SKILL.md");
+  const [, title, description, , , ...body] = readFileSync(file, "utf8").split("\n");
+  const installed = [
+    "---", description, "metadata:",
+    "    github-path: skills/primitive-background-jobs",
+    "    github-ref: 1c8d8c0fa3f0806a2dc78775eea4d6eb149e726a",
+    "    github-repo: https://github.com/primitivesystemsdev/examples",
+    "    github-tree-sha: 3e12e313270ba0575fa6a0e42980fb30791153e6",
+    title, "---", ...body,
+  ].join("\n");
+  writeFileSync(file, installed);
+  const result = run(name);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(run().stderr, /changed size/);
+  writeFileSync(file, installed.replace("github-ref: 1", "github-ref: 2"));
+  assert.match(run(name).stderr, /differs from/);
 });
 test("reject same-length edits and extra files for the selected clients", (t) => {
   const { dir, run } = check(t, "codex");
