@@ -6,6 +6,8 @@ For machine-readable guidance, read the [AI Catalog](https://primitivesystems.de
 
 For a new Next.js application, the [standalone template](https://github.com/primitivesystemsdev/nextjs-background-jobs) includes a persistent queue, a local skill and optional MCP configuration. The [SDK source and package tests](https://github.com/primitivesystemsdev/typescript-sdk) run independently.
 
+Already have a TypeScript server? [Validate one job locally](docs/validate-typescript.md) with a separately verified CLI and the public npm SDK. Check the parser, result and retry settings before signing in.
+
 ## Choose a check
 
 Use Node 24.20 or later on the 24.x line. Run these commands from the repository root. They need no package installation, credentials or payment method.
