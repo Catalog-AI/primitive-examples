@@ -146,9 +146,10 @@ test(
           relayPlan(pool, bridge, {
             async add(...args) {
               const delivery = await queue.add(...args);
-              await pool.query("update plan_outbox set due_at=now() where id=$1", [
-                requestId,
-              ]);
+              await pool.query(
+                "update plan_outbox set due_at=now() where id=$1",
+                [requestId],
+              );
               return delivery;
             },
           }),

@@ -16,6 +16,8 @@ After any mode saves a validated result, a replacement worker can finish from Po
 
 [Compare the three paths](RESULTS.md). On a three-plan burst a worker thread cut the worst notice delay from 843 ms to 6 ms. The thread also beat the local container on report latency. The write-up explains how to reproduce the comparison and which managed limits differ.
 
+When the [same four slots faced nine plans](RESULTS.md#should-notices-have-their-own-queue), a short notice waited up to 801 ms even with worker threads. Giving notices one of those slots cut the worst wait to 14 ms in the same application. The last plan also finished later in all four paired bursts.
+
 If you already know the duration and the peak batch size, [compare your current slots with one hosted project](https://primitivesystems.dev/tools/job-deadline). Check whether the last run can start before it expires. The offline calculator sends no inputs.
 
 Already using PostgreSQL as a queue? [Compare row locks with a leased worker](postgres/README.md) on one CPU. This version needs no Redis.

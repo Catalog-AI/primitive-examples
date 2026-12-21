@@ -14,7 +14,11 @@ function send() {
     .add(
       "notice",
       { at: Date.now() },
-      { removeOnComplete: true, removeOnFail: true },
+      {
+        ...(workerData.prioritize ? { priority: 1 } : {}),
+        removeOnComplete: true,
+        removeOnFail: true,
+      },
     )
     .then(
       () => sent++,
