@@ -44,7 +44,7 @@ To remove the checklists, undo only the additions for these two skills and their
 
 | Client | How to find the docs | What you get |
 | --- | --- | --- |
-| Claude | Use the [custom connector instructions](#connect-claude-to-the-public-docs) for your account or choose a connector your organization already provides. | A remote connector with five public tools. Use the separate Claude Code instructions below for the bundled skills. |
+| Claude | Find **Primitive Systems Docs** in the [Claude Directory](https://claude.ai/directory/connectors/primitive-systems-docs) or [connect directly](#connect-claude-to-the-public-docs). | A remote connector with five public tools. Use the separate Claude Code instructions below for the bundled skills. |
 | An MCP client | Search the [official registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=primitive-systems) for `primitive-systems`. Match `io.github.Catalog-AI/primitive-systems` and use the Streamable HTTP URL `https://primitivesystems.dev/mcp`. | Live lookups of public guides, examples, job limits and cost estimates. No Primitive login or API key is needed. |
 | Context7 for product documentation | Select the verified [Primitive Systems](https://context7.com/llmstxt/primitivesystems_dev_llms_txt) with library ID `/llmstxt/primitivesystems_dev_llms_txt`. | Indexed snippets from the [public documentation](https://primitivesystems.dev/llms.txt). Check the current [limits](https://primitivesystems.dev/limits) and [prices](https://primitivesystems.dev/pricing) before planning a deployment. |
 | Context7 for working examples | Choose [Next.js background jobs](https://context7.com/primitivesystemsdev/examples) with library ID `/primitivesystemsdev/examples`. | TypeScript routes, private CSV downloads and retry tests from this repository. [Run the Next.js and PostgreSQL test](../saas-starter/README.md) before adapting the code. |
@@ -65,14 +65,22 @@ A useful answer should cover app-side authorization and data access, durable sto
 
 Use the remote MCP server at `https://primitivesystems.dev/mcp`. It answers questions about public documentation and pricing. It cannot read projects, deploy jobs or spend credit. Review the [data policy](documentation-privacy.md) and use synthetic inputs.
 
-If your workspace already offers [Primitive Systems Docs](https://claude.ai/directory/primitive-systems-docs) by Agentic Commerce Inc., check its address and tools before connecting. You can also use the server directly without a directory listing.
+In the [Claude Directory](https://claude.ai/directory/connectors/primitive-systems-docs), look for **Primitive Systems Docs**, a Community connector from Agentic Commerce Inc. Search by its full name if you cannot find it by topic. Check the server address and five tools below before adding it. Your organization may already provide it or require an owner to enable it.
+
+If the listing is unavailable and your workspace allows custom connectors, add the server directly. Use one connection method.
 
 - **Individual account.** In Claude on the web, open Connectors and choose **+ Add** and **Add custom connector**.
 - **Team or Enterprise.** An authorized administrator can open **Organization settings** and **Connectors**, then choose **Add**, **Custom** and **Web**. Members can use the connector once their workspace allows it.
 
 Enter the full URL above, including `/mcp`. Check the displayed name and choose **No sign-in** if prompted. You don’t need a Primitive key, custom headers or OAuth credentials. Review the [Claude setup instructions](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) for account permissions and current controls.
 
-Check for five read-only tools, `search`, `fetch`, `job_limits`, `estimate_job` and `get_example`. Ask Claude to fetch `/limits` and explain whether an offline job can query Postgres directly. The app must do the read. For a separate check without connecting Claude, [inspect the public tools](mcp.md).
+Check for five read-only tools, `search`, `fetch`, `job_limits`, `estimate_job` and `get_example`. [Inspect the public tools](mcp.md) to check the server without connecting Claude.
+
+Try this question with synthetic data.
+
+> A BullMQ worker spends 12 minutes computing a report from a 120 KiB snapshot. A deployment gives it 30 seconds to exit. Can the job query Postgres directly? Compare a worker thread with a separate job. Check the limits and explain how the app would recover after losing the submission response.
+
+Check the answer against [the limits](https://primitivesystems.dev/limits) and [the recovery example](../queue-bridge/RECOVERY.md). The app reads Postgres and owns the final write. A thread can free the event loop, but restarting that process still interrupts the calculation. A separately accepted run can continue. The app needs to keep the original request key and input to recover the receipt.
 
 ## Codex
 
