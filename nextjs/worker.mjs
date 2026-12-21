@@ -17,21 +17,24 @@ db.exec(
 const auth = randomBytes(32).toString("hex");
 const port = Number(process.env.DEMO_WORKER_PORT || 4471);
 const uid = (what) => what + "_" + randomBytes(16).toString("hex");
-const trial = async () => {
+const trial = async (file) => {
   const input = job.input.parse({ accountId: "demo", month: "2026-11" });
   let csv = "";
-  await job.run(input, {
+  const output = await job.run(input, {
     attempt: 1,
     signal: new AbortController().signal,
     log() {},
     async progress() {},
     artifacts: {
-      async put(_name, chunks) {
+      async put(name, chunks, type) {
+        if (name !== "report.csv" || type !== "text/csv")
+          throw Error("Unexpected report format");
         for await (const chunk of chunks) csv += chunk;
-        return { id: "generated" };
+        return { id: file };
       },
     },
   });
+  if (output?.artifactId !== file) throw Error("Unexpected report file");
   return Buffer.from(csv);
 };
 const http = createServer(async (req, res) => {
@@ -60,10 +63,11 @@ const http = createServer(async (req, res) => {
         JSON.stringify({ accountId: "demo", month: "2026-11" })
       )
         return reply(422, { error: "Synthetic report only" });
-      const csv = await trial();
+      const fileId = uid("art");
+      const csv = await trial(fileId);
       const { changes } = db
         .prepare("INSERT OR IGNORE INTO receipts VALUES(?,?,?,?,?)")
-        .run(key, uid("run"), uid("art"), csv, hash("sha256", csv));
+        .run(key, uid("run"), fileId, csv, hash("sha256", csv));
       const item = db.prepare("SELECT run FROM receipts WHERE key=?").get(key);
       if (changes && process.env.DEMO_DROP_FIRST === "1") {
         req.socket.destroy();
@@ -82,6 +86,7 @@ const http = createServer(async (req, res) => {
           id: row.run,
           job: "report",
           status: "succeeded",
+          output: { artifactId: row.file },
           artifacts: [
             {
               id: row.file,
