@@ -6,7 +6,7 @@ Imagine a store closes with 300 units on Saturday, 299 on Sunday and 302 on Mond
 
 ## Try the failure locally
 
-Use Node 24.20+ on the 24.x line, npm 11 and PostgreSQL with `initdb` and `pg_ctl` on your path. Run as an ordinary user on macOS or Linux. Start at the repository root.
+Use Node 24.20+ on the 24.x line, npm 11 or 12 and PostgreSQL with `initdb` and `pg_ctl` on your path. Run as an ordinary user on macOS or Linux. Start at the repository root.
 
 ```sh
 cd saas-starter &&
@@ -17,7 +17,7 @@ npm ci --ignore-scripts --no-fund --no-audit &&
 npm run test:daily
 ```
 
-The [test](../saas-starter/verify-daily.mjs) runs a private, temporary Postgres cluster, the SDK and the [TypeScript simulation](../jobs/inventory.ts). A loopback HTTP fixture stands in for the provider. After installation the test needs no network access beyond loopback, cloud account, timer or API key.
+The [test](../saas-starter/verify-daily.mjs) runs a private, temporary Postgres cluster, the [starter’s npm SDK alias](../saas-starter/README.md#run-the-proof-locally) and the [TypeScript simulation](../jobs/inventory.ts). A loopback HTTP fixture stands in for the provider. After installation the test needs no network access beyond loopback, cloud account, timer or API key.
 
 Twelve callers try to submit Saturday's job. The fixture accepts it and closes the connection before the app receives its receipt. The worker finishes. The test reconnects to Postgres and advances the lease deadline to simulate a retry. The app reuses the key and gets the existing run ID. A separate read checks the result. Sunday's and Monday's jobs follow.
 

@@ -6,7 +6,7 @@ The [Next.js receiver](../saas-starter/app/api/completions/route.ts) and [Postgr
 
 ## Try the race locally
 
-Use Node 24.20+ on 24.x, npm 11, and PostgreSQL 17 tools on your path. Start at the root of this repository as a non-root user on macOS or Linux.
+Use Node 24.20+ on 24.x, npm 11 or 12, and PostgreSQL 17 tools on your path. Start at the root of this repository as a non-root user on macOS or Linux.
 
 ```sh
 cd saas-starter &&
@@ -17,7 +17,7 @@ npm ci --ignore-scripts --no-fund --no-audit &&
 npm test
 ```
 
-The [proof](../saas-starter/verify.mjs) builds Next.js against pinned starter files. It uses a disposable PostgreSQL cluster on a private socket, two accounts and the released SDK. The [relay simulator](../saas-starter/proof-completions.mjs) signs synthetic events using a fresh random secret and sends them to loopback. No service key, public tunnel, email or paid job is needed. This checks the app side. It does not test public DNS or hosted delivery.
+The [proof](../saas-starter/verify.mjs) builds Next.js against pinned starter files. It uses a disposable PostgreSQL cluster on a private socket, two accounts and the [starter’s npm SDK alias](../saas-starter/README.md#run-the-proof-locally). The [relay simulator](../saas-starter/proof-completions.mjs) signs synthetic events using a fresh random secret and sends them to loopback. No service key, public tunnel, email or paid job is needed. This checks the app side. It does not test public DNS or hosted delivery.
 
 | Step | Expected outcome |
 | --- | --- |

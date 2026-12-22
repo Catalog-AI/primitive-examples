@@ -16,7 +16,7 @@ If you need a row for every day, the [daily report test](../docs/daily-inventory
 
 ## Run the proof locally
 
-Use macOS or Linux, Node 24.20+ on the 24.x line, npm 11 and a complete PostgreSQL 14+ installation with `initdb`, `pg_ctl` and `psql` on PATH. Run as an ordinary user. Start in the examples repository root.
+Use macOS or Linux, Node 24.20+ on the 24.x line, npm 11 or 12 and a complete PostgreSQL 14+ installation with `initdb`, `pg_ctl` and `psql` on PATH. Run as an ordinary user. Start in the examples repository root.
 
 ```sh
 cd saas-starter &&
@@ -27,9 +27,11 @@ npm ci --ignore-scripts &&
 npm test
 ```
 
+The [package manifest](package.json) installs [`@primitivesystemsdev/sdk@0.2.0`](https://github.com/primitivesystemsdev/typescript-sdk#install-in-an-application) from npm under the alias `@primitivesystems/sdk`. That lets the routes and the unchanged inventory jobs share one SDK. The local proof needs no CLI or signed archives. The installed SDK runtime and types match the signed 0.2.0 release. The package name, license and archive digest differ.
+
 On a Mac with Homebrew PostgreSQL 17, use `PATH="$(brew --prefix postgresql@17)/bin:$PATH" npm test`. The test reads five [hash-pinned files](proof-app.mjs) from the starter on GitHub. To use a local checkout of that revision instead, run `npm test -- /path/to/saas-starter`. It builds a minimal Next.js 16 app with those exact auth, database and migration files. It does not start the starter’s billing flow or require a signup.
 
-After the forecast test, the [CSV test](verify.mjs) runs once for a one-row summary and once for all 100,000 simulated months. Each run uses an isolated Postgres cluster on a private Unix socket, fresh signed sessions and the [real SDK release](https://primitivesystems.dev/releases/0.2.0/manifest.json). Its [loopback Jobs API](fixture.mjs) calls the actual [inventory report job](../jobs/inventory-report.ts). No hosted job runs. It exercises recovery and access checks, without measuring hosted latency, retention or uptime.
+After the forecast test, the [CSV test](verify.mjs) runs once for a one-row summary and once for all 100,000 simulated months. Each run uses an isolated Postgres cluster on a private Unix socket, fresh signed sessions and the npm SDK. Its [loopback Jobs API](fixture.mjs) calls the actual [inventory report job](../jobs/inventory-report.ts). No hosted job runs. It exercises recovery and access checks, without measuring hosted latency, retention or uptime.
 
 | Step | Expected observation |
 | --- | --- |
@@ -156,8 +158,8 @@ Apply [reserve-requests.sql](reserve-requests.sql) once the report table exists 
 
 1. For a fresh install, apply [schema.sql](schema.sql) after the starter tables, then [reserve-requests.sql](reserve-requests.sql). The example uses the earliest active membership. For a multi-team product, resolve the current team on the server and restrict the insert to that team. Deleting the membership also deletes its report mappings.
 2. Copy [the route](app/api/forecasts/route.ts), [its validator](app/api/forecasts/validate.ts) and [the page and CSS](app/forecasts) to the corresponding paths under `app/`. Keep the starter’s `@/lib/db` and `@/lib/auth` imports. The proof uses `postgres@3.4.11`. Check the starter’s variable names and use a strong server-side `AUTH_SECRET` of at least 32 characters. Set `BASE_URL` to the app’s exact origin without a trailing slash.
-3. Follow the [signed SDK installation](https://primitivesystems.dev/docs/install) in a development branch. Inspect changes to the dependency lock. The app only imports the SDK. Keep job source in this separate examples checkout so the starter can retain its own schema dependencies.
-4. In the examples root, install the same verified tools and run `./node_modules/.bin/primitivectl validate jobs/inventory-report.ts --json`. Check [the manifest](../jobs/inventory-report.json), [the simulation](../jobs/inventory.ts) and the [cost calculation](../docs/typescript-cloud-run-jobs.md). This job has a 1,800-second attempt timeout and allows two attempts. The included small fixture finishes quickly.
+3. In a development branch of the app, add `"@primitivesystems/sdk": "npm:@primitivesystemsdev/sdk@0.2.0"` to `dependencies`. Install with the app’s package manager and review the lockfile. If the app already uses `@primitivesystemsdev/sdk@0.2.0` directly, use that import in the copied routes and skip the alias. Keep job source in this separate examples checkout so the starter can retain its own schema dependencies.
+4. At the root of a separate examples checkout, use npm 11 and follow the [signed installation guide](https://primitivesystems.dev/docs/install) for `@primitivesystems/cli` and its matching archive SDK. Keep the npm alias in the app only. Run `./node_modules/.bin/primitivectl validate jobs/inventory-report.ts --json`. Check [the manifest](../jobs/inventory-report.json), [the simulation](../jobs/inventory.ts) and the [cost calculation](../docs/typescript-cloud-run-jobs.md). This job has a 1,800-second attempt timeout and allows two attempts. The included small fixture finishes quickly.
 5. For an authorized hosted test only, use a development project, [review the CLI deployment plan](https://primitivesystems.dev/docs/cli) and deploy `inventory-report`. Set `JOBS_API_URL=https://primitivesystems.dev` and a server-only `JOBS_API_KEY` with read and run access for that same project. Keep deployment credentials out of the app. Sign in with an active team membership, then open `/forecasts`. Use synthetic inputs.
 6. Check the account budget before running. Limit all users together at the project level. The route also admits three new requests per user per rolling hour. A 402 or 429 is a stop signal. Inspect the account or wait for capacity before resuming.
 

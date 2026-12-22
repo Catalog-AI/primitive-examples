@@ -70,7 +70,7 @@ A store has 300 units when a forecast starts. Stock falls to 250 and returns to 
 
 The Node.js app reads Postgres, sends the job three numbers and saves the validated answer. The TypeScript worker can run without a connection to the database. If the expensive step is the query itself or the calculation needs live rows, keep it near the data.
 
-To test the complete sequence from the examples root, use Node 24.20+ on the 24.x line, npm 11 and a full PostgreSQL installation on macOS or Linux. Run as an ordinary user with `initdb`, `postgres` and `pg_ctl` from the same installation on PATH.
+To test the complete sequence from the examples root, use Node 24.20+ on the 24.x line, npm 11 or 12 and a full PostgreSQL installation on macOS or Linux. Run as an ordinary user with `initdb`, `postgres` and `pg_ctl` from the same installation on PATH.
 
 ```sh
 cd saas-starter &&
@@ -81,7 +81,7 @@ npm ci --ignore-scripts &&
 npm run test:forecast
 ```
 
-On macOS with Homebrew PostgreSQL 17, put `$(brew --prefix postgresql@17)/bin` first on PATH. The [local test](../saas-starter/verify-forecast.mjs) uses a disposable Postgres database on a private socket and runs the actual inventory calculation. It simulates the Jobs API. After dependency installation the test needs no network, service account or database credentials.
+This Postgres test uses the [starter’s npm SDK alias](../saas-starter/README.md#run-the-proof-locally). You can skip the signed CLI setup above. On macOS with Homebrew PostgreSQL 17, put `$(brew --prefix postgresql@17)/bin` first on PATH. The [local test](../saas-starter/verify-forecast.mjs) uses a disposable Postgres database on a private socket and runs the actual inventory calculation. It simulates the Jobs API. After dependency installation the test needs no network, service account or database credentials.
 
 ### What prevents two retries from saving a forecast twice?
 
