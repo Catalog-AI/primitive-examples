@@ -66,7 +66,13 @@ For the decisions below, suppose the deadline is 80 minutes (4,800 seconds). Eve
 | The problem remains, but the current host must stay | **Resolve the open checks.** With no avoidable cost, the additional spend is $10.6720 per month. If recovery is unverified, the calculator withholds the cash difference. |
 | The problem remains, $12 in monthly costs really disappear and all checks pass | **Consider a controlled comparison.** The modeled difference is −$1.3280 per month. Verify it before changing any routing. |
 
-The figures are hypothetical. The last decision does not establish deployment access, available capacity or approval to spend.
+The figures are hypothetical. The offline report always sets `capacityVerified` to `false`. Check shared capacity for your peak and daily volume before changing routing. Credit alone cannot guarantee admission.
+
+### Would a scheduled command remove the same bill?
+
+Suppose a dedicated worker costs $25 a month for one daily report. A scheduled command on your current host can run the whole report for $1 a month. Running only the scheduler there would also cost $1. Both options retire the worker.
+
+With a 1,800-second timeout and 30 successful launches of 1,200 billable seconds each, Primitive usage would be $3.60. Moving the calculation would save $20.40 against today's $25 bill, **but cost $3.60 more than the scheduled repair**. Enter zero for both `avoidableMonthlyCents` and `extraMonthlyCents` because the same $1 stays. If the command meets the deadline and recovers missed reports, set `problemAfterRepair` to `false` and keep it.
 
 ## What can I use from a queue replay?
 
@@ -109,7 +115,7 @@ Keep the input and full report private. `--share` prints a summary to your termi
 | `month` | Calendar days and disjoint counts of first-attempt successes, recovered successes and runs exhausting every attempt. Each exhausted run has no successful result. Use groups for different retry patterns or a run that stopped early. |
 | `size` | Compact UTF-8 JSON bytes for input and return value, bundle bytes and whole encoded deployment request bytes. Include all staged files and bytes across attempts of one run. |
 | `workspace` | Projected high points across the entire workspace, including existing deployments, retained and pending files, and downloads on the busiest day. |
-| `comparison` | Elapsed seconds for the repaired worker on the same peak. Enter monthly USD cents that would actually disappear and new costs beyond the usage bill. Shared infrastructure that stays in place saves zero. |
+| `comparison` | Time the best viable repair on the same peak. Relative to that repair, enter monthly USD cents that would disappear and new costs beyond the usage bill. Shared costs cancel out. |
 | `checks` | Record true, false or unknown for each item in the [evidence checklist](CHECKLIST.md). A failed check keeps the existing path. Passing every check only warrants considering a controlled comparison. |
 
 If the repair solved the original issue but still missed the deadline, confirm that you timed the right workload against the right target. Recheck the deadline before changing where the job runs.
@@ -143,6 +149,8 @@ Keep the same timeout and retry limit for all groups. Replace the fixed duration
 
 ### What if a timeout ends a run before its last attempt?
 
+A timeout ends the run even when an attempt remains. With a 900-second timeout, a failure measured 1,100 seconds after launch falls outside the 120-second provisioning window plus the timeout. Check the raw times and clock alignment. A later success may belong to a separate replay. A shorter failure alone cannot prove a retry was allowed.
+
 Suppose a month includes 12,000 runs that each succeeded in 30 seconds. At the 60-second minimum that costs $72. Another 360 runs each timed out after one billable launch of 120 seconds. The job allows two attempts. With the same settings as `grouped.json`, replace `month.groups` with this list.
 
 ```json
@@ -163,7 +171,7 @@ The failed launches add $4.32, bringing the total to $76.32. Only 12,000 runs re
 - **Admission.** Only the backlog overflow is an unconditional admission limit. The work-only staging estimate assumes first-attempt successes. The credit figure for simultaneous acceptance uses the unfinished cap alone. Stage with additional slack and backpressure.
 - **Last initial start.** For a burst within the backlog cap, consider the first launch of each job. A single slot serves the preceding jobs. The range shows how long they could occupy it using the specified launch durations and monthly outcome counts. For example, five successes at 750 seconds put the sixth start at 3,750 seconds. One failure at 430 seconds among the five brings it forward to 3,430 seconds. A retry gets a fresh queue deadline. The range omits retry competition, other traffic and scheduling gaps. A short first attempt can help the next job start while leaving more work to finish.
 - **Billing.** Model only confirmed billable launches. Round each launch up to a second with a 60-second floor and multiply by $0.0001. A run holds and caps its total at `(timeoutSeconds + 60) × maxAttempts` billable seconds. Exclude rejected launches and waived platform failures. Entering zero seconds still bills the minimum. Only count an exhausted run here if all attempts launched and were billable. Use groups for early stops. Recover a missing receipt with the original key. If a run has waived attempts or incomplete records, reconcile it separately and set `comparison.extraMonthlyCents` to `null`. The estimate then covers only the modeled runs. Estimates exclude credits and tax. JSON currency fields use integer microdollars.
-- **Comparison.** Monthly cash difference equals estimated usage plus extra operating costs minus avoidable incumbent costs. A positive number means higher spend. The calculator withholds this difference unless outputs match, recovery passes, every modeled run succeeds and both cash inputs are known. Track maintenance time and incident impact separately.
+- **Comparison.** Monthly cash difference equals estimated usage plus extra operating costs minus avoidable incumbent costs. A positive number means higher spend. The calculator withholds this difference unless outputs match, recovery passes, every modeled run succeeds and both cash inputs are known. It also withholds the difference if a success or a failure followed by another attempt reaches the provisioning window plus the timeout. The usage estimate still reflects the supplied history. Track maintenance time and incident impact separately.
 
 ### Limits snapshot
 

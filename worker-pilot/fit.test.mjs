@@ -173,7 +173,7 @@ test("check raw success timing separately from rounded charges and failures", ()
   s.attempt.successSeconds = 3720;
   const rounded = assess(s);
   assert.equal(rounded.decision, "Resolve the open checks");
-  assert.deepEqual(rounded.bill, possible.bill);
+  assert.deepEqual(rounded.bill, { ...possible.bill, cashDeltaMicroUsd: null });
   assert.match(rounded.review.join(" "), /launch-to-stop/);
 
   s.attempt = { timeoutSeconds: 3600, maxAttempts: 2 };
@@ -182,6 +182,7 @@ test("check raw success timing separately from rounded charges and failures", ()
   const grouped = assess(s);
   assert.equal(grouped.decision, "Resolve the open checks");
   assert.equal(grouped.bill.monthlyMicroUsd, 732000);
+  assert.equal(grouped.bill.cashDeltaMicroUsd, null);
   assert.deepEqual(grouped.review, rounded.review);
   recovery.successSeconds = 3700;
   assert.equal(assess(s).decision, "Consider a controlled comparison");
@@ -192,6 +193,33 @@ test("check raw success timing separately from rounded charges and failures", ()
     stoppedEarly: true,
   });
   assert.doesNotMatch(assess(s).review.join(" "), /launch-to-stop/);
+});
+
+test("review a retry after a possible timeout while preserving the bill", () => {
+  const s = small();
+  s.month = { days: 30, firstTry: 0, recovered: 1, exhausted: 0 };
+  s.comparison.avoidableMonthlyCents = 100;
+  s.attempt.failedSeconds = 719.9;
+  const before = assess(s);
+  assert.equal(before.decision, "Consider a controlled comparison");
+  assert.equal(before.capacityVerified, false);
+  assert.ok(before.bill.cashDeltaMicroUsd < 0);
+  s.attempt.failedSeconds = 720;
+  const atLimit = assess(s);
+  assert.equal(atLimit.decision, "Resolve the open checks");
+  assert.equal(atLimit.bill.monthlyMicroUsd, before.bill.monthlyMicroUsd);
+  assert.equal(atLimit.bill.cashDeltaMicroUsd, null);
+  assert.match(atLimit.review.join(" "), /timeout ends the run/);
+
+  const group = { runs: 1, failedSeconds: [720], successSeconds: 5 };
+  s.attempt = { timeoutSeconds: 600, maxAttempts: 2 };
+  s.month = { days: 30, groups: [group] };
+  assert.deepEqual(assess(s), atLimit);
+  group.successSeconds = null;
+  group.failedSeconds = [5, 721];
+  assert.doesNotMatch(assess(s).review.join(" "), /timeout ends the run/);
+  group.failedSeconds.reverse();
+  assert.match(assess(s).review.join(" "), /timeout ends the run/);
 });
 
 test("meter rounds per launch and keeps the reservation separate", () => {
