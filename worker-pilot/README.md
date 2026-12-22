@@ -20,6 +20,12 @@ All six fit under the ten-run project backlog cap in an empty project. If the fi
 
 The same synthetic month has 120 runs. Of these, 115 succeed on the first attempt, four recover and one exhausts both attempts. Only 119 produce a result, so a like-for-like cash comparison is withheld. If every modeled attempt launches and is billed, the estimated bill is **$9.1830**, including **$0.2580** for six failed launches. Each accepted run holds **$0.1920** in credit until settlement. Unused credit returns at settlement. The hold is separate from the bill.
 
+## Before you enter timings
+
+**Measure the calculation in both runtimes.** A warm Node worker can optimize code that a [Primitive worker runs without the JIT](../queue-bridge/RESULTS.md). For a trusted local script, run the same frozen input with `node` and `node --jitless`. Compare outputs and time the first call and repeated calls separately. A local run with the JIT disabled tells you how sensitive the calculation is to that change. Host speed, provisioning and result collection still need separate measurements. Use `comparison.repairedPeakSeconds` for the repaired worker. Keep any estimate of hosted work provisional until you measure it.
+
+**Count the project slot once.** Suppose four reports each need at least 720 seconds and a different job needs at least 800 seconds. All five arrive together and share a one-hour deadline. Each workload fits on its own. Together they need at least 3,680 seconds on the same project, even before startup or retries. Keep one workload on the current worker or move it outside the burst. The worksheet considers one job class at a time.
+
 ## When the answer changes
 
 Take another synthetic month with four jobs per daily burst, 116 first-attempt successes, four recoveries and no exhausted runs. Keep the example's durations. At the published rate the estimate is 120 × 750 successful seconds plus 4 × 430 failed seconds, or **$9.1720** for the month. Suppose moving this calculation adds $1.50 in other costs.
