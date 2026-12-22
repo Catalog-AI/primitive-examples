@@ -42,6 +42,10 @@ After the checks pass, run `npm run dev`. It validates the worker again before s
 
 To try a lost response, launch with `DEMO_DROP_FIRST=1 npm run dev`. Generate a report, stop the demo, start it again and reload the page in the same browser. Choose **Recover request**. A new browser session cannot see the saved receipt.
 
+### Why is there no recovery button?
+
+The local worker checks the request before saving anything. If it refuses the only attempt with HTTP 422, the page shows **Request rejected**. Check the fixed input in the route and worker before starting another report. An older request, a lost response or overlapping attempts can leave a report unconfirmed. Keep its original ID. A later rejection cannot rule out a previous acceptance. A saved receipt takes precedence over a late error.
+
 ## How it works
 
 The [route](app/api/exports/route.ts) saves an owner and request ID before submitting. The key combines the local session, request ID and fixed input. After checking the key and input, the worker looks up the saved run before starting [the calculation](jobs/report.ts). Two requests arriving before either saves a result can both compute it. The unique key keeps one receipt and file.
