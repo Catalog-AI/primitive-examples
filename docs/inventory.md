@@ -29,6 +29,41 @@ The simulation draws 30 integer demands between 0 and 20 units per month, one pe
 
 Demand exceeded stock in **49.415%** of the simulated months. The average shortfall across **all** simulated months was **13.19085 units**. The test reruns the same seed, checks that 600 units cover the maximum demand, rejects excessive trial counts and verifies cancellation. This local check uses no hosted credit.
 
+## Can 12 million trials still give the wrong answer?
+
+Yes. The example has 120 stores and 100,000 simulated months per store. A consumer processes five stores at a time. One delivery disappears and another arrives twice. Counting rows or adding up trials tells the operator that the report is complete.
+
+| Observation | Before checking the deliveries | After recovering the missing work |
+| --- | ---: | ---: |
+| Rows counted | 120 | 120 |
+| Distinct input positions | 115 | 120 |
+| Trials | 12,000,000 | 12,000,000 |
+| Stockout months | 5,923,669 | 5,922,973 |
+
+The incorrect total is **696 stockout months too high**. The [assembly check](../examples/assemble-forecast.mjs) withholds the total and asks for the group starting at position 35, counting from zero. Once those five rows arrive, all 120 rows match the [single batch job](../jobs/inventory-batch.ts) in order.
+
+### Reproduce the missing group
+
+Run the first command with just Node 24.20+ on the 24.x line. For the other commands, use the same verified tools as above.
+
+```sh
+node --test examples/assemble-forecast.test.mjs
+./node_modules/.bin/primitivectl validate jobs/inventory-batch.ts --json
+node examples/check-inventory-batch.mjs
+node examples/check-inventory-batch.mjs --full
+```
+
+The [quick run](../examples/check-inventory-batch.mjs) includes three stores with identical inputs. They are separate rows. The full run uses seeds 41 through 160, 300 units per store and a 4,873-byte JSON request. The timings cover local computation and the consumer's extra retry and checks. They exclude a hosted queue, storage and network time.
+
+### Pick a recovery strategy
+
+- **Existing consumer.** Save an immutable ordered input list and calculation version. Keep one receipt per version and starting position. Reject conflicting repeats. Verify every absolute row position, echoed input and numerical bound. A plausible wrong value can still pass those checks. Compare against an independent calculation when correctness matters.
+- **Single batch.** Keep the mapping from positions to stores in your app. Send only `{ inputs: [{ seed, stock, trials }, ...] }`. The [manifest](../jobs/inventory-batch.json) allows 1–120 inputs with at most 100,000 trials each. Save the version, request key and result against the same input snapshot. A failed attempt can repeat the entire calculation. The one job avoids storing and reconciling 24 sets of partial results.
+
+On [Supabase Edge Functions](https://supabase.com/docs/guides/functions/limits), CPU time accumulates per worker. Multiple requests can share one worker. Shorter pieces on a laptop cannot establish available CPU in production. If a consumer already handles retries and result coverage, start there. If the customer needs the whole answer and your runtime cannot finish it, test a separate batch job.
+
+At the [published rate](https://primitivesystems.dev/pricing), a single successful attempt billed at the 60-second minimum uses $0.006 of credit. The batch example reserves up to 360 seconds ($0.036) for two attempts. Splitting those inputs into 24 separate hosted runs would consume at least $0.144 if each launches once. Your existing consumer has its own cost. These are illustrations, with no hosted run in this test.
+
 ## Save a background job result to Postgres
 
 A store has 300 units when a forecast starts. Stock falls to 250 and returns to 300 before the job finishes. Comparing quantities would let the earlier forecast through. Give every edit a new revision and accept a result only for the current one.
