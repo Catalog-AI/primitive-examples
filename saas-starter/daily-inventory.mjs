@@ -143,7 +143,8 @@ function outcome(run, row) {
     run.costMicroUsd > row.target.maximumCreditMicroUsd
   )
     throw Error("Check the final run and settlement");
-  if (run.status !== "succeeded") return { status: run.status };
+  const settled = { status: run.status, costMicroUsd: run.costMicroUsd };
+  if (run.status !== "succeeded") return settled;
   const { stockouts, totalShortfall } = z
     .strictObject({
       trials: z.literal(100000),
@@ -156,7 +157,7 @@ function outcome(run, row) {
     totalShortfall > stockouts * (600 - row.units)
   )
     throw Error("Impossible inventory result");
-  return { status: run.status, stockouts, totalShortfall };
+  return { ...settled, stockouts, totalShortfall };
 }
 
 // Advance one previously approved day by one step. A lease reduces duplicate
@@ -198,6 +199,7 @@ async function advanceStep(sql, jobs, selection, collectId = null) {
   const [saved] = await sql`
     UPDATE daily_inventory SET run_id=${run.id}, outcome=${result.status ?? null},
       stockouts=${result.stockouts ?? null},shortfall=${result.totalShortfall ?? null},
+      cost_micro_usd=${result.costMicroUsd ?? null},
       lease=NULL,lease_until=NULL
     WHERE ${stillHeld()} RETURNING run_id`;
   if (!saved) return { state: "unchanged" };
@@ -241,7 +243,7 @@ export async function advanceSchedule(sql, jobs, who, from, through) {
 
 // The application requests a bounded range. Generate calendar dates, not
 // 24-hour offsets from a callback timestamp. Never silently omit a gap.
-export async function dailyReport(sql, identity, from, through) {
+async function readDays(sql, identity, from, through) {
   const who = owner.parse(identity);
   const start = Date.parse(day.parse(from)),
     end = Date.parse(day.parse(through));
@@ -250,7 +252,7 @@ export async function dailyReport(sql, identity, from, through) {
     throw Error("Select 1 to 31 days");
   const rows = await sql`WITH dates AS (
     SELECT ${from}::date+i AS d FROM generate_series(0,${n - 1}::int) i
-  ) SELECT to_char(d,'YYYY-MM-DD') AS date,r.units,r.stockouts,r.shortfall,r.target,
+  ) SELECT to_char(d,'YYYY-MM-DD') AS date,r.units,r.stockouts,r.shortfall,r.target,r.cost_micro_usd,
       CASE WHEN r.submission_id IS NULL THEN 'missing'
            WHEN r.outcome IS NOT NULL THEN r.outcome
            WHEN r.lease_until>clock_timestamp() THEN 'busy'
@@ -259,7 +261,55 @@ export async function dailyReport(sql, identity, from, through) {
            ELSE 'approved' END AS state
     FROM dates LEFT JOIN daily_inventory r ON r.day=d AND ${matches(sql, who)}
     WHERE ${authorized(sql, who)} ORDER BY d`;
-  if (rows.length !== n) return null;
+  return rows.length === n ? rows : null;
+}
+
+// Server-side reconciliation for the current membership only. Authorize
+// access to usage separately. Keep credit data out of the customer CSV.
+export async function dailyCredit(sql, identity, from, through) {
+  const rows = await readDays(sql, identity, from, through);
+  if (!rows) return null;
+  const projects = new Set();
+  const days = rows.map(({ date, state, target, cost_micro_usd }) => {
+    if (target)
+      projects.add(
+        JSON.stringify([
+          target.workspaceId,
+          target.projectId,
+          target.environment,
+        ]),
+      );
+    // postgres.js returns bigint as text. A missing amount is not zero.
+    const costMicroUsd =
+      cost_micro_usd === null
+        ? null
+        : z.int().nonnegative().parse(Number(cost_micro_usd));
+    return { date, state, costMicroUsd };
+  });
+  if (projects.size > 1)
+    return {
+      days,
+      knownCostMicroUsd: null,
+      totalCostMicroUsd: null,
+      reason: "Split the range at a project or environment change",
+    };
+  const known = days.filter((d) => d.costMicroUsd !== null);
+  const subtotal = known.length
+    ? z
+        .int()
+        .nonnegative()
+        .parse(known.reduce((sum, d) => sum + d.costMicroUsd, 0))
+    : null;
+  return {
+    days,
+    knownCostMicroUsd: subtotal,
+    totalCostMicroUsd: known.length === days.length ? subtotal : null,
+  };
+}
+
+export async function dailyReport(sql, identity, from, through) {
+  const rows = await readDays(sql, identity, from, through);
+  if (!rows) return null;
   const days = rows.map(({ date, state }) => ({ date, state }));
   if (days.some((d) => d.state !== "succeeded")) return { days, csv: null };
   // Keep a single model and destination across the CSV. The approved
