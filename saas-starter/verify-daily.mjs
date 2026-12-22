@@ -48,8 +48,9 @@ try {
     pathToFileURL(join(root, "inventory.ts"))
   );
   stop = startPostgres(root);
-  const connect = () =>
+  const connect = (search_path = "public") =>
     postgres({
+      connection: { search_path },
       host: root,
       port: 5432,
       user: "sample",
@@ -614,6 +615,93 @@ try {
   const stopped = await dailyReport(sql, who, failed, failed);
   assert.equal(stopped.days[0].state, "failed");
   assert.equal(stopped.csv, null);
+  // An accepted job can outlive the app membership that owns its receipt.
+  mode.response = undefined;
+  await sql`INSERT INTO teams VALUES(13)`;
+  await sql`INSERT INTO team_members VALUES(25,13,7,'owner'),(26,13,8,'owner'),(27,11,8,'owner')`;
+  const original = { user: 7, team: 13, membership: 25 };
+  const successor = { user: 8, team: 13, membership: 26 };
+  const policy = new URL("daily-inventory-team.sql", import.meta.url);
+  const conflict = {
+    code: "23505",
+    constraint_name: "daily_inventory_team_dates_pkey",
+  };
+  const handoff = async (db, date, guarded) => {
+    const snapshot = { ...prepared(date, 303), ...original };
+    const second = { ...snapshot, ...successor };
+    const selection = { ...successor, date };
+    const count = accepted.size;
+    assert.equal(await approveDay(db, snapshot), "approved");
+    state.drop = true;
+    await assert.rejects(advanceDay(db, jobs, { ...original, date }));
+    assert.equal(accepted.size, count + 1);
+    const seen = requests.length;
+    const hidden = await dailyReport(db, successor, date, date);
+    assert.equal(hidden.days[0].state, "missing");
+    assert.equal(hidden.csv, null);
+    assert.equal(await advanceDay(db, jobs, selection), "unchanged");
+    assert.equal(requests.length, seen);
+    if (!guarded) {
+      assert.equal(await approveDay(db, second), "approved");
+      assert.equal(await advanceDay(db, jobs, selection), "submitted");
+      assert.equal(accepted.size, count + 2);
+      return;
+    }
+    await assert.rejects(approveDay(db, second), conflict);
+    assert.equal(await approveDay(db, snapshot), "unchanged");
+    await db`DELETE FROM team_members WHERE id=25`;
+    assert.equal(await dailyReport(db, original, date, date), null);
+    await assert.rejects(approveDay(db, second), conflict);
+    assert.equal(await advanceDay(db, jobs, selection), "unchanged");
+    assert.equal(accepted.size, count + 1);
+    assert.equal(requests.length, seen);
+  };
+
+  // Keep the baseline in a separate schema. Both cases commit each
+  // approval before making any provider request.
+  await sql`CREATE SCHEMA independent`;
+  const baseline = connect("independent,public");
+  try {
+    await baseline.file(new URL("daily-inventory.sql", import.meta.url));
+    await handoff(baseline, "2024-04-01", false);
+    // Refuse to install over two existing approvals for a single team date.
+    await assert.rejects(
+      baseline.begin((tx) => tx.file(policy)),
+      conflict,
+    );
+  } finally {
+    await baseline.end();
+  }
+  await sql.begin((tx) => tx.file(policy));
+  // Backfilled dates stay claimed, but a different team can use that date.
+  await assert.rejects(
+    approveDay(sql, { ...prepared(dates[0], 300), user: 8, membership: 27 }),
+    conflict,
+  );
+  // Rolling back the source transaction must also free the team date.
+  await assert.rejects(
+    sql.begin(async (tx) => {
+      assert.equal(
+        await approveDay(tx, { ...prepared(dates[0], 300), ...original }),
+        "approved",
+      );
+      throw Error("Source transaction rolled back");
+    }),
+    /rolled back/,
+  );
+  const claims = await Promise.allSettled(
+    [original, successor].map((actor) =>
+      approveDay(sql, { ...prepared(dates[0], 300), ...actor }),
+    ),
+  );
+  assert.equal(claims.filter((r) => r.value === "approved").length, 1);
+  const blocked = claims.find((r) => r.status === "rejected");
+  assert.equal(blocked?.reason?.constraint_name, conflict.constraint_name);
+  await handoff(sql, "2024-04-02", true);
+  console.log(
+    "Lost reply and new owner on two separate days. Two accepted runs under membership approvals. One under the team rule, even after removing the first owner.",
+  );
+
   await sql`UPDATE users SET deleted_at=now() WHERE id=7`;
   assert.equal(await report(), null);
   assert.equal(fixtureError, undefined);

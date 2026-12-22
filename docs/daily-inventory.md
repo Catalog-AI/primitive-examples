@@ -1,6 +1,6 @@
 # How do I recover missed daily reports when a cron job runs twice?
 
-Keep one approved closing balance per day in Postgres. Use the same submission key whether a trigger arrives twice, the first response disappears or a deployment interrupts the request. Build the CSV from the full calendar range so a missing date stays visible.
+Keep one approved closing balance per owner and day in Postgres. For a single shared stock series, [limit approvals to one per team](#can-a-new-owner-accidentally-submit-the-same-report-again). Use the same submission key whether a trigger arrives twice, the first response disappears or a deployment interrupts the request. Build the CSV from the full calendar range so a missing date stays visible.
 
 Imagine a store closes with 300 units on Saturday, 299 on Sunday and 302 on Monday. The reporting service is down over the weekend. Reading current stock on Monday gives you 302. You can recover all three forecasts only if the application saved each closing balance independently.
 
@@ -35,7 +35,7 @@ Each row simulates 100,000 months with the same seed. The stockouts column count
 
 Apply the optional [table](../saas-starter/daily-inventory.sql) to a development database after the [SaaS Starter](../saas-starter/README.md) user and team tables exist. Keep the [server functions](../saas-starter/daily-inventory.mjs) and [job manifest](../jobs/inventory.json) together. The example covers one stock series per owner membership and uses completed UTC dates. Each date represents the day the stock was measured, even if a retry arrives next week.
 
-1. When your source closes a day, call `approveDay(sql, { ...who, date, units, target })` inside the same transaction that saves the approved snapshot. Pass its transaction handle as `sql`. Repeating the approval is safe. Changing the units or target for an approved date fails. If you lost the snapshot, recover it from the original records before approving it.
+1. When your source closes a day, call `approveDay(sql, { ...who, date, units, target })` inside the same transaction that saves the approved snapshot. Pass its transaction handle as `sql`. Repeating the same approval under the same membership is safe. Changing the units or target for an approved date fails. If you lost the snapshot, recover it from the original records before approving it.
 2. Commit each approval before starting a provider call. Use a regular Postgres client for the authenticated callback below so you don’t hold a transaction open during network requests.
 3. After a later invocation reports ready, call `dailyReport(sql, who, from, through)` on a signed-in owner's download request. A successful receipt alone cannot release a report. `dailyReport` returns a CSV only when every requested date has a settled success from the same project, environment and model digest.
 
@@ -43,9 +43,34 @@ Apply the optional [table](../saas-starter/daily-inventory.sql) to a development
 
 Keep the approved row intact. In the example, 300 units produce 49,415 stockouts and 299 produce 50,603. Editing Saturday’s balance to 299 between callbacks could attach the 300-unit result to the wrong input. The database rejects that edit even if it bypasses `approveDay`. It also protects the approved owner, date, destination, submission key and timestamp. A callback can still take a lease, bind a run once and save its result once.
 
-For a correction, stop delivery of the affected report. Reconcile the original run and record a separately approved revision in your application. This example only supports one approval per membership and day. Deleting and recreating the row loses the original request key and can submit more work.
+For a correction, stop delivery of the affected report. Reconcile the original run and record a separately approved revision in your application. By default each membership can approve a date once. Deleting and recreating a row loses the original request key and can submit more work.
 
 If you already use the earlier table, check saved rows against your original approvals and receipts first. Apply just the function and trigger at the end of [daily-inventory.sql](../saas-starter/daily-inventory.sql) together in a migration. The trigger checks future updates only. Restrict direct writes to the application and keep membership deletion in the access removal flow.
+
+## Can a new owner accidentally submit the same report again?
+
+**Yes.** A submission key belongs to an approval. The default table allows each owner membership to approve the same UTC date independently. After a lost reply, another owner sees `missing` even when the first job is running. A new approval generates a new key.
+
+The local test loses a reply after acceptance and tries a second owner in two isolated schemas. Both use the same simulated provider. The second owner starts with no access to the first owner's CSV.
+
+| Policy | Second approval | Accepted runs for that day |
+| --- | --- | ---: |
+| One per membership | Allowed, even during the first lease | 2 |
+| One per team | Rejected, even after removing the first owner | 1 |
+
+If your team owes exactly one closing balance a day, apply [the optional team rule](../saas-starter/daily-inventory-team.sql) after the base table. Pause approvals and backfills first. From `saas-starter`, use your development database name in place of `inventory_dev` and run the migration as one transaction.
+
+```sh
+psql -X --dbname=inventory_dev -v ON_ERROR_STOP=1 --single-transaction -f daily-inventory-team.sql
+```
+
+The migration locks writes while it copies existing dates. Two surviving approvals for one team and date abort the migration. Reconcile them before proceeding. Keep the old records intact. **Previously deleted approvals leave no date to copy.** Block backfills for dates with incomplete history until you can reconcile them. Installing the rule cannot recover a lost key.
+
+The trigger writes just the team ID and date to a separate table in the same transaction as the private approval. If the source write rolls back, the date stays free. A conflict on `daily_inventory_team_dates_pkey` (SQLSTATE `23505`) means stop and review. Keep this check on the server. Never use a conflict to grant access to the original run.
+
+The date stays claimed after membership removal, even if the job never started. Deleting the team clears its dates. Use the rule only if your retention policy permits keeping that record and a team has a single stock series. Keep the default for independent reports. For multiple stores or revisions, include the store or revision in both tables’ keys. To retire this rule, stop new approvals, reconcile open days and keep the date history until a replacement check is active.
+
+For a planned handoff, reconcile outstanding dates while the original owner still has access. Have a continuing workspace owner issue a separate server key for the same project and environment. Switch the server and verify it can read an existing run. A new server key does not transfer application approvals. If access must end immediately, revoke it and hold unresolved dates for review.
 
 ## Can one cron invocation a day keep up?
 
@@ -127,11 +152,11 @@ For the example, two attempts of 120 seconds each with 60 seconds of overhead ea
 
 | Observation | Action |
 | --- | --- |
-| `missing` | Look for the original closing balance. Never fill an old date with today's value. |
+| `missing` | Check the original approval and owner. A missing row for this owner says nothing about another owner’s run. Never fill an old date with today’s value. |
 | `busy` or a lost response | A 90-second database lease limits overlapping calls. After expiry, retry that date with the stored key. A stale caller cannot save over a new lease. |
 | `waiting` | The receipt is stored. Check that run again without submitting a replacement. |
 | `expired` | This example stops submitting unbound approvals after seven days. Inspect Runs before deciding what to do. The service's content retention is separate. |
 | `failed`, `timed_out` or `cancelled` | The date stays unresolved. Investigate the run. The helper never creates a replacement automatically. |
 | Complete days but no CSV | Split the requested range where the model or project changed. Each request covers 1 to 31 dates. |
 
-Keep the approval rows while reconciling. Removing a membership deletes its rows. Recreating an approval afterward would create a different key. A job already in flight can finish after access is revoked. Recheck access when serving the file and keep responses private. Deduplication covers the saved request and result. Email, webhooks and other downstream effects need [their own delivery record](completion-webhooks.md).
+Keep the approval rows while reconciling. Removing a membership deletes its private rows. A job already in flight can finish after access is revoked. Recheck access when serving the file and keep responses private. Deduplication covers the saved request and result. Email, webhooks and other downstream effects need [their own delivery record](completion-webhooks.md).
