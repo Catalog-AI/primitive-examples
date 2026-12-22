@@ -60,6 +60,8 @@ npm run integration
 
 [Two completed jobs can still leave a report missing](RECOVERY.md#why-did-two-completed-jobs-produce-only-one-report). The test also delivers one plan twice and checks both promised revisions against PostgreSQL.
 
+If only the current index matters, [test a missed refresh with `keepLastIfActive`](REFRESH.md). Move the fourth upload across a worker claim and check whether every committed package appears.
+
 ## Start with the smallest change
 
 If the application already handles retries, deduplication and authorization, keep its worker intact. Replace only the inline call and keep the existing validation and write logic.
