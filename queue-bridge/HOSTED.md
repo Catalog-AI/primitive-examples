@@ -45,4 +45,25 @@ console.log(run.output.totals, run.usage, run.costMicroUsd);
 JS
 ```
 
-Expect 21,757 demanded, 18,224 allocated and 3,533 unmet. The report's `totals.cost` is an allocation score. For billing, inspect `primitivectl status "$RUN_ID" --json` even after a failure. Once `usage.settledAt` is set, used plus released seconds should equal reserved seconds. Divide `costMicroUsd` by 1,000,000 for the run's dollar charge. Check Usage again for shared headroom.
+Expect 21,757 demanded, 18,224 allocated and 3,533 unmet. The report's `totals.cost` is an allocation score.
+
+## Read the time and charge for one run
+
+Use the same project and `RUN_ID`. This read works even if the job failed. It does not launch a job. Keep the full response private. With CLI 0.2.0 and `jq`, print just the outcome, timing and credit fields.
+
+```sh
+primitivectl status "$RUN_ID" --json | jq -e '
+  select(.operation == "status" and (.attempts | type) == "array") |
+  (.usage.settledAt != null and .usage.usedSeconds != null) as $settled |
+  {status, queueMs, executionMs,
+   usedSeconds: (if $settled then .usage.usedSeconds else null end),
+   costMicroUsd: (if $settled then .costMicroUsd else null end),
+   attempts: [.attempts[] | {number, launched, executionMs,
+     billedSeconds: (if $settled then .billedSeconds else null end)}]}'
+```
+
+- Check `status` even when the command succeeds. A running job can show a raw cost of zero. The filter shows `null` for charges until usage settles. A failed attempt can have billed seconds even when its execution time is unknown.
+- `elapsedMs` measures the status command. For the run, compare `createdAt` and `finishedAt` in the full response. For each attempt, compare `scheduledAt`, `launchRequestedAt`, `startedAt` (worker connection) and `executionStartedAt` in order. A missing endpoint leaves that interval unknown.
+- Divide the settled `costMicroUsd` by 1,000,000 for the dollar charge. Used and released seconds should add up to reserved seconds. Check Usage for remaining credit.
+
+In [one hosted recovery](RESULTS.md#one-hosted-recovery) the status command took 551 ms, the run took 68.776 seconds and the service charged 60 seconds. The worker spent 7.417 seconds in recorded execution.
