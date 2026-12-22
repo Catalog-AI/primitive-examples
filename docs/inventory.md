@@ -73,8 +73,11 @@ The Node.js app reads Postgres, sends the job three numbers and saves the valida
 To test the complete sequence from the examples root, use Node 24.20+ on the 24.x line, npm 11 and a full PostgreSQL installation on macOS or Linux. Run as an ordinary user with `initdb`, `postgres` and `pg_ctl` from the same installation on PATH.
 
 ```sh
-cd saas-starter
-npm ci --ignore-scripts
+cd saas-starter &&
+test -f ./verify-forecast.mjs &&
+test -f ./package-lock.json &&
+test "$(npm prefix)" = "$(pwd -P)" &&
+npm ci --ignore-scripts &&
 npm run test:forecast
 ```
 

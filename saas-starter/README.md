@@ -19,8 +19,11 @@ If you need a row for every day, the [daily report test](../docs/daily-inventory
 Use macOS or Linux, Node 24.20+ on the 24.x line, npm 11 and a complete PostgreSQL 14+ installation with `initdb`, `pg_ctl` and `psql` on PATH. Run as an ordinary user. Start in the examples repository root.
 
 ```sh
-cd saas-starter
-npm ci --ignore-scripts
+cd saas-starter &&
+test -f ./proof-app.mjs &&
+test -f ./package-lock.json &&
+test "$(npm prefix)" = "$(pwd -P)" &&
+npm ci --ignore-scripts &&
 npm test
 ```
 

@@ -9,8 +9,11 @@ Imagine a store closes with 300 units on Saturday, 299 on Sunday and 302 on Mond
 Use Node 24.20+ on the 24.x line, npm 11 and PostgreSQL with `initdb` and `pg_ctl` on your path. Run as an ordinary user on macOS or Linux. Start at the repository root.
 
 ```sh
-cd saas-starter
-npm ci --ignore-scripts --no-fund --no-audit
+cd saas-starter &&
+test -f ./verify-daily.mjs &&
+test -f ./package-lock.json &&
+test "$(npm prefix)" = "$(pwd -P)" &&
+npm ci --ignore-scripts --no-fund --no-audit &&
 npm run test:daily
 ```
 
