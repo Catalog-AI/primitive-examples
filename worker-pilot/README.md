@@ -26,6 +26,32 @@ The same synthetic month has 120 runs. Of these, 115 succeed on the first attemp
 
 **Count the project slot once.** Suppose four reports each need at least 720 seconds and a different job needs at least 800 seconds. All five arrive together and share a one-hour deadline. Each workload fits on its own. Together they need at least 3,680 seconds on the same project, even before startup or retries. Keep one workload on the current worker or move it outside the burst. The worksheet considers one job class at a time.
 
+## Can two job types share a worker?
+
+Suppose the data for one report arrives at 09:04 and the result is due by 09:10. A second report can start at 09:06 and is due by 09:11. A third can run any time from 09:00 to 09:20. Each needs at least four minutes on the same worker.
+
+The total looks fine at twelve minutes out of twenty. **The first two reports need eight minutes between 09:04 and 09:11.** No priority change can create the missing minute. Keep one report on a different worker, make its input available earlier or renegotiate a deadline.
+
+Run the [synthetic example](staggered.json) from this directory. Expect exit 3 and `worst.excessMs` of 60000.
+
+```sh
+node window.mjs < staggered.json
+```
+
+For a private comparison, give [the checker](window.mjs) one row per required job. Use a common time origin and whole milliseconds. The tool accepts up to 1,000 rows and 256 KiB of UTF-8 JSON. Use the literal field names once each and plain integers from zero through 2⁴⁰. The report contains timings and counts. Keep it local.
+
+| Field | What to use |
+| --- | --- |
+| `readyMs` | Earliest possible start once all inputs are available. A delayed worker pickup would make the window look too short. |
+| `dueMs` | Latest acceptable finish, after `readyMs`. Use the actual deadline for each result. |
+| `workMs` | Positive lower bound on how long that job occupies the target slot. Leave out queue time. A fastest observed run could still be beaten. With estimates, treat this as a scenario. |
+
+- **Exit 3, overloaded.** At least one window needs more work than one slot can do. `worst` shows the largest shortage. `minSlotsLowerBound` can come from a different window. If `rowsLongerThanOwnWindow` is positive, adding identical slots cannot save every indivisible job.
+- **Exit 0, inconclusive.** Even a zero shortage can hide an impossible schedule. A job that needs four uninterrupted minutes between 09:00 and 09:06 cannot fit around a second job occupying 09:02 through 09:04. Replay with real startup, retries and other traffic.
+- **Exit 2.** Check the input.
+
+Use this alongside the monthly estimate. Only count capacity available to your project. Do not add the global slot allowance or treat a lower bound as promised capacity.
+
 ## When the answer changes
 
 Take another synthetic month with four jobs per daily burst, 116 first-attempt successes, four recoveries and no exhausted runs. Keep the example's durations. At the published rate the estimate is 120 × 750 successful seconds plus 4 × 430 failed seconds, or **$9.1720** for the month. Suppose moving this calculation adds $1.50 in other costs.
@@ -133,6 +159,7 @@ The failed launches add $4.32, bringing the total to $76.32. Only 12,000 runs re
 - **Deadline.** Each slot completes at most `floor(deadlineSeconds / workSeconds)` whole jobs by the deadline. Divide the peak count by that capacity and round up. One job longer than the deadline cannot fit at any concurrency.
 - **Cadence.** Divide total peak work by the interval between bursts and round up. This estimates the minimum parallelism to avoid accumulating work if that burst recurs indefinitely. The separate monthly check counts only successful computation. Real launch overhead, contention, retries, collection and other traffic add time.
 - **Launch timing.** The calculator separately flags estimates that fill the deadline, cadence or monthly project time. It uses raw launch-to-stop seconds without billing minimums or charge ceilings. For either input format it checks the shortest and longest possible bursts from the supplied runs. If only the slower burst fills the available time, the calculator asks you to test it. Monthly totals cannot locate actual failures or model retry waits. Test the real burst.
+- **Successful launches.** Measure `successSeconds` from the launch request to the provider stop. The runner must exchange its startup token within 120 seconds of scheduling. The attempt timeout then covers setup, calculation and reporting. The two clocks need to agree for this check. With a 3,600-second timeout, 3,700 seconds can fit. A raw duration of 3,719.1 seconds rounds up to 3,720 before the billing cap. Entering 3,720 as elapsed time triggers review. Check the unrounded timing and exclude queueing and settlement. The hold limits charges across the run.
 - **Admission.** Only the backlog overflow is an unconditional admission limit. The work-only staging estimate assumes first-attempt successes. The credit figure for simultaneous acceptance uses the unfinished cap alone. Stage with additional slack and backpressure.
 - **Last initial start.** For a burst within the backlog cap, consider the first launch of each job. A single slot serves the preceding jobs. The range shows how long they could occupy it using the specified launch durations and monthly outcome counts. For example, five successes at 750 seconds put the sixth start at 3,750 seconds. One failure at 430 seconds among the five brings it forward to 3,430 seconds. A retry gets a fresh queue deadline. The range omits retry competition, other traffic and scheduling gaps. A short first attempt can help the next job start while leaving more work to finish.
 - **Billing.** Model only confirmed billable launches. Round each launch up to a second with a 60-second floor and multiply by $0.0001. A run holds and caps its total at `(timeoutSeconds + 60) × maxAttempts` billable seconds. Exclude rejected launches and waived platform failures. Entering zero seconds still bills the minimum. Only count an exhausted run here if all attempts launched and were billable. Use groups for early stops. Recover a missing receipt with the original key. If a run has waived attempts or incomplete records, reconcile it separately and set `comparison.extraMonthlyCents` to `null`. The estimate then covers only the modeled runs. Estimates exclude credits and tax. JSON currency fields use integer microdollars.

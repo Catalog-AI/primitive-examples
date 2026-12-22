@@ -160,6 +160,40 @@ test("monthly occupancy counts failures without charging time minimums as occupa
   );
 });
 
+test("check raw success timing separately from rounded charges and failures", () => {
+  const s = small();
+  s.peak.workSeconds = 3000;
+  s.peak.deadlineSeconds = s.peak.spacingSeconds = 9600;
+  s.comparison.avoidableMonthlyCents = 100;
+  s.attempt.timeoutSeconds = 3600;
+  s.attempt.successSeconds = 3719.1;
+  const possible = assess(s);
+  assert.equal(possible.decision, "Consider a controlled comparison");
+  assert.equal(possible.bill.monthlyMicroUsd, 372000);
+  s.attempt.successSeconds = 3720;
+  const rounded = assess(s);
+  assert.equal(rounded.decision, "Resolve the open checks");
+  assert.deepEqual(rounded.bill, possible.bill);
+  assert.match(rounded.review.join(" "), /launch-to-stop/);
+
+  s.attempt = { timeoutSeconds: 3600, maxAttempts: 2 };
+  const recovery = { runs: 1, failedSeconds: [30], successSeconds: 8000 };
+  s.month = { days: 30, groups: [recovery] };
+  const grouped = assess(s);
+  assert.equal(grouped.decision, "Resolve the open checks");
+  assert.equal(grouped.bill.monthlyMicroUsd, 732000);
+  assert.deepEqual(grouped.review, rounded.review);
+  recovery.successSeconds = 3700;
+  assert.equal(assess(s).decision, "Consider a controlled comparison");
+  s.month.groups.push({
+    runs: 1,
+    failedSeconds: [3800],
+    successSeconds: null,
+    stoppedEarly: true,
+  });
+  assert.doesNotMatch(assess(s).review.join(" "), /launch-to-stop/);
+});
+
 test("meter rounds per launch and keeps the reservation separate", () => {
   const s = small();
   const r = assess(s);

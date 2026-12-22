@@ -1,0 +1,5 @@
+[
+  { "readyMs": 240000, "dueMs": 600000, "workMs": 240000 },
+  { "readyMs": 360000, "dueMs": 660000, "workMs": 240000 },
+  { "readyMs": 0, "dueMs": 1200000, "workMs": 240000 }
+]
