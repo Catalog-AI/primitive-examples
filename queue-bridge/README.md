@@ -28,10 +28,12 @@ Run these commands in this directory with Node 24.20.0 through 24.x.
 
 ```sh
 node demo.mjs
-node demo.mjs --full    # optional CPU stress case, may take minutes
+node compare.mjs --demo
 ```
 
-The demo needs no packages or credentials. It measures a 100 ms timer alongside the same calculation inline and in a thread, compares the complete reports and prints the JSON byte counts. It then simulates an accepted submission with a lost response, a worker restart, a rollback and duplicate delivery. The synthetic pass count caps refinement work. A full round of offsets without an improvement stops it early. Run `node compare.mjs` to compare runtimes with and without this optimization.
+Neither command needs packages or credentials. The demo measures a 100 ms timer alongside the same calculation inline and in a thread, compares the complete reports and prints the JSON byte counts. It then simulates an accepted submission with a lost response, a worker restart, a rollback and duplicate delivery.
+
+`node compare.mjs --demo` replays the first 550-SKU plan once in ordinary Node and once with the JIT disabled. Both runs use the demo’s early exit. Check that the input and report hashes match the demo. The table times the calculation alone. [Compare full rounds with early exit](RESULTS.md#reproduce-it) on a smaller plan with `node compare.mjs`. For a separate CPU stress case, `node demo.mjs --full` can take minutes.
 
 ### Install the test dependencies
 
