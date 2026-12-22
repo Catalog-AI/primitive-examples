@@ -16,6 +16,15 @@ A store wants a private CSV for each simulation. A request supplies a stock leve
 | Keep results | [Run content retention](https://primitivesystems.dev/limits) defaults to seven days on new projects. Owners can choose one, three or seven days for new runs. | Configure an object lifecycle that matches how long customers need access. |
 | Outgrow this sample | Choose another runtime for native packages, network access or more than one hour per attempt. | A general container can use native packages. CPU tasks can run for up to seven days. |
 
+## What if the launch response gets lost?
+
+Save the logical report ID, owner, inputs and model version before sending work. A client timeout can happen after the service accepts the job.
+
+- **Cloud Run Jobs.** The [launch API](https://docs.cloud.google.com/run/docs/reference/rest/v2/projects.locations.jobs/run) returns an operation and lists no caller idempotency key. Pass a stable report reference. Check for the original execution and a verified result before launching again. A [generation precondition of zero](https://docs.cloud.google.com/storage/docs/request-preconditions) can keep a second writer from replacing a live object. It cannot prevent a second execution or its compute cost. If the write conflicts, verify the stored result belongs to this request.
+- **Primitive.** Resume with the original submission key, project, environment, version and input. The [starter](../saas-starter/README.md#what-happens-if-the-user-leaves-and-rejoins) also retires old request IDs so rejoining a team cannot turn a stale retry into another submission.
+
+For a recurring report, [check the promised date](daily-inventory.md#why-did-cron-succeed-when-todays-report-is-missing) even when the scheduler says the launch succeeded.
+
 ## Could a GitHub Actions workflow deliver this CSV?
 
 First identify the reader. For a developer testing the simulation in CI, a build artifact can be convenient. A [manual workflow run](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow) needs repository write access. A signed-in user with [repository read access can download the artifacts](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts).

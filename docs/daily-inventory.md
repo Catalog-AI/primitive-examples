@@ -88,6 +88,35 @@ export async function reportStep(sql, jobs, who, from, through) {
 
 Authenticate the trigger in your application. Derive `who` with integer `user`, `team` and `membership` IDs from server records. The queries require a current owner. Keep the Jobs client in that server with a fixed API origin and a read-and-run key. Never take a key, approved price, destination or run ID from the callback. Only stock, seed and trial count go into the job input. Use non-sensitive values.
 
+## Why did cron succeed when today's report is missing?
+
+Five successful launches can still miss the morning meeting. Suppose the depot owes June 1 through June 6. A command that saves one day at a time, oldest first, can save five valid reports and still leave June 6 unfinished. If the import never arrives, an empty queue can also produce a successful exit.
+
+**Check the promised date in Postgres before the deadline.** Run this check separately from the worker so a missed launch cannot silence the warning. Derive the expected closing date from the customer’s calendar. Using the latest date in the table hides missing imports.
+
+```js
+import { checkDailyDeadline } from "./daily-inventory.mjs";
+
+export async function checkDelivery(sql, who, start, due) {
+  const result = await checkDailyDeadline(sql, who, start, due);
+  if (!result) return { state: "unavailable" };
+  return {
+    state: result.due.state,
+    earlier: result.olderOpen,
+    exportReady: result.rangeReady,
+    review: result.review,
+  };
+}
+```
+
+The check only reads the application database. It requires the same server-authorized owner as the report. Alert on missing access, a failed check or a due state other than `succeeded` while there is still time for a retry. Five launches at 01:30 through 05:30 UTC leave only 30 minutes after the last start. Two 18-minute attempts cannot fit before 06:00.
+
+If customers can use each day independently, call `advanceSchedule(sql, jobs, who, due, due)` for the approved day they need first. Keep checking for its result. Budget for older work separately. If customers need a complete range, keep the original order and resolve the first gap.
+
+Run `npm run test:daily` in `saas-starter`. The June 6 test shows `waiting` even after the simulated provider finishes. Once the application verifies and saves the result, June 6 shows `succeeded`, all five earlier dates stay open and the combined CSV stays unavailable.
+
+On [Render Cron](https://render.com/docs/cronjobs), a scheduled start waits for a running job. Clicking **Trigger Run** cancels the active run. Check for work in progress before intervening. On [Cloud Run Jobs](typescript-cloud-run-jobs.md#what-if-the-launch-response-gets-lost), a launch response still leaves the execution outcome to check.
+
 ## What to check before spending credit
 
 Build `target` from a reviewed deployment in development. It contains `workspaceId`, `projectId`, `environment`, `versionId`, the deployed bundle's SHA-256 `digest` and the approved `maximumCreditMicroUsd` for one day. Check the [live limits](https://primitivesystems.dev/limits) and the estimate for that deployment.

@@ -12,6 +12,7 @@ import {
   approveDay,
   advanceDay,
   advanceSchedule,
+  checkDailyDeadline,
   dailyReport,
   catchUpOnce,
 } from "./daily-inventory.mjs";
@@ -508,6 +509,47 @@ try {
   assert.ok((await collect()).csv);
   assert.equal(state.creates, posts);
 
+  // The customer needs June 6 even while earlier independent days are open.
+  // A deadline monitor must work without starting a job.
+  const firstOpen = "2024-06-01";
+  const due = "2024-06-06";
+  const inspect = () => checkDailyDeadline(sql, who, firstOpen, due);
+  const beforeDeadline = requests.length;
+  assert.equal((await inspect()).due.state, "missing");
+  for (let n = 2; n <= 6; n++)
+    await approveDay(sql, prepared("2024-06-0" + n, 300 + n));
+  const planned = await inspect();
+  assert.deepEqual(planned.due, { date: due, state: "approved" });
+  assert.equal(planned.olderOpen.length, 5);
+  assert.equal(planned.rangeReady, false);
+  assert.equal(
+    await checkDailyDeadline(sql, { ...who, user: 8 }, firstOpen, due),
+    null,
+  );
+  // A missing first day blocks the chronological export.
+  await advanceSchedule(sql, jobs, who, firstOpen, due);
+  assert.equal(requests.length, beforeDeadline);
+
+  const beforeDue = state.creates;
+  const oneDay = () => advanceSchedule(sql, jobs, who, due, due);
+  assert.equal((await oneDay()).csv, null);
+  const today = [...accepted.values()].at(-1);
+  assert.equal(today.input.stock, 306);
+  await finish(today);
+  // Provider success alone cannot mark the deadline met.
+  assert.equal((await inspect()).due.state, "waiting");
+  assert.ok((await oneDay()).csv);
+  assert.equal(state.creates, beforeDue + 1);
+  const afterSave = requests.length;
+  const checked = await inspect();
+  assert.deepEqual(checked.due, { date: due, state: "succeeded" });
+  assert.deepEqual(checked.olderOpen, planned.olderOpen);
+  assert.equal(checked.rangeReady, false);
+  assert.equal((await dailyReport(sql, who, firstOpen, due)).csv, null);
+  assert.equal((await checkDailyDeadline(sql, who, due, due)).rangeReady, true);
+  assert.equal(requests.length, afterSave);
+  console.log("June 6 saved. Five older dates open. Full export withheld.");
+
   // Two individually valid reports from different model builds must
   // not become one unlabelled series.
   const preceding = "2024-03-08";
@@ -532,6 +574,10 @@ try {
   const mixed = await dailyReport(sql, who, preceding, dates[0]);
   assert.equal(mixed.csv, null);
   assert.match(mixed.reason, /model/);
+  const split = await checkDailyDeadline(sql, who, preceding, dates[0]);
+  assert.equal(split.rangeReady, false);
+  assert.deepEqual(split.olderOpen, []);
+  assert.equal(split.review, mixed.reason);
   Object.assign(mode, { version, receipt: undefined, response: undefined });
   const missed = "2024-03-13";
   // Create an old fixture without changing a real approval timestamp.
