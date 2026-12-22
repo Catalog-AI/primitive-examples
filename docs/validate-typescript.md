@@ -94,3 +94,31 @@ You can also [run the exact packaged total](../verify-bundle/README.md) before u
 Stop here. CLI 0.2.0 writes a local plan and suggests deployment even for `validate`. Ignore the plan ID and suggested command. A later upload needs separate deployment authorization and a new preview against the intended project and environment.
 
 If you also have permission to deploy and run this example, [compare the returned JSON with the local 500-cent result](../verify-bundle/result.md). The guide keeps one request key across a lost response. Custom runs use workspace credit.
+
+## Which rate did the job bundle?
+
+An app can use [TypeScript `paths`](https://www.typescriptlang.org/tsconfig/paths.html) to map a package name to a local helper. Signed CLI 0.2.0 and [Node 24’s built-in TypeScript runner](https://nodejs.org/download/release/v24.20.0/docs/api/typescript.html#paths-aliases) ignore those mappings. If a package with that name is installed, the build can succeed with a different rate.
+
+In a local check, the app used 125 cents per unit and the installed package used 126. The type check and CLI preview passed. The Node test and the [packaged check](../verify-bundle/README.md) both caught **504 cents instead of 500**.
+
+To try the fix in the npm SDK example, create `jobs/rate.ts` with `export const rate = 125;` if the file is unused. Add `import { rate } from "./rate.ts";` to `jobs/total.ts` and change `units * 125` to `units * rate`. Run this in Bash from the app root.
+
+```bash
+set -o pipefail
+./node_modules/.bin/tsc --noEmit --allowImportingTsExtensions &&
+node --test total.test.mjs &&
+../tool/node_modules/.bin/primitivectl validate jobs/total.ts --json |
+node --input-type=module -e '
+  import assert from "node:assert/strict";
+  import { readFileSync } from "node:fs";
+  const p = JSON.parse(readFileSync(0, "utf8"));
+  assert.equal(p.status, "preview");
+  assert.deepEqual(p.files.map(f => f.file).sort(), [
+    "jobs/rate.ts", "jobs/total.json", "jobs/total.ts",
+    "node_modules/@primitivesystemsdev/sdk/index.mjs"
+  ]);
+  console.log("Expected files in the total preview");
+'
+```
+
+This exact list is specific to the four-file example. If both implementations belong in a larger job, check the imports in every helper and compare the packaged output with a known result from your app. A file list alone cannot show which rate was used.
