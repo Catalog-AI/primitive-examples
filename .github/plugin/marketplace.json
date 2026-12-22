@@ -4,7 +4,7 @@
     "name": "Agentic Commerce Inc."
   },
   "metadata": {
-    "description": "Diagnose BullMQ stalls or compare TypeScript jobs, retries and costs."
+    "description": "Diagnose BullMQ stalls and delayed starts or compare TypeScript jobs, retries and costs."
   },
   "plugins": [
     {
@@ -15,8 +15,8 @@
     },
     {
       "name": "worker-delay",
-      "version": "0.1.2",
-      "description": "Triage BullMQ stalls, failed lock renewals and interrupted shutdowns using redacted timing summaries. Guidance only.",
+      "version": "0.1.3",
+      "description": "Triage BullMQ stalls, delayed starts, failed lock renewals and interrupted shutdowns using redacted timing summaries. Guidance only.",
       "author": {
         "name": "Agentic Commerce Inc."
       },
@@ -32,8 +32,8 @@
       "source": {
         "source": "github",
         "repo": "primitivesystemsdev/worker-delay",
-        "ref": "v0.1.2",
-        "sha": "caaf458b3f3e2c72efb1a0405a23879912c9040c"
+        "ref": "v0.1.3",
+        "sha": "73dbd1d9a699baa06cba243a764a338d63284907"
       }
     }
   ]

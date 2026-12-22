@@ -30,17 +30,20 @@ assert.equal(github.plugins.length, 2);
 assert.deepEqual(github.plugins[0], c.plugins[0]);
 const diagnostic = github.plugins[1];
 assert.equal(diagnostic.name, "worker-delay");
-assert.equal(diagnostic.version, "0.1.2");
+assert.equal(diagnostic.version, "0.1.3");
+assert.match(diagnostic.description, /delayed starts/);
 assert.equal(diagnostic.repository, "https://github.com/primitivesystemsdev/worker-delay");
 assert.deepEqual(diagnostic.source, {
   source: "github",
   repo: "primitivesystemsdev/worker-delay",
   ref: "v" + diagnostic.version,
-  sha: "caaf458b3f3e2c72efb1a0405a23879912c9040c",
+  sha: "73dbd1d9a699baa06cba243a764a338d63284907",
 });
 const guide = await readFile(new URL("docs/plugins.md", repo), "utf8");
 assert.ok(guide.includes("worker-delay@" + github.name + " (v" + diagnostic.version + ")"));
 assert.ok(guide.includes(diagnostic.repository + "/blob/" + diagnostic.source.sha + "/skills/node-worker-stalls/SKILL.md"));
+assert.ok(guide.includes(diagnostic.repository + "/tree/" + diagnostic.source.sha));
+assert.ok(guide.includes(diagnostic.repository + "/blob/" + diagnostic.source.sha + "/examples/OCCUPANCY.md"));
 const url = "https://primitivesystems.dev/mcp";
 assert.deepEqual((await load(root, "mcp.json")).mcpServers, { docs: { type: "streamable-http", url } });
 assert.deepEqual(await load(root, ".mcp.json"), { mcpServers: { docs: { type: "http", url } } });
