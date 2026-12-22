@@ -285,3 +285,18 @@ export async function dailyReport(sql, identity, from, through) {
       "\n",
   };
 }
+
+// Read from an independent monitor, even if the scheduled worker never ran.
+// The caller specifies the actual UTC closing date promised to the customer.
+export async function checkDailyDeadline(sql, who, from, due) {
+  const report = await dailyReport(sql, who, from, due);
+  if (!report) return null;
+  return {
+    due: report.days.at(-1),
+    olderOpen: report.days
+      .slice(0, -1)
+      .filter((day) => day.state !== "succeeded"),
+    rangeReady: report.csv !== null,
+    review: report.reason ?? null,
+  };
+}
