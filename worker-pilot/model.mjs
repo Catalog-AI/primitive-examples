@@ -423,14 +423,12 @@ export function assess(profile) {
     if (!missingResults) {
       // Shortest observed runs first. A burst containing longer runs may do worse.
       const peakBusy = occupied(groups, p.runs, total);
-      if (month.groups) {
-        const budget =
-          Math.min(p.deadlineSeconds, p.spacingSeconds) * limits.projectSlots;
-        if (peakBusy < budget && occupied(groups, p.runs, total, -1) >= budget)
-          review.push(
-            "Test a peak with the slower runs. They could consume the deadline or the time between peaks.",
-          );
-      }
+      const budget =
+        Math.min(p.deadlineSeconds, p.spacingSeconds) * limits.projectSlots;
+      if (peakBusy < budget && occupied(groups, p.runs, total, -1) >= budget)
+        review.push(
+          "Test a peak with the slower runs. They could consume the deadline or the time between peaks.",
+        );
       if (
         best < p.deadlineSeconds &&
         peakBusy >= p.deadlineSeconds * limits.projectSlots
