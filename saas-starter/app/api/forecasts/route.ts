@@ -209,11 +209,31 @@ export async function GET(request: Request) {
     const run = await jobs.runs.get(report.run_id);
     if (run.id !== report.run_id || run.job !== job)
       throw Error("Unexpected run");
-    if (params.get("download") !== "1" || run.status !== "succeeded") {
+    const download = params.get("download") === "1";
+    const expired = () =>
+      json({ error: "CSV expired. Check your saved files." }, 410);
+    const status = async (csv?: "listed" | "expired" | "unavailable") => {
       if ((await owned(owner, id))?.run_id !== run.id) return missing();
-      return json(
-        { id, status: run.status },
-        params.get("download") === "1" ? 409 : 200,
+      if (download && csv === "expired") return expired();
+      if (download && csv === "unavailable")
+        return json(
+          { error: "CSV unavailable. Check again or contact support." },
+          503,
+        );
+      return json({ id, status: run.status, csv }, download ? 409 : 200);
+    };
+    if (run.status !== "succeeded") return status();
+    if (!run.output || !run.artifacts?.length) {
+      // Files can disappear before the run output. Older clients do not
+      // declare the content deadline. Absence alone does not prove expiry.
+      const deadline =
+        "contentExpiresAt" in run && typeof run.contentExpiresAt === "string"
+          ? Date.parse(run.contentExpiresAt)
+          : NaN;
+      return status(
+        deadline <= Date.now() && !run.artifacts?.length && !run.output
+          ? "expired"
+          : "unavailable",
       );
     }
     const [file] = run.artifacts;
@@ -226,16 +246,25 @@ export async function GET(request: Request) {
       !Number.isSafeInteger(file.size) ||
       file.size < 1 ||
       file.size > (report.monthly ? 3 * 1024 * 1024 : 1024) ||
-      !run.output ||
       typeof run.output !== "object" ||
       !("artifactId" in run.output) ||
       file.id !== run.output.artifactId
     )
       throw Error("Unexpected artifact");
     const expires = Date.parse(file.expiresAt);
-    if (!Number.isFinite(expires) || expires <= Date.now())
-      return json({ error: "Expired" }, 410);
-    const bytes = await jobs.artifacts.downloadVerified(file);
+    if (!Number.isFinite(expires)) throw Error("Unexpected file expiry");
+    if (expires <= Date.now()) return status("expired");
+    if (!download) return status("listed");
+    const bytes = await jobs.artifacts.downloadVerified(file).catch((error) => {
+      if (
+        error instanceof JobsError &&
+        [404, 410].includes(error.status) &&
+        expires <= Date.now()
+      )
+        return null;
+      throw error;
+    });
+    if (!bytes) return status("expired");
     validateInventory(bytes, report);
     // Recheck the owner and saved inputs after waiting for the bytes.
     const current = await owned(owner, id);
@@ -248,7 +277,7 @@ export async function GET(request: Request) {
       current.monthly !== report.monthly
     )
       return missing();
-    if (expires <= Date.now()) return json({ error: "Expired" }, 410);
+    if (expires <= Date.now()) return expired();
     return new Response(new Uint8Array(bytes), {
       headers: {
         ...headers,

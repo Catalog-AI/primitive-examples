@@ -11,6 +11,10 @@ type Report = {
   pending: boolean;
   completion: "succeeded" | "failed" | "timed_out" | "cancelled" | null;
 };
+type Check = {
+  status: string;
+  csv?: "listed" | "expired" | "unavailable";
+};
 const url = "/api/forecasts";
 const terminal: Record<string, string> = {
   succeeded: "Job complete",
@@ -33,7 +37,7 @@ async function read(path: string, options?: RequestInit) {
 
 export default function Forecasts() {
   const [reports, setReports] = useState<Report[]>([]);
-  const [states, setStates] = useState<Record<string, string>>({});
+  const [checks, setChecks] = useState<Record<string, Check>>({});
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("Loading your reports…");
 
@@ -70,14 +74,74 @@ export default function Forecasts() {
     }
   }
 
+  async function reportRequest(id: string, download = false) {
+    const response = await fetch(
+      url + "?id=" + id + (download ? "&download=1" : ""),
+      { cache: "no-store", redirect: "error" },
+    );
+    if (response.status === 401) {
+      setReports([]);
+      setChecks({});
+      setMessage("Sign in again to see your reports.");
+      return;
+    }
+    if (response.status === 404) {
+      setReports((last) => last.filter((report) => report.id !== id));
+      setMessage("Report not found. Check your team access.");
+      return;
+    }
+    return response;
+  }
+
   async function check(id: string) {
     setBusy(true);
     try {
-      const { status } = await read(url + "?id=" + id);
-      setStates((last) => ({ ...last, [id]: status }));
+      const response = await reportRequest(id);
+      if (!response) return;
+      if (!response.ok)
+        throw Error("Could not confirm the report. Check again later.");
+      const { status, csv } = await response.json();
+      setChecks((last) => ({ ...last, [id]: { status, csv } }));
       setMessage("");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Check again later.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function download(id: string) {
+    setBusy(true);
+    setMessage("");
+    try {
+      // The file can expire between Check CSV and the download.
+      const response = await reportRequest(id, true);
+      if (!response) return;
+      if (
+        !response.ok ||
+        response.headers.get("content-type")?.split(";")[0] !== "text/csv"
+      ) {
+        setChecks((last) => ({
+          ...last,
+          [id]: {
+            status: "succeeded",
+            csv: response.status === 410 ? "expired" : "unavailable",
+          },
+        }));
+        return;
+      }
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(await response.blob());
+      link.download = "inventory.csv";
+      document.body.append(link);
+      try {
+        link.click();
+      } finally {
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+      }
+    } catch {
+      setMessage("Download interrupted. Try the same report again.");
     } finally {
       setBusy(false);
     }
@@ -124,12 +188,14 @@ export default function Forecasts() {
       <h2>Your reports</h2>
       <p>
         You can close this tab and return after the run finishes. Only you can
-        download the CSV while you’re a member of the team.
+        download the CSV while you’re a member of the team. Save a copy before
+        it expires. A new simulation may use more credit.
       </p>
       <p role="status">{message}</p>
       <ul>
         {reports.map(({ id, stock, monthly, created, pending, completion }) => {
-          const status = completion ?? states[id];
+          const status = completion ?? checks[id]?.status;
+          const csv = status === "succeeded" ? checks[id]?.csv : undefined;
           return (
             <li key={id}>
               <div>
@@ -149,12 +215,21 @@ export default function Forecasts() {
                 >
                   Resume request
                 </button>
-              ) : status === "succeeded" ? (
-                <a href={url + "?id=" + id + "&download=1"}>Download CSV</a>
-              ) : (
-                <button disabled={busy} onClick={() => check(id)}>
-                  Check status
+              ) : csv === "expired" ? (
+                <p>CSV expired. Check your saved files.</p>
+              ) : csv === "listed" ? (
+                <button disabled={busy} onClick={() => download(id)}>
+                  Download CSV
                 </button>
+              ) : (
+                <>
+                  {csv === "unavailable" && (
+                    <p>CSV unavailable. Check again or contact support.</p>
+                  )}
+                  <button disabled={busy} onClick={() => check(id)}>
+                    {status === "succeeded" ? "Check CSV" : "Check status"}
+                  </button>
+                </>
               )}
             </li>
           );
