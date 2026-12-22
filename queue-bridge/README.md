@@ -106,7 +106,7 @@ const { operationKey, jobId } = await bridge.requestPlan({ tenantId, actorId, pl
 
 If a plan edit must also schedule work, a crash between committing the edit and calling Redis can leave the plan unprocessed. [Record a request in the same database transaction](RECOVERY.md#when-a-plan-edit-must-also-enqueue-work) and schedule the relay in your application. Use the direct call above for requests you can already recover.
 
-Save `jobId` for BullMQ inspection and `operationKey` for database recovery. Concurrent requests from the same actor for this operation share a live queue entry. Different actors get separate authorization checks and share one durable report. Completed deliveries are removed by default. Always read report status from the database, even if the queue entry is gone.
+Save `jobId` for BullMQ inspection and `operationKey` for database recovery. Concurrent direct calls from the same actor for this operation share a live queue entry. With the outbox, each recorded request gets its own delivery and retries of that request can share a live job. Both paths check permissions and share one durable report per operation. Completed deliveries are removed by default. Always read report status from the database, even if the queue entry is gone.
 
 On a shared queue, keep the existing worker and dispatch only `plan-allocation` jobs to `createPlanProcessor({ UnrecoverableError, bridge })` from [the BullMQ adapter](src/bullmq-worker.mjs). This keeps retry classification and error handling in both setups.
 

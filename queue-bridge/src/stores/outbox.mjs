@@ -1,5 +1,5 @@
 import { BridgeError } from "../executors.mjs";
-import { allowed, operationKey, parseScope } from "../operation.mjs";
+import { allowed, digest, operationKey, parseScope } from "../operation.mjs";
 
 // Call on the same open transaction as the plan edit. Propagate any failure
 // so the caller rolls back both writes. Do not pass the pool as tx.
@@ -46,13 +46,21 @@ export async function relayPlan(pool, bridge, queue) {
   let state = "queued";
   let jobId = null;
   try {
-    // Reuse requestPlan's current authorization, job data, deduplication
+    // Reuse requestPlan's current authorization, job data
     // and retry policy. An older request cannot schedule a newer revision.
     const delivery = await bridge.requestPlan(scope, {
       add(name, data, options) {
         if (data.sourceVersion !== row.source_version)
           throw new BridgeError("source_superseded");
-        return queue.add(name, data, options);
+        // Only retries of this request can share a live job. A distinct
+        // request may arrive after a worker decides to deny the first one
+        // but before BullMQ releases that delivery's key.
+        return queue.add(name, data, {
+          ...options,
+          deduplication: {
+            id: "outbox-" + digest([options.deduplication.id, row.id]),
+          },
+        });
       },
     });
     if (typeof delivery.jobId !== "string" || !delivery.jobId)
