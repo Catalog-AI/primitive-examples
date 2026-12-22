@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { hash, randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { mkdtemp, rm } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -47,8 +47,8 @@ async function launch(args, url) {
   }
   throw Error("Local server did not start.");
 }
-async function start() {
-  await launch(["worker.mjs"], "http://127.0.0.1:" + apiPort);
+async function start(worker = "worker.mjs") {
+  await launch([worker], "http://127.0.0.1:" + apiPort);
   await launch(
     [
       "node_modules/next/dist/bin/next",
@@ -103,7 +103,19 @@ try {
   const receipts = () => worker.prepare("SELECT * FROM receipts").all();
   assert.equal(receipts().length, 1);
   const run = receipts()[0].run;
-  await start();
+  // A deploy changed the calculation while the original response was lost.
+  // Only the saved receipt can recover this report.
+  const replacement = join(state, "worker.mjs");
+  await copyFile("worker.mjs", replacement);
+  await mkdir(join(state, "jobs"));
+  await writeFile(
+    join(state, "jobs/report.ts"),
+    `export default {
+      input: { parse: (x) => x },
+      run() { throw new Error("Replacement calculation failed"); }
+    };`,
+  );
+  await start(replacement);
   const list = await (await fetch(api, { headers: { cookie: alice } })).json();
   assert.deepEqual(list.exports, [{ id: requestId, run: null }]);
   assert.equal((await post(bob)).status, 404);

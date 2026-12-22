@@ -14,6 +14,7 @@ const db = new DatabaseSync(resolve(dir, "worker.sqlite"));
 db.exec(
   "CREATE TABLE IF NOT EXISTS receipts (key TEXT PRIMARY KEY, run TEXT UNIQUE, file TEXT UNIQUE, bytes BLOB NOT NULL, digest TEXT NOT NULL)",
 );
+const receipt = db.prepare("SELECT run FROM receipts WHERE key=?");
 const auth = randomBytes(32).toString("hex");
 const port = Number(process.env.DEMO_WORKER_PORT || 4471);
 const uid = (what) => what + "_" + randomBytes(16).toString("hex");
@@ -63,12 +64,15 @@ const http = createServer(async (req, res) => {
         JSON.stringify({ accountId: "demo", month: "2026-11" })
       )
         return reply(422, { error: "Synthetic report only" });
+      // A retry after a lost reply must work even if the job has changed.
+      const saved = receipt.get(key);
+      if (saved) return reply(202, { id: saved.run, status: "queued" });
       const fileId = uid("art");
       const csv = await trial(fileId);
       const { changes } = db
         .prepare("INSERT OR IGNORE INTO receipts VALUES(?,?,?,?,?)")
         .run(key, uid("run"), fileId, csv, hash("sha256", csv));
-      const item = db.prepare("SELECT run FROM receipts WHERE key=?").get(key);
+      const item = receipt.get(key);
       if (changes && process.env.DEMO_DROP_FIRST === "1") {
         req.socket.destroy();
         return;
