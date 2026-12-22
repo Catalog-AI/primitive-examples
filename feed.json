@@ -13,6 +13,31 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/c4f2540a6fc2d7759d9a8913c24873fabfb5cb84",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/c4f2540a6fc2d7759d9a8913c24873fabfb5cb84/queue-bridge/RESULTS.md",
+      "title": "How long does the same BullMQ job take with the JIT off?",
+      "content_text": "From queue-bridge, run node demo.mjs and node compare.mjs --demo. Match the input and report hashes before comparing the first calculation in two fresh Node processes. Queueing and launch time are separate.",
+      "date_published": "2026-12-22T23:11:35Z",
+      "tags": [
+        "bullmq",
+        "nodejs",
+        "performance"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/7276b47706bbc1fbcb68049887d4443fd712496d",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/7276b47706bbc1fbcb68049887d4443fd712496d/queue-bridge/RECOVERY.md",
+      "title": "PostgreSQL saved the edit. Why did BullMQ never receive a job?",
+      "content_text": "Save an outbox row with the edit, then run the relay separately. Retry a lost Redis acknowledgement with the same row. A fresh request after access returns needs its own row so an earlier denial cannot absorb it. Check the committed report even after a successful delivery.",
+      "date_published": "2026-12-22T22:46:13Z",
+      "tags": [
+        "bullmq",
+        "postgresql",
+        "transactional-outbox",
+        "retries"
+      ]
+    },
+    {
       "id": "https://github.com/primitivesystemsdev/examples/commit/287e62ffc230e23141fddacdf4f5108a6eb89d2b",
       "url": "https://github.com/primitivesystemsdev/examples/blob/287e62ffc230e23141fddacdf4f5108a6eb89d2b/worker-pilot/README.md",
       "title": "Can two retries push a four-job burst past an hour?",
