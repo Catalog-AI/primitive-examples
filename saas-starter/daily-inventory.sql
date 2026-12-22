@@ -22,3 +22,29 @@ CREATE TABLE daily_inventory (
   CHECK ((stockouts IS NULL) = (shortfall IS NULL)),
   CHECK (shortfall BETWEEN stockouts AND stockouts * greatest(0,600 - units))
 );
+
+-- A later callback must read the same approval that created the run.
+-- Leave leases mutable. A run ID and its final result can each be set once.
+CREATE FUNCTION protect_daily_inventory() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  IF (NEW.membership_id, NEW.owner_id, NEW.team_id, NEW.day, NEW.units,
+      NEW.target, NEW.submission_id, NEW.approved_at)
+     IS DISTINCT FROM
+     (OLD.membership_id, OLD.owner_id, OLD.team_id, OLD.day, OLD.units,
+      OLD.target, OLD.submission_id, OLD.approved_at)
+     OR (OLD.run_id IS NOT NULL AND NEW.run_id IS DISTINCT FROM OLD.run_id)
+     OR (OLD.outcome IS NOT NULL AND
+         (NEW.outcome, NEW.stockouts, NEW.shortfall) IS DISTINCT FROM
+         (OLD.outcome, OLD.stockouts, OLD.shortfall))
+  THEN
+    RAISE EXCEPTION 'Cannot change a daily inventory approval, bound run or saved result'
+      USING ERRCODE = '23514', CONSTRAINT = 'daily_inventory_frozen';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER daily_inventory_frozen
+BEFORE UPDATE ON daily_inventory
+FOR EACH ROW EXECUTE FUNCTION protect_daily_inventory();

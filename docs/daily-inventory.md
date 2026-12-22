@@ -39,6 +39,14 @@ Apply the optional [table](../saas-starter/daily-inventory.sql) to a development
 2. Commit each approval before starting a provider call. Use a regular Postgres client for the authenticated callback below so you don’t hold a transaction open during network requests.
 3. After a later invocation reports ready, call `dailyReport(sql, who, from, through)` on a signed-in owner's download request. A successful receipt alone cannot release a report. `dailyReport` returns a CSV only when every requested date has a settled success from the same project, environment and model digest.
 
+## Can I correct the closing balance after approval?
+
+Keep the approved row intact. In the example, 300 units produce 49,415 stockouts and 299 produce 50,603. Editing Saturday’s balance to 299 between callbacks could attach the 300-unit result to the wrong input. The database rejects that edit even if it bypasses `approveDay`. It also protects the approved owner, date, destination, submission key and timestamp. A callback can still take a lease, bind a run once and save its result once.
+
+For a correction, stop delivery of the affected report. Reconcile the original run and record a separately approved revision in your application. This example only supports one approval per membership and day. Deleting and recreating the row loses the original request key and can submit more work.
+
+If you already use the earlier table, check saved rows against your original approvals and receipts first. Apply just the function and trigger at the end of [daily-inventory.sql](../saas-starter/daily-inventory.sql) together in a migration. The trigger checks future updates only. Restrict direct writes to the application and keep membership deletion in the access removal flow.
+
 ## Can one cron invocation a day keep up?
 
 **Yes, for next-day results if yesterday’s run finishes before the next check.** Each date needs a submission and a later read, even if the submission receipt already says `succeeded`. A single call to `catchUpOnce` does just one of those steps. With one new date every day, that pace falls behind even when every run succeeds.
