@@ -14,6 +14,7 @@ import {
   advanceSchedule,
   checkDailyDeadline,
   dailyReport,
+  dailyCredit,
   catchUpOnce,
 } from "./daily-inventory.mjs";
 
@@ -210,6 +211,7 @@ try {
   for (const a of accounts) {
     await assert.rejects(approveDay(sql, { ...prepared(dates[0], 300), ...a }));
     assert.equal(await dailyReport(sql, a, dates[0], dates[2]), null);
+    assert.equal(await dailyCredit(sql, a, dates[0], dates[2]), null);
   }
   const first = prepared(dates[0], 300);
   await assert.rejects(
@@ -280,6 +282,14 @@ try {
   );
   assert.equal(finishes.filter((s) => s === "succeeded").length, 1);
   assert.equal(finishes.filter((s) => s === "unchanged").length, 11);
+  const credit = () => dailyCredit(sql, who, dates[0], dates[2]);
+  const partial = await credit();
+  assert.equal(partial.knownCostMicroUsd, 6000);
+  assert.equal(partial.totalCostMicroUsd, null);
+  assert.deepEqual(
+    partial.days.map((d) => d.costMicroUsd),
+    [6000, null, null],
+  );
   assert.equal((await report()).csv, null);
 
   for (const index of [1, 2]) {
@@ -293,6 +303,10 @@ try {
   }
   const complete = await report();
   await assert.rejects(
+    sql`UPDATE daily_inventory SET cost_micro_usd=0 WHERE day=${dates[0]}`,
+    frozen,
+  );
+  await assert.rejects(
     sql`UPDATE daily_inventory SET shortfall=shortfall+1 WHERE day=${dates[0]}`,
     frozen,
   );
@@ -305,6 +319,11 @@ try {
   );
   assert.deepEqual(state, { drop: false, creates: 4, models: 3 });
   const old = requests.length;
+  assert.deepEqual(await credit(), {
+    days: complete.days.map((d) => ({ ...d, costMicroUsd: 6000 })),
+    knownCostMicroUsd: 18000,
+    totalCostMicroUsd: 18000,
+  });
   assert.equal((await tick()).csv, complete.csv);
   for (const date of dates) assert.equal(await advance(date), "unchanged");
   assert.equal(requests.length, old);
@@ -392,6 +411,10 @@ try {
   ]) {
     mode.response = failure;
     await assert.rejects(advance(next));
+    assert.equal(
+      (await dailyCredit(sql, who, dates[0], next)).totalCostMicroUsd,
+      null,
+    );
     assert.equal((await window()).csv, null);
     await expire(next);
   }
@@ -687,6 +710,32 @@ try {
   const stopped = await dailyReport(sql, who, failed, failed);
   assert.equal(stopped.days[0].state, "failed");
   assert.equal(stopped.csv, null);
+  assert.equal(
+    (await dailyCredit(sql, who, failed, failed)).totalCostMicroUsd,
+    6000,
+  );
+  const creditGap = await dailyCredit(sql, who, missed, failed);
+  assert.equal(creditGap.totalCostMicroUsd, null);
+  assert.equal(creditGap.knownCostMicroUsd, 6000);
+  const cancelled = "2024-03-15";
+  await approveDay(sql, prepared(cancelled, 10));
+  assert.equal(await advance(cancelled), "submitted");
+  mode.response = {
+    status: "cancelled",
+    finishedAt: new Date().toISOString(),
+    costMicroUsd: 0,
+    usage: { ...settlement, usedSeconds: 0, releasedSeconds: 360 },
+  };
+  assert.equal(await advance(cancelled), "cancelled");
+  const combined = await dailyCredit(sql, who, failed, cancelled);
+  assert.deepEqual(
+    combined.days.map((d) => d.costMicroUsd),
+    [6000, 0],
+  );
+  assert.equal(combined.totalCostMicroUsd, 6000);
+  console.log(
+    "Four requests, three runs and 18,000 microdollars settled. A failed day used 6,000 with no CSV.",
+  );
   // An accepted job can outlive the app membership that owns its receipt.
   mode.response = undefined;
   await sql`INSERT INTO teams VALUES(13)`;
@@ -711,6 +760,9 @@ try {
     const hidden = await dailyReport(db, successor, date, date);
     assert.equal(hidden.days[0].state, "missing");
     assert.equal(hidden.csv, null);
+    const usage = await dailyCredit(db, successor, date, date);
+    assert.equal(usage.knownCostMicroUsd, null);
+    assert.equal(usage.totalCostMicroUsd, null);
     assert.equal(await advanceDay(db, jobs, selection), "unchanged");
     assert.equal(requests.length, seen);
     if (!guarded) {
@@ -723,6 +775,7 @@ try {
     assert.equal(await approveDay(db, snapshot), "unchanged");
     await db`DELETE FROM team_members WHERE id=25`;
     assert.equal(await dailyReport(db, original, date, date), null);
+    assert.equal(await dailyCredit(db, original, date, date), null);
     await assert.rejects(approveDay(db, second), conflict);
     assert.equal(await advanceDay(db, jobs, selection), "unchanged");
     assert.equal(accepted.size, count + 1);

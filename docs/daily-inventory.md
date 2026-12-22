@@ -48,7 +48,7 @@ Keep the approved row intact. In the example, 300 units produce 49,415 stockouts
 
 For a correction, stop delivery of the affected report. Reconcile the original run and record a separately approved revision in your application. By default each membership can approve a date once. Deleting and recreating a row loses the original request key and can submit more work.
 
-If you already use the earlier table, check saved rows against your original approvals and receipts first. Apply just the function and trigger at the end of [daily-inventory.sql](../saas-starter/daily-inventory.sql) together in a migration. The trigger checks future updates only. Restrict direct writes to the application and keep membership deletion in the access removal flow.
+**Upgrading an existing table.** Check saved rows against the original approvals and receipts. If the table lacks `cost_micro_usd`, apply the `ALTER TABLE` and `CREATE OR REPLACE FUNCTION` statements from [daily-inventory.sql](../saas-starter/daily-inventory.sql) together in a migration before updating the worker. Include the final `CREATE TRIGGER` only if the trigger is missing. Historical outcomes stay readable with an unknown amount. The trigger protects future updates. Restrict direct writes to the application and keep membership deletion in the access removal flow.
 
 ## Can a new owner accidentally submit the same report again?
 
@@ -152,6 +152,22 @@ On [Render Cron](https://render.com/docs/cronjobs), a scheduled start waits for 
 Build `target` from a reviewed deployment in development. It contains `workspaceId`, `projectId`, `environment`, `versionId`, the deployed bundle's SHA-256 `digest` and the approved `maximumCreditMicroUsd` for one day. Check the [live limits](https://primitivesystems.dev/limits) and the estimate for that deployment.
 
 For the example, two attempts of 120 seconds each with 60 seconds of overhead each reserve 360 seconds. At 100 microdollars per second, the maximum hold is **$0.036 per day** or **$0.108 for three days**. Actual charges depend on usage. Limit aggregate spend and concurrency across callers separately. Pause submissions while changing the active deployment or price. The checks happen before submission, and a change during a request can still start billable work. A mismatched receipt stops adoption.
+
+## How much credit did those three reports use?
+
+The local test sends four requests for three runs. Each run settles once for 6,000 microdollars. The example uses **$0.018** of simulated compute credit across the three dates, even though the maximum holds add up to $0.108. A separate failed day uses another $0.006 and has no CSV.
+
+Call [`dailyCredit`](../saas-starter/daily-inventory.mjs) on the server after authorizing both the owner and access to usage for the selected dates. It reads Postgres without contacting the provider. Keep the amounts out of the customer download.
+
+```js
+const usage = await dailyCredit(sql, who, "2024-03-09", "2024-03-11");
+if (!usage) throw new Error("Usage unavailable");
+const { days, knownCostMicroUsd, totalCostMicroUsd } = usage;
+```
+
+- `days` includes every requested date. Only a validated final run read supplies `costMicroUsd`. A confirmed zero differs from `null`, which means unknown. A failed, cancelled or timed-out run can consume credit.
+- `knownCostMicroUsd` sums the known amounts, or stays `null` when none are known. `totalCostMicroUsd` stays `null` until every date has an amount. Both sums stay `null` if the dates cross workspaces, projects or environments.
+- Both figures cover only the runs saved for this membership. Other owners, manual replays and deleted rows can leave charges outside this view. Reconcile with workspace usage before reporting team spend. A settled run alone says nothing about payment or receipt of the file.
 
 ## What happens after an interruption?
 
