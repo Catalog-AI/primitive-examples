@@ -39,6 +39,8 @@ The script never pulls an image. It runs as a non-root user with external networ
 
 Expect `output` equal to `{"cents":500}` and `rejectedInputs` equal to 4. The script runs the signed CLI's validate command with a temporary private HOME. It compares the rebuilt bytes and JSON deployment body with the preview's digest and bodyHash before loading the bytes in a fresh Node process. It compares the bundled job name, retry count and timeout with the manifest. It passes `{"units":4}` to the job's parser and checks the structured result. It also verifies rejection of 0, 1001, a string and an extra field. Any error stops the check. No plan is applied.
 
+If the app uses a local helper with the same name as an installed package, [check which rate the job bundles](../docs/validate-typescript.md#which-rate-did-the-job-bundle). Both the Node test and the bundle can select the same unexpected dependency. Establish the expected value independently.
+
 We also changed only the manifest retry count. The bundled code stayed identical, but the upload hash changed. A stale preview failed the upload comparison. A new preview still needs a separate check that the settings agree with the code.
 
 The child uses Node permissions, an empty environment apart from TZ and a five-second timeout. **Only use trusted synthetic code.** This check does not model the managed Linux runtime, input admission, context methods, storage, receipts, retries or charging. It is unsuitable for untrusted code. A digest confirms a match to the local preview and does not establish that source is safe. Do not generalize the builder options or body format to another version.
