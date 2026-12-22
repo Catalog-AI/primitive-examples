@@ -38,38 +38,67 @@ async function read(path: string, options?: RequestInit) {
 export default function Forecasts() {
   const [reports, setReports] = useState<Report[]>([]);
   const [checks, setChecks] = useState<Record<string, Check>>({});
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState("Loading your reports…");
 
-  async function refresh() {
-    const { reports } = await read(url);
+  async function refresh(signal?: AbortSignal) {
+    const { reports } = await read(url, { signal });
+    if (signal?.aborted) return;
     setReports(reports);
     setMessage(reports.length ? "" : "Your first report will appear here.");
   }
 
+  async function reload(signal?: AbortSignal) {
+    setBusy(true);
+    try {
+      await refresh(signal);
+    } catch {
+      if (signal?.aborted) return;
+      setReports([]);
+      setChecks({});
+      setMessage(
+        "Could not load saved requests. Check your sign-in and refresh the list.",
+      );
+    } finally {
+      if (!signal?.aborted) setBusy(false);
+    }
+  }
+
   useEffect(() => {
-    refresh().catch((error) => setMessage(error.message));
+    const controller = new AbortController();
+    void reload(controller.signal);
+    return () => controller.abort();
   }, []);
 
   async function submit(id: string, stock: number, monthly: boolean) {
     setBusy(true);
+    const reference = "Request " + id.slice(0, 8);
+    setMessage(reference + " · Sending…");
+    let note: string;
     try {
-      await read(url, {
+      const receipt = await read(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, stock, monthly }),
       });
-      await refresh();
-      setMessage("Request accepted. Come back here to check the result.");
+      if (receipt.id !== id || receipt.status !== "accepted")
+        throw Error("No matching receipt. Check your saved requests.");
+      note = "Accepted. Check this report when you return.";
     } catch (error) {
-      // Even when the connection drops, the server may already have saved this request.
-      await refresh().catch(() => {});
-      setMessage(
-        error instanceof Error
+      // A failed response cannot tell us whether the first attempt ran.
+      note =
+        error instanceof Error && error.name === "Error"
           ? error.message
-          : "Refresh to check your requests.",
-      );
+          : "No response. Check your saved requests.";
+    }
+    try {
+      await refresh();
+    } catch {
+      setReports([]);
+      setChecks({});
+      note += " Refresh the list before starting another simulation.";
     } finally {
+      setMessage(reference + " · " + note);
       setBusy(false);
     }
   }
@@ -185,11 +214,21 @@ export default function Forecasts() {
         </label>
         <button disabled={busy}>Run simulation</button>
       </form>
-      <h2>Your reports</h2>
+      <div className={styles.listHeader}>
+        <h2>Your reports</h2>
+        <button type="button" disabled={busy} onClick={() => void reload()}>
+          Refresh list
+        </button>
+      </div>
       <p>
         You can close this tab and return after the run finishes. Only you can
         download the CSV while you’re a member of the team. Save a copy before
-        it expires. A new simulation may use more credit.
+        it expires.
+      </p>
+      <p>
+        <strong>Run simulation</strong> starts a new request that may use
+        credit, even with the same settings. <strong>Refresh list</strong>{" "}
+        checks saved requests without starting work.
       </p>
       <p role="status">{message}</p>
       <ul>
@@ -203,18 +242,28 @@ export default function Forecasts() {
                   {stock} units · {monthly ? "All months" : "Summary"}
                 </strong>
                 <br />
+                <code title={id}>Request {id.slice(0, 8)}</code> ·{" "}
                 <time dateTime={created}>
                   {new Date(created).toLocaleString()}
                 </time>
               </div>
               <span>{pending ? "Unconfirmed" : label(status)}</span>
               {pending ? (
-                <button
-                  disabled={busy}
-                  onClick={() => submit(id, stock, monthly)}
-                >
-                  Resume request
-                </button>
+                <div className={styles.recovery}>
+                  <p id={"resume-" + id}>
+                    If the service accepted this request, resuming retrieves its
+                    run. Otherwise it can start a run and use credit. If you saw
+                    a limit warning, check with the operator first.
+                  </p>
+                  <button
+                    disabled={busy}
+                    aria-label={"Resume request " + id.slice(0, 8)}
+                    aria-describedby={"resume-" + id}
+                    onClick={() => submit(id, stock, monthly)}
+                  >
+                    Resume request
+                  </button>
+                </div>
               ) : csv === "expired" ? (
                 <p>CSV expired. Check your saved files.</p>
               ) : csv === "listed" ? (

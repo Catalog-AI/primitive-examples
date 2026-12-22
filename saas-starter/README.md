@@ -74,6 +74,14 @@ After the SDK checks the bytes, [the inventory validator](app/api/forecasts/vali
 
 These checks depend on the [specific job format](../jobs/inventory-report.ts). They cannot tell whether a plausible set of demands came from the right seed. For a general export, [compare the ordered rows with an independent reference](../docs/csv-completeness.md).
 
+## Can resuming an unconfirmed report use credit?
+
+Yes. **Unconfirmed** means the app has no saved run ID. The first attempt may have been accepted even if the last response was a 429. Stop on a limit warning and check with the operator before submitting again.
+
+- **Refresh list** reads the latest 50 saved requests. It can show a receipt saved in another tab. It cannot recover a receipt the app never stored.
+- **Resume request** sends the same order again if the app still has no receipt. If the service already accepted it, the same key retrieves the run. If it was never accepted, this can start the first run and use credit. Resume only if starting it is still approved.
+- **Run simulation** creates another order. Two tabs with the same stock and format can produce two runs. Match the short reference in the status message to the row. The page uses the full request ID for each action and keeps the service key on the server.
+
 ## Submit a background report from Next.js
 
 The [route](app/api/forecasts/route.ts) checks the user’s session and the request origin. It commits a row with a server-generated submission ID before calling Primitive Systems. These excerpts are checked against that route.
