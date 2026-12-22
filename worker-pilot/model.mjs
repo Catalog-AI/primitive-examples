@@ -371,14 +371,27 @@ export function assess(profile) {
     blocked.push("Calculation exceeds the configured timeout.");
   // Launch can precede exchange. Exchange must happen before provisioning
   // expires and starts the attempt timer. Compare raw time before rounding.
-  const successLimit = attempt.timeoutSeconds + limits.provisioningSeconds;
-  if (
-    groups.some(
-      (g) => g.successSeconds !== null && g.successSeconds >= successLimit,
-    )
-  )
+  const attemptLimit = attempt.timeoutSeconds + limits.provisioningSeconds;
+  const checkSuccess = groups.some(
+    (g) => g.successSeconds !== null && g.successSeconds >= attemptLimit,
+  );
+  // A final failure can run long while the worker stops. A timeout
+  // cannot lead to another attempt in the same run.
+  const checkRetry = groups.some((g) =>
+    g.failedSeconds.some(
+      (seconds, i) =>
+        seconds >= attemptLimit &&
+        (g.successSeconds !== null || i + 1 < g.failedSeconds.length),
+    ),
+  );
+  if (checkSuccess || checkRetry) bill.cashDeltaMicroUsd = null;
+  if (checkSuccess)
     review.push(
       "Check the raw launch-to-stop time and clock alignment. A successful attempt should finish before the provisioning window plus the timeout. The hold caps charges only.",
+    );
+  if (checkRetry)
+    review.push(
+      "Check the raw launch-to-stop time and clocks before counting a retry. A timeout ends the run. Record an authorized replay as a separate run.",
     );
   if (best > p.deadlineSeconds)
     blocked.push("Even an empty project misses the deadline.");
@@ -466,6 +479,7 @@ export function assess(profile) {
       : "Consider a controlled comparison";
   return {
     decision,
+    capacityVerified: false,
     blocked,
     review,
     limits,
