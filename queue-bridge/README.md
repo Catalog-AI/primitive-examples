@@ -29,12 +29,20 @@ Run these commands in this directory with Node 24.20.0 through 24.x.
 ```sh
 node demo.mjs
 node demo.mjs --full    # optional CPU stress case, may take minutes
-
-npm ci --ignore-scripts
-npm test
 ```
 
 The demo needs no packages or credentials. It measures a 100 ms timer alongside the same calculation inline and in a thread, compares the complete reports and prints the JSON byte counts. It then simulates an accepted submission with a lost response, a worker restart, a rollback and duplicate delivery. The synthetic pass count caps refinement work. A full round of offsets without an improvement stops it early. Run `node compare.mjs` to compare runtimes with and without this optimization.
+
+### Install the test dependencies
+
+Use a standalone checkout. If you copy `queue-bridge` into a matching npm workspace, `npm ci` can replace dependencies used by sibling apps. Run this block from `queue-bridge`. If either check fails, stop and use a separate checkout outside the workspace.
+
+```sh
+test -f ./demo.mjs &&
+test "$(npm prefix)" = "$(pwd -P)" &&
+npm ci --ignore-scripts &&
+npm test
+```
 
 The tests include a hand-calculated two-week plan, the bundled job, same-length incorrect output and the **published SDK 0.2.0** against a loopback HTTP fixture. [The simulator](sim/hosted-simulator.mjs) models one attempt per run. Neither test path measures hosted latency, capacity, billing or durability.
 
@@ -106,7 +114,7 @@ The application supplies `authorize(tenantId, actorId, { planId, transaction })`
 
 ## Optional hosted cohort
 
-[The TypeScript entry](jobs/plan-allocation.ts) and [manifest](jobs/plan-allocation.json) work with `primitivectl` 0.2.0. Its builder requires a matching `jobs/NAME.ts` and JSON manifest. The shared module lives under `jobs/` so the application and deployed bundle use the same code. Validation is local. Run `npm ci --ignore-scripts` in this directory first to install esbuild and the SDK. Keep the signed CLI on your PATH separately.
+[The TypeScript entry](jobs/plan-allocation.ts) and [manifest](jobs/plan-allocation.json) work with `primitivectl` 0.2.0. Its builder requires a matching `jobs/NAME.ts` and JSON manifest. The shared module lives under `jobs/` so the application and deployed bundle use the same code. Validation is local. [Install the test dependencies](#install-the-test-dependencies) first for esbuild and the SDK. Keep the signed CLI on your PATH separately.
 
 ```sh
 primitivectl validate jobs/plan-allocation.ts --json
@@ -114,7 +122,7 @@ primitivectl validate jobs/plan-allocation.ts --json
 
 The [signed CLI](https://primitivesystems.dev/docs/install) should report `mode: "offline"`, `status: "preview"` and `reservedSeconds: 1320`. The command uploads nothing and reserves no credit. A submitted run would reserve two attempts of 600 seconds plus 60 seconds of overhead each. At the [current rate](https://primitivesystems.dev/pricing), that holds **$0.132** against available credit. Unused credit is released on settlement. Check both workspace credit and project headroom in Usage.
 
-If the queue process exits after submitting work, reuse the existing operation key and snapshot. Read the saved run ID first. A retry can recover a retained receipt or start work if the first request never arrived. [Limit submissions to one](RECOVERY.md#can-i-stop-after-one-uncertain-submission) when another send would be unsafe. Existing example databases need the [new column](RECOVERY.md#upgrading-an-existing-example-database) before upgrading. Before changing a version or switching modes, [check the pending rows](RECOVERY.md#roll-back-a-cohort).
+If the queue process exits after submitting work, reuse the existing operation key and snapshot. Read the saved run ID first. A retry can recover a retained receipt or start work if the first request never arrived. [Limit submissions to one](RECOVERY.md#can-i-stop-after-one-uncertain-submission) when another send would be unsafe. [Check for a 402 or 429](RECOVERY.md#what-happens-if-the-service-returns-402-or-429) before retrying a failed delivery. Existing example databases need the [new column](RECOVERY.md#upgrading-an-existing-example-database) before upgrading. Before changing a version or switching modes, [check the pending rows](RECOVERY.md#roll-back-a-cohort).
 
 **Check who can activate a version before enabling hosted work.** With SDK 0.2.0, `expectedVersionId` is a [receipt check](src/hosted.mjs). The service selects the active version when it accepts a new run. If that version changes, it can receive the input and consume credit before the bridge rejects the result. Listing versions first leaves the same race. Use only inputs approved for every version that could become active. If a specific version must run, keep the calculation local.
 

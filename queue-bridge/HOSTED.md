@@ -1,6 +1,6 @@
 # Check one hosted plan before connecting BullMQ
 
-Use a fresh development project with no competing deployers. Applying a plan changes the active version. Run `npm ci --ignore-scripts` in this directory on Node 24.20.0. Install the [signed CLI](https://primitivesystems.dev/docs/install) 0.2.0 separately. Skip `init`, which scaffolds a different job.
+Use a fresh development project with no competing deployers. Applying a plan changes the active version. [Install the test dependencies](README.md#install-the-test-dependencies) in a standalone checkout with Node 24.20.0. Install the [signed CLI](https://primitivesystems.dev/docs/install) 0.2.0 separately. Skip `init`, which scaffolds a different job.
 
 This check sends one small synthetic plan to Primitive. The two allowed attempts reserve **$0.132** together. Each launched attempt costs at least $0.006. The [local demo](README.md) needs no account or credit.
 
