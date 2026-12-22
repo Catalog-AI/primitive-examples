@@ -11,7 +11,10 @@ This independent example is maintained by Primitive Systems. It applies to [Open
 Use Node 24.20+ within 24.x for the standalone checks. The app below requires **24.22.1+**. From this directory run
 
 ```sh
-npm ci --ignore-scripts
+test -f ./jobs/demand-forecast.ts &&
+test -f ./package-lock.json &&
+test "$(npm prefix)" = "$(pwd -P)" &&
+npm ci --ignore-scripts &&
 npm test
 ```
 
@@ -26,15 +29,16 @@ The tests use one thread, the actual job module and a loopback HTTP simulator th
 Use [Wasp CLI](https://wasp.sh/docs/quick-start) 0.26.2, npm, Node 24.24.0 and a scratch directory. The CLI and its platform packages cleared the starter’s seven-day release policy on December 21, 2026 at 14:04 UTC. Keep the policy in place. The script checks the three files it may edit against the released template. It refuses an existing forecast directory. Review the script before running it. From this example directory run
 
 ```sh
-example="$PWD"
-work="$(mktemp -d)"
-git clone --branch wasp-v0.26-template --depth 1 https://github.com/wasp-lang/open-saas.git "$work/open-saas"
-test "$(git -C "$work/open-saas" rev-parse HEAD)" = 5bcfcd949120161fb8d7accba466076efe4309d2 || exit 1
-app="$work/open-saas/template/app"
-node apply.mjs "$app"
-git -C "$app" status --short
-git -C "$app" diff
-(cd "$app" && wasp install && wasp compile)
+test -f ./apply.mjs &&
+example="$PWD" &&
+work="$(mktemp -d)" &&
+git clone --branch wasp-v0.26-template --depth 1 https://github.com/wasp-lang/open-saas.git "$work/open-saas" &&
+test "$(git -C "$work/open-saas" rev-parse HEAD)" = 5bcfcd949120161fb8d7accba466076efe4309d2 &&
+app="$work/open-saas/template/app" &&
+node apply.mjs "$app" &&
+git -C "$app" status --short &&
+git -C "$app" diff &&
+(cd "$app" && wasp install && wasp compile) &&
 (cd "$app/.wasp/out/server" && npm run bundle)
 ```
 

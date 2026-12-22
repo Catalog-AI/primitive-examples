@@ -9,8 +9,11 @@ The [Next.js receiver](../saas-starter/app/api/completions/route.ts) and [Postgr
 Use Node 24.20+ on 24.x, npm 11, and PostgreSQL 17 tools on your path. Start at the root of this repository as a non-root user on macOS or Linux.
 
 ```sh
-cd saas-starter
-npm ci --ignore-scripts --no-fund --no-audit
+cd saas-starter &&
+test -f ./proof-completions.mjs &&
+test -f ./package-lock.json &&
+test "$(npm prefix)" = "$(pwd -P)" &&
+npm ci --ignore-scripts --no-fund --no-audit &&
 npm test
 ```
 

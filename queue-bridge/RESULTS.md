@@ -19,12 +19,15 @@ Each child runs the included integer allocation algorithm in a new process. It r
 
 Primitive runs the worker with V8's just-in-time compiler disabled. Compare ordinary Node with `node --jitless` to see how sensitive your own **trusted local** code is to this difference. The flag alone offers no sandbox and says nothing about the target CPU, queue delay, network, isolation or startup. Leave production isolation in place.
 
-For the queue comparison, use a local Docker engine with the images below already downloaded. The test creates disposable PostgreSQL and Redis instances and uses loopback ports. It ignores application database and Redis URLs.
+Run the queue comparison from `queue-bridge/` in a standalone checkout with npm 11 and a local Docker engine. If npm selects a parent workspace, stop and move the example outside that workspace. The test creates disposable PostgreSQL and Redis instances and uses loopback ports. It ignores application database and Redis URLs.
 
 ```sh
-npm ci --ignore-scripts
-docker pull postgres:17-alpine
-docker pull redis:7.4-alpine
+test -f ./integration/compare.mjs &&
+test -f ./package-lock.json &&
+test "$(npm prefix)" = "$(pwd -P)" &&
+npm ci --ignore-scripts &&
+docker pull postgres:17-alpine &&
+docker pull redis:7.4-alpine &&
 node integration/compare.mjs
 ```
 
@@ -40,15 +43,18 @@ For example, suppose one shared slot starts a plan at 0 ms, a notice arrives at 
 
 Yes. In a local three-plan burst the slowest notice waited 800 ms while the worker reported zero stalls. The same calculation in a thread cut that wait to 8 ms. The 120-second lock was far too long to make stalls a useful measure of responsiveness here.
 
-After the setup above, try the optional [worker-delay monitor](https://github.com/primitivesystemsdev/worker-delay). Use this disposable checkout. The archive comes from its GitHub release. The command leaves the dependency files unchanged.
+After the setup above, try the optional [worker-delay monitor](https://github.com/primitivesystemsdev/worker-delay). Use this disposable checkout with npm 11. The archive comes from the GitHub release used in the comparison. Skip this step if your project disallows remote archives.
 
 ```sh
-npm install --ignore-scripts --no-save https://github.com/primitivesystemsdev/worker-delay/releases/download/v0.1.0/primitivesystemsdev-worker-delay-0.1.0.tgz
-WORKER_DELAY=1 node integration/compare.mjs
+test -f ./integration/compare.mjs &&
+test -f ./package-lock.json &&
+test "$(npm prefix)" = "$(pwd -P)" &&
+npm install --ignore-scripts --no-save https://github.com/primitivesystemsdev/worker-delay/releases/download/v0.1.0/primitivesystemsdev-worker-delay-0.1.0.tgz &&
+WORKER_DELAY=1 node integration/compare.mjs &&
 node integration/compare.mjs
 ```
 
-The first command that runs the comparison adds a `probe` object to each line. The second repeats the workload without instrumentation. Run `npm ci --ignore-scripts` again to remove the optional package.
+The first command that runs the comparison adds a `probe` object to each line. The second repeats the workload without instrumentation. Repeat [the standalone test setup](README.md#install-the-test-dependencies) to remove the optional package.
 
 | Work in one BullMQ process | Longest timer delay, ms | Slowest notice with monitor, ms | Slowest notice without monitor, ms |
 | --- | ---: | ---: | ---: |
@@ -141,10 +147,13 @@ Run `node deadlines.mjs 100 1500 --pairs 3 < private.csv` with your limits and p
 
 ### How do I collect my own BullMQ timings?
 
-To rerun the four example configurations, use a fresh checkout with Node, npm and a local Docker engine. Start in `queue-bridge/` with Bash or Zsh. Setup downloads packages and images. The test creates disposable PostgreSQL and Redis instances. No hosted account is needed.
+To rerun the four example configurations, use a standalone checkout with Node 24.20.0, npm 11 and a local Docker engine. Start in `queue-bridge/` with Bash or Zsh. Setup downloads packages and images. The test creates disposable PostgreSQL and Redis instances. No hosted account is needed.
 
 ```sh
 set -o pipefail &&
+test -f ./integration/compare.mjs &&
+test -f ./package-lock.json &&
+test "$(npm prefix)" = "$(pwd -P)" &&
 npm ci --ignore-scripts &&
 docker pull postgres:17-alpine &&
 docker pull redis:7.4-alpine &&

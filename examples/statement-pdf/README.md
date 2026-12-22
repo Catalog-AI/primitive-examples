@@ -9,8 +9,11 @@ Use one immutable snapshot, keep the page order fixed and leave automatic creati
 From the repository root, use Node 24.20 and npm. Installation downloads the locked dependencies. The example then runs locally without a browser, account, queue or network.
 
 ```sh
-cd examples/statement-pdf
-npm ci --ignore-scripts --no-audit --no-fund
+cd examples/statement-pdf &&
+test -f ./jobs/statements.ts &&
+test -f ./package-lock.json &&
+test "$(npm prefix)" = "$(pwd -P)" &&
+npm ci --ignore-scripts --no-audit --no-fund &&
 node demo.mjs
 ```
 

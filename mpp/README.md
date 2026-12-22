@@ -29,8 +29,11 @@ node --test mpp/check-compute.test.mjs
 To check the separate challenge inspector, use npm 11. Review the [script](inspect.mjs), [tests](test.mjs) and lockfile. Only the dependency install needs network access.
 
 ```sh
-cd mpp
-npm ci --ignore-scripts --no-audit --no-fund
+cd mpp &&
+test -f ./inspect.mjs &&
+test -f ./package-lock.json &&
+test "$(npm prefix)" = "$(pwd -P)" &&
+npm ci --ignore-scripts --no-audit --no-fund &&
 npm test
 ```
 
