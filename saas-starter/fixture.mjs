@@ -104,12 +104,28 @@ export async function fixture(job) {
         return reply({
           ...record,
           status: "succeeded",
-          artifacts: [file],
-          output: first.output,
+          // The API hides expired files. The output may outlive the file,
+          // then disappear itself when the run's retention window closes.
+          artifacts: ["hidden", "unavailable", "retired"].includes(state.mode)
+            ? []
+            : [file],
+          output: ["retired", "unavailable"].includes(state.mode)
+            ? null
+            : first.output,
+          contentExpiresAt:
+            state.mode === "retired"
+              ? new Date(0).toISOString()
+              : state.mode === "unavailable"
+                ? undefined
+                : new Date(Date.now() + 86400000).toISOString(),
         });
       }
       assert.equal(url, "/v1/artifacts/file_0/download");
       if (state.beforeDownload) await state.beforeDownload();
+      if (state.fileMissing) {
+        response.statusCode = 404;
+        return reply({ error: { code: "NOT_FOUND", message: "No file" } });
+      }
       response.end(
         state.mode === "corrupt"
           ? Buffer.alloc(first.bytes.length)

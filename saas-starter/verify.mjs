@@ -322,13 +322,43 @@ try {
     assert.equal(state.reads, before + 2);
   }
   delete state.replacement;
+  const submissions = state.posts;
+  for (const [mode, csv] of [
+    ["expired", "expired"],
+    ["hidden", "unavailable"],
+    ["unavailable", "unavailable"],
+    ["retired", "expired"],
+  ]) {
+    state.mode = mode;
+    const before = state.reads;
+    assert.deepEqual(await request(200, one, status), {
+      id,
+      status: "succeeded",
+      csv,
+    });
+    const result = await request(csv === "expired" ? 410 : 503, one, download);
+    assert.match(result.error, csv === "expired" ? /expired/i : /unavailable/i);
+    await request(404, two, status);
+    await request(404, two, download);
+    assert.equal(state.posts, submissions);
+    assert.equal(state.reads, before + 2);
+  }
+  state.mode = "ready";
+  assert.equal((await request(200, one, status)).csv, "listed");
   state.mode = "expiring";
   state.beforeDownload = () => pause(state.deadline - Date.now() + 10);
   const beforeExpiry = state.reads;
   await request(410, one, download);
   assert.equal(state.reads, beforeExpiry + 2);
+  // The provider can also refuse the download after listing the file.
+  state.fileMissing = true;
+  await request(410, one, download);
   delete state.beforeDownload;
   state.mode = "ready";
+  // A 404 before the deadline does not establish expiry.
+  await request(503, one, download);
+  delete state.fileMissing;
+  assert.equal(state.posts, submissions);
   state.beforeDownload = () =>
     sql("UPDATE inventory_reports SET stock = 301 WHERE owner_id = 1");
   await request(404, one, download);

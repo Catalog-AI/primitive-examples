@@ -85,10 +85,23 @@ Bind `receipt.id` to the saved request and return 202. If the connection fails b
 
 ## Deliver the private CSV after a restart
 
+**Job complete** means the calculation finished. Choose **Check CSV** to check whether the service still lists the file. Download and save it before it expires. That check does not start another job.
+
+When you reopen a report, the run can still be successful after the file has disappeared. A known elapsed file or content deadline can explain expiry. A missing file by itself means the CSV is unavailable. Check again or ask the operator to review the original run. If it expired, look for a saved copy. Starting a new simulation can use more credit.
+
 Look up the request using both the request ID and the current user. Check active team membership. Fetch the saved run and require a successful status, the expected job, a single matching output artifact, a valid expiry and a bounded size. The [artifact metadata](../docs/private-downloads.md#which-field-contains-the-sha-256) uses `file.digest` for the SHA-256 of the file. Check the verified bytes against the saved order, then recheck membership and expiry just before responding.
 
 ```ts
-const bytes = await jobs.artifacts.downloadVerified(file);
+const bytes = await jobs.artifacts.downloadVerified(file).catch((error) => {
+  if (
+    error instanceof JobsError &&
+    [404, 410].includes(error.status) &&
+    expires <= Date.now()
+  )
+    return null;
+  throw error;
+});
+if (!bytes) return status("expired");
 validateInventory(bytes, report);
 // Recheck the owner and saved inputs after waiting for the bytes.
 const current = await owned(owner, id);
@@ -101,7 +114,7 @@ if (
   current.monthly !== report.monthly
 )
   return missing();
-if (expires <= Date.now()) return json({ error: "Expired" }, 410);
+if (expires <= Date.now()) return expired();
 return new Response(new Uint8Array(bytes), {
   headers: {
     ...headers,
