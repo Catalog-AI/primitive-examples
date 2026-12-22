@@ -31,7 +31,7 @@ npm test
 
 Look for `"status":"verified"` from the signature check. Then `npm run validate` bundles [the report worker](jobs/report.ts) against its [manifest](jobs/report.json) offline. Expect `"name":"report"`, `"mode":"offline"` and `"status":"preview"`. No job has been deployed. If verification fails, stop and check the source, lockfile and publisher fingerprint. If validation fails, check the entry and its adjacent manifest before you retry.
 
-The test drops the worker connection **after** its SQLite commit. It then restarts the Next.js server and worker, recovers the request, checks another session cannot claim or download it, and verifies the original SHA-256. Finally it corrupts the file without changing its length and checks that the download fails. The test prints elapsed time from process launch through the first verified file. It removes its temporary databases.
+The test drops the worker connection **after** its SQLite commit. It restarts Next.js and the worker with a replacement job that always fails. The original session recovers the saved run and verifies the original SHA-256. Another session cannot claim the request or download its file. Finally it corrupts the file without changing its length and checks that the download fails. The test prints elapsed time from process launch through the first verified file. It removes its temporary databases.
 
 ## Open the demo
 
@@ -41,7 +41,7 @@ To try a lost response, launch with `DEMO_DROP_FIRST=1 npm run dev`. Generate a 
 
 ## How it works
 
-The [route](app/api/exports/route.ts) saves an owner and request ID before submitting. The key combines the local session, request ID and fixed input. A retry can run [the calculation](jobs/report.ts) again. The worker saves only one receipt and file per key.
+The [route](app/api/exports/route.ts) saves an owner and request ID before submitting. The key combines the local session, request ID and fixed input. After checking the key and input, the worker looks up the saved run before starting [the calculation](jobs/report.ts). Two requests arriving before either saves a result can both compute it. The unique key keeps one receipt and file.
 
 The route selects the file ID returned by the job, even if an earlier attempt produced another `report.csv`. It checks the name, type, 4,107 bytes and expected SHA-256 for this sample. The SDK verifies the bytes, then the route rechecks ownership before sending them. Run `node --test reader.test.mjs` to test the handler without starting either server.
 
