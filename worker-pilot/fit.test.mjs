@@ -117,7 +117,11 @@ test("elapsed estimates flag timing risks without changing the optimistic floor 
   s.attempt.successSeconds = 100;
   s.attempt.failedSeconds = 300;
   s.month.recovered = 2;
-  assert.equal(assess(s).review.length, 0); // Both recoveries can be outside the peak.
+  // Both recoveries could fall outside the peak, or together inside it.
+  r = assess(s);
+  assert.deepEqual(r.blocked, []);
+  assert.equal(r.review.length, 1);
+  assert.match(r.review[0], /slower runs/);
   s.month.firstTry = 2;
   assert.ok(
     assess(s).review.some((reason) => reason.includes("peak deadline")),
@@ -485,4 +489,45 @@ test("distinguish confirmed early stops from missing, malformed and exhausted at
   delete stopped.stoppedEarly;
   input.month.groups[0] = stopped;
   assert.throws(() => assess(input), /exhausted/);
+});
+
+test("the same recoveries give the same peak warning in both formats", () => {
+  const fixed = small();
+  fixed.peak = { ...example.peak, runs: 4 };
+  fixed.attempt = { ...example.attempt };
+  fixed.month = { days: 30, firstTry: 116, recovered: 4, exhausted: 0 };
+  fixed.comparison = {
+    repairedPeakSeconds: 5400,
+    avoidableMonthlyCents: 1200,
+    extraMonthlyCents: 150,
+  };
+  const grouped = {
+    ...structuredClone(fixed),
+    attempt: { timeoutSeconds: 900, maxAttempts: 2 },
+    month: {
+      days: 30,
+      groups: [
+        { runs: 116, failedSeconds: [], successSeconds: 750 },
+        { runs: 4, failedSeconds: [430], successSeconds: 750 },
+      ],
+    },
+  };
+  for (const [deadline, spacing] of [
+    [3600, 86400],
+    [4720, 86400],
+    [4800, 4720],
+    [4800, 86400],
+  ]) {
+    for (const profile of [fixed, grouped]) {
+      profile.peak.deadlineSeconds = deadline;
+      profile.peak.spacingSeconds = spacing;
+    }
+    const result = assess(fixed);
+    assert.deepEqual(result, assess(grouped));
+    assert.equal(result.bill.cashDeltaMicroUsd, -1328000);
+    if (Math.min(deadline, spacing) <= 4720) {
+      assert.equal(result.decision, "Resolve the open checks");
+      assert.match(result.review.join(" "), /slower runs/);
+    } else assert.equal(result.decision, "Consider a controlled comparison");
+  }
 });

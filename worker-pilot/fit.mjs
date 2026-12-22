@@ -45,6 +45,7 @@ function format(report, share) {
   if (!share) {
     lines.push(
       "",
+      "Check timings with the JIT disabled. Other jobs share this project slot.",
       `Peak floor           ${p.bestSeconds} s in one project for a ${p.deadlineSeconds} s deadline`,
       `Slots for deadline   ${p.minimumSlots ?? "impossible for one run"} (project cap ${limits.projectSlots}, shared cap ${limits.sharedSlots})`,
       `Slots for cadence    ${p.minimumSteadySlots} minimum`,

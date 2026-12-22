@@ -20,9 +20,19 @@ All six fit under the ten-run project backlog cap in an empty project. If the fi
 
 The same synthetic month has 120 runs. Of these, 115 succeed on the first attempt, four recover and one exhausts both attempts. Only 119 produce a result, so a like-for-like cash comparison is withheld. If every modeled attempt launches and is billed, the estimated bill is **$9.1830**, including **$0.2580** for six failed launches. Each accepted run holds **$0.1920** in credit until settlement. Unused credit returns at settlement. The hold is separate from the bill.
 
+## Before you enter timings
+
+**Measure the calculation in both runtimes.** A warm Node worker can optimize code that a [Primitive worker runs without the JIT](../queue-bridge/RESULTS.md). For a trusted local script, run the same frozen input with `node` and `node --jitless`. Compare outputs and time the first call and repeated calls separately. A local run with the JIT disabled tells you how sensitive the calculation is to that change. Host speed, provisioning and result collection still need separate measurements. Use `comparison.repairedPeakSeconds` for the repaired worker. Keep any estimate of hosted work provisional until you measure it.
+
+**Count the project slot once.** Suppose four reports each need at least 720 seconds and a different job needs at least 800 seconds. All five arrive together and share a one-hour deadline. Each workload fits on its own. Together they need at least 3,680 seconds on the same project, even before startup or retries. Keep one workload on the current worker or move it outside the burst. The worksheet considers one job class at a time.
+
 ## When the answer changes
 
 Take another synthetic month with four jobs per daily burst, 116 first-attempt successes, four recoveries and no exhausted runs. Keep the example's durations. At the published rate the estimate is 120 × 750 successful seconds plus 4 × 430 failed seconds, or **$9.1720** for the month. Suppose moving this calculation adds $1.50 in other costs.
+
+The one-hour deadline still needs a check. Four first-try successes take 3,000 seconds. Two recoveries in that burst add 860 seconds, bringing it to **3,860 seconds** before any retry waits. The monthly counts cannot tell you when those failures happened. Replay the burst before relying on the savings.
+
+For the decisions below, suppose the deadline is 80 minutes (4,800 seconds). Even if all four jobs need a retry, the modeled launches take 4,720 seconds. That leaves only 80 seconds for scheduling and retry waits.
 
 | Evidence | Decision |
 | --- | --- |
@@ -122,7 +132,7 @@ The failed launches add $4.32, bringing the total to $76.32. Only 12,000 runs re
 
 - **Deadline.** Each slot completes at most `floor(deadlineSeconds / workSeconds)` whole jobs by the deadline. Divide the peak count by that capacity and round up. One job longer than the deadline cannot fit at any concurrency.
 - **Cadence.** Divide total peak work by the interval between bursts and round up. This estimates the minimum parallelism to avoid accumulating work if that burst recurs indefinitely. The separate monthly check counts only successful computation. Real launch overhead, contention, retries, collection and other traffic add time.
-- **Launch timing.** The calculator separately flags estimates that fill the deadline, cadence or monthly project time. It uses raw launch-to-stop seconds without billing minimums or charge ceilings. For the peak it takes the shortest eligible runs first. Monthly totals cannot locate actual failures or model retry waits. Test the real burst.
+- **Launch timing.** The calculator separately flags estimates that fill the deadline, cadence or monthly project time. It uses raw launch-to-stop seconds without billing minimums or charge ceilings. For either input format it checks the shortest and longest possible bursts from the supplied runs. If only the slower burst fills the available time, the calculator asks you to test it. Monthly totals cannot locate actual failures or model retry waits. Test the real burst.
 - **Admission.** Only the backlog overflow is an unconditional admission limit. The work-only staging estimate assumes first-attempt successes. The credit figure for simultaneous acceptance uses the unfinished cap alone. Stage with additional slack and backpressure.
 - **Last initial start.** For a burst within the backlog cap, consider the first launch of each job. A single slot serves the preceding jobs. The range shows how long they could occupy it using the specified launch durations and monthly outcome counts. For example, five successes at 750 seconds put the sixth start at 3,750 seconds. One failure at 430 seconds among the five brings it forward to 3,430 seconds. A retry gets a fresh queue deadline. The range omits retry competition, other traffic and scheduling gaps. A short first attempt can help the next job start while leaving more work to finish.
 - **Billing.** Model only confirmed billable launches. Round each launch up to a second with a 60-second floor and multiply by $0.0001. A run holds and caps its total at `(timeoutSeconds + 60) × maxAttempts` billable seconds. Exclude rejected launches and waived platform failures. Entering zero seconds still bills the minimum. Only count an exhausted run here if all attempts launched and were billable. Use groups for early stops. Recover a missing receipt with the original key. If a run has waived attempts or incomplete records, reconcile it separately and set `comparison.extraMonthlyCents` to `null`. The estimate then covers only the modeled runs. Estimates exclude credits and tax. JSON currency fields use integer microdollars.
