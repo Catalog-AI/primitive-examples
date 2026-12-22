@@ -551,6 +551,78 @@ try {
   assert.equal(requests.length, afterSave);
   console.log("June 6 saved. Five older dates open. Full export withheld.");
 
+  // Opt in to a virtual clock. Each trial owns a separate team in the
+  // disposable database so only the arrival times can affect the comparison.
+  if (process.argv.includes("--timing")) {
+    let trials = 0,
+      reference;
+    async function simulate(period, lag, skip = -1) {
+      const id = 100 + ++trials;
+      const actor = { user: 7, membership: id, team: id };
+      await sql`INSERT INTO teams VALUES(${id})`;
+      await sql`INSERT INTO team_members VALUES(${id},${id},7,'owner')`;
+      for (let i = 0; i < 2; i++)
+        assert.equal(
+          await approveDay(sql, { ...prepared(dates[i], 300 - i), ...actor }),
+          "approved",
+        );
+
+      const start = runs.size;
+      let saved = 0,
+        waiting;
+      for (let tick = 0; tick < 1800; tick += period) {
+        if (tick === skip) continue;
+        if (waiting && tick >= waiting.ready) {
+          await finish(waiting.record);
+          waiting = null;
+        }
+        const prior = runs.size;
+        const report = await advanceSchedule(
+          sql,
+          jobs,
+          actor,
+          dates[0],
+          dates[1],
+        );
+        const count = report.days.filter((d) => d.state === "succeeded").length;
+        const now = tick + (count - saved) * 15;
+        saved = count;
+        if (runs.size > prior) {
+          assert.ok(!waiting);
+          assert.equal(runs.size, prior + 1);
+          waiting = {
+            record: [...runs.values()].at(-1),
+            ready: now + 5 + 90 + lag,
+          };
+        }
+        if (!report.csv) continue;
+        assert.equal(runs.size - start, 2);
+        assert.equal(
+          (await checkDailyDeadline(sql, actor, dates[0], dates[1])).rangeReady,
+          true,
+        );
+        reference ??= report.csv;
+        assert.equal(report.csv, reference);
+        return now;
+      }
+      assert.fail("No verified CSV within the simulated window");
+    }
+    for (const period of [60, 120, 300]) {
+      for (const lag of period === 60 ? [0, 10, 11, 25, 26] : [0]) {
+        const normal = await simulate(period, lag);
+        const missed = [];
+        for (let skip = 0; skip <= normal; skip += period)
+          missed.push(await simulate(period, lag, skip));
+        const worst = Math.max(...missed);
+        const next = (seconds) => Math.ceil(seconds / period) * period;
+        assert.equal(normal, next(95 + lag) + next(110 + lag) + 15);
+        assert.equal(worst, normal + period);
+        console.log({ period, lag, normal, worst, latest: worst + period - 1 });
+      }
+    }
+    console.log(trials + " schedules delivered the same CSV.");
+  }
+
   // Two individually valid reports from different model builds must
   // not become one unlabelled series.
   const preceding = "2024-03-08";

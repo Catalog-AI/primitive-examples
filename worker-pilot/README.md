@@ -74,6 +74,46 @@ Suppose a dedicated worker costs $25 a month for one daily report. A scheduled c
 
 With a 1,800-second timeout and 30 successful launches of 1,200 billable seconds each, Primitive usage would be $3.60. Moving the calculation would save $20.40 against today's $25 bill, **but cost $3.60 more than the scheduled repair**. Enter zero for both `avoidableMonthlyCents` and `extraMonthlyCents` because the same $1 stays. If the command meets the deadline and recovers missed reports, set `problemAfterRepair` to `false` and keep it.
 
+### Can a two-minute schedule meet an eight-minute deadline?
+
+**One command can finish in time while a separate submit and collect loop misses the deadline.** Compare the time from the source becoming ready to the owner being able to open the complete report. Include promised dates that never generated a request.
+
+Suppose two approved dates become ready together. Process them serially. Allow five seconds to dispatch each calculation, 90 seconds until its result is readable and 15 seconds to verify and save it. The deadline is 480 seconds after the source becomes ready. Compare two designs.
+
+- A scheduled command starts on the first available callback and does all the work in one process. It needs 220 seconds after it starts.
+- The [daily report loop](../docs/daily-inventory.md#can-one-cron-invocation-a-day-keep-up) submits the first date and exits. A later callback can collect that result and submit the second. Another callback must collect the last result.
+
+| Schedule | One command, worst finish | Separate callbacks, worst finish |
+| --- | ---: | ---: |
+| Every minute | 5 min 39 s | 6 min 14 s |
+| Every two minutes | 7 min 39 s | **8 min 14 s** |
+| Every five minutes | **13 min 39 s** | **20 min 14 s** |
+
+These are modeled times. The source can become ready at any whole second. One callback can be skipped. Every other callback starts on time. Results are visible exactly at the stated boundary. There is no queue delay, overlapping work, retry or cold start.
+
+For the two-minute case, the first callback can be 119 seconds away. The first result is ready 95 seconds after dispatch begins. Collection and the next dispatch add 20 seconds to the second calculation, so the second result is ready 110 seconds after that callback starts. Both waits round up to 120 seconds. Add 120 for a skipped callback and 15 for the final save. That gives 494 seconds.
+
+Run this in a terminal with Node. Change the assumed times to see when another interval is needed. Keep the callback's own work shorter than the interval.
+
+```sh
+node <<'JS'
+const dispatch = 5, work = 90, save = 15, due = 480;
+for (const period of [60, 120, 300]) {
+  const next = seconds => Math.ceil(seconds / period) * period;
+  const wait = period - 1; // latest first tick, whole-second arrivals
+  const oneMiss = period;
+  const start = wait + oneMiss;
+  const command = start + 2 * (dispatch + work + save);
+  const split = start + next(dispatch + work) + next(save + dispatch + work) + save;
+  console.log({ period, command, split, commandLate: command > due, splitLate: split > due });
+}
+JS
+```
+
+To replay the callback order with PostgreSQL, follow the [local setup](../saas-starter/README.md) and run `npm run test:daily -- --timing` in `saas-starter`. The [fixture](../saas-starter/verify-daily.mjs) runs the inventory calculation locally. It advances a simulated clock for submission, settlement and collection. All 42 scenarios produced the same CSV, including late reports. The output shows normal and worst times from an aligned start. `latest` adds the wait before the first callback. `lag` adds seconds before each result becomes readable. On a one-minute schedule, raising this delay from 25 to 26 seconds pushes the worst finish from 434 to 494 seconds.
+
+On your host, skip one invocation before submission and one before collection in separate trials. Compare each promised date with an authorized read by the deadline. Check [overlap and cancellation on Render](https://render.com/docs/cronjobs#single-run-guarantee) or the equivalent policy on your host before relying on the next callback.
+
 ## What can I use from a queue replay?
 
 From this directory in the full checkout, replay two recordings with a 250 ms notice limit and a 1,200 ms batch deadline.

@@ -74,6 +74,8 @@ For a planned handoff, reconcile outstanding dates while the original owner stil
 
 ## Can one cron invocation a day keep up?
 
+For a shorter deadline, [compare one scheduled command with separate submission and collection](../worker-pilot/README.md#can-a-two-minute-schedule-meet-an-eight-minute-deadline). Include the delay before the first callback and the wait to read the final result.
+
 **A daily callback can keep up when it arrives after each run finishes and before the output expires.** Each date needs a submission and a separate read. A single call to `catchUpOnce` does just one of those steps. With one new date every day, that pace falls behind even when every run succeeds.
 
 Use `advanceSchedule` for a daily trigger. It checks the earliest unfinished date. If the first step reads a saved run ID and collects a successful result, the second step can submit the next approved date. The [local test](../saas-starter/verify-daily.mjs) exercises this sequence.
