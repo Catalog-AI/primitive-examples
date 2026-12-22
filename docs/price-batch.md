@@ -56,7 +56,7 @@ const batch = plan.approve(db, owner, shop, {
 });
 ```
 
-A new approval supersedes the old one, including a [single-report approval](accept-prices.md). Changing shop ownership withdraws access. Neither action cancels accepted work or deletes stored data. Apply your own retention policy.
+Use separate IDs for a batch and a single report. The database rejects reuse across the two. A new approval supersedes the old one, including a [single-report approval](accept-prices.md). Changing shop ownership withdraws access. Neither action cancels accepted work or deletes stored data. Apply your own retention policy.
 
 ## Resume without duplicating earlier work
 

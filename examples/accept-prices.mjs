@@ -1,12 +1,22 @@
 // Server-side example for one fixed Jobs project. Derive owner from the
 // session. The browser never chooses a run, file, price digest or version.
-import { hash, randomUUID } from "node:crypto";
+import { hash } from "node:crypto";
 import { preparePriceJob, pricesCsv } from "../jobs/lib/price-audit.ts";
+import { checkVersion, spec } from "./price-version.mjs";
 
-const job = "prepared-prices";
+const job = spec.name;
 const digest = (value) => hash("sha256", value);
 const id = (v) => typeof v === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(v);
 const account = (n) => Number.isSafeInteger(n) && n > 0;
+
+export function isApprovalId(value) {
+  return (
+    id(value) &&
+    /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(
+      value,
+    )
+  );
+}
 
 export function setup(db) {
   db.exec(`
@@ -30,17 +40,34 @@ export function setup(db) {
   `);
 }
 
-// Call once after explicit approval. Each new revision replaces the active
-// comparison. Preserve source data separately under the app's access policy.
-export function approve(db, owner, shop, version, source) {
-  if (!account(owner) || !account(shop) || !id(version))
+// The app saves a randomUUID() with the review before accepting a decision.
+// A retry must carry that same ID, including after a lost approval reply.
+export function approve(db, owner, shop, version, source, revision) {
+  if (
+    !account(owner) ||
+    !account(shop) ||
+    !id(version) ||
+    !isApprovalId(revision)
+  )
     throw Error("Invalid approval.");
   const { inputJson, summary, changes } = preparePriceJob(source);
   if (!inputJson) throw Error("Resolve review items and check the input size.");
   const csv = pricesCsv(changes);
-  const revision = randomUUID();
+  const inputSha = digest(inputJson);
+  const csvSha = digest(csv);
   db.exec("BEGIN IMMEDIATE");
   try {
+    if (db.prepare("SELECT 1 FROM checks WHERE revision=?").get(revision)) {
+      const same = db
+        .prepare(
+          `SELECT 1 FROM checks WHERE ${active} AND shop=? AND version=?
+          AND input_sha=? AND csv_sha=?`,
+        )
+        .get(revision, owner, shop, version, inputSha, csvSha);
+      if (!same) throw Error("Approval unavailable.");
+      db.exec("COMMIT");
+      return revision;
+    }
     const row = db
       .prepare("UPDATE shops SET current=? WHERE shop=? AND owner=?")
       .run(revision, shop, owner);
@@ -54,8 +81,8 @@ export function approve(db, owner, shop, version, source) {
       shop,
       owner,
       version,
-      digest(inputJson),
-      digest(csv),
+      inputSha,
+      csvSha,
       Buffer.byteLength(csv),
       summary.currency,
       summary.compared,
@@ -92,6 +119,10 @@ export async function submit(db, jobs, owner, revision, source) {
   if (!inputJson || digest(inputJson) !== row.input_sha)
     throw Error("Input changed since approval.");
   if (row.run) return true;
+  await checkVersion(jobs, row.version);
+  const fresh = current(db, owner, revision);
+  if (!fresh) return false;
+  if (fresh.run) return true;
   const run = await jobs.runs.create(job, {
     input: JSON.parse(inputJson),
     idempotencyKey: "prices/" + revision,

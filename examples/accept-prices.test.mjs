@@ -1,8 +1,8 @@
 // Use the SDK declared by this checkout. Only the loopback server is contacted.
 import assert from "node:assert/strict";
-import { hash } from "node:crypto";
+import { hash, randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -34,6 +34,21 @@ const source = {
 };
 const csv = "sku,expected_cents,actual_cents\nB,1895,1995\n";
 const input = JSON.parse(preparePriceJob(source).inputJson);
+function listing() {
+  const read = (ext) =>
+    readFileSync(new URL("../jobs/prepared-prices." + ext, import.meta.url));
+  const active = {
+    ...JSON.parse(read("json")),
+    id: version,
+    active: true,
+    digest: hash("sha256", read("mjs")),
+  };
+  return {
+    items: [
+      { name: receipt.job, activeVersionId: version, versions: [active] },
+    ],
+  };
+}
 function open(path = ":memory:") {
   const db = new DatabaseSync(path);
   setup(db);
@@ -49,8 +64,10 @@ test("one saved report across a lost submission, two attempts, duplicate complet
     db.close();
     rmSync(temp, { recursive: true, force: true });
   });
-  const rev = approve(db, owner, shop, version, source);
-  let posts = 0,
+  const decision = randomUUID();
+  const rev = approve(db, owner, shop, version, source, decision);
+  let checks = 0,
+    posts = 0,
     reads = 0,
     downloads = 0,
     fixture,
@@ -72,6 +89,10 @@ test("one saved report across a lost submission, two attempts, duplicate complet
         return send(receipt);
       }
       assert.equal(req.method, "GET");
+      if (req.url === "/v1/jobs") {
+        checks++;
+        return send(listing());
+      }
       reads++;
       if (req.url === "/v1/runs/run_A") return send(fixture.run);
       if (req.url === "/v1/runs/run_A/evidence") return send(fixture.proof);
@@ -99,6 +120,7 @@ test("one saved report across a lost submission, two attempts, duplicate complet
   });
   db.close();
   db = open(path);
+  assert.equal(approve(db, owner, shop, version, source, decision), rev);
   assert.equal(await submit(db, jobs, owner, rev, source), true);
   assert.equal(await submit(db, jobs, owner, rev, source), true);
   await assert.rejects(
@@ -106,6 +128,7 @@ test("one saved report across a lost submission, two attempts, duplicate complet
     /Input changed/,
   );
   assert.equal(posts, 2);
+  assert.equal(checks, 2);
   assert.equal(await accept(db, jobs, 8, rev), false);
   assert.equal(reads, 0);
   await assert.rejects(accept(db, jobs, owner, rev), {
@@ -140,8 +163,135 @@ test("one saved report across a lost submission, two attempts, duplicate complet
   assert.equal(reads, 6);
 });
 
+test("repeating approval while a reply is in flight keeps one request key", async (t) => {
+  const db = open();
+  t.after(() => db.close());
+  const decision = randomUUID();
+  const review = () => approve(db, owner, shop, version, source, decision);
+  const started = Promise.withResolvers();
+  const pending = Promise.withResolvers();
+  const keys = [];
+  const jobs = {
+    jobs: { list: listing },
+    runs: {
+      async create(name, request) {
+        assert.equal(name, receipt.job);
+        assert.deepEqual(request.input, input);
+        keys.push(request.idempotencyKey);
+        if (keys.length === 1) {
+          started.resolve();
+          await pending.promise;
+        }
+        return receipt;
+      },
+    },
+  };
+  const first = submit(db, jobs, owner, review(), source);
+  await Promise.race([started.promise, first]);
+  assert.equal(await submit(db, jobs, owner, review(), source), true);
+  pending.resolve();
+  assert.equal(await first, true);
+  assert.equal(await submit(db, jobs, owner, review(), source), true);
+  assert.deepEqual(keys, ["prices/" + decision, "prices/" + decision]);
+  assert.deepEqual(
+    db
+      .prepare("SELECT run FROM checks")
+      .all()
+      .map((r) => r.run),
+    [receipt.id],
+  );
+});
+
+test("approval retries cannot replace a decision or restore withdrawn access", (t) => {
+  const db = open();
+  t.after(() => db.close());
+  const decide = (key) => approve(db, owner, shop, version, source, key);
+  for (const key of [undefined, "", "review", [randomUUID()]])
+    assert.throws(() => decide(key), /Invalid approval/);
+  const first = decide(randomUUID());
+  const changed = {
+    ...source,
+    catalog: source.catalog.replace("12", "13"),
+    feed: source.feed.replace("12", "13"),
+  };
+  for (const args of [
+    [owner, shop, version, changed],
+    [owner, shop, "ver_other", source],
+    [8, 13, version, source],
+  ])
+    assert.throws(() => approve(db, ...args, first), /unavailable/);
+  assert.equal(decide(first), first);
+  const next = decide(randomUUID());
+  assert.notEqual(next, first);
+  assert.throws(() => decide(first), /unavailable/);
+  assert.equal(decide(next), next);
+  db.exec(
+    "UPDATE shops SET owner=8 WHERE shop=12; UPDATE shops SET owner=7 WHERE shop=12;",
+  );
+  assert.throws(() => decide(next), /unavailable/);
+  assert.equal(
+    db.prepare("SELECT current FROM shops WHERE shop=12").get().current,
+    null,
+  );
+  assert.equal(db.prepare("SELECT count(*) n FROM checks").get().n, 2);
+});
+
+test("stop before a launch on an unverifiable deployment or a withdrawn approval", async (t) => {
+  const db = open();
+  t.after(() => db.close());
+  const revision = approve(db, owner, shop, version, source, randomUUID());
+  let posts = 0;
+  const check = (list) =>
+    submit(
+      db,
+      {
+        jobs: { list },
+        runs: {
+          create: async () => {
+            posts++;
+            return receipt;
+          },
+        },
+      },
+      owner,
+      revision,
+      source,
+    );
+  for (const change of [
+    (job) => job.versions.pop(),
+    (job) => (job.activeVersionId = "ver_changed"),
+    (job) => (job.versions[0].active = false),
+    (job) => (job.versions[0].digest = "changed"),
+    (job) => job.versions[0].inputSchema.required.pop(),
+    (job) => job.versions[0].timeoutSeconds++,
+    (job) => job.versions[0].maxAttempts++,
+  ]) {
+    const snapshot = listing();
+    change(snapshot.items[0]);
+    await assert.rejects(
+      check(() => snapshot),
+      /active job version/,
+    );
+  }
+  await assert.rejects(
+    check(() => {
+      throw Error("Offline");
+    }),
+    /Offline/,
+  );
+  assert.equal(
+    await check(() => {
+      db.exec("UPDATE shops SET owner=8 WHERE shop=12");
+      return listing();
+    }),
+    false,
+  );
+  assert.equal(posts, 0);
+});
+
 function client(record) {
   return {
+    jobs: { list: listing },
     runs: {
       create: async () => receipt,
       get: async () => record.run,
@@ -154,16 +304,26 @@ function client(record) {
 test("owner and approved input are checked before submitting, even for identical CSVs", async (t) => {
   const db = open();
   t.after(() => db.close());
-  assert.throws(() => approve(db, 8, shop, version, source), /unavailable/);
+  assert.throws(
+    () => approve(db, 8, shop, version, source, randomUUID()),
+    /unavailable/,
+  );
   assert.throws(
     () =>
-      approve(db, owner, shop, version, {
-        ...source,
-        feed: "sku,price\nB,19.95\nB,19.95\n",
-      }),
+      approve(
+        db,
+        owner,
+        shop,
+        version,
+        {
+          ...source,
+          feed: "sku,price\nB,19.95\nB,19.95\n",
+        },
+        randomUUID(),
+      ),
     /review/,
   );
-  const rev = approve(db, owner, shop, version, source);
+  const rev = approve(db, owner, shop, version, source, randomUUID());
   const changed = {
     ...source,
     catalog: source.catalog.replace("12", "13"),
@@ -182,7 +342,10 @@ test("owner and approved input are checked before submitting, even for identical
     { job: "other" },
     { versionId: "ver_replaced" },
   ]) {
-    const jobs = { runs: { create: async () => ({ ...receipt, ...other }) } };
+    const jobs = {
+      jobs: { list: listing },
+      runs: { create: async () => ({ ...receipt, ...other }) },
+    };
     await assert.rejects(
       submit(db, jobs, owner, rev, source),
       /active version/,
@@ -190,9 +353,10 @@ test("owner and approved input are checked before submitting, even for identical
   }
   assert.equal(db.prepare("SELECT run FROM checks").get().run, null);
   const jobs = {
+    jobs: { list: listing },
     runs: {
       create: async () => {
-        approve(db, owner, shop, version, changed);
+        approve(db, owner, shop, version, changed, randomUUID());
         return receipt;
       },
     },
@@ -207,7 +371,7 @@ test("owner and approved input are checked before submitting, even for identical
 test("a valid run still needs the reviewed version, result, receipt, evidence and bytes", async (t) => {
   const db = open();
   t.after(() => db.close());
-  const rev = approve(db, owner, shop, version, source);
+  const rev = approve(db, owner, shop, version, source, randomUUID());
   const good = await complete(input);
   assert.equal(await submit(db, client(good), owner, rev, source), true);
   for (const change of [
@@ -264,13 +428,13 @@ test("a valid run still needs the reviewed version, result, receipt, evidence an
 
 test("recheck the shop and revision at write, including identical replacement prices", async (t) => {
   for (const replace of [
-    (db) => approve(db, owner, shop, version, source),
+    (db) => approve(db, owner, shop, version, source, randomUUID()),
     (db) => db.exec("UPDATE shops SET owner=8 WHERE shop=12"),
     (db) => db.exec("UPDATE shops SET current=NULL WHERE shop=12"),
   ]) {
     const db = open();
     t.after(() => db.close());
-    const rev = approve(db, owner, shop, version, source);
+    const rev = approve(db, owner, shop, version, source, randomUUID());
     const record = await complete(input, false);
     const jobs = client(record);
     await submit(db, jobs, owner, rev, source);
@@ -297,7 +461,7 @@ test("independent database handles race to save one header-only comparison", asy
     rmSync(temp, { recursive: true, force: true });
   });
   const same = { ...source, feed: source.feed.replace("19.95", "18.95") };
-  const rev = approve(a, owner, shop, version, same);
+  const rev = approve(a, owner, shop, version, same, randomUUID());
   const jobs = client(
     await complete(JSON.parse(preparePriceJob(same).inputJson), false),
   );
