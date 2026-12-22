@@ -19,7 +19,7 @@
 }
 .page h2 {
   font-size: 1.45rem;
-  margin-top: 2.4rem;
+  margin: 0;
 }
 .page p,
 .page time {
@@ -28,6 +28,8 @@
 .page p {
   margin: 0.4rem 0 1rem;
 }
+.listHeader,
+.recovery,
 .page form,
 .page li {
   display: flex;
@@ -99,4 +101,24 @@
 }
 .page [role="status"]:empty {
   display: none;
+}
+
+.listHeader {
+  margin: 2.4rem 0 0.6rem;
+}
+.page code {
+  font-size: 0.875rem;
+  color: #25544a;
+}
+.recovery {
+  flex-basis: 100%;
+  padding: 0.9rem 1rem;
+  background: #f7f5eb;
+  border-radius: 0.5rem;
+}
+.recovery p {
+  margin: 0;
+  font-size: 0.9375rem;
+  flex: 1 1 20rem;
+  color: #584720;
 }
