@@ -18,7 +18,7 @@ const small = { weeks: 8, skus: 300, warehouses: 8, passes: 4000, seed: 1 };
 const schema = readFileSync(new URL("../schema.sql", import.meta.url), "utf8");
 
 function connect(name) {
-  assert.ok(["original", "repair", "crash_tx", "crash_save", "conditions", "late_revision"].includes(name));
+  assert.ok(["original", "repair", "crash_tx", "crash_save", "conditions", "late_revision", "bad_simple", "bad_leased"].includes(name));
   return new Pool({
     host: "db", database: "lab", user: "lab", password, max: 4,
     options: `-c search_path=${name} -c lock_timeout=2000 -c statement_timeout=10000`,
@@ -202,6 +202,39 @@ async function conditions(pool) {
   assert.equal((await report(pool, 3)).checksum, (await report(pool, 4)).checksum);
 }
 
+// A single poller cannot skip its own rolled-back claim. Simulate an import
+// with a missing actor, then one with evidence of a previous submission.
+async function queueOrder(pool, worker) {
+  const other = { ...job, tenantId: "second", actorId: "reader" };
+  const plan = syntheticPlan({ seed: 91 });
+  await pool.query("INSERT INTO plan_members VALUES ('second','reader')");
+  await pool.query("INSERT INTO plan_sources VALUES ('second','north',1,$1)", [plan]);
+  await enqueue(pool, other);
+  await pool.query("INSERT INTO plan_sources VALUES ('shop','west',1,$1)", [plan]);
+  await enqueue(pool, { ...job, planId: "west" });
+  await pool.query(`
+    UPDATE plan_operations SET requested_by='', ready_at=now()-interval '2 minutes'
+    WHERE tenant_id='shop' AND plan_id='north';
+    UPDATE plan_operations SET requested_by='', ready_at=now()-interval '1 minute',
+      submit_attempts=1, deliveries=3 WHERE plan_id='west'
+  `);
+  assert.deepEqual(await worker(pool), { state: "blocked", code: "invalid_queue_entry" });
+  assert.deepEqual(await worker(pool), { state: "pending", code: "reconcile" });
+  assert.equal((await worker(pool)).state, "written");
+  assert.equal(await worker(pool), null);
+  const rows = await pool.query(`
+    SELECT state, deliveries, submit_attempts, ready_at='infinity' AS held
+    FROM plan_operations WHERE tenant_id='shop' ORDER BY plan_id
+  `);
+  assert.deepEqual(rows.rows, [
+    { state: "blocked", deliveries: 0, submit_attempts: 0, held: false },
+    { state: "pending", deliveries: 3, submit_attempts: 1, held: true },
+  ]);
+  const expected = allocate(planInput(operationKey("second", "north", 1), plan));
+  assert.deepEqual((await pool.query("SELECT tenant_id, output FROM allocation_reports")).rows,
+    [{ tenant_id: "second", output: expected }]);
+}
+
 async function main() {
   const baseline = await fixture("original", ordinary, async (pool) => {
     const version = (await pool.query("SHOW server_version")).rows[0].server_version;
@@ -213,6 +246,8 @@ async function main() {
   const rollback = await fixture("crash_tx", small, crashBeforeCommit);
   const resume = await fixture("crash_save", small, crashAfterSave);
   assert.deepEqual(resume.output, rollback.output);
+  await fixture("bad_simple", {}, (pool) => queueOrder(pool, simple));
+  await fixture("bad_leased", {}, (pool) => queueOrder(pool, leased));
   await fixture("conditions", { passes: 2 }, conditions);
   await fixture("late_revision", { passes: 2 }, lateRevision);
   console.log(JSON.stringify({
@@ -223,7 +258,7 @@ async function main() {
       resumeMs: resume.redeliveryMs, simpleRecoveryMs: rollback.recoveryMs, leasedRecoveryMs: resume.recoveryMs,
       checksum: resume.output.checksum,
     },
-    checks: "identical reports, duplicate enqueue, skip locked, stale claim, revision, late publication, revocation, rollback and resume passed",
+    checks: "identical reports, duplicate enqueue, skip locked, malformed queue head, pending review, stale claim, revision, late publication, revocation, rollback and resume passed",
   }, null, 2));
 }
 

@@ -1,5 +1,6 @@
 import { createPostgresStore, membership } from "../src/stores/postgres.mjs";
-import { inlineExecutor, threadExecutor } from "../src/executors.mjs";
+import { ValidationError, parsePlanInput } from "../src/allocation.mjs";
+import { BridgeError, inlineExecutor, threadExecutor } from "../src/executors.mjs";
 import { allowed, digest, finalResult, operationKey, parseJobData, planInput, validatedResult } from "../src/operation.mjs";
 
 // The operation itself is the queue entry. No second message or lease to reconcile.
@@ -50,6 +51,27 @@ export function enqueue(pool, data) {
   });
 }
 
+// Check a stored entry before it can repeatedly roll back the oldest claim.
+// enqueue writes these fields together, but an import may not have done so.
+function storedJob(row) {
+  if (row.deliveries < 0 || row.deliveries === 2147483647) return null;
+  try {
+    const job = parseJobData({
+      tenantId: row.tenant_id, planId: row.plan_id,
+      sourceVersion: row.source_version, actorId: row.requested_by,
+    });
+    const key = operationKey(job.tenantId, job.planId, job.sourceVersion);
+    const input = parsePlanInput(JSON.parse(row.input_json));
+    if (row.operation_key !== key || input.operationKey !== key ||
+        JSON.stringify(input) !== row.input_json || digest(input) !== row.input_digest) return null;
+    return job;
+  } catch (error) {
+    if (error instanceof SyntaxError || error instanceof ValidationError ||
+        (error instanceof BridgeError && error.code === "invalid_job")) return null;
+    throw error;
+  }
+}
+
 export async function next(tx) {
   const { rows: [row] } = await tx.query(`
     SELECT * FROM plan_operations
@@ -59,10 +81,26 @@ export async function next(tx) {
     ORDER BY ready_at, operation_key FOR UPDATE SKIP LOCKED LIMIT 1
   `);
   if (!row) return null;
-  const job = parseJobData({
-    tenantId: row.tenant_id, planId: row.plan_id,
-    sourceVersion: row.source_version, actorId: row.requested_by,
-  });
+  // A pending local job should have neither a remote submission nor a report.
+  // Keep contradictory evidence for review, even if the input is also invalid.
+  const review = row.mode === "hosted" || row.submit_attempts > 0 ||
+    row.submit_limit !== null || row.expected_version_id !== null || row.compare !== null ||
+    (await tx.query(`
+      SELECT 1 FROM allocation_reports WHERE tenant_id=$1 AND plan_id=$2 AND source_version=$3
+    `, [row.tenant_id, row.plan_id, row.source_version])).rowCount > 0;
+  const job = review ? null : storedJob(row);
+  if (!job) {
+    const result = await tx.query(review ? `
+      UPDATE plan_operations SET ready_at='infinity', error_code=COALESCE(error_code,'reconcile'),
+        updated_at=now() WHERE operation_key=$1
+    ` : `
+      UPDATE plan_operations SET state='blocked', error_code='invalid_queue_entry',
+        lease_id=NULL, lease_until=NULL, updated_at=now() WHERE operation_key=$1
+    `, [row.operation_key]);
+    if (result.rowCount !== 1) throw Error("queue entry changed");
+    return review ? { state: "pending", code: "reconcile" }
+      : { state: "blocked", code: "invalid_queue_entry" };
+  }
   const op = {
     ...job, operationKey: row.operation_key, inputJson: row.input_json, inputDigest: row.input_digest,
     mode: row.mode, stagedOutput: row.staged_output, outputDigest: row.output_digest,
@@ -82,7 +120,7 @@ async function compute(op, executor) {
 export function simple(pool, { beforeCommit } = {}) {
   return transaction(pool, async (tx) => {
     const row = await next(tx);
-    if (!row) return null;
+    if (!row || row.state) return row;
     const { job, op } = row;
     const authorize = membership(tx);
     let result = { state: "blocked", errorCode: "forbidden" };
@@ -114,13 +152,13 @@ export function simple(pool, { beforeCommit } = {}) {
 async function claim(pool, leaseMs) {
   return transaction(pool, async (tx) => {
     const row = await next(tx);
-    if (!row) return null;
+    if (!row || row.state) return row;
     if (row.deliveries >= 3) {
       await tx.query(`
         UPDATE plan_operations SET state='blocked', error_code='retry_limit',
           lease_id=NULL, lease_until=NULL WHERE operation_key=$1
       `, [row.op.operationKey]);
-      return { blocked: true };
+      return { state: "blocked" };
     }
     const op = await createPostgresStore(tx).claim(row.op, leaseMs);
     await tx.query(`
@@ -138,8 +176,7 @@ export async function leased(pool, {
   const started = performance.now();
   const row = await claim(pool, leaseMs);
   const claimMs = performance.now() - started;
-  if (!row) return null;
-  if (row.blocked) return { state: "blocked" };
+  if (!row || row.state) return row;
   const { op, job } = row;
   const store = createPostgresStore(pool);
   const authorize = membership(pool);
