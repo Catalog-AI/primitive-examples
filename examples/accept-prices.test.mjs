@@ -1,4 +1,4 @@
-// Run with the signed Node SDK. Only this test's loopback server is contacted.
+// Use the SDK declared by this checkout. Only the loopback server is contacted.
 import assert from "node:assert/strict";
 import { hash } from "node:crypto";
 import { once } from "node:events";
@@ -8,10 +8,21 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
-import { Jobs } from "@primitivesystems/sdk";
+import project from "../package.json" with { type: "json" };
 import { complete, receipt } from "./price-fixtures.mjs";
 import { preparePriceJob } from "../jobs/lib/price-audit.ts";
 import { accept, approve, report, setup, submit } from "./accept-prices.mjs";
+
+const dependencies = { ...project.dependencies, ...project.devDependencies };
+const clients = ["@primitivesystemsdev/sdk", "@primitivesystems/sdk"].filter(
+  (name) => Object.hasOwn(dependencies, name),
+);
+assert.equal(
+  clients.length,
+  1,
+  "Declare exactly one SDK in the project root. See docs/accept-prices.md.",
+);
+const { Jobs } = await import(clients[0]);
 
 const owner = 7,
   shop = 12,

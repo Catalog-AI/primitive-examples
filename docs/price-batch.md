@@ -65,11 +65,11 @@ Read `batchStatus(db, owner, batch)` for the saved count, next part and whether 
 | State | One explicit action |
 | --- | --- |
 | `next` is a number and `waiting` is false | After authorizing this launch, call `await plan.submitPart(db, jobs, owner, batch, next)`. |
-| Submission reply lost | Check Runs. If retrying the request, reuse the same batch and part. Its idempotency key stays fixed. |
+| Submission reply lost | Check Runs. Retry only while a first execution is still authorized. Reuse the same project, environment, batch and part so the key and input stay fixed. |
 | `waiting` is true | Call `await collectPart(db, jobs, owner, batch, next)`. It returns `"saved"` for a winning save, a run status for unfinished or unsuccessful work, or `null` when unavailable. |
 | Run failed, data expired or a check threw | Stop and investigate. No part is automatically replaced or replayed. |
 | `next` is null | Call `priceBatchReport(db, owner, batch)`. Serve the verified bytes as a [private attachment](private-downloads.md). Withhold the report on null or error. |
 
-Submission checks the target, active job digest and schema, settings and live estimate against an equal share of the approved amount. An AWS estimate must include a positive credit rate. These checks happen before launch. A version or price can change in between. A mismatched receipt may mean work has already started. Check Runs before considering a new approval.
+Submission checks the target, active job digest and schema, settings and live estimate against an equal share of the approved amount. A hosted estimate must include a positive credit rate. These checks happen before launch. A version or price can change in between. A mismatched receipt may mean work has already started. Check Runs before considering a new approval.
 
 Collection checks the successful attempt and [export evidence](accept-prices.md), verifies every file, and checks shop access again before saving. The final download checks the part digests, joins in order and checks the whole file against the original local result. This verifies report contents and export receipts. It cannot verify prices on a live storefront.
