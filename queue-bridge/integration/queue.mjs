@@ -506,6 +506,58 @@ test(
     );
 
     await t.test(
+      "a 429 after a lost reply stops BullMQ and holds the same operation across rollback",
+      async (s) => {
+        const { actor, key } = await seed("submit-paused");
+        const { queue, events, start } = await queueFor(s);
+        const sim = createHostedSimulator({ jobs: { [job.name]: job } });
+        sim.loseNextAcks(1);
+        const create = sim.client.runs.create;
+        let calls = 0;
+        sim.client.runs.create = async (...args) => {
+          if (++calls === 1) return create(...args);
+          throw Object.assign(new Error("private-provider-text"), {
+            status: 429,
+          });
+        };
+        let mode = "hosted";
+        const bridge = makeBridge({
+          rollout: () => mode,
+          hosted: { client: sim.client },
+        });
+        start(bridge);
+        async function deliver() {
+          const { jobId } = await bridge.requestPlan(actor, queue, retry);
+          const queued = await queue.getJob(jobId);
+          await assert.rejects(
+            queued.waitUntilFinished(events, 10_000),
+            /submit_paused_429/,
+          );
+          const failed = await queue.getJob(jobId);
+          assert.equal(failed.failedReason, "submit_paused_429");
+          assert.doesNotMatch(
+            JSON.stringify(failed.stacktrace),
+            /private-provider-text/,
+          );
+          return failed.attemptsMade;
+        }
+        assert.equal(await deliver(), 2);
+        await sim.settle();
+        mode = "thread";
+        assert.equal(await deliver(), 1);
+        const row = await getOp(key);
+        assert.equal(row.state, "blocked");
+        assert.equal(row.error_code, "submit_paused_429");
+        assert.equal(row.submit_attempts, 2);
+        assert.equal(row.remote_run_id, null);
+        assert(row.hosted_target);
+        assert.equal(calls, 2);
+        assert.equal(sim.runCount(), 1);
+        assert.equal(await getReport(key), undefined);
+      },
+    );
+
+    await t.test(
       "BullMQ receives only a safe error code on unexpected failure",
       async (s) => {
         const { actor } = await seed("redaction");

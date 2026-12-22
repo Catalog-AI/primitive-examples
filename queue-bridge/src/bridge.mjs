@@ -115,6 +115,8 @@ export function createPlanBridge({
       };
     }
 
+    let releaseLease = true;
+    let stopDelivery = false;
     try {
       if (drift) {
         throw new BridgeError("source_changed_without_version", {
@@ -138,15 +140,30 @@ export function createPlanBridge({
         written: result.state === "written",
       };
     } catch (error) {
+      stopDelivery = error instanceof BridgeError && error.permanent;
       if (error instanceof BridgeError && error.terminal) {
         op.state = error.terminal;
         op.errorCode = error.code;
-        await store.save(op);
+        try {
+          await store.save(op);
+        } catch (writeError) {
+          if (!error.code.startsWith("submit_paused_")) throw writeError;
+          // Leave any pending lease in place while the operator checks the row.
+          releaseLease = false;
+          throw permanent(error.code + "_hold_unknown");
+        }
       }
       throw error;
     } finally {
       // A hard stop skips this. Only the expired lease's replacement may write.
-      await store.release(op);
+      if (releaseLease) {
+        try {
+          await store.release(op);
+        } catch (error) {
+          // Lease cleanup cannot turn a permanent stop into a queue retry.
+          if (!stopDelivery) throw error;
+        }
+      }
     }
   }
 

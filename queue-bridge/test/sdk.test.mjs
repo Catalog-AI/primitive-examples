@@ -27,7 +27,7 @@ const receipt = {
   statusUrl: "/v1/runs/" + id,
 };
 
-async function fixture(t, respond) {
+async function fixture(t, respond, identityStatus) {
   const requests = [];
   const identity = {
     workspaceId: "local",
@@ -49,6 +49,7 @@ async function fixture(t, respond) {
     };
     requests.push(request);
     if (req.url === "/v1/me") {
+      if (identityStatus) return res.writeHead(identityStatus).end();
       res.writeHead(200).end(JSON.stringify(identity));
       return;
     }
@@ -224,4 +225,120 @@ test("a smaller submission budget stays in force after a restart", async (t) => 
   assert.equal(store.operation(key).state, "blocked");
   assert.equal(store.operation(key).submitLimit, 3);
   assert.equal(requests.filter((r) => r.method === "POST").length, 3);
+});
+
+test("a submission pause blocks another send even with budget left", async (t) => {
+  for (const status of [402, 429]) {
+    let count = 0;
+    const { requests, processJob, store } = await fixture(t, (_req, res) => {
+      if (status === 429 && ++count === 1) return res.destroy();
+      res.writeHead(status, { "Retry-After": "60" }).end(
+        JSON.stringify({
+          error: { code: "limit", message: "private-provider-text" },
+        }),
+      );
+    });
+    if (status === 429)
+      await assert.rejects(processJob(), { code: "submit_unknown" });
+    const code = "submit_paused_" + status;
+    await assert.rejects(processJob(), { code, permanent: true });
+    const before = requests.length;
+    await assert.rejects(processJob(20), { code, permanent: true });
+    assert.equal(requests.length, before);
+    const row = store.operation(key);
+    assert.equal(row.state, "blocked");
+    assert.equal(row.errorCode, code);
+    assert.equal(row.submitAttempts, status === 429 ? 2 : 1);
+    assert.equal(row.remoteRunId, null);
+    assert(row.hostedTarget);
+    const posts = requests.filter((r) => r.method === "POST");
+    assert.equal(posts.length, row.submitAttempts);
+    assert(posts.every((r) => r.key === key && r.body === posts[0].body));
+  }
+});
+
+test("a paused status read stops this delivery and preserves the receipt", async (t) => {
+  let paused = true;
+  const { requests, store, processJob } = await fixture(t, (req, res) => {
+    if (req.method === "POST")
+      return res.writeHead(202).end(JSON.stringify(receipt));
+    if (paused) return res.writeHead(429).end();
+    const output = allocate({ v: 1, operationKey: key, ...syntheticPlan() });
+    res
+      .writeHead(200)
+      .end(JSON.stringify({ ...receipt, status: "succeeded", output }));
+  });
+  await assert.rejects(processJob(), {
+    code: "status_paused_429",
+    permanent: true,
+  });
+  assert.equal(store.operation(key).remoteRunId, id);
+  paused = false;
+  assert.equal((await processJob()).written, true);
+  assert.equal(requests.filter((r) => r.method === "POST").length, 1);
+});
+
+test("a paused identity lookup stops this delivery before submission", async (t) => {
+  for (const status of [402, 429]) {
+    const { requests, processJob, store } = await fixture(
+      t,
+      () => assert.fail("unexpected request"),
+      status,
+    );
+    await assert.rejects(processJob(), {
+      code: "identity_paused_" + status,
+      permanent: true,
+    });
+    assert.deepEqual(
+      requests.map((r) => r.path),
+      ["/v1/me"],
+    );
+    assert.equal(store.operation(key).submitAttempts, 0);
+  }
+});
+
+test("an uncertain pause write stops the delivery and leaves the lease alone", async (t) => {
+  for (const committed of [false, true]) {
+    const { requests, processJob, store } = await fixture(
+      t,
+      (_request, res) => {
+        res.writeHead(429).end();
+      },
+    );
+    const save = store.save;
+    store.save = async (op) => {
+      if (op.state !== "blocked") return save(op);
+      if (committed) await save(op);
+      throw new Error("private-database-text");
+    };
+    await assert.rejects(processJob(), {
+      code: "submit_paused_429_hold_unknown",
+      permanent: true,
+    });
+    const row = store.operation(key);
+    assert.equal(row.state, committed ? "blocked" : "pending");
+    assert(row.leaseId);
+    store.save = save;
+    await assert.rejects(processJob(), {
+      code: committed ? "submit_paused_429" : "operation_busy",
+    });
+    assert.deepEqual(
+      requests.map((r) => r.method),
+      ["GET", "POST"],
+    );
+  }
+});
+
+test("a cleanup error cannot turn a pause into a queue retry", async (t) => {
+  const { processJob, store } = await fixture(t, (_req, res) => {
+    res.writeHead(402).end();
+  });
+  store.release = async () => {
+    throw new Error("private-database-text");
+  };
+  await assert.rejects(processJob(), {
+    code: "submit_paused_402",
+    permanent: true,
+  });
+  assert.equal(store.operation(key).state, "blocked");
 });
