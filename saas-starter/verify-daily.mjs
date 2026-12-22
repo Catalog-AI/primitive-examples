@@ -135,7 +135,9 @@ try {
           res.destroy();
           return;
         }
-        return await send({ ...record.run, ...mode.receipt });
+        // Even a completed submission receipt omits output and settlement.
+        const { id, job, versionId, status } = record.run;
+        return await send({ id, job, versionId, status, ...mode.receipt });
       }
       assert.equal(req.method, "GET");
       assert.ok(req.url.startsWith("/v1/runs/"));
@@ -417,10 +419,10 @@ try {
   for (const [index, day] of series.entries()) {
     await approveDay(sql, prepared(day, 300 + index));
     const result = await scheduled(day);
-    assert.deepEqual(result.days.map((d) => d.state), [
-      ...Array(index).fill("succeeded"),
-      "waiting",
-    ]);
+    assert.deepEqual(
+      result.days.map((d) => d.state),
+      [...Array(index).fill("succeeded"), "waiting"],
+    );
     assert.equal(result.csv, null);
     assert.equal(accepted.size, offset + index + 1);
     await finish([...accepted.values()].at(-1));
@@ -451,6 +453,60 @@ try {
   assert.equal((await scheduled(later)).days.at(-2).state, "waiting");
   assert.equal((await scheduled(later)).days.at(-1).state, "approved");
   assert.equal(accepted.size, offset + 4);
+
+  // A retry can recover a finished run with little retention time left.
+  // Use the second step to read it. Never also submit the following date.
+  const lost = "2024-05-01";
+  const tomorrow = "2024-05-02";
+  await approveDay(sql, prepared(lost, 300));
+  await approveDay(sql, prepared(tomorrow, 301));
+  const recover = () => advanceSchedule(sql, jobs, who, lost, tomorrow);
+  const previous = accepted.size;
+  state.drop = true;
+  await assert.rejects(recover());
+  assert.equal(accepted.size, previous + 1);
+  const pending = [...accepted.values()].at(-1);
+  assert.equal((await recover()).days[0].state, "busy");
+  await finish(pending);
+  await expire(lost);
+  const retryAt = requests.length;
+  const recovered = await recover();
+  assert.deepEqual(
+    recovered.days.map((day) => day.state),
+    ["succeeded", "approved"],
+  );
+  assert.equal(accepted.size, previous + 1);
+  assert.deepEqual(
+    requests.slice(retryAt).filter(([, url]) => url.includes("/runs")),
+    [
+      ["POST", "/v1/jobs/inventory/runs"],
+      ["GET", "/v1/runs/" + pending.run.id],
+    ],
+  );
+  pending.run.output = null; // The provider no longer holds this result.
+  assert.ok((await dailyReport(sql, who, lost, lost)).csv);
+  assert.equal((await recover()).days[1].state, "waiting");
+  assert.equal(accepted.size, previous + 2);
+  console.log("Recovered a finished run and saved its result in one callback.");
+
+  // If collection fails, the receipt must survive. After the lease ends,
+  // retry the read alone without a second submission or a fabricated CSV.
+  const retryDay = "2024-05-03";
+  await approveDay(sql, prepared(retryDay, 302));
+  const collect = () => advanceSchedule(sql, jobs, who, retryDay, retryDay);
+  state.drop = true;
+  await assert.rejects(collect());
+  const incomplete = [...accepted.values()].at(-1);
+  await finish(incomplete);
+  await expire(retryDay);
+  mode.response = { output: null };
+  await assert.rejects(collect(), { name: "ZodError" });
+  mode.response = undefined;
+  assert.equal((await collect()).csv, null);
+  await expire(retryDay);
+  const posts = state.creates;
+  assert.ok((await collect()).csv);
+  assert.equal(state.creates, posts);
 
   // Two individually valid reports from different model builds must
   // not become one unlabelled series.

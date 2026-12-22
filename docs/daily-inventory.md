@@ -49,9 +49,9 @@ If you already use the earlier table, check saved rows against your original app
 
 ## Can one cron invocation a day keep up?
 
-**Yes, for next-day results if yesterday’s run finishes before the next check.** Each date needs a submission and a later read, even if the submission receipt already says `succeeded`. A single call to `catchUpOnce` does just one of those steps. With one new date every day, that pace falls behind even when every run succeeds.
+**A daily callback can keep up when it arrives after each run finishes and before the output expires.** Each date needs a submission and a separate read. A single call to `catchUpOnce` does just one of those steps. With one new date every day, that pace falls behind even when every run succeeds.
 
-Use `advanceSchedule` for a daily trigger. It checks the earliest unfinished date. If it saves a successful result, it can also submit the next approved date. The [local test](../saas-starter/verify-daily.mjs) exercises this sequence.
+Use `advanceSchedule` for a daily trigger. It checks the earliest unfinished date. If the first step reads a saved run ID and collects a successful result, the second step can submit the next approved date. The [local test](../saas-starter/verify-daily.mjs) exercises this sequence.
 
 | Callback | Result saved | New submission |
 | --- | --- | --- |
@@ -60,7 +60,13 @@ Use `advanceSchedule` for a daily trigger. It checks the earliest unfinished dat
 | Third | April 2 | April 3 |
 | Follow-up with no new approval | April 3 | None |
 
-The last read matters. Keep the trigger active until the last result is saved. For same-day delivery, schedule a later check that day. A missed callback or a run still in progress needs extra checks to catch up. Alert on the oldest unfinished date before its approval or results expire.
+### What if the reply gets lost?
+
+Suppose a run starts at 00:10 UTC, finishes at 00:11 and has one day of content retention. The app never receives the first reply. A [same-key retry](field-guide.md#what-happens-when-the-server-loses-the-response) at 00:10 the following day recovers a receipt marked `succeeded`. That leaves **one minute** to collect the result. The receipt contains neither the calculation nor the final charge.
+
+When the first step recovers a finished receipt, `advanceSchedule` saves the run ID and uses its second step to read that same run immediately. It checks access again, verifies the settlement and validates the output. The next approved date waits for another invocation. If the read fails, keep the ID and retry the read after the lease ends. An expired result cannot be recovered by submitting the same key again.
+
+Allow time for a delayed callback and another attempt before expiry. Schedule an extra check to catch up after recovery, a missed callback or a slow run. Keep checking until the final result is saved. Alert on the oldest unfinished date while there is time to act.
 
 Start the window at the oldest date you still owe. Include up to 31 consecutive closed days. Keep the window anchored across restarts. Sliding it forward can hide a gap. A missing, busy, expired or failed first date blocks later submissions in this helper. Inspect the returned days before scheduling another invocation. Use `catchUpOnce` for a more frequent trigger that can process other approved dates around a missing day.
 

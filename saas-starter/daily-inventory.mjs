@@ -112,6 +112,8 @@ function verifyRun(run, row) {
     throw Error("Check the inventory run before continuing");
 }
 
+const finalStates = ["failed", "timed_out", "cancelled", "succeeded"];
+
 function outcome(run, row) {
   if (
     [
@@ -124,7 +126,7 @@ function outcome(run, row) {
   )
     return {};
   if (
-    !["failed", "timed_out", "cancelled", "succeeded"].includes(run.status) ||
+    !finalStates.includes(run.status) ||
     !run.finishedAt ||
     !run.usage?.settledAt ||
     run.usage.settlementCount !== 1 ||
@@ -160,14 +162,20 @@ function outcome(run, row) {
 // Advance one previously approved day by one step. A lease reduces duplicate
 // calls. If the caller dies, the next holder reuses the same submission ID.
 export async function advanceDay(sql, jobs, selection) {
+  const step = await advanceStep(sql, jobs, selection);
+  return step.state;
+}
+
+async function advanceStep(sql, jobs, selection, collectId = null) {
   const key = request.parse(selection);
   const [row] = await sql`UPDATE daily_inventory
     SET lease=gen_random_uuid(),lease_until=clock_timestamp()+interval '90 seconds'
     WHERE ${matches(sql, key)} AND day=${key.date} AND outcome IS NULL
+      AND (${collectId}::text IS NULL OR run_id=${collectId})
       AND (lease IS NULL OR lease_until<=clock_timestamp())
       AND (run_id IS NOT NULL OR approved_at>clock_timestamp()-interval '7 days')
     RETURNING submission_id,lease,units,target,run_id`;
-  if (!row) return "unchanged";
+  if (!row) return { state: "unchanged" };
   const stillHeld = () => sql`${matches(sql, key)} AND day=${key.date}
     AND submission_id=${row.submission_id} AND units=${row.units}
     AND target=${sql.json(row.target)} AND lease=${row.lease}
@@ -176,7 +184,7 @@ export async function advanceDay(sql, jobs, selection) {
   await checkClient(jobs, row);
   const [fresh] = await sql`SELECT 1 FROM daily_inventory WHERE ${stillHeld()}
     AND (run_id IS NOT NULL OR approved_at>clock_timestamp()-interval '7 days')`;
-  if (!fresh) return "unchanged";
+  if (!fresh) return { state: "unchanged" };
   const run = row.run_id
     ? await jobs.runs.get(row.run_id)
     : await jobs.runs.create(spec.name, {
@@ -192,9 +200,11 @@ export async function advanceDay(sql, jobs, selection) {
       stockouts=${result.stockouts ?? null},shortfall=${result.totalShortfall ?? null},
       lease=NULL,lease_until=NULL
     WHERE ${stillHeld()} RETURNING run_id`;
-  return saved
-    ? (result.status ?? (row.run_id ? "waiting" : "submitted"))
-    : "unchanged";
+  if (!saved) return { state: "unchanged" };
+  return {
+    state: result.status ?? (row.run_id ? "waiting" : "submitted"),
+    collectId: !row.run_id && finalStates.includes(run.status) ? run.id : null,
+  };
 }
 
 // Use once per authenticated invocation. Never spin or wait for a worker.
@@ -209,16 +219,21 @@ export async function catchUpOnce(sql, jobs, who, from, through) {
   return dailyReport(sql, who, from, through);
 }
 
-// For a daily trigger with next-day delivery. After saving a result,
-// allow one more step for the next approved date. Never skip a gap.
+// Spend at most two steps on the oldest unfinished date and its successor.
+// A completed receipt takes priority over submitting another day.
 export async function advanceSchedule(sql, jobs, who, from, through) {
   const report = await dailyReport(sql, who, from, through);
   if (!report || report.csv) return report;
   const [first, next] = report.days.filter((d) => d.state !== "succeeded");
   if (!["approved", "waiting"].includes(first?.state)) return report;
 
-  const result = await advanceDay(sql, jobs, { ...who, date: first.date });
-  if (result === "succeeded" && next?.state === "approved") {
+  const selection = { ...who, date: first.date };
+  const step = await advanceStep(sql, jobs, selection);
+  if (step.collectId) {
+    // A recovered result could expire before tomorrow. Claim a fresh lease
+    // and validate the saved run, even when the receipt says it succeeded.
+    await advanceStep(sql, jobs, selection, step.collectId);
+  } else if (step.state === "succeeded" && next?.state === "approved") {
     await advanceDay(sql, jobs, { ...who, date: next.date });
   }
   return dailyReport(sql, who, from, through);

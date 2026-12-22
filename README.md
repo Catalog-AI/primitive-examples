@@ -22,7 +22,7 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 | A Graphile Worker job succeeded but displayed an older report | [Reproduce an out-of-order write and guard the current revision](examples/graphile-report/README.md) |
 | Keep an Open SaaS request responsive during a calculation | [Run a forecast on a worker thread with Wasp and pg-boss](examples/wasp-forecast/README.md) |
 | Decide whether to retry a pg-boss job after a lost HTTP reply | [Roll back a database write, then recover a shipping label](examples/pg-boss-recovery/README.md) |
-| The worker lost the submission reply and a delayed start is unsafe | [Stop after one attempt across restarts](queue-bridge/RECOVERY.md#can-i-stop-after-one-uncertain-submission) |
+| The POST timed out before I got a run ID. Can I retry? | [A retry can start the first run](docs/field-guide.md#what-happens-when-the-server-loses-the-response). [Stop after one attempt if a late start is unsafe](queue-bridge/RECOVERY.md#can-i-stop-after-one-uncertain-submission). |
 | The plan saved in PostgreSQL but no BullMQ job arrived | [Commit the request with the edit and recover a lost Redis reply](queue-bridge/RECOVERY.md#when-a-plan-edit-must-also-enqueue-work) |
 | Urgent BullMQ jobs still wait after adding worker threads | [Compare priority and separate queues with four slots](queue-bridge/RESULTS.md#should-notices-have-their-own-queue) · [Replay two deadlines without Docker](queue-bridge/RESULTS.md#which-bullmq-setups-met-both-deadlines) |
 | Did the BullMQ lock expire or was a timer just late? | [Check Redis at the write and measure redelivery](queue-bridge/cpu-period/README.md#did-bullmq-actually-lose-the-lock) |
