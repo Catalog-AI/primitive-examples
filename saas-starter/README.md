@@ -16,7 +16,7 @@ If you need a row for every day, the [daily report test](../docs/daily-inventory
 
 ## Run the proof locally
 
-Use macOS or Linux, Node 24.20+ on the 24.x line, npm 11 and a complete PostgreSQL installation with `initdb`, `pg_ctl` and `psql` on PATH. Run as an ordinary user. Start in the examples repository root.
+Use macOS or Linux, Node 24.20+ on the 24.x line, npm 11 and a complete PostgreSQL 14+ installation with `initdb`, `pg_ctl` and `psql` on PATH. Run as an ordinary user. Start in the examples repository root.
 
 ```sh
 cd saas-starter
@@ -37,6 +37,15 @@ After the forecast test, the [CSV test](verify.mjs) runs once for a one-row summ
 | Return the wrong run, change the bytes without changing file size or revoke membership mid-download | No CSV leaves the server. The test also covers expiration before and during transfer, and the per-user request limit. |
 | Save a different report with its own matching size and digest | The app rejects nine invalid files per format with HTTP 503 and accepts the original again. |
 | Change the stock in the saved request while the server waits for bytes | The server returns HTTP 404 and withholds the stale report. |
+| Rejoin the team and resume the old request from a second tab | The owner gets 404. No new submission reaches the provider. Removing a membership leaves the hourly limit intact. |
+
+## What happens if the user leaves and rejoins?
+
+A submission can succeed just before the response disappears. If removing the user deletes every trace of the request, **Resume request** in an old tab can create another billable run.
+
+[Reserve each request ID](reserve-requests.sql) when inserting its report. The reservation and report commit together. The report holds the inputs, submission key and run ID. Removing the membership deletes that row. The reservation keeps only the request UUID, account ID and creation time. It blocks reuse across memberships and still counts toward the hourly limit. A hard delete of the user row clears its ID from the reservation. Marking the account inactive leaves the ID in place.
+
+The original job may still finish and use credit. Rejoining gives no access to that result. Check with the team before starting a new simulation. Keep the reservation while an old request can be submitted. This example sets no time limit on a retry, so it retains the UUID indefinitely. Define a retention policy before using it in your app.
 
 ## Can the right row count hide a missing record?
 
@@ -132,7 +141,9 @@ The proof above exercises the server, signed sessions, real SDK and CSV generato
 
 Upgrading a previous copy of this example? Apply `ALTER TABLE inventory_reports ADD COLUMN IF NOT EXISTS monthly boolean NOT NULL DEFAULT false;` in a reviewed migration and deploy the updated job before enabling the format selector. Older requests keep their summary format. The app omits the optional flag on those submissions so it can recover a lost response with the same input.
 
-1. Review [schema.sql](schema.sql) and add it as a migration after the starter tables. The example uses the earliest active membership. For a multi-team product, resolve the current team on the server and restrict the insert to that team. Deleting the membership also deletes its report mappings.
+Apply [reserve-requests.sql](reserve-requests.sql) once the report table exists and before deploying the updated route. It locks report writes while it reserves existing IDs. It can run again. It cannot recover IDs already deleted. If earlier removals lost records, reconcile outstanding submissions before accepting old retries.
+
+1. For a fresh install, apply [schema.sql](schema.sql) after the starter tables, then [reserve-requests.sql](reserve-requests.sql). The example uses the earliest active membership. For a multi-team product, resolve the current team on the server and restrict the insert to that team. Deleting the membership also deletes its report mappings.
 2. Copy [the route](app/api/forecasts/route.ts), [its validator](app/api/forecasts/validate.ts) and [the page and CSS](app/forecasts) to the corresponding paths under `app/`. Keep the starter’s `@/lib/db` and `@/lib/auth` imports. The proof uses `postgres@3.4.11`. Check the starter’s variable names and use a strong server-side `AUTH_SECRET` of at least 32 characters. Set `BASE_URL` to the app’s exact origin without a trailing slash.
 3. Follow the [signed SDK installation](https://primitivesystems.dev/docs/install) in a development branch. Inspect changes to the dependency lock. The app only imports the SDK. Keep job source in this separate examples checkout so the starter can retain its own schema dependencies.
 4. In the examples root, install the same verified tools and run `./node_modules/.bin/primitivectl validate jobs/inventory-report.ts --json`. Check [the manifest](../jobs/inventory-report.json), [the simulation](../jobs/inventory.ts) and the [cost calculation](../docs/typescript-cloud-run-jobs.md). This job has a 1,800-second attempt timeout and allows two attempts. The included small fixture finishes quickly.
