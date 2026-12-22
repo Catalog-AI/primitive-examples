@@ -50,6 +50,8 @@ npm run integration
 
 [The integration test](integration/queue.mjs) starts a real BullMQ worker in a child process and exits after PostgreSQL has saved its result. Redis retains the active job. A replacement worker with **no calculation executors** picks up the stalled job after lease expiry and commits the original report. The suite also exercises lock ownership, authorization, a foreign receipt, polling exhaustion, rollback, revised plans and an interrupted transaction. Hosted responses here come from the simulator.
 
+[Two completed jobs can still leave a report missing](RECOVERY.md#why-did-two-completed-jobs-produce-only-one-report). The test also delivers one plan twice and checks both promised revisions against PostgreSQL.
+
 ## Start with the smallest change
 
 If the application already handles retries, deduplication and authorization, keep its worker intact. Replace only the inline call and keep the existing validation and write logic.

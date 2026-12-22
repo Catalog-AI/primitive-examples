@@ -137,7 +137,7 @@ For your own [paired trial](../worker-pilot/CHECKLIST.md), repeat the same numbe
 
 Run `node deadlines.mjs 100 1500 --pairs 3 < private.csv` with your limits and planned pair count. Use the exact header above and one row per pair numbered from 1. Each setup needs positive plan and notice counts. Keep the file private, at most 64 KiB and free of identifiers, payloads and logs.
 
-Set `verified` to `true` only if both paths handled every expected notice and produced exactly one correct report per plan against an independent reference. A late, correct report still counts as verified. Keep missing, wrong or duplicate results in the sample with `false`. The tool rejects the comparison if any pair is missing or unverified. It cannot confirm the measurements or predict future performance.
+[Check the due reports](RECOVERY.md#why-did-two-completed-jobs-produce-only-one-report) before comparing times. Set `verified` to `true` only if both paths handled every expected notice and produced exactly one correct report per plan against an independent reference. A late, correct report still counts as verified. Keep missing, wrong or duplicate results in the sample with `false`. The tool rejects the comparison if any pair is missing or unverified. It cannot confirm the measurements or predict future performance.
 
 ### How do I collect my own BullMQ timings?
 
