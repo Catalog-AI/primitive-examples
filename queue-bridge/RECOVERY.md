@@ -92,7 +92,11 @@ async function drain() {
 }
 ```
 
-The relay claims one row without holding a database lock over Redis. It rechecks authorization and only enqueues the recorded version. Changed or removed sources become `superseded`. A denied actor needs a new authorized request. A lost acknowledgement can cause another delivery. BullMQ coalesces live jobs and the report constraint handles a retry after completion.
+The relay claims one row without holding a database lock over Redis. It rechecks authorization and only enqueues the recorded version. Changed or removed sources become `superseded`. A denied actor needs a new authorized request. A lost acknowledgement can cause another delivery. BullMQ combines retries of the same outbox row while its job is live. The report constraint handles another delivery after completion.
+
+Suppose access returns while a worker is finishing a denial. Record a new request after access returns. It gets its own job even if the actor, plan and version are identical. That job can publish the saved calculation after the usual checks. Upgrade every relay before relying on this behavior.
+
+Separate rows can increase queue traffic. When two authorized requests overlap, one can back off on `operation_busy` and later return `status: "written"` with `duplicate: true`. Both jobs can report success for a single report. Count committed reports. For a charge or notification, record a unique intent in the report transaction and use the same idempotency key on every attempt to deliver it.
 
 Each claim lasts one minute. The relay locks the row again before checking the deadline and attempt number. A late reply raises `dispatch_claim_lost` even if Redis accepted the job. Let a later tick reclaim the request. Never treat a timeout as evidence of failure.
 
@@ -176,7 +180,7 @@ For `failed / unexpected_job_version`, inspect the saved run ID, actual version 
 
 For a `blocked` operation with `submit_unconfirmed`, `submit_paused_402` or `submit_paused_429`, **do not clear the key, change targets, or switch to local execution**. Confirm that the original service still retains the idempotency record or can rule out acceptance. Keep the operation blocked if this cannot be established. If another send is approved, use a reviewed, tenant-scoped repair after the lease ends. Return only that row to pending, clear its error, preserve the counter and set its `submit_limit` to the current count plus one, up to 20. The worker configuration must permit that attempt. Increasing the worker setting alone cannot reopen a blocked operation. Never attach a guessed run ID. A replay or a new key can incur another charge.
 
-Revoked membership returns only `forbidden`. Another authorized actor can request the same source immediately. The original actor can request it again after the forbidden delivery completes and access is restored. Retained job history does not block either request. A changed plan needs a new version. Reusing a version for changed data fails the digest check.
+Revoked membership returns only `forbidden`. Another authorized actor can request the same source immediately. With direct `requestPlan` calls, wait for the denied delivery to complete and access to return before retrying as the same actor. A [new outbox row](#when-a-plan-edit-must-also-enqueue-work) can be recorded as soon as access returns. Retained job history does not block either request. A changed plan needs a new version. Reusing a version for changed data fails the digest check.
 
 ## Roll back a cohort
 

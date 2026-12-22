@@ -44,6 +44,9 @@ test(
       await readFile(new URL("../schema.sql", import.meta.url), "utf8"),
     );
     await pool.query(
+      await readFile(new URL("../outbox.sql", import.meta.url), "utf8"),
+    );
+    await pool.query(
       "insert into plan_members values ('demo', 'planner'), ('demo', 'other')",
     );
     const one = async (sql, args) => (await pool.query(sql, args)).rows[0];
@@ -235,9 +238,6 @@ test(
     await t.test(
       "a committed outbox request survives lost Redis acknowledgement without changing source versions",
       async (s) => {
-        await pool.query(
-          await readFile(new URL("../outbox.sql", import.meta.url), "utf8"),
-        );
         const { queue, events, start } = await queueFor(s);
         const bridge = makeBridge();
         const actor = { ...scope, planId: "outbox" };
@@ -321,6 +321,79 @@ test(
         });
         assert.equal(await getOp(next.operationKey), undefined);
         assert.equal(await relay(), null);
+      },
+    );
+
+    await t.test(
+      "a restored planner can enqueue again while a denial still owns the lock",
+      async (s) => {
+        const { actor, key } = await seed("restored");
+        const { queueName, queue } = await queueFor(s);
+        // Hold the Redis lock after the processor decides, without a race
+        // against a completion event or another worker.
+        const worker = new Worker(queueName, null, {
+          connection,
+          autorun: false,
+        });
+        s.after(() => worker.close());
+        const grant = () =>
+          pool.query(
+            "insert into plan_members values ('demo', 'planner') on conflict do nothing",
+          );
+        s.after(grant);
+        const bridge = makeBridge();
+        async function request() {
+          const tx = await pool.connect();
+          try {
+            await tx.query("begin");
+            await recordPlan(tx, actor, authorize);
+            await tx.query("commit");
+          } catch (error) {
+            await tx.query("rollback");
+            throw error;
+          } finally {
+            tx.release();
+          }
+          return relayPlan(pool, bridge, queue);
+        }
+
+        const first = await request();
+        const job = await worker.getNextJob("first", { block: false });
+        assert.equal(job.id, first.jobId);
+        const revokeAtWrite = makeBridge({
+          store: {
+            ...store,
+            async finish(...args) {
+              await pool.query(
+                "delete from plan_members where tenant_id='demo' and actor_id='planner'",
+              );
+              return store.finish(...args);
+            },
+          },
+        });
+        const denied = await revokeAtWrite.processPlanJob(job.data);
+        assert.deepEqual(denied, { status: "forbidden" });
+        assert.equal(await getReport(key), undefined);
+        const staged = (await getOp(key)).staged_output;
+        assert.ok(staged);
+        await assert.rejects(request(), { code: "forbidden" });
+
+        await grant();
+        const second = await request();
+        assert.equal(await job.getState(), "active");
+        assert.notEqual(second.requestId, first.requestId);
+        assert.notEqual(second.jobId, first.jobId);
+        await job.moveToCompleted(denied, "first", false);
+
+        const next = await worker.getNextJob("second", { block: false });
+        assert.equal(next.id, second.jobId);
+        assert.deepEqual(next.data, job.data);
+        const resume = makeBridge({ executors: {} });
+        const result = await resume.processPlanJob(next.data);
+        await next.moveToCompleted(result, "second", false);
+        assert.equal(result.written, true);
+        assert.deepEqual((await getReport(key)).output, staged);
+        assert.equal(await queue.getWaitingCount(), 0);
       },
     );
 
