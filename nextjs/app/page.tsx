@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-type Item = { id: string; run: string | null };
+type Item = { id: string; run: string | null; rejected: number };
 const api = "/api/exports";
 export default function Page() {
   const [items, setItems] = useState<Item[]>([]);
@@ -55,13 +55,21 @@ export default function Page() {
         {items.map((item) => (
           <article key={item.id}>
             <div>
-              <b>{item.run ? "Receipt saved" : "Confirmation missing"}</b>
+              <b>
+                {item.run
+                  ? "Receipt saved"
+                  : item.rejected
+                    ? "Request rejected"
+                    : "Confirmation missing"}
+              </b>
               <code>{item.id.slice(0, 12)}</code>
             </div>
             {item.run ? (
               <a href={api + "?id=" + item.id + "&file=1"}>
                 Verify and download ↓
               </a>
+            ) : item.rejected ? (
+              <span>Check the local demo input.</span>
             ) : (
               <button disabled={busy} onClick={() => submit(item.id)}>
                 Recover request

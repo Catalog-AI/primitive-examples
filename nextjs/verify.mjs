@@ -117,7 +117,7 @@ try {
   );
   await start(replacement);
   const list = await (await fetch(api, { headers: { cookie: alice } })).json();
-  assert.deepEqual(list.exports, [{ id: requestId, run: null }]);
+  assert.deepEqual(list.exports, [{ id: requestId, run: null, rejected: 0 }]);
   assert.equal((await post(bob)).status, 404);
   assert.equal((await get(bob, true)).status, 404);
   assert.equal((await get(alice)).status, 409);
