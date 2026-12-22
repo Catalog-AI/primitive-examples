@@ -14,6 +14,7 @@ const states = new Set([
   "cancelled",
 ]);
 const permanent = (code) => new BridgeError(code, { permanent: true });
+const paused = (error) => error?.status === 402 || error?.status === 429;
 const bounded = (v, min, max) =>
   Number.isSafeInteger(v) && min <= v && v <= max;
 
@@ -96,6 +97,7 @@ export async function runHosted(op, store, hosted, maxSubmitAttempts) {
   try {
     identity = await request(requestTimeoutMs, () => client.me());
   } catch (error) {
+    if (paused(error)) throw permanent("identity_paused_" + error.status);
     if ([401, 403].includes(error?.status)) throw permanent("identity_denied");
     throw new BridgeError("identity_unavailable");
   }
@@ -138,6 +140,11 @@ export async function runHosted(op, store, hosted, maxSubmitAttempts) {
       );
       if (!validReceipt(receipt, jobName)) throw new BridgeError("bad_receipt");
     } catch (error) {
+      // A limit on this attempt cannot rule out an earlier accepted POST.
+      if (paused(error))
+        throw new BridgeError("submit_paused_" + error.status, {
+          terminal: "blocked",
+        });
       if (error?.status === 409 && error.code === "idempotency_conflict") {
         throw new BridgeError("idempotency_conflict", { terminal: "conflict" });
       }
@@ -167,6 +174,7 @@ export async function runHosted(op, store, hosted, maxSubmitAttempts) {
         client.runs.get(op.remoteRunId, signal),
       );
     } catch (error) {
+      if (paused(error)) throw permanent("status_paused_" + error.status);
       if (error?.status === 404) throw permanent("remote_missing");
       if ([401, 403].includes(error?.status)) throw permanent("read_denied");
       throw new BridgeError("status_unknown");

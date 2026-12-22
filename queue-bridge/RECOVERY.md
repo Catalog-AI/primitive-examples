@@ -8,13 +8,13 @@ The operation key is derived from tenant, plan and immutable source version. Eac
 | --- | --- |
 | Pending with an active lease | Raise retryable `operation_busy`. A hard stop leaves the lease in place until expiry. |
 | Pending without an attempted submission or saved result | Apply the current rollout. |
-| Hosted target saved, receipt unknown | Check the SDK identity and saved limit. If allowed, resubmit the same input and key to the same origin, workspace, project, environment and job. A timeout or malformed response cannot prove rejection. |
+| Pending with hosted target saved, receipt unknown | Check the SDK identity and saved limit. If allowed, resubmit the same input and key to the same origin, workspace, project, environment and job. A timeout or malformed response cannot prove rejection. |
 | Run ID saved | Poll by ID. Require the same job and version. Never create a replacement run automatically. |
 | Validated output saved | Skip computation and SDK calls. Recheck membership, source version, source digest and output digest before inserting the report and closing the operation in one transaction. |
 | Written | Return duplicate status. |
 | Superseded | Publish nothing for this version. Already accepted remote work may still be billed. |
 | Conflict or failed | Preserve the error. Inspect the original request or failed run before deliberately starting any new work. |
-| Blocked | Automatic submission attempts are exhausted. Reconcile first. |
+| Blocked | The service paused a submission or the attempt budget ran out. Reconcile before any further send. |
 
 A crash before the result checkpoint can require local recomputation. An accepted hosted calculation can continue through the crash. A crash after committing the report but before acknowledging BullMQ returns to the duplicate path.
 
@@ -121,6 +121,23 @@ alter table plan_operations add column submit_limit integer
 
 Keep existing limits unknown. A previous attempt with no saved limit or run ID goes on hold on the next eligible delivery. A known run ID can still be read. To roll back, stop new hosted assignments and reconcile pending operations before returning to older code. Leave the column and its constraint in place until all affected operations are resolved.
 
+## What happens if the service returns 402 or 429?
+
+The worker stops the current BullMQ delivery on either response. Check the failed job code before requesting another delivery.
+
+| Failed job code | Next action |
+| --- | --- |
+| `identity_paused_402` or `identity_paused_429` | The identity check stopped before a send in this delivery. Check for earlier attempts. |
+| `status_paused_402` or `status_paused_429` | Keep the receipt. A later authorized delivery can poll the same run. |
+| `submit_paused_402` or `submit_paused_429` | A saved hold blocks new submissions for this operation even with attempts left. An earlier POST may have succeeded. |
+| Submission code ending in `_hold_unknown` | The worker could not confirm the database write. Pause dispatch and workers immediately. Inspect the row and in-flight requests. |
+
+Check available credit or the applicable service limit. Respect any server retry window. The worker never schedules an automatic send for the end of that window. [Reconcile the request](#resume-a-retained-failed-job) before approving a new send.
+
+A crash or lost database write can leave a pending row. After its lease expires a different delivery may submit again. Set [the one-attempt limit](#can-i-stop-after-one-uncertain-submission) from the start if a second POST is unacceptable. Even a saved hold cannot recall a request that a worker already counted.
+
+The [queue test](integration/queue.mjs) simulates acceptance with a lost reply, then a 429. One run exists. Redelivering after a switch to threads makes no further submission and writes no local replacement. The [loopback tests](test/sdk.test.mjs) also interrupt the hold write before and after commit.
+
 ## Retry budgets
 
 By default the example submits at most five times per operation, using the SDK with automatic retries disabled and a ten-second per-request timeout. Each delivery normally polls once. The queue defaults to 240 attempts and ten-second fixed backoff. The 239 waits sum to 39 minutes and 50 seconds, plus processing and queueing. Budget for peak queue delays, remote attempts, the optional comparison and recovery after a hard stop. The default operation lease is 15 minutes. Size it above a single delivery's maximum work, including reference calculation and database waits. A longer lease also delays recovery after a crash.
@@ -157,7 +174,7 @@ For `failed / unexpected_job_version`, inspect the saved run ID, actual version 
 
 **A lease protects database writes. It cannot recall a request.** Stop prior submitters and account for delayed or in-flight sends before repairing a row. A paused worker could resume after losing its lease, send its already counted request and lose the right to save the receipt. An expired lease alone cannot establish rejection.
 
-For `blocked / submit_unconfirmed`, **do not clear the key, change targets, or switch to local execution**. Confirm that the original service still retains the idempotency record or can rule out acceptance. Keep the operation blocked if this cannot be established. If another send is approved, use a reviewed, tenant-scoped repair after the lease ends. Return only that row to pending, clear its error, preserve the counter and set its `submit_limit` to the current count plus one, up to 20. The worker configuration must permit that attempt. Increasing the worker setting alone cannot reopen a blocked operation. Never attach a guessed run ID. A replay or a new key can incur another charge.
+For a `blocked` operation with `submit_unconfirmed`, `submit_paused_402` or `submit_paused_429`, **do not clear the key, change targets, or switch to local execution**. Confirm that the original service still retains the idempotency record or can rule out acceptance. Keep the operation blocked if this cannot be established. If another send is approved, use a reviewed, tenant-scoped repair after the lease ends. Return only that row to pending, clear its error, preserve the counter and set its `submit_limit` to the current count plus one, up to 20. The worker configuration must permit that attempt. Increasing the worker setting alone cannot reopen a blocked operation. Never attach a guessed run ID. A replay or a new key can incur another charge.
 
 Revoked membership returns only `forbidden`. Another authorized actor can request the same source immediately. The original actor can request it again after the forbidden delivery completes and access is restored. Retained job history does not block either request. A changed plan needs a new version. Reusing a version for changed data fails the digest check.
 
