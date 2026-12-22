@@ -8,6 +8,7 @@ export const limits = Object.freeze({
   workspaceUnfinished: 20,
   sharedUnfinished: 100,
   queueSeconds: 3600,
+  provisioningSeconds: 120,
   timeoutSeconds: 3600,
   maxAttempts: 3,
   microUsdPerSecond: 100,
@@ -368,6 +369,17 @@ export function assess(profile) {
     review.push("Check workspace deployment, storage and download quotas.");
   if (p.workSeconds > attempt.timeoutSeconds)
     blocked.push("Calculation exceeds the configured timeout.");
+  // Launch can precede exchange. Exchange must happen before provisioning
+  // expires and starts the attempt timer. Compare raw time before rounding.
+  const successLimit = attempt.timeoutSeconds + limits.provisioningSeconds;
+  if (
+    groups.some(
+      (g) => g.successSeconds !== null && g.successSeconds >= successLimit,
+    )
+  )
+    review.push(
+      "Check the raw launch-to-stop time and clock alignment. A successful attempt should finish before the provisioning window plus the timeout. The hold caps charges only.",
+    );
   if (best > p.deadlineSeconds)
     blocked.push("Even an empty project misses the deadline.");
   if (monthlyWork > month.days * 86400 * limits.projectSlots)
