@@ -76,6 +76,8 @@ The CLI adds 500 maximum holds of $0.012 each. That $6 ceiling explains `fitsWel
 
 If each run bills 60 seconds, the total charge is **$3**. Wait for each run to settle before starting the next. The first 499 cost $2.994. Adding the last $0.012 hold gives **$3.006** in required starting credit. An eligible $5 balance covers that sequence with no other usage or pending holds. Project budgets and shared capacity still apply.
 
+**Checking a past charge?** In your app, read `GET /v1/runs/{id}` with the read scope. Once `usage.settledAt` is set, use `usage.usedSeconds` for the run and `attempts[].billedSeconds` for the breakdown. A timeout can take longer to stop than the estimate allows. Keep real run IDs and receipts out of the public docs tools.
+
 ## VS Code with Copilot or GitHub Copilot CLI
 
 For a single project, merge the `primitiveDocs` entry into `mcpServers` in the workspace-root `.mcp.json`. Review the change before sharing a workspace configuration. To keep it personal, use `$COPILOT_HOME/mcp-config.json`, normally `~/.copilot/mcp-config.json`. Choose one location and preserve any other servers.
