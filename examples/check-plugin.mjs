@@ -30,14 +30,14 @@ assert.equal(github.plugins.length, 2);
 assert.deepEqual(github.plugins[0], c.plugins[0]);
 const diagnostic = github.plugins[1];
 assert.equal(diagnostic.name, "worker-delay");
-assert.equal(diagnostic.version, "0.1.3");
+assert.equal(diagnostic.version, "0.1.4");
 assert.match(diagnostic.description, /delayed starts/);
 assert.equal(diagnostic.repository, "https://github.com/primitivesystemsdev/worker-delay");
 assert.deepEqual(diagnostic.source, {
   source: "github",
   repo: "primitivesystemsdev/worker-delay",
   ref: "v" + diagnostic.version,
-  sha: "73dbd1d9a699baa06cba243a764a338d63284907",
+  sha: "673cf3e1ca5ce6bfbb5510050a71fea7063f05bf",
 });
 const guide = await readFile(new URL("docs/plugins.md", repo), "utf8");
 assert.ok(guide.includes("worker-delay@" + github.name + " (v" + diagnostic.version + ")"));
