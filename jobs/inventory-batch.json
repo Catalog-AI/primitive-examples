@@ -1,0 +1,45 @@
+{
+  "name": "inventory-batch",
+  "timeoutSeconds": 120,
+  "maxAttempts": 2,
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "inputs": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 120,
+        "items": {
+          "type": "object",
+          "properties": {
+            "seed": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483646
+            },
+            "stock": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "trials": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000
+            }
+          },
+          "required": [
+            "seed",
+            "stock",
+            "trials"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "inputs"
+    ],
+    "additionalProperties": false
+  }
+}
