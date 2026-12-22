@@ -92,3 +92,5 @@ Expect two passing tests and a local `preview`. Check the file list. With the SD
 You can also [run the exact packaged total](../verify-bundle/README.md) before upload on macOS or in a local Linux container. For the container, install both projects with Linux dependencies in disposable sibling `app/` and `tool/` directories. This optional local check matches the code and deployment settings to the preview and tests the result in a fresh Node process. It works with either version above. Use only trusted synthetic code.
 
 Stop here. CLI 0.2.0 writes a local plan and suggests deployment even for `validate`. Ignore the plan ID and suggested command. A later upload needs separate deployment authorization and a new preview against the intended project and environment.
+
+If you also have permission to deploy and run this example, [compare the returned JSON with the local 500-cent result](../verify-bundle/result.md). The guide keeps one request key across a lost response. Custom runs use workspace credit.
