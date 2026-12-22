@@ -57,6 +57,15 @@ export function createPlanBridge({
     };
   }
 
+  async function release(op, stopDelivery) {
+    try {
+      await store.release(op);
+    } catch (error) {
+      // Lease cleanup cannot turn a permanent stop into a queue retry.
+      if (!stopDelivery) throw error;
+    }
+  }
+
   async function calculate(op) {
     const raw =
       op.mode === "hosted"
@@ -156,14 +165,7 @@ export function createPlanBridge({
       throw error;
     } finally {
       // A hard stop skips this. Only the expired lease's replacement may write.
-      if (releaseLease) {
-        try {
-          await store.release(op);
-        } catch (error) {
-          // Lease cleanup cannot turn a permanent stop into a queue retry.
-          if (!stopDelivery) throw error;
-        }
-      }
+      if (releaseLease) await release(op, stopDelivery);
     }
   }
 
