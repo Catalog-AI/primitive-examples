@@ -111,11 +111,11 @@ Check the answer against [the limits](https://primitivesystems.dev/limits) and [
 
 ## Triage a BullMQ stall in Copilot CLI
 
-A healthy worker can report a stall that started on another process. The first question is which process owned the lock. [Read the incident checklist](https://github.com/primitivesystemsdev/worker-delay/blob/73dbd1d9a699baa06cba243a764a338d63284907/skills/node-worker-stalls/SKILL.md) without installing anything, or add it to GitHub Copilot CLI.
+A healthy worker can report a stall that started on another process. The first question is which process owned the lock. [Read the incident checklist](https://github.com/primitivesystemsdev/worker-delay/blob/673cf3e1ca5ce6bfbb5510050a71fea7063f05bf/skills/node-worker-stalls/SKILL.md) without installing anything, or add it to GitHub Copilot CLI.
 
 The `worker-delay` plugin adds one skill. It has no hooks or MCP server. Use it only on explicit request. The skill works from redacted timing summaries you provide. You can use your existing metrics. You don't need the Node library or a Primitive account. Your Copilot session still has its own permissions and usage limits.
 
-Review [our catalog](../.github/plugin/marketplace.json) and [the pinned source](https://github.com/primitivesystemsdev/worker-delay/tree/73dbd1d9a699baa06cba243a764a338d63284907) first. Installation fetches files from GitHub. Follow your organization's [marketplace policy](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/plugins-finding-installing).
+Review [our catalog](../.github/plugin/marketplace.json) and [the pinned source](https://github.com/primitivesystemsdev/worker-delay/tree/673cf3e1ca5ce6bfbb5510050a71fea7063f05bf) first. Installation fetches files from GitHub. Follow your organization's [marketplace policy](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/plugins-finding-installing).
 
 ```sh
 copilot plugin marketplace list
@@ -131,19 +131,25 @@ copilot plugin list
 
 Already installed an earlier version? After refreshing the catalog, use `copilot plugin update worker-delay@primitive-tools` in place of the install command. Check `copilot plugin list` again.
 
-Look for `worker-delay@primitive-tools (v0.1.3)`. The separate `primitive-systems` plugin includes the documentation server and two other skills. You can leave it uninstalled.
+Look for `worker-delay@primitive-tools (v0.1.4)`. The separate `primitive-systems` plugin includes the documentation server and two other skills. You can leave it uninstalled.
 
 Start a new session with this synthetic case. Keep real job IDs, logs, code and payloads private.
 
 > Use node-worker-stalls. Worker A stopped during a deploy. Worker B reported a stalled job a minute later. B's largest timer delay was 8 ms. We have no measurements from A. Can we rule out a pause? What would you check before retrying?
 
-B's 8 ms maximum cannot rule out a pause on A. Check whether A committed the output before exit. A retry could duplicate a write even though the queue has no completion record. [Reproduce that failure in a disposable queue](https://github.com/primitivesystemsdev/worker-delay/blob/73dbd1d9a699baa06cba243a764a338d63284907/README.md#did-a-deploy-write-the-same-result-twice).
+B's 8 ms maximum cannot rule out a pause on A. Check whether A committed the output before exit. A retry could duplicate a write even though the queue has no completion record. [Reproduce that failure in a disposable queue](https://github.com/primitivesystemsdev/worker-delay/blob/673cf3e1ca5ce6bfbb5510050a71fea7063f05bf/README.md#did-a-deploy-write-the-same-result-twice).
 
 For a delayed start, try this synthetic case in a fresh session.
 
 > Use node-worker-stalls. A priority 1 job waited 400 ms. Timers stayed on time. On one worker, all four callbacks were busy for 390 ms of that wait. The remaining 10 ms were unobserved. What should I check first?
 
-Priority cannot interrupt running callbacks. Check what those four handlers were waiting for. Even a pending I/O operation can occupy a slot. The last 10 ms are unknown, and one worker cannot establish queue-wide capacity. [Compare three causes of a similar wait](https://github.com/primitivesystemsdev/worker-delay/blob/73dbd1d9a699baa06cba243a764a338d63284907/examples/OCCUPANCY.md).
+Priority cannot interrupt running callbacks. Check what those four handlers were waiting for. Even a pending I/O operation can occupy a slot. The last 10 ms are unknown, and one worker cannot establish queue-wide capacity. [Compare three causes of a similar wait](https://github.com/primitivesystemsdev/worker-delay/blob/673cf3e1ca5ce6bfbb5510050a71fea7063f05bf/examples/OCCUPANCY.md).
+
+If jobs stop starting after a pause, try this case.
+
+> Use node-worker-stalls. One job is waiting and the paused job count is zero. The worker has no open callbacks. Its timers are on time. What would you check before adding capacity?
+
+Check the queue pause flag and the affected worker’s local pause flag separately. Zero jobs in the paused count can coexist with a globally paused queue. If both scopes are open, check whether polling started and the job is eligible. After an authorized resume, look for a new handler entry on that worker. [Compare six quiet intervals](https://github.com/primitivesystemsdev/worker-delay/blob/673cf3e1ca5ce6bfbb5510050a71fea7063f05bf/examples/OCCUPANCY.md#did-a-job-reach-this-worker).
 
 Remove only the checklist with `copilot plugin uninstall worker-delay@primitive-tools`. If you added the catalog just for this check and no other installed plugin uses it, run `copilot plugin marketplace remove primitive-tools`.
 
