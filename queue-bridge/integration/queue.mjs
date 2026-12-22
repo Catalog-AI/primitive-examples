@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { fork } from "node:child_process";
-import { randomUUID } from "node:crypto";
+import { hash, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
@@ -90,6 +90,146 @@ test(
           return worker;
         },
       };
+    }
+
+    for (const mode of ["thread", "hosted"]) {
+      await t.test(
+        `two written responses can miss a due report (${mode})`,
+        async (s) => {
+          const tenantId = "coverage-" + mode;
+          const query = await readFile(
+            new URL("../coverage.sql", import.meta.url),
+            "utf8",
+          );
+          const check = (due) => one(query, [tenantId, JSON.stringify(due)]);
+          const { queue, events, start } = await queueFor(s);
+          const sim = createHostedSimulator({ jobs: { [job.name]: job } });
+          if (mode === "hosted") sim.loseNextAcks(1);
+          const bridge = makeBridge({
+            rollout: () => mode,
+            hosted: { client: sim.client },
+          });
+          const actor = { tenantId, actorId: "planner" };
+          await pool.query("insert into plan_members values ($1, 'planner')", [
+            tenantId,
+          ]);
+          const due = [];
+          // Two hand-calculated plans. Both fill [3,2] then [5,0] at unit costs
+          // 54 and 63. The second plan has two extra units of unmet demand.
+          for (const extra of [0, 2]) {
+            const planId = extra ? "second" : "first";
+            const key = operationKey(tenantId, planId, 1);
+            const plan = {
+              weeks: 2,
+              passes: 0,
+              warehouses: [{ id: "W", capacity: 5 }],
+              skus: [
+                { id: "A", priority: 2, demand: [3, 7] },
+                { id: "B", priority: 1, demand: [4, 1 + extra] },
+              ],
+            };
+            await pool.query(
+              "insert into plan_sources values ($1, $2, 1, $3)",
+              [tenantId, planId, plan],
+            );
+            due.push({
+              plan_id: planId,
+              source_version: 1,
+              expected: {
+                v: 1,
+                operationKey: key,
+                inputDigest: hash(
+                  "sha256",
+                  JSON.stringify({ v: 1, operationKey: key, ...plan }),
+                ),
+                totals: {
+                  demand: 15 + extra,
+                  allocated: 10,
+                  unmet: 5 + extra,
+                  cost: 558,
+                },
+                skus: [
+                  ["A", 8, 2],
+                  ["B", 2, 3 + extra],
+                ],
+                checksum:
+                  "d2166858eba93638ad9918babc877b9d3703292adaacadc23065f5870a672cf4",
+              },
+            });
+          }
+          assert.equal((await check(due)).no_operation, 2);
+          start(bridge);
+          async function deliver(planId, options = retry) {
+            const { jobId } = await bridge.requestPlan(
+              { ...actor, planId },
+              queue,
+              options,
+            );
+            const queued = await queue.getJob(jobId);
+            return queued.waitUntilFinished(events, 10_000);
+          }
+          if (mode === "hosted") {
+            // The simulator accepted this run. The app has no receipt yet.
+            await assert.rejects(
+              deliver("first", { ...retry, attempts: 1 }),
+              /submit_unknown/,
+            );
+            assert.equal(sim.runCount(), 1);
+            assert.equal((await check(due)).no_report, 1);
+          }
+          const first = await deliver("first");
+          const again = await deliver("first");
+          assert.equal(first.status, "written");
+          assert.equal(first.written, true);
+          assert.equal(again.status, "written");
+          assert.equal(again.duplicate, true);
+          const partial = await check(due);
+          assert.deepEqual(partial, {
+            due: 2,
+            complete: false,
+            invalid: 0,
+            no_operation: 1,
+            no_report: 0,
+            mismatch: 0,
+            matched: 1,
+          });
+          assert.equal(sim.runCount(), mode === "hosted" ? 1 : 0);
+          // A separate, authorized delivery for the missing plan.
+          assert.equal((await deliver("second")).written, true);
+          const full = await check(due);
+          assert.deepEqual(full, {
+            ...partial,
+            complete: true,
+            no_operation: 0,
+            matched: 2,
+          });
+          assert.equal((await check([])).complete, false);
+          assert.equal(sim.runCount(), mode === "hosted" ? 2 : 0);
+          assert.equal(sim.counters.createCalls, mode === "hosted" ? 3 : 0);
+          assert.equal((await check([due[0], due[0]])).invalid, 2);
+          assert.equal((await check([{}])).invalid, 1);
+          const wrongTenant = await one(query, ["empty", JSON.stringify(due)]);
+          assert.equal(wrongTenant.no_operation, 2);
+          assert.equal(wrongTenant.complete, false);
+          assert.equal(
+            (await check([{ ...due[0], source_version: 2 }])).no_operation,
+            1,
+          );
+          const changed = structuredClone(due);
+          changed[1].expected.totals.cost++;
+          const mismatch = await check(changed);
+          assert.equal(mismatch.mismatch, 1);
+          assert.equal(mismatch.complete, false);
+          s.diagnostic(
+            JSON.stringify({
+              mode,
+              partial,
+              full,
+              simulatedRuns: sim.runCount(),
+            }),
+          );
+        },
+      );
     }
 
     await t.test(

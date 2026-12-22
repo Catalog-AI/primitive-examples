@@ -18,6 +18,44 @@ The operation key is derived from tenant, plan and immutable source version. Eac
 
 A crash before the result checkpoint can require local recomputation. An accepted hosted calculation can continue through the crash. A crash after committing the report but before acknowledging BullMQ returns to the duplicate path.
 
+## Why did two completed jobs produce only one report?
+
+Suppose two plans are due. BullMQ delivers the first plan twice. Both calls return `status: "written"`, but the second also returns `duplicate: true`. The second plan never reached the worker. A chart counting completions shows two successes.
+
+Start with the plan revisions the application promised **before dispatch**. [Join those revisions to the committed reports](coverage.sql). A list built from received jobs, operation records or completed reports would omit the missing plan.
+
+Reproduce this with [the local integration test](README.md#exercise-real-queue-recovery). Run `npm run integration` in `queue-bridge/` after setup. The test uses real BullMQ, Redis and PostgreSQL. It runs the same sequence in a thread and with a simulated job service.
+
+| Checkpoint | Due | Matching reports | No operation | Complete |
+| --- | ---: | ---: | ---: | --- |
+| First plan delivered twice | 2 | 1 | 1 | No |
+| Second plan delivered separately | 2 | 2 | 0 | Yes |
+
+The simulated service also loses one acknowledgement. After recovery, three submission calls account for two accepted runs. Only the simulator knows that count. Database rows alone cannot establish hosted usage.
+
+Both plans allocate ten units and have the same allocation checksum. One leaves five units unfilled, the other seven. The [test](integration/queue.mjs) compares the entire report with hand-calculated answers, including the input digest and unmet demand.
+
+### Check one set of due reports
+
+Run the query in a trusted server process after authorizing access to the tenant and every plan. Use a private, independently reviewed list for one observation window. Each entry supplies `plan_id`, `source_version` and `expected`, the full reference output for that operation. Keep it out of logs.
+
+```js
+import { readFile } from "node:fs/promises"
+
+const sql = await readFile(new URL("./coverage.sql", import.meta.url), "utf8")
+const { rows: [counts] } = await pool.query(sql, [tenantId, JSON.stringify(due)])
+```
+
+| Count | Inspect next |
+| --- | --- |
+| `invalid` | A duplicate or incomplete reference row. Fix the list. Malformed input can also raise a query error. |
+| `no_operation` | Check the source revision, outbox, queue and authorization. The worker might still pick it up. |
+| `no_report` | An operation exists. Check its state, lease and any saved run ID before taking action. |
+| `mismatch` | Compare the operation state and stored result with the approved reference. Withhold the report. |
+| `matched` | A written operation has a matching stored report for that revision. |
+
+`complete` requires a nonempty list and a match for every entry. The [example schema](schema.sql) enforces one report per tenant, plan and revision. The check covers only the supplied revisions at read time. Measure deadlines, notices and authorized retrieval separately. A missing result alone never authorizes another launch.
+
 ## What if the old run finishes last?
 
 A rollout change can leave two valid calculations for different source revisions. In the [integration test](integration/queue.mjs), the app saves a run ID for revision 1. An edit advances the plan to revision 2. A local thread publishes revision 2 before the simulated remote service finishes revision 1.
