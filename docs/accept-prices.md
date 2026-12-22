@@ -17,21 +17,38 @@ Yes. A worker can commit an export, lose the reply and exit. The next attempt wr
 
 ## Reproduce it locally
 
-Use a clean checkout with Node 24.20 or later on the 24.x line. [Install the signed 0.2.0 tools](https://primitivesystems.dev/docs/install) in the repository root, then run the [five tests](../examples/accept-prices.test.mjs).
+Use Node 24.20 or later on the 24.x line. From the root of a clean checkout, install the [registry SDK](https://github.com/primitivesystemsdev/typescript-sdk#install-in-an-application) and run the [five tests](../examples/accept-prices.test.mjs). This path works with npm 11 and 12 and needs no CLI.
 
 ```sh
+npm install --ignore-scripts --save-exact @primitivesystemsdev/sdk@0.2.0
 node --test examples/accept-prices.test.mjs
 ```
+
+Already using the [verified signed 0.2.0 tools](https://primitivesystems.dev/docs/install)? Keep `@primitivesystems/sdk` and run only the test command. The test expects exactly one SDK in the root package dependencies.
 
 The tests use the actual SDK, the [standalone job](../jobs/prepared-prices.mjs), a loopback simulation of the Jobs API, and temporary SQLite databases. No project key or credit is needed. The first test drops the submission reply, reopens the database and recovers the run. It rejects a same-length damaged file before saving a valid one. Four concurrent completions on one database connection share two metadata reads and one download. Independent connections can fetch separately. Exactly one conditional update can save the result.
 
 ## Connect the example to a shop
 
+To try a hosted run without the CLI, [review and activate the same job in the console](browser-prices.md#review-a-job-without-building-a-bundle) in a development project. Stop after activation if the server will submit the run. Submitting from the console as well can create a second billable run.
+
+For the registry installation, configure the project's API origin and a key with read and run scopes on the server. Keep retries under application control.
+
+```js
+import { Jobs } from "@primitivesystemsdev/sdk";
+
+const jobs = new Jobs({
+  baseUrl: process.env.JOBS_API_URL,
+  apiKey: process.env.JOBS_API_KEY,
+  retries: 0,
+});
+```
+
 Use a server-owned `DatabaseSync` connection and a Jobs client for **one fixed project and environment**. Keep the key on the server. Call `setup(db)` on a separate example database. Populate `shops(shop, owner)` from the app's trusted account records. Both IDs are positive integers. The example models a single owner per shop.
 
 1. Obtain `owner` from the authenticated session. Review the [prepared-prices module, version and attempt policy](browser-prices.md) and the approved source snapshots. Keep the version ID on the server.
 2. On explicit approval, call `approve(db, owner, shop, versionId, source)` once. It returns the new revision and supersedes the previous one. Save this revision with the original request. The source has `catalog` and `feed` text plus `currency`. Keep the private source under your own access controls.
-3. Only after the user authorizes the cost, call `await submit(db, jobs, owner, revision, source)`. If the reply is lost, keep the project, revision and input identical. Check Runs before retrying. [Each launched attempt can incur charges](https://primitivesystems.dev/pricing). The API selects the active version at submission. If the version has changed, the example refuses to bind the receipt. The launch may already have happened.
+3. Only after the user authorizes the cost, call `await submit(db, jobs, owner, revision, source)`. The API selects the active version at submission. If the version has changed, the example refuses to bind the receipt. The launch may already have happened. After a [lost response](https://github.com/primitivesystemsdev/typescript-sdk#what-can-i-do-after-a-lost-response), retry the same revision and input in the original project and environment only while a first execution is still authorized. [Each launched attempt can incur charges](https://primitivesystems.dev/pricing).
 4. Before file expiry, call `await accept(db, jobs, owner, revision)` on a refresh or [verified completion](completion-webhooks.md). It returns `true` only for the winning save. A `false` result can mean an unfinished or unsuccessful run, a stale approval or a report already saved. Check status before considering another launch. Treat errors as unverified results.
 5. On every [private download](private-downloads.md), call `report(db, owner, revision)`. Return a generic unavailable response for `null`. Serve verified bytes as an attachment with private, no-store caching. A shop transfer clears the current approval.
 
