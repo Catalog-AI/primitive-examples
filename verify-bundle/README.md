@@ -42,3 +42,5 @@ Expect `output` equal to `{"cents":500}` and `rejectedInputs` equal to 4. The sc
 We also changed only the manifest retry count. The bundled code stayed identical, but the upload hash changed. A stale preview failed the upload comparison. A new preview still needs a separate check that the settings agree with the code.
 
 The child uses Node permissions, an empty environment apart from TZ and a five-second timeout. **Only use trusted synthetic code.** This check does not model the managed Linux runtime, input admission, context methods, storage, receipts, retries or charging. It is unsuitable for untrusted code. A digest confirms a match to the local preview and does not establish that source is safe. Do not generalize the builder options or body format to another version.
+
+If you also have permission to deploy and run this example, [compare the returned JSON with the local 500-cent result](result.md). The guide keeps one request key across a lost response. Custom runs use workspace credit.
