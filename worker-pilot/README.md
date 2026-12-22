@@ -26,6 +26,8 @@ The same synthetic month has 120 runs. Of these, 115 succeed on the first attemp
 
 **Measure the calculation in both runtimes.** A warm Node worker can optimize code that a [Primitive worker runs without the JIT](../queue-bridge/RESULTS.md). For a trusted local script, run the same frozen input with `node` and `node --jitless`. Compare outputs and time the first call and repeated calls separately. A local run with the JIT disabled tells you how sensitive the calculation is to that change. Host speed, provisioning and result collection still need separate measurements. Use `comparison.repairedPeakSeconds` for the repaired worker. Keep any estimate of hosted work provisional until you measure it.
 
+**Have only a [CLI status response](../queue-bridge/HOSTED.md#read-the-time-and-charge-for-one-run)?** Use short and long scenarios for `successSeconds` and `failedSeconds`. The response omits the provider stop time. Attempt finish includes settlement work, and billed seconds can reflect rounding, a minimum or a cap. Check actual charges separately. For a deadline, measure until the recipient can use the verified result.
+
 **Count the project slot once.** Suppose four reports each need at least 720 seconds and a different job needs at least 800 seconds. All five arrive together and share a one-hour deadline. Each workload fits on its own. Together they need at least 3,680 seconds on the same project, even before startup or retries. Keep one workload on the current worker or move it outside the burst. The worksheet considers one job class at a time.
 
 ## Can two job types share a worker?

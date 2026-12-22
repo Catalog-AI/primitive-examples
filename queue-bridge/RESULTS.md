@@ -227,13 +227,15 @@ Two requests from the same actor shared one queue entry. Our test adapter receiv
 | Interval | Seconds |
 | --- | ---: |
 | Receipt creation to scheduling | 0.121 |
-| Scheduling to recorded execution start | 37.432 |
+| Scheduling to launch request | 0.016 |
+| Launch request to worker connection | 37.236 |
+| Worker connection to recorded execution start | 0.180 |
 | Recorded execution | 7.417 |
 | Recorded execution end to terminal status | 23.805 |
 | Receipt creation to terminal status | 68.776 |
 | Application request to observed queue completion | 70.042 |
 
-The service recorded millisecond timestamps and a separate execution duration. Rounding accounts for a 1 ms difference. The last row uses the application clock and includes a two-second retry delay, five-second polling intervals, local verification and publication. Do not add those times to the service total. Neither clock measures activation to first verified retrieval by the owner. Time that separately on a fresh operation. Keep the original key and clock through retries. Count a recovered receipt or duplicate delivery only once.
+The three intervals from scheduling to execution add up to 37.432 seconds. The longest includes provisioning and waiting for a verified connection. A [status read](HOSTED.md#read-the-time-and-charge-for-one-run) cannot separate those two costs. The service recorded millisecond timestamps and a separate execution duration. Rounding accounts for a 1 ms difference. The last row uses the application clock and includes a two-second retry delay, five-second polling intervals, local verification and publication. Do not add those times to the service total. Neither clock measures activation to first verified retrieval by the owner. Time that separately on a fresh operation. Keep the original key and clock through retries. Count a recovered receipt or duplicate delivery only once.
 
 We sent 45,640 bytes of compact JSON. The 10,960-byte result matched the complete local calculation. We checked a single report in PostgreSQL and repeated delivery after switching the local routing rule back to threads. The saved result remained unchanged. The service trace alone could not establish that application write.
 
