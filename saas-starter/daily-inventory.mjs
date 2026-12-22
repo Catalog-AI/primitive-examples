@@ -209,6 +209,21 @@ export async function catchUpOnce(sql, jobs, who, from, through) {
   return dailyReport(sql, who, from, through);
 }
 
+// For a daily trigger with next-day delivery. After saving a result,
+// allow one more step for the next approved date. Never skip a gap.
+export async function advanceSchedule(sql, jobs, who, from, through) {
+  const report = await dailyReport(sql, who, from, through);
+  if (!report || report.csv) return report;
+  const [first, next] = report.days.filter((d) => d.state !== "succeeded");
+  if (!["approved", "waiting"].includes(first?.state)) return report;
+
+  const result = await advanceDay(sql, jobs, { ...who, date: first.date });
+  if (result === "succeeded" && next?.state === "approved") {
+    await advanceDay(sql, jobs, { ...who, date: next.date });
+  }
+  return dailyReport(sql, who, from, through);
+}
+
 // The application requests a bounded range. Generate calendar dates, not
 // 24-hour offsets from a callback timestamp. Never silently omit a gap.
 export async function dailyReport(sql, identity, from, through) {

@@ -11,6 +11,7 @@ import { listen } from "./fixture.mjs";
 import {
   approveDay,
   advanceDay,
+  advanceSchedule,
   dailyReport,
   catchUpOnce,
 } from "./daily-inventory.mjs";
@@ -392,6 +393,50 @@ try {
   assert.equal((await window()).csv, null);
   assert.equal(await advance(next), "succeeded");
   assert.equal((await window()).csv.split("\n").length, 6);
+  // A daily invocation needs room to collect yesterday and submit today.
+  // Complete every calculation before the following scheduled invocation.
+  const series = ["2024-04-01", "2024-04-02", "2024-04-03"];
+  const scheduled = (through) =>
+    advanceSchedule(sql, jobs, who, series[0], through);
+  const offset = accepted.size;
+  for (const [index, day] of series.entries()) {
+    await approveDay(sql, prepared(day, 300 + index));
+    const result = await scheduled(day);
+    assert.deepEqual(result.days.map((d) => d.state), [
+      ...Array(index).fill("succeeded"),
+      "waiting",
+    ]);
+    assert.equal(result.csv, null);
+    assert.equal(accepted.size, offset + index + 1);
+    await finish([...accepted.values()].at(-1));
+  }
+  const last = series.at(-1);
+  assert.equal((await dailyReport(sql, who, series[0], last)).csv, null);
+  const final = await scheduled(last);
+  assert.deepEqual(
+    final.csv
+      .trimEnd()
+      .split("\n")
+      .slice(1)
+      .map((row) => row.split(",").slice(0, 2)),
+    series.map((date, index) => [date, String(300 + index)]),
+  );
+  const calls = requests.length;
+  assert.equal((await scheduled(last)).csv, final.csv);
+  assert.equal(requests.length, calls);
+  console.log("Three daily submissions. A final read collected the last day.");
+
+  // Never submit over a missing date or a prior job still in progress.
+  const gap = "2024-04-04";
+  const later = "2024-04-05";
+  await approveDay(sql, prepared(later, 298));
+  assert.equal((await scheduled(later)).days.at(-1).state, "approved");
+  assert.equal(requests.length, calls);
+  await approveDay(sql, prepared(gap, 299));
+  assert.equal((await scheduled(later)).days.at(-2).state, "waiting");
+  assert.equal((await scheduled(later)).days.at(-1).state, "approved");
+  assert.equal(accepted.size, offset + 4);
+
   // Two individually valid reports from different model builds must
   // not become one unlabelled series.
   const preceding = "2024-03-08";
