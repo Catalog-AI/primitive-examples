@@ -260,6 +260,17 @@ try {
   assert.equal(await advance(dates[0]), "submitted");
   assert.equal(accepted.size, 1);
   assert.equal((await report()).csv, null);
+  // A correction between callbacks must never pair a new stock count with
+  // an old run. Test a direct edit that bypasses approveDay.
+  const frozen = { code: "23514", constraint_name: "daily_inventory_frozen" };
+  await assert.rejects(
+    sql`UPDATE daily_inventory SET units=299 WHERE day=${dates[0]}`,
+    frozen,
+  );
+  await assert.rejects(
+    sql`UPDATE daily_inventory SET run_id=NULL WHERE day=${dates[0]}`,
+    frozen,
+  );
   const finishes = await Promise.all(
     Array.from({ length: 12 }, () => advance(dates[0])),
   );
@@ -277,6 +288,10 @@ try {
     assert.equal((await tick()).days[index].state, "succeeded");
   }
   const complete = await report();
+  await assert.rejects(
+    sql`UPDATE daily_inventory SET shortfall=shortfall+1 WHERE day=${dates[0]}`,
+    frozen,
+  );
   const saved =
     await sql`SELECT count(*)::int AS n FROM daily_inventory WHERE outcome='succeeded'`;
   assert.equal(saved[0].n, 3);
@@ -463,8 +478,15 @@ try {
   assert.match(mixed.reason, /model/);
   Object.assign(mode, { version, receipt: undefined, response: undefined });
   const missed = "2024-03-13";
-  await approveDay(sql, prepared(missed, 303));
-  await sql`UPDATE daily_inventory SET approved_at=now()-interval '8 days' WHERE day=${missed}`;
+  // Create an old fixture without changing a real approval timestamp.
+  await sql`INSERT INTO daily_inventory
+    (membership_id, owner_id, team_id, day, units, target, approved_at)
+    VALUES (${who.membership}, ${who.user}, ${who.team}, ${missed}, 303,
+            ${sql.json(target)}, now()-interval '8 days')`;
+  await assert.rejects(
+    sql`UPDATE daily_inventory SET approved_at=now() WHERE day=${missed}`,
+    frozen,
+  );
   const n = requests.length;
   assert.equal(await advance(missed), "unchanged");
   assert.equal(requests.length, n);
