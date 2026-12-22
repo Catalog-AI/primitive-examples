@@ -11,6 +11,7 @@ For paginated reports, [check the CSV against a trusted source](csv-completeness
 | Record | Store it in | Why it matters |
 | --- | --- | --- |
 | Request ID, authenticated owner, active team membership and exact inputs | Application database, before submitting | The report can be found after a lost connection. The browser cannot choose the owner. |
+| Used request ID, account and creation time | [Separate reservation](../saas-starter/reserve-requests.sql) | Leaving a team deletes the report. A stale retry after rejoining must not create a new billable job. |
 | Unique submission key | Same row, generated on the server | Retry in the same project and environment with the identical input and key. Changing the key can start a second billable run. |
 | Provider run ID | Same row after the service accepts the request | A 202 confirms submission. Retrieve status until the run succeeds or reaches another terminal state. |
 | Completion event ID | [Separate inbox keyed by event and run](completion-webhooks.md) | A verified, deduplicated event supplies a status for the owner’s history. Always authorize the download separately. |

@@ -139,6 +139,25 @@ try {
   sql(`INSERT INTO users(email, password_hash) VALUES ('one@example.invalid','-'), ('two@example.invalid','-');
     INSERT INTO teams(name) VALUES ('Test');
     INSERT INTO team_members(user_id,team_id,role) VALUES (1,1,'owner'),(2,1,'member');`);
+  // Migrate a pending request from an older copy, then retry the migration.
+  const previous = randomUUID();
+  sql(`INSERT INTO inventory_reports(request_id, owner_id, membership_id, stock, seed, trials)
+       VALUES ('${previous}', 2, 2, 300, 41, 100000)`);
+  const reserve = await read("./reserve-requests.sql");
+  sql(reserve);
+  sql(reserve);
+  assert.equal(
+    sql("SELECT request_id FROM inventory_report_requests"),
+    previous,
+  );
+  sql("DELETE FROM inventory_reports WHERE owner_id = 2");
+  // An older route during rollout still attempts an insert after cleanup.
+  assert.equal(
+    sql(`INSERT INTO inventory_reports(request_id, owner_id, membership_id, stock, seed, trials)
+         VALUES ('${previous}', 2, 2, 300, 41, 100000)
+         ON CONFLICT (request_id) DO NOTHING RETURNING request_id`),
+    "",
+  );
   run(process.execPath, [next, "build", "--webpack"], undefined, app);
   if (!monthly) hook.enable();
   await start();
@@ -184,6 +203,8 @@ try {
     );
     return JSON.parse(text);
   }
+  // Retired requests cannot be submitted again, even after input cleanup.
+  await request(404, two, "", { ...order, id: previous });
   await request(401, "");
   await request(401, "session=bad");
   await request(403, one, "", order, "https://other.invalid");
@@ -410,6 +431,35 @@ try {
   await request(404, one, download);
   await request(404, one, status);
   assert.deepEqual((await request(200)).reports, []);
+  // A tab still shows the pending request from before another tab recovered it.
+  // Rejoining the same team must not turn Resume into another submission.
+  assert.equal(sql("SELECT count(*) FROM inventory_reports"), "0");
+  assert.equal(
+    sql("SELECT count(*) FROM inventory_report_requests WHERE owner_id = 1"),
+    "3",
+  );
+  const beforeRejoin = { posts: state.posts, runs: runs.size };
+  sql("INSERT INTO team_members(user_id,team_id,role) VALUES (1,1,'owner')");
+  const cached = pending[0];
+  const blocked = await request(404, one, "", {
+    id: cached.id,
+    stock: cached.stock,
+    monthly: cached.monthly,
+  });
+  assert.match(blocked.error, /team access.*credit/i);
+  await request(404, one, status);
+  await request(404, one, download);
+  await request(404, two, "", order);
+  await request(429, one, "", { ...order, id: randomUUID() });
+  sql("DELETE FROM team_members WHERE user_id = 2");
+  sql("DELETE FROM users WHERE id = 2");
+  assert.equal(
+    sql("SELECT request_id FROM inventory_report_requests WHERE owner_id IS NULL"),
+    previous,
+  );
+  await request(404, one, "", { ...order, id: previous });
+  assert.deepEqual({ posts: state.posts, runs: runs.size }, beforeRejoin);
+  assert.deepEqual((await request(200)).reports, []);
   console.log(
     JSON.stringify(
       {
@@ -435,6 +485,9 @@ try {
           sha256: hash("sha256", csv),
           secondAccount: 404,
           revokedDuringDownload: 404,
+          staleResumeAfterRejoin: 404,
+          additionalSubmissions: state.posts - beforeRejoin.posts,
+          hourlyLimitAfterRejoin: 429,
         },
         rejected: [
           "changed input",

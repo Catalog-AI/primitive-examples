@@ -134,10 +134,10 @@ export async function POST(request: Request) {
     const limited = await sql.begin(async (tx) => {
       await tx`SELECT pg_advisory_xact_lock(7021, ${owner}::integer)`;
       const [existing] =
-        await tx`SELECT 1 FROM inventory_reports WHERE request_id = ${id}`;
+        await tx`SELECT 1 FROM inventory_report_requests WHERE request_id = ${id}`;
       if (existing) return false;
       const [recent] = await tx`
-        SELECT count(*)::int AS n FROM inventory_reports
+        SELECT count(*)::int AS n FROM inventory_report_requests
         WHERE owner_id = ${owner} AND created_at > now() - interval '1 hour'`;
       if (recent.n >= 3) return true;
       await tx`
@@ -150,7 +150,14 @@ export async function POST(request: Request) {
     if (limited)
       return json({ error: "Limit of three new reports per hour" }, 429);
     const report = await owned(owner, id);
-    if (!report) return missing();
+    if (!report)
+      return json(
+        {
+          error:
+            "Request unavailable. Check your team access. A new simulation may use more credit.",
+        },
+        404,
+      );
     if (report.stock !== stock || report.monthly !== monthly)
       return json({ error: "Request already used" }, 409);
     if (!report.run_id) {
