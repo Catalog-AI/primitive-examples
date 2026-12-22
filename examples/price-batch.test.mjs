@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
+import { approve as approveSingle } from "./accept-prices.mjs";
 import {
   planPrices,
   setupBatches,
@@ -411,6 +412,23 @@ test("lost approval reply cannot change the destination, amount, or revive a sup
     db.prepare("SELECT count(*) AS n FROM price_batches").get().n,
     2,
   );
+});
+
+test("one decision cannot authorize both a single report and a batch", (t) => {
+  const db = open();
+  t.after(() => db.close());
+  const plan = planPrices(small);
+  const single = (key) =>
+    approveSingle(db, owner, shop, deployed.id, small, key);
+  const batch = (key) =>
+    plan.approve(db, owner, shop, { ...target(plan), approvalId: key });
+  const original = single(randomUUID());
+  const current = batch(randomUUID());
+  assert.throws(() => batch(original), /unavailable/);
+  assert.throws(() => single(current), /unavailable/);
+  assert.throws(() => single(original), /unavailable/);
+  assert.equal(batch(current), current);
+  assert.ok(batchStatus(db, owner, current));
 });
 
 test("a batch with no changed prices still returns one header, and a new approval revokes access", async (t) => {

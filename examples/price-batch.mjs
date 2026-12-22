@@ -1,17 +1,12 @@
 // One explicit action per part. No scheduler, project key, HTTP server or
 // network client here. Pass the authenticated owner's server-side Jobs client.
 import { hash } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { isDeepStrictEqual } from "node:util";
+import { checkVersion, moduleDigest, spec } from "./price-version.mjs";
 import { preparePriceParts, pricesCsv } from "../jobs/lib/price-audit.ts";
 import { preparedReport } from "../jobs/prepared-prices.mjs";
-import { setup, verifiedPriceFile } from "./accept-prices.mjs";
+import { isApprovalId, setup, verifiedPriceFile } from "./accept-prices.mjs";
 
 const digest = (value) => hash("sha256", value);
-const read = (ext) =>
-  readFileSync(new URL("../jobs/prepared-prices." + ext, import.meta.url));
-const spec = JSON.parse(read("json"));
-const moduleDigest = digest(read("mjs"));
 const header = Buffer.from(pricesCsv([]));
 const valid = (n) => Number.isSafeInteger(n) && n > 0;
 const id = (v) => typeof v === "string" && /^[a-zA-Z0-9_-]{1,128}$/.test(v);
@@ -78,18 +73,7 @@ export function planPrices(source) {
       if (row.run) return true;
       const me = await checkProject(jobs, row);
       if (!me.scopes.includes("run")) throw Error("Need run scope.");
-      const { items } = await jobs.jobs.list();
-      const active = items.find((item) => item.name === spec.name);
-      const v = active?.versions.find((v) => v.id === row.version);
-      if (
-        !v?.active ||
-        active.activeVersionId !== row.version ||
-        v.digest !== moduleDigest ||
-        v.timeoutSeconds !== spec.timeoutSeconds ||
-        v.maxAttempts !== spec.maxAttempts ||
-        !isDeepStrictEqual(v.inputSchema, spec.inputSchema)
-      )
-        throw Error("Check the active job version.");
+      await checkVersion(jobs, row.version);
       const quote = await jobs.estimate({
         timeoutSeconds: spec.timeoutSeconds,
         maxAttempts: spec.maxAttempts,
@@ -138,6 +122,13 @@ export function setupBatches(db) {
       approval TEXT NOT NULL, runs INTEGER NOT NULL, currency TEXT NOT NULL,
       report_sha TEXT NOT NULL, total_bytes INTEGER NOT NULL
     ) STRICT;
+    -- Both kinds of approval use shops.current. One ID must never select both.
+    CREATE TRIGGER IF NOT EXISTS unique_single_decision BEFORE INSERT ON checks
+      WHEN EXISTS (SELECT 1 FROM price_batches WHERE batch=NEW.revision)
+      BEGIN SELECT RAISE(ABORT, 'Approval unavailable.'); END;
+    CREATE TRIGGER IF NOT EXISTS unique_batch_decision BEFORE INSERT ON price_batches
+      WHEN EXISTS (SELECT 1 FROM checks WHERE revision=NEW.batch)
+      BEGIN SELECT RAISE(ABORT, 'Approval unavailable.'); END;
     CREATE TABLE IF NOT EXISTS price_parts (
       batch TEXT NOT NULL REFERENCES price_batches(batch),
       part INTEGER NOT NULL, input_sha TEXT NOT NULL, csv_sha TEXT NOT NULL,
@@ -163,10 +154,7 @@ function recordBatch(db, owner, shop, target, review, manifest) {
   if (
     !valid(owner) ||
     !valid(shop) ||
-    !id(batch) ||
-    !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(
-      batch,
-    ) ||
+    !isApprovalId(batch) ||
     ![workspaceId, projectId, environment, versionId].every(id) ||
     !Number.isSafeInteger(maximumCreditMicroUsd) ||
     maximumCreditMicroUsd < 0 ||

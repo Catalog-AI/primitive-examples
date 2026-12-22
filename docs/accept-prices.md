@@ -17,7 +17,7 @@ Yes. A worker can commit an export, lose the reply and exit. The next attempt wr
 
 ## Reproduce it locally
 
-Use Node 24.20 or later on the 24.x line. From the root of a clean checkout, install the [registry SDK](https://github.com/primitivesystemsdev/typescript-sdk#install-in-an-application) and run the [five tests](../examples/accept-prices.test.mjs). This path works with npm 11 and 12 and needs no CLI.
+Use Node 24.20 or later on the 24.x line. From the root of a clean checkout, install the [registry SDK](https://github.com/primitivesystemsdev/typescript-sdk#install-in-an-application) and run the [recovery tests](../examples/accept-prices.test.mjs). This path works with npm 11 and 12 and needs no CLI.
 
 ```sh
 npm install --ignore-scripts --save-exact @primitivesystemsdev/sdk@0.2.0
@@ -46,10 +46,16 @@ const jobs = new Jobs({
 
 Use a server-owned `DatabaseSync` connection and a Jobs client for **one fixed project and environment**. Keep the key on the server. Call `setup(db)` on a separate example database. Populate `shops(shop, owner)` from the app's trusted account records. Both IDs are positive integers. The example models a single owner per shop.
 
-1. Obtain `owner` from the authenticated session. Review the [prepared-prices module, version and attempt policy](browser-prices.md) and the approved source snapshots. Keep the version ID on the server.
-2. On explicit approval, call `approve(db, owner, shop, versionId, source)` once. It returns the new revision and supersedes the previous one. Save this revision with the original request. The source has `catalog` and `feed` text plus `currency`. Keep the private source under your own access controls.
-3. Only after the user authorizes the cost, call `await submit(db, jobs, owner, revision, source)`. The API selects the active version at submission. If the version has changed, the example refuses to bind the receipt. The launch may already have happened. After a [lost response](https://github.com/primitivesystemsdev/typescript-sdk#what-can-i-do-after-a-lost-response), retry the same revision and input in the original project and environment only while a first execution is still authorized. [Each launched attempt can incur charges](https://primitivesystems.dev/pricing).
+1. Obtain `owner` from the authenticated session. Review the [prepared-prices module, version and attempt policy](browser-prices.md). Save a server-generated `approvalId` from `crypto.randomUUID()` with the shop, owner, version and immutable source under the app's access controls. The source contains `catalog` and `feed` text plus `currency`.
+2. After explicit approval, call `const revision = approve(db, owner, shop, versionId, source, approvalId)`. The ID is required. If the reply is lost, load the same review and reuse that ID. The transaction returns the original revision only for the same current shop, owner, version and comparison. A new ID means a new decision and can lead to a second charge even for identical prices.
+3. Only while the user authorizes the cost of a first launch, call `await submit(db, jobs, owner, revision, source)`. After a [lost response](https://github.com/primitivesystemsdev/typescript-sdk#what-can-i-do-after-a-lost-response), reuse the same revision, input, project and environment. If authority has expired, stop and reconcile in Runs. [Each launched attempt can incur charges](https://primitivesystems.dev/pricing).
 4. Before file expiry, call `await accept(db, jobs, owner, revision)` on a refresh or [verified completion](completion-webhooks.md). It returns `true` only for the winning save. A `false` result can mean an unfinished or unsuccessful run, a stale approval or a report already saved. Check status before considering another launch. Treat errors as unverified results.
 5. On every [private download](private-downloads.md), call `report(db, owner, revision)`. Return a generic unavailable response for `null`. Serve verified bytes as an attachment with private, no-store caching. A shop transfer clears the current approval.
+
+### What if the active version changes?
+
+Before a new submission, the [version check](../examples/price-version.mjs) compares the active ID, module digest, input schema, timeout and attempt limit with the reviewed files. A missing or mismatched deployment stops the request. The app checks ownership again after that read.
+
+Activation can race with submission. The API selects the active version when it accepts the job. A mismatched receipt or a withdrawn approval can leave a billable launch without a saved run ID. Check Runs before taking further action. Keep any previously saved revision when upgrading from the five-argument example. Never issue a fresh approval to recover an uncertain launch.
 
 This example retains accepted reports in the app database. Apply your own retention, deletion and backup policies to those copies. Superseding an approval does not cancel a running job or erase old bytes. An app with teams must also recheck active membership at every access and write. Never accept a run ID, expected digest, version or file ID from the browser.
