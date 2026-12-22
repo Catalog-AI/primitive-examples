@@ -8,14 +8,17 @@ If a thread helps locally but timers still run late in a container, [compare CPU
 
 ## Reproduce it
 
-Start with Node 24.20.0. The first comparison needs no credentials, packages or network.
+From `queue-bridge/` use Node 24.20.0. These comparisons need no credentials, packages or network.
 
 ```sh
-node compare.mjs
-node compare.mjs --standard    # three larger seeds, allow several minutes
+node compare.mjs --demo
 ```
 
-Each child runs the included integer allocation algorithm in a new process. It records calculation time, input bytes, output bytes and the complete result hash. The check fails on any result difference for the same seed. The full version tries the specified number of rounds. The early exit stops after a complete rotation of offsets without a successful swap. With the same warehouse loads and allocation, repeating that sequence cannot change the result. Stopping after a single quiet round could miss a later improvement.
+This repeats the first calculation from `node demo.mjs` with the same operation key, seed 1, 550 SKUs, eight warehouses and 18 weeks. Both fresh processes use early exit. Before showing times, the comparison checks the input and complete report against hashes recorded from the original demo. A match confirms replay consistency. Check business correctness separately. The timer excludes process launch, fixture generation and the recovery simulation.
+
+For a different question, run `node compare.mjs` to compare full rounds with early exit on a smaller 300-SKU plan. Use `node compare.mjs --standard` for three 500-SKU plans with seeds 10, 20 and 30. Allow several minutes. Both commands check the input and complete result hashes across four fresh processes per seed.
+
+The full version tries the specified number of rounds. The early exit stops after a complete rotation of offsets without a successful swap. With the same warehouse loads and allocation, repeating that sequence cannot change the result. Stopping after a single quiet round could miss a later improvement.
 
 Primitive runs the worker with V8's just-in-time compiler disabled. Compare ordinary Node with `node --jitless` to see how sensitive your own **trusted local** code is to this difference. The flag alone offers no sandbox and says nothing about the target CPU, queue delay, network, isolation or startup. Leave production isolation in place.
 

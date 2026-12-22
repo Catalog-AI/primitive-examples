@@ -1,20 +1,16 @@
 // Run with Node 24.20.0. Everything here is local and synthetic.
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
-import { createPlanBridge, operationKey } from "./src/bridge.mjs";
+import { createPlanBridge } from "./src/bridge.mjs";
+import { sha256 } from "./jobs/allocation.mjs";
 import { inlineExecutor, threadExecutor } from "./src/executors.mjs";
 import { createMemoryStore } from "./src/stores/memory.mjs";
 import { createHostedSimulator } from "./sim/hosted-simulator.mjs";
 import { syntheticPlan, FULL_SCALE } from "./sim/synthetic.mjs";
+import { DEMO_JOB, demoInput } from "./sim/demo-plan.mjs";
 import job from "./jobs/plan-allocation.ts";
 
-const data = {
-  tenantId: "tenant-a",
-  planId: "plan-1",
-  actorId: "user-1",
-  sourceVersion: 1,
-};
-const key = operationKey(data.tenantId, data.planId, data.sourceVersion);
+const data = DEMO_JOB;
 const bytes = (value) => Buffer.byteLength(JSON.stringify(value));
 
 async function measure(executor, input) {
@@ -40,16 +36,15 @@ async function measure(executor, input) {
 }
 
 console.log("1. Local CPU work with a 100 ms timer (a proxy for lock renewal)");
-const sample = {
-  v: 1,
-  operationKey: key,
-  ...syntheticPlan({ skus: 550, weeks: 18, warehouses: 8, passes: 17000 }),
-};
+const sample = demoInput();
+const inputHash = sha256(JSON.stringify(sample));
 const baseline = await measure(inlineExecutor, sample);
 assert.deepEqual(await measure(threadExecutor(), sample), baseline);
 console.log(
   `  Identical reports, ${bytes(sample)} input bytes and ${bytes(baseline)} output bytes.`,
 );
+console.log("  Input SHA-256", inputHash);
+console.log("  Report SHA-256", sha256(JSON.stringify(baseline)));
 
 console.log("\n2. Simulated hosted recovery with in-memory state");
 const store = createMemoryStore();
@@ -91,7 +86,11 @@ console.log(
 
 if (process.argv.includes("--full")) {
   console.log("\n3. Optional one-thread stress case", FULL_SCALE);
-  const full = { v: 1, operationKey: key, ...syntheticPlan(FULL_SCALE) };
+  const full = {
+    v: 1,
+    operationKey: sample.operationKey,
+    ...syntheticPlan(FULL_SCALE),
+  };
   const out = await measure(threadExecutor({ timeoutMs: 15 * 60_000 }), full);
   console.log(
     `  ${bytes(full)} input bytes, ${bytes(out)} output bytes, checksum ${out.checksum.slice(0, 16)}…`,
