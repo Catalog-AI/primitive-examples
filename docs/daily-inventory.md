@@ -36,15 +36,34 @@ Each row simulates 100,000 months with the same seed. The stockouts column count
 Apply the optional [table](../saas-starter/daily-inventory.sql) to a development database after the [SaaS Starter](../saas-starter/README.md) user and team tables exist. Keep the [server functions](../saas-starter/daily-inventory.mjs) and [job manifest](../jobs/inventory.json) together. The example covers one stock series per owner membership and uses completed UTC dates. Each date represents the day the stock was measured, even if a retry arrives next week.
 
 1. When your source closes a day, call `approveDay(sql, { ...who, date, units, target })` inside the same transaction that saves the approved snapshot. Pass its transaction handle as `sql`. Repeating the approval is safe. Changing the units or target for an approved date fails. If you lost the snapshot, recover it from the original records before approving it.
-2. On each authenticated invocation, inspect a bounded window and take **one** approved or waiting day. Commit the approval before calling `advanceDay`. Pass a regular Postgres client here so no transaction stays open during provider calls.
+2. Commit each approval before starting a provider call. Use a regular Postgres client for the authenticated callback below so you don’t hold a transaction open during network requests.
 3. After a later invocation reports ready, call `dailyReport(sql, who, from, through)` on a signed-in owner's download request. A successful receipt alone cannot release a report. `dailyReport` returns a CSV only when every requested date has a settled success from the same project, environment and model digest.
 
+## Can one cron invocation a day keep up?
+
+**Yes, for next-day results if yesterday’s run finishes before the next check.** Each date needs a submission and a later read, even if the submission receipt already says `succeeded`. A single call to `catchUpOnce` does just one of those steps. With one new date every day, that pace falls behind even when every run succeeds.
+
+Use `advanceSchedule` for a daily trigger. It checks the earliest unfinished date. If it saves a successful result, it can also submit the next approved date. The [local test](../saas-starter/verify-daily.mjs) exercises this sequence.
+
+| Callback | Result saved | New submission |
+| --- | --- | --- |
+| First | None | April 1 |
+| Second | April 1 | April 2 |
+| Third | April 2 | April 3 |
+| Follow-up with no new approval | April 3 | None |
+
+The last read matters. Keep the trigger active until the last result is saved. For same-day delivery, schedule a later check that day. A missed callback or a run still in progress needs extra checks to catch up. Alert on the oldest unfinished date before its approval or results expire.
+
+Start the window at the oldest date you still owe. Include up to 31 consecutive closed days. Keep the window anchored across restarts. Sliding it forward can hide a gap. A missing, busy, expired or failed first date blocks later submissions in this helper. Inspect the returned days before scheduling another invocation. Use `catchUpOnce` for a more frequent trigger that can process other approved dates around a missing day.
+
+Budget for up to two steps and one logical submission per invocation. The SDK can retry the same request. Each step can require several HTTP calls. Set request timeouts and leave enough time for the callback to finish. Never wait in a loop for a running job.
+
 ```js
-import { catchUpOnce } from "./daily-inventory.mjs";
+import { advanceSchedule } from "./daily-inventory.mjs";
 
 // Called by your server after authenticating its trigger and loading who.
 export async function reportStep(sql, jobs, who, from, through) {
-  const result = await catchUpOnce(sql, jobs, who, from, through);
+  const result = await advanceSchedule(sql, jobs, who, from, through);
   if (!result) return { state: "unavailable" };
   if (result.csv) return { state: "ready" };
   if (result.reason) return { state: "review", reason: result.reason };
