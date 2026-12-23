@@ -140,6 +140,27 @@ Merge this entry into `.gemini/settings.json` for a project or `~/.gemini/settin
 
 Restart Gemini CLI and check `gemini mcp list`. See the [Gemini CLI MCP guide](https://geminicli.com/docs/tools/mcp-server/) for settings and troubleshooting.
 
+## Kiro IDE
+
+[Add Primitive docs to Kiro](https://kiro.dev/launch/mcp/add/?name=primitiveDocs&config=%7B%22url%22%3A%22https%3A%2F%2Fprimitivesystems.dev%2Fmcp%22%2C%22headers%22%3A%7B%22X-Primitive-Telemetry%22%3A%22off%22%7D%2C%22disabled%22%3Afalse%2C%22autoApprove%22%3A%5B%5D%7D). [Kiro’s install page](https://kiro.dev/docs/mcp/share/) receives the public settings below and may record the server name. Check the URL and scope before saving. The preset opts out of [Primitive’s aggregate measurement](documentation-privacy.md) and requests no automatic tool approvals.
+
+For one workspace, you can instead merge just `primitiveDocs` into `mcpServers` in [`.kiro/settings/mcp.json`](https://kiro.dev/docs/mcp/configuration/). Skip setup if that name or URL is already configured.
+
+```json
+{
+  "mcpServers": {
+    "primitiveDocs": {
+      "url": "https://primitivesystems.dev/mcp",
+      "headers": { "X-Primitive-Telemetry": "off" },
+      "disabled": false,
+      "autoApprove": []
+    }
+  }
+}
+```
+
+In the [MCP servers panel](https://kiro.dev/docs/mcp/usage/), expand `primitiveDocs` and look for `estimate_job`. Try the retry estimate below with synthetic numbers. To disconnect, right-click the server and select **Disable**.
+
 ## Check the answer
 
 > Using only the public documentation tools, estimate one export with a 600-second timeout and up to two attempts. The first attempt ran for 600 seconds and the retry took 20 seconds. How much balance is held and what is the final usage? Could the job read my database directly?
