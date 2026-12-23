@@ -73,7 +73,7 @@ uses an ESM export and TypeScript syntax Node can strip. Review the generated
 worker and use only trusted code. It runs with your local permissions.
 
 ```sh
-node ../first-worker.mjs --init --from ./src/report.ts#buildReport
+node ../first-worker.mjs --init --from ./src/report.ts#buildReport &&
 node first-job/worker.mjs request sample-1 < sample.json
 ```
 
@@ -81,8 +81,8 @@ The request prints a `pending` receipt and exits. Open a new terminal in
 the same directory. Start a worker to pick up one request without its ID.
 
 ```sh
-node first-job/worker.mjs work-next
-node first-job/worker.mjs status sample-1
+node first-job/worker.mjs work-next &&
+node first-job/worker.mjs status sample-1 &&
 node first-job/worker.mjs result sample-1
 ```
 
@@ -96,7 +96,7 @@ The receipt covers 64 UTF-8 bytes. Its SHA-256 excludes the final newline
 printed by `result`. The test computes both from the direct call.
 
 ```sh
-node first-job/worker.mjs request sample-1 < sample.json
+node first-job/worker.mjs request sample-1 < sample.json &&
 node first-job/worker.mjs work-next
 ```
 

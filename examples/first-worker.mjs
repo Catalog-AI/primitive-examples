@@ -101,11 +101,12 @@ async function writeFunction(root, spec, directory, readme) {
 async function installFunction(spec, directory) {
   const hint = await writeFunction(process.cwd(), spec, directory, functionGuide(directory));
   console.log(`Created ${directory}. Review job.json and your code before running preview or work-next.${hint}
-Use a private directory and a small, synthetic input. From this directory, run
+Use a private directory and a small, synthetic input. Use a new ID throughout
+if the input changes. Run these commands together from this directory.
 
-  node ${directory}/worker.mjs request demo-1 < sample.json
-  node ${directory}/worker.mjs work-next
-  node ${directory}/worker.mjs status demo-1
+  node ${directory}/worker.mjs request demo-1 < sample.json &&
+  node ${directory}/worker.mjs work-next --id demo-1 &&
+  node ${directory}/worker.mjs status demo-1 &&
   node ${directory}/worker.mjs result demo-1
 
 For an optional preview that runs your function without saving, see ${directory}/README.md.
@@ -148,12 +149,13 @@ export function buildReport(cents: number[]) {
 Review report.mts and first-job/job.json. Preview runs the function with
 your normal permissions. Expect {"count":3,"total":250} in cents.
 
-  node first-job/worker.mjs preview < sample.json
+  node first-job/worker.mjs preview < sample.json &&
   node first-job/worker.mjs request demo-1 < sample.json
 
-The caller exits after saving. In a second terminal in invoice-worker, run
+Only continue after a successful receipt for demo-1.
+In a second terminal in invoice-worker, run
 
-  node first-job/worker.mjs work-next
+  node first-job/worker.mjs work-next --id demo-1 &&
   node first-job/worker.mjs result demo-1
 
 To edit report.mts, finish pending work first. After editing, rerun this
@@ -189,10 +191,10 @@ async function installStarter(spec, directory, example) {
   }
   console.log(`Created first-export. From this directory, run
 
-  cd first-export
-  node --test worker.test.mjs
-  node worker.mjs request november 2026-11
-  node worker.mjs work-next
+  cd first-export &&
+  node --test worker.test.mjs &&
+  node worker.mjs request november 2026-11 &&
+  node worker.mjs work november &&
   node worker.mjs status november`);
 }
 

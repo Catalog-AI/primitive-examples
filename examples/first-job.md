@@ -42,21 +42,23 @@ Installing a new worker leaves existing workers unchanged. Each directory has it
 
 ## Try one request
 
-Use small, synthetic data. From the parent directory, save a request, then close the terminal.
+Use small, synthetic data. From the parent directory, save a request.
 
 ```sh
 node first-job/worker.mjs request demo-1 < sample.json
 ```
 
-Reopen that directory in a new terminal. Review the entry module, its dependencies and its top-level code first. Of the worker commands, only `preview` and `work-next` load the module. Your code runs with your normal Node permissions and environment and can print its own output. Use a pure calculation without logging, credentials, network requests or outside effects.
+Only continue after a successful receipt for `demo-1`. If you lost the reply, repeat the request with the same ID and exact bytes. For different input, use a new ID in every command.
+
+Close the terminal and reopen that directory in a new one. Review the entry module, its dependencies and its top-level code first. Of the worker commands, only `preview` and `work-next` load the module. Your code runs with your normal Node permissions and environment and can print its own output. Use a pure calculation without logging, credentials, network requests or outside effects.
 
 ```sh
-node first-job/worker.mjs work-next
-node first-job/worker.mjs status demo-1
-node first-job/worker.mjs result demo-1
+node first-job/worker.mjs work-next --id demo-1 &&
+  node first-job/worker.mjs status demo-1 &&
+  node first-job/worker.mjs result demo-1
 ```
 
-The worker selects the oldest pending request without being given its ID. The completed receipt contains the UTF-8 byte count and SHA-256 of `JSON.stringify(result)`. The final line break printed by `result` is separate. Keep the input and plain JSON result within 256 KiB each. Quote identifiers that exceed JavaScript’s safe integer range.
+`--id` selects just this request. Plain `work-next` picks the oldest pending request. The completed receipt contains the UTF-8 byte count and SHA-256 of `JSON.stringify(result)`. The final line break printed by `result` is separate. Keep the input and plain JSON result within 256 KiB each. Quote identifiers that exceed JavaScript’s safe integer range.
 
 Repeat the request with the same ID and identical input bytes, including whitespace. It should return the same receipt. A different payload needs its own ID. A final `work-next` should print `{"status":"idle"}` if nothing else is waiting.
 
@@ -66,16 +68,12 @@ From the app root, you can use the generated client in place of the terminal req
 
 ```js
 import { readFile } from "node:fs/promises";
-import { requestJob, readJobStatus } from "./first-job/client.mjs";
+import { requestJob } from "./first-job/client.mjs";
 
 const bytes = await readFile(new URL("./sample.json", import.meta.url));
-const reply = await requestJob("demo-1", bytes);
-if (reply.ok) {
-  console.log(await readJobStatus(reply.receipt.id));
-} else {
-  console.log(reply.outcome);
-  process.exitCode = 1;
-}
+const reply = await requestJob(process.argv[2], bytes);
+console.log(JSON.stringify(reply));
+if (!reply.ok) process.exitCode = 1;
 ```
 
 The receipt from `requestJob` confirms that the request was saved. An HTTP handler can reply then without waiting for the result. Store the ID and its owner in your app before queueing. On a later GET, authorize the caller and look up that ID. A receipt does not grant access. Save the later read as `read-result.mjs` beside `queue.mjs`.
@@ -84,7 +82,7 @@ The receipt from `requestJob` confirms that the request was saved. An HTTP handl
 import { readJobStatus, readJobResult } from "./first-job/client.mjs";
 
 // In a GET handler, use the ID your app stored for the authorized caller.
-const status = await readJobStatus("demo-1");
+const status = await readJobStatus(process.argv[2]);
 const reply = status.ok && status.receipt.status === "succeeded"
   ? await readJobResult(status.receipt)
   : status;
@@ -92,10 +90,13 @@ console.log(JSON.stringify(reply));
 if (!reply.ok) process.exitCode = 1;
 ```
 
+Run the block together in a POSIX shell. Change `request_id` for new input. If submission fails, stop here. Reading by ID alone could return a previous result.
+
 ```sh
-node queue.mjs
-node first-job/worker.mjs work-next --id demo-1
-node read-result.mjs
+request_id=demo-1
+node queue.mjs "$request_id" &&
+  node first-job/worker.mjs work-next --id "$request_id" &&
+  node read-result.mjs "$request_id"
 ```
 
 - Use a private local Node project with persistent disk. In a server, authorize the caller and retain the original bytes before using the helper. A pending receipt lets a handler return HTTP 202.
