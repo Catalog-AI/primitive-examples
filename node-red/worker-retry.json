@@ -1,0 +1,218 @@
+[
+  {
+    "id": "ce23009000000000",
+    "type": "tab",
+    "label": "Did the worker write twice?",
+    "disabled": false,
+    "info": "Click a local test and inspect the summary in Debug. No timer starts on deploy. The disabled hosted sample can create one free synthetic job once manually enabled and clicked. Do not attach Debug to any other node. Read README.md first.",
+    "env": []
+  },
+  {
+    "id": "ce23009000000001",
+    "type": "inject",
+    "z": "ce23009000000000",
+    "name": "Local · lost reply",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "local",
+    "payloadType": "str",
+    "x": 170,
+    "y": 100,
+    "wires": [
+      [
+        "ce23009000000004"
+      ]
+    ]
+  },
+  {
+    "id": "ce23009000000002",
+    "type": "inject",
+    "z": "ce23009000000000",
+    "name": "Local · missing evidence",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "gap",
+    "payloadType": "str",
+    "x": 170,
+    "y": 160,
+    "wires": [
+      [
+        "ce23009000000004"
+      ]
+    ]
+  },
+  {
+    "id": "ce23009000000003",
+    "type": "inject",
+    "z": "ce23009000000000",
+    "name": "Hosted · start free trial job",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "",
+    "payload": "hosted",
+    "payloadType": "str",
+    "d": true,
+    "x": 170,
+    "y": 220,
+    "wires": [
+      [
+        "ce23009000000004"
+      ]
+    ]
+  },
+  {
+    "id": "ce23009000000004",
+    "type": "function",
+    "z": "ce23009000000000",
+    "name": "Submit, poll, check, clean up",
+    "func": "// Only the manual Inject nodes start a session. Nothing survives a redeploy.\nconst s = msg.sample || { mode: msg.payload, key: \"csv-\" + msg._msgid, reads: 0, replay: false };\nif (![\"local\", \"gap\", \"hosted\"].includes(s.mode)) return null;\nconst body = msg.payload || {};\nconst code = msg.error ? 0 : msg.statusCode;\nconst trialPath = () => \"/trials/\" + s.trial;\n\nfunction request(stage, method, path, payload) {\n    s.stage = stage;\n    const headers = { Accept: \"application/json\" };\n    if (s.token) headers.Authorization = \"Bearer \" + s.token;\n    if (payload) headers[\"Content-Type\"] = \"application/json\";\n    if (stage === \"submit\") headers[\"Idempotency-Key\"] = s.key;\n    // Discard all response headers, cookies and upstream error bodies.\n    const next = { sample: s, headers, method, payload,\n        url: \"https://primitivesystems.dev/v1\" + path,\n        followRedirects: false, rejectUnauthorized: true, requestTimeout: 15000 };\n    return s.mode === \"hosted\" ? [null, next] : [next];\n}\nfunction finish(cleanup) {\n    const payload = { mode: s.mode, observation: s.observation || \"unconfirmed\",\n        submissionReplayed: s.replay, statusReads: s.reads, cleanup };\n    return [null, null, null, { payload }];\n}\nfunction close(reason) {\n    s.observation = reason;\n    return request(\"delete\", \"DELETE\", trialPath());\n}\nfunction submit() {\n    return request(\"submit\", \"POST\", \"/jobs/worker-crash/runs\", { input: { rows: 200 } });\n}\nfunction read() {\n    s.reads++;\n    return request(\"read\", \"GET\", \"/runs/\" + s.run);\n}\nswitch (s.stage) {\ncase undefined:\n    return request(\"trial\", \"POST\", \"/trials\", {});\ncase \"trial\":\n    if (code !== 201 || typeof body.id !== \"string\" || !/^tr_[a-f0-9]{32}$/.test(body.id) ||\n        typeof body.token !== \"string\" || !/^[!-~]{1,256}$/.test(body.token)) {\n        s.observation = code === 429 ? \"capacity_limit\" : \"trial_unconfirmed\";\n        return finish(\"no_usable_trial\");\n    }\n    s.trial = body.id;\n    s.token = body.token;\n    if (body.chargeMicroUsd !== 0 || !Number.isInteger(body.remaining) || body.remaining < 1)\n        return close(\"free_run_unavailable\");\n    return submit();\ncase \"submit\":\n    // A dropped reply leaves acceptance uncertain. Reuse the same key and input once.\n    if (msg.error && !s.replay) { s.replay = true; return submit(); }\n    if (code === 429) return close(\"capacity_limit\");\n    if (code !== 202 || body.job !== \"worker-crash\" || typeof body.id !== \"string\" ||\n        !/^run_[a-f0-9]{32}$/.test(body.id))\n        return close(\"submission_unconfirmed\");\n    s.run = body.id;\n    return read();\ncase \"wait\":\n    return read();\ncase \"read\":\n    if (code !== 200 || body.id !== s.run) return close(\"read_unconfirmed\");\n    if ([\"queued\", \"starting\", \"running\", \"retry_wait\", \"cancel_requested\"].includes(body.status)) {\n        if (s.reads >= 24) return close(\"poll_limit\");\n        s.stage = \"wait\";\n        return [null, null, { sample: s }];\n    }\n    if (body.status !== \"succeeded\" || body.costMicroUsd !== 0) return close(\"no_free_success\");\n    return request(\"proof\", \"GET\", \"/runs/\" + s.run + \"/evidence\");\ncase \"proof\": {\n    const v = body.verification;\n    const ok = code === 200 && body.runId === s.run && body.status === \"succeeded\" &&\n        body.costMicroUsd === 0 && Array.isArray(body.attempts) && body.attempts.length === 2 &&\n        body.attempts[0]?.exitCode === 42 && body.attempts[1]?.exitCode === 0 &&\n        v?.verdict === \"one_confirmed\" && v.observedCount === 1 && v.coverage === \"complete\" &&\n        Array.isArray(v.missing) && v.missing.length === 0;\n    return close(ok ? \"one_write_reported\" : \"evidence_unconfirmed\");\n}\ncase \"delete\":\n    if (code !== 200 || body.id !== s.trial || body.status !== \"deleting\") return finish(\"unconfirmed\");\n    return request(\"check\", \"GET\", trialPath());\ncase \"check\":\n    return finish(code === 401 ? \"token_revoked\" : \"unconfirmed\");\n}\n",
+    "outputs": 4,
+    "timeout": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 480,
+    "y": 160,
+    "wires": [
+      [
+        "ce23009000000005"
+      ],
+      [
+        "ce23009000000006"
+      ],
+      [
+        "ce23009000000007"
+      ],
+      [
+        "ce23009000000008"
+      ]
+    ]
+  },
+  {
+    "id": "ce23009000000005",
+    "type": "function",
+    "z": "ce23009000000000",
+    "name": "Local replies",
+    "func": "// Local replies only. The first submission is accepted but its reply is lost.\nconst s = msg.sample;\nconst run = \"run_\" + \"2\".repeat(32);\nconst reply = (statusCode, payload) => ({ sample: s, statusCode, payload });\nswitch (s.stage) {\ncase \"trial\":\n    return reply(201, { id: \"tr_\" + \"1\".repeat(32), token: \"local-only\", remaining: 1, chargeMicroUsd: 0 });\ncase \"submit\":\n    if (!s.accepted) {\n        s.accepted = { key: msg.headers[\"Idempotency-Key\"], rows: msg.payload.input.rows };\n        return { sample: s, error: { message: \"Lost response\" } };\n    }\n    if (s.accepted.key !== msg.headers[\"Idempotency-Key\"] || s.accepted.rows !== msg.payload.input.rows)\n        return reply(409, {});\n    return reply(202, { id: run, job: \"worker-crash\" });\ncase \"read\":\n    return reply(200, { id: run, status: s.reads === 1 ? \"retry_wait\" : \"succeeded\", costMicroUsd: 0 });\ncase \"proof\":\n    return reply(200, { runId: run, status: \"succeeded\", costMicroUsd: 0,\n        attempts: [{ exitCode: 42 }, { exitCode: 0 }],\n        verification: { verdict: \"one_confirmed\", observedCount: 1,\n            coverage: s.mode === \"gap\" ? \"partial\" : \"complete\", missing: [] } });\ncase \"delete\":\n    return reply(200, { id: s.trial, status: \"deleting\" });\ncase \"check\":\n    return reply(401, {});\n}\n",
+    "outputs": 1,
+    "timeout": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 790,
+    "y": 60,
+    "wires": [
+      [
+        "ce23009000000004"
+      ]
+    ]
+  },
+  {
+    "id": "ce23009000000006",
+    "type": "http request",
+    "z": "ce23009000000000",
+    "name": "Primitive trial only",
+    "method": "use",
+    "ret": "obj",
+    "paytoqs": "ignore",
+    "url": "",
+    "tls": "",
+    "persist": false,
+    "proxy": "",
+    "insecureHTTPParser": false,
+    "authType": "",
+    "senderr": true,
+    "headers": [],
+    "x": 800,
+    "y": 140,
+    "wires": [
+      [
+        "ce23009000000004"
+      ]
+    ]
+  },
+  {
+    "id": "ce23009000000007",
+    "type": "delay",
+    "z": "ce23009000000000",
+    "name": "Wait 5 seconds",
+    "pauseType": "delay",
+    "timeout": "5",
+    "timeoutUnits": "seconds",
+    "rate": "1",
+    "nbRateUnits": "1",
+    "rateUnits": "second",
+    "randomFirst": "1",
+    "randomLast": "5",
+    "randomUnits": "seconds",
+    "drop": false,
+    "allowrate": false,
+    "outputs": 1,
+    "x": 790,
+    "y": 220,
+    "wires": [
+      [
+        "ce23009000000004"
+      ]
+    ]
+  },
+  {
+    "id": "ce23009000000008",
+    "type": "debug",
+    "z": "ce23009000000000",
+    "name": "Summary only",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 790,
+    "y": 300,
+    "wires": []
+  },
+  {
+    "id": "ce23009000000009",
+    "type": "catch",
+    "z": "ce23009000000000",
+    "name": "Transport error",
+    "scope": [
+      "ce23009000000006"
+    ],
+    "uncaught": false,
+    "x": 470,
+    "y": 300,
+    "wires": [
+      [
+        "ce23009000000004"
+      ]
+    ]
+  }
+]
