@@ -11,7 +11,7 @@ Linux with SQLite and hard links.
 Review the [starter](../first_worker/README.md#create-an-editable-project) and the [PDF script](forecast_pdf.py). In a new private directory outside any uv workspace, run
 
 ```sh
-uvx --isolated --from 'git+https://github.com/primitivesystemsdev/examples.git@7b440f1308a63e83b9cc0827a0f6bf059b5d2f0c#subdirectory=python' primitive-forecast-init --with-pdf stock
+uvx --isolated --from 'git+https://github.com/primitivesystemsdev/examples.git@835102e4cc923c1a227e8373bdd17cffe2340f5c#subdirectory=python' primitive-forecast-init --with-pdf stock
 cd stock
 ```
 
@@ -26,7 +26,7 @@ Already have an [editable starter](../first_worker/README.md#create-an-editable-
 from uvx or Copier? Open that folder and keep its database. Skip this step
 if it already contains `forecast_pdf.py`.
 
-Review [forecast_pdf.py](https://github.com/primitivesystemsdev/examples/blob/7b440f1308a63e83b9cc0827a0f6bf059b5d2f0c/python/forecast_pdf/forecast_pdf.py) and save it beside `forecasts.py`
+Review [forecast_pdf.py](https://github.com/primitivesystemsdev/examples/blob/835102e4cc923c1a227e8373bdd17cffe2340f5c/python/forecast_pdf/forecast_pdf.py) and save it beside `forecasts.py`
 using **Download raw file** on GitHub. The first build uses uv to install
 ReportLab in a separate environment. The starter dependencies stay unchanged.
 

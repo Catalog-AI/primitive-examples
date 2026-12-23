@@ -4,7 +4,7 @@ A shop has 300 units in stock. How often would it run out over 100,000 simulated
 
 This runs on one machine with Python 3.11+ and SQLite. No account, hosted job or queue service is needed.
 
-[Build a first FastAPI worker](../../skills/first-fastapi-worker/SKILL.md) with your coding agent, or use the steps below. Both uvx commands below are pinned to one commit. [Review that exact Python source on GitHub](https://github.com/primitivesystemsdev/examples/tree/7b440f1308a63e83b9cc0827a0f6bf059b5d2f0c/python) before running either one, then choose a starting point.
+[Build a first FastAPI worker](../../skills/first-fastapi-worker/SKILL.md) with your coding agent, or use the steps below. Both uvx commands below are pinned to one commit. [Review that exact Python source on GitHub](https://github.com/primitivesystemsdev/examples/tree/835102e4cc923c1a227e8373bdd17cffe2340f5c/python) before running either one, then choose a starting point.
 
 - **Already have a Python app?** [Run the worker without an HTTP server](PROJECT.md#run-the-worker-without-http) using just Python and SQLite from this checkout.
 - **[Try the CLI](#try-it-from-github-with-uv)** to run the forecast now. It keeps the local database in your working directory.
@@ -18,7 +18,7 @@ Use [uvx](https://docs.astral.sh/uv/guides/tools/) and Git to run the demo separ
 
 ```sh
 run_local_forecast() {
-  uvx --isolated --from 'git+https://github.com/primitivesystemsdev/examples.git@7b440f1308a63e83b9cc0827a0f6bf059b5d2f0c#subdirectory=python' primitive-forecast "$@"
+  uvx --isolated --from 'git+https://github.com/primitivesystemsdev/examples.git@835102e4cc923c1a227e8373bdd17cffe2340f5c#subdirectory=python' primitive-forecast "$@"
 }
 ```
 
@@ -29,12 +29,18 @@ The tool can fetch source and dependencies each time. The commit pins the exampl
 3. Stop terminal 1's server with Ctrl+C. Run `run_local_forecast work` in terminal 2 while the API is down.
 4. Restart `run_local_forecast serve`. In terminal 2, at least five seconds after approval, run `run_local_forecast status`. Expect `succeeded` at the original path with 49,415 stockouts. If you lose the approval reply, check status before deciding to retry.
 
+## Keep a pending request with its calculation
+
+On first setup the worker records the version of `first_worker/local.py` and the optional `first_worker/model.py`. If either changes before pickup, restore the original files and restart. [Check the saved revision](PROJECT.md#if-the-calculation-changes) before resuming. Keep other imports and packages stable. Test your edits in a new folder.
+
+If a previous version created your database, use that same version to finish any pending requests. A database without a saved calculation version cannot establish which files you approved. You can still read finished results.
+
 ## Create an editable project
 
 To keep and change the code, choose a **new** folder name outside existing workspaces. With uv and Git, run these commands from its parent.
 
 ```sh
-uvx --isolated --from 'git+https://github.com/primitivesystemsdev/examples.git@7b440f1308a63e83b9cc0827a0f6bf059b5d2f0c#subdirectory=python' primitive-forecast-init my-worker
+uvx --isolated --from 'git+https://github.com/primitivesystemsdev/examples.git@835102e4cc923c1a227e8373bdd17cffe2340f5c#subdirectory=python' primitive-forecast-init my-worker
 cd my-worker
 ```
 
@@ -61,10 +67,10 @@ The app still has the same dependencies. For an older project,
 
 ### Keep local edits with Copier
 
-Use [Copier](https://copier.readthedocs.io/en/stable/) with pip if you want to merge later template changes into your own Git project. Review [copier.yml](../../copier.yml) and the [tested template](https://github.com/primitivesystemsdev/examples/tree/7b440f1308a63e83b9cc0827a0f6bf059b5d2f0c/python). In Bash or Zsh, start outside existing workspaces.
+Use [Copier](https://copier.readthedocs.io/en/stable/) with pip if you want to merge later template changes into your own Git project. Review [copier.yml](../../copier.yml) and the [tested template](https://github.com/primitivesystemsdev/examples/tree/835102e4cc923c1a227e8373bdd17cffe2340f5c/python). In Bash or Zsh, start outside existing workspaces.
 
 ```sh
-STARTER_SHA=7b440f1308a63e83b9cc0827a0f6bf059b5d2f0c
+STARTER_SHA=835102e4cc923c1a227e8373bdd17cffe2340f5c
 if [[ ${STARTER_SHA:-} =~ ^[a-f0-9]{40}$ ]]; then
   mkdir -m 700 my-worker &&
     copier copy --vcs-ref="$STARTER_SHA" gh:primitivesystemsdev/examples my-worker
