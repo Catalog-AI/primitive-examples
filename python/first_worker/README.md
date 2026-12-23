@@ -49,6 +49,30 @@ Restart `.venv/bin/python -m first_worker serve` in terminal 1. In terminal 2, u
 
 The path stays the same even though the server picks a new loopback port. Expect `succeeded` with 49,415 stockout months and 1,319,085 units of total unmet demand. If you lose the POST response, check status first. An `unconfirmed` request needs review before any explicit retry.
 
+## Can FastAPI BackgroundTasks pick up the job?
+
+For a small, repeatable calculation, try this **instead of** the server
+command in terminal 1. Start with a fresh demo and use the same approval
+command in terminal 2.
+
+```sh
+.venv/bin/python -m first_worker serve --background-tasks
+```
+
+FastAPI sends the 202 after SQLite saves the request and receipt. It then
+tries to calculate that revision in the API process. After five seconds,
+use `status` to check the original URL. Normally you can see `succeeded`
+without running a separate worker.
+
+An abrupt stop can lose the callback, even after the calculation starts.
+Restarting the API leaves unfinished work `pending`. If the callback has
+stopped, run `.venv/bin/python -m first_worker work` once, then check
+`status`. You don't need another POST. A graceful shutdown can wait
+for callbacks, so Ctrl+C may leave a completed result.
+
+For sustained CPU work, keep the separate worker. Background tasks share
+the API process and provide no automatic retry after a crash.
+
 ## Use the pattern in an app
 
 To reuse the HTTP routes, keep [the router](../forecast_routes.py), [receipt storage](../forecasts.py) and [Inventory client](../inventory_api.py) together. The [FastAPI app](app.py) shows where to connect the two dependencies. Identify the owner from your session on every read. Require separate permission for the exact revision and any spend on POST, with CSRF protection where applicable. Keep polling bounded and [follow the server delay](../README.md#how-do-i-poll-after-fastapi-returns-202).
