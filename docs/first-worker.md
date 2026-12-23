@@ -31,7 +31,7 @@ node worker.mjs status november
 
 The `--workspaces=false` flag keeps npm in the directory you chose. If your app uses npm or pnpm workspaces, choose a destination outside their package patterns. A matching `first-export/package.json` can make the starter a workspace member on the next install. Run the Node commands directly to leave the parent lockfile alone.
 
-Only `--init` creates a starter. It creates a new directory with the worker, tests, optional TypeScript job, private package manifest, README, license and Git ignore file. It refuses an existing destination. The SQLite worker uses Node alone. The optional [TypeScript version](../examples/first-export/README.md#try-the-same-export-as-a-typescript-job) uses the public SDK.
+Only `--init` creates a starter. It creates a new directory with the worker, tests, optional TypeScript job, private package manifest, README, license and Git ignore file. It refuses an existing destination. The SQLite worker uses Node alone. The optional [TypeScript version](../examples/first-export/README.md#try-the-same-export-as-a-typescript-job) uses the public SDK. If you already ran that job, [compare its selected file with the local export](../examples/first-export/README.md#verify-a-saved-run-against-the-local-csv).
 
 Each command runs in a separate process. The worker [finds the first pending request](../examples/first-export/README.md#find-a-request-after-the-app-stops) without getting an ID from the app. Another `work-next` reports `idle`. Running `node worker.mjs work november` returns the same saved export with 100,000 rows. [Save a copy and adapt the calculation](../examples/first-export/README.md) before wiring it into your app.
 

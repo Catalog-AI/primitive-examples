@@ -65,7 +65,7 @@ function installStarter() {
   }
   const files = [
     "worker.mjs", "worker.test.mjs", "README.md",
-    "verify-job.mjs", "jobs/csv-export.ts", "jobs/csv-export.json",
+    "verify-job.mjs", "check-result.mjs", "check-result-sdk.mjs", "jobs/csv-export.ts", "jobs/csv-export.json",
   ].map((name) =>
     [name, readFileSync(new URL("./first-export/" + name, import.meta.url))],
   );
