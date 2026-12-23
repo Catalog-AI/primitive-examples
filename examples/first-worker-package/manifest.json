@@ -1,0 +1,34 @@
+{
+  "name": "@primitivesystemsdev/first-worker",
+  "version": "0.1.0",
+  "description": "Try a Node.js worker restart, then create a local SQLite worker for resumable CSV exports.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "primitive-first-worker": "examples/first-worker.mjs"
+  },
+  "engines": {
+    "node": ">=24.20.0 <25"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/primitivesystemsdev/examples.git"
+  },
+  "homepage": "https://github.com/primitivesystemsdev/examples/blob/main/docs/first-worker.md",
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "examples/first-worker.mjs",
+    "examples/worker-crash.mjs",
+    "examples/hosted-export.mjs",
+    "examples/first-export/README.md",
+    "examples/first-export/worker.mjs",
+    "examples/first-export/worker.test.mjs",
+    "examples/first-export/verify-job.mjs",
+    "examples/first-export/check-result.mjs",
+    "examples/first-export/check-result-sdk.mjs",
+    "examples/first-export/jobs/csv-export.ts",
+    "examples/first-export/jobs/csv-export.json"
+  ]
+}
