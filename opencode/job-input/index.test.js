@@ -1,0 +1,96 @@
+import assert from "node:assert/strict";
+import { link, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import plugin from "./index.js";
+
+const sample = "primitive-input.example.json";
+
+async function fixture(t) {
+  const directory = await mkdtemp(join(tmpdir(), "input-check-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const file = join(directory, sample);
+  const permissions = [];
+  let tool;
+  const ctx = {
+    location: { directory },
+    session: { get: async () => ({ location: { directory } }) },
+    permission: { assert: async (request) => permissions.push(request) },
+    tool: {
+      async transform(register) {
+        register({ add: (definition) => { tool = definition; } });
+        return { dispose: async () => { tool = undefined; } };
+      },
+    },
+  };
+  const dispose = await plugin.setup(ctx);
+  assert.equal(tool.name, "primitive_check_job_input");
+  assert.deepEqual(tool.input, { type: "object", properties: {}, additionalProperties: false });
+  assert.equal(permissions.length, 0);
+  t.after(async () => {
+    await dispose();
+    assert.equal(tool, undefined);
+  });
+  const call = {
+    sessionID: "session", agent: "build", messageID: "message", id: "call",
+    signal: new AbortController().signal,
+  };
+  const run = async (args = {}) => (await tool.execute(args, call)).content;
+  return { file, ctx, permissions, run };
+}
+
+test("checks the original bytes and never echoes keys, values or paths", async (t) => {
+  const { file, permissions, run } = await fixture(t);
+  for (const [source, issue] of [
+    ['{"private":9007199254740993}', "number"],
+    ['{"private":1,"priva\\u0074e":2}', "duplicate"],
+    ['{"private":"hidden",}', "syntax"],
+    [Buffer.from([255]), "encoding"],
+    [Buffer.alloc(262145), "file_size"],
+    ["[" + "1e20,".repeat(12500) + "0]", "serialized_size"],
+  ]) {
+    await writeFile(file, source);
+    const content = await run();
+    assert.doesNotMatch(content, /private|hidden|9007199254740993|input-check-/);
+    const { error } = JSON.parse(content);
+    assert.equal(error.code, issue);
+    assert.ok(error.message);
+    if (issue === "number") assert.deepEqual([error.line, error.column], [1, 12]);
+  }
+  await writeFile(file, '{"private":"9007199254740993"}');
+  assert.deepEqual(JSON.parse(await run()), {
+    ok: true, fileBytes: 30, serializedBytes: 30, remainingBytes: 262114,
+  });
+  assert.equal(permissions.length, 7);
+  assert.deepEqual(permissions[0], {
+    action: "read", resources: [sample], sessionID: "session", agent: "build",
+    source: { type: "tool", messageID: "message", id: "call" },
+  });
+});
+
+test("rejects extra input, other locations and denied reads", async (t) => {
+  const { ctx, run, permissions } = await fixture(t);
+  assert.match(await run({ path: "../other" }), /no arguments/);
+  const get = ctx.session.get;
+  ctx.session.get = async () => ({ location: { directory: "/another" } });
+  assert.match(await run(), /local project/);
+  assert.equal(permissions.length, 0);
+  ctx.session.get = get;
+  ctx.permission.assert = async () => { throw new Error("denied"); };
+  await assert.rejects(run(), /denied/);
+});
+
+test("a missing file, symlink and hard link all return the same safe message", async (t) => {
+  const { file, run } = await fixture(t);
+  const missing = await run();
+  assert.match(missing, /regular/);
+  assert.doesNotMatch(missing, /input-check-/);
+  const other = file + ".other";
+  await writeFile(other, "{}");
+  await symlink(other, file);
+  assert.equal(await run(), missing);
+  await rm(file);
+  await link(other, file);
+  assert.equal(await run(), missing);
+});
