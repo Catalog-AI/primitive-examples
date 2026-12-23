@@ -12,30 +12,40 @@ The two checklists help with workload selection and retry analysis using public 
 
 ## Build a first CSV export worker
 
-A customer starts a report and closes the tab. Can the worker finish after your server restarts? [This skill](../skills/first-node-csv-worker/SKILL.md) walks through a saved SQLite request, a separate worker and a retry with the same ID. Installing the skill copies one guide. You decide when to [create the worker](first-worker.md#keep-a-worker-you-can-edit).
+Use [this skill](../skills/first-node-csv-worker/SKILL.md) for a CSV export or an [existing TypeScript or JavaScript calculation](../examples/own-function/README.md). Save a SQLite request, close the caller and check the stored result before retrying. Installing the skill copies one guide. You decide when to [create the worker](first-worker.md#keep-a-worker-you-can-edit).
 
-From a trusted project, preview the guide with [GitHub CLI](https://cli.github.com/manual/gh_skill_preview). These commands were tested with version 2.94.0.
+From a trusted project, preview the guide with [GitHub CLI](https://cli.github.com/manual/gh_skill_preview). Use version 2.94.0 to match the metadata check below. Choose `codex`, `github-copilot` or `claude-code`.
 
 ```sh
-rev=fec546c12838c6d315748eb86bcc35762f2ba2db
+rev=8f6e0a1c22a05813a5874589dac04fca12fd3eb0
 skill=first-node-csv-worker
+client=codex
 gh skill preview primitivesystemsdev/examples "skills/$skill@$rev"
 ```
 
-Look for **Build a CSV export that survives a restart**. To [install that revision](https://cli.github.com/manual/gh_skill_install), choose one client in the same shell. Codex and GitHub Copilot share `.agents/skills/first-node-csv-worker/`. Install once for that folder. Claude Code uses `.claude/skills/first-node-csv-worker/`. If the destination exists, inspect it before making changes.
+Look for **Run a Node.js calculation or CSV export after a restart**. To [install that revision](https://cli.github.com/manual/gh_skill_install), use the client you selected above. Codex and GitHub Copilot share `.agents/skills/first-node-csv-worker/`. Install once for that folder. Claude Code uses `.claude/skills/first-node-csv-worker/`. If the destination exists, skip the fresh install and follow the upgrade steps below.
 
 ```sh
-client=codex  # or github-copilot or claude-code
-gh skill install primitivesystemsdev/examples "skills/$skill@$rev" --scope project --agent "$client"
+gh skill install primitivesystemsdev/examples "skills/$skill" --pin "$rev" --scope project --agent "$client"
 ```
 
-In a new session, try “Show me a CSV export I can finish after a restart. Use synthetic rows and ask before installing packages or creating files.”
+With `--pin`, `gh skill update` skips this skill. In a new session, try “Show how to pick up my report after the caller exits. Use synthetic data and compare the saved result with the expected answer.”
 
-To check the installed guide and GitHub metadata, run this from an up-to-date checkout of the examples, replacing `../my-app` with your project. To remove the guide, undo just the directory the install created.
+To check the installed guide and GitHub metadata, run this from an up-to-date checkout of the examples, replacing `../my-app` with your project. Keep the same shell for the variables above. To remove a fresh install, undo just the directory it created.
 
 ```sh
-node examples/verify-skills.mjs --offline --gh-installed ../my-app "$skill" "$client"
+node examples/verify-skills.mjs --offline --gh-installed ../my-app "$skill@$rev" "$client"
 ```
+
+Already have a GitHub CLI copy from `skills-v1.0.1`? Check the old install first with the command above, replacing `"$skill@$rev"` with `"$skill"` for the previous commit or `"$skill@skills-v1.0.1"` for the release tag. Stop on a mismatch or local edits. Stage the replacement outside your project and check it before changing any files.
+
+```sh
+stage=$(mktemp -d) &&
+gh skill install primitivesystemsdev/examples "skills/$skill" --pin "$rev" --dir "$stage/.agents/skills" &&
+node examples/verify-skills.mjs --offline --gh-installed "$stage" "$skill@$rev" codex
+```
+
+Review the staged `$stage/.agents/skills/first-node-csv-worker/SKILL.md`. Back up the old file outside the project, replace only that file in the chosen client's folder and repeat the project check. If verification fails, restore the backup. Leave other skills alone.
 
 For a plain copy instead, see the [skills CLI commands](../README.md#build-a-first-csv-worker-with-claude-code-or-github-copilot).
 
