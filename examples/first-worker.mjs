@@ -7,7 +7,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 
-const usage = `Usage: primitive-first-worker [--json | --check-input | --init | --run-free-sample | --help]
+const usage = `Usage: primitive-first-worker [--json | --check-input | --init [--from ./file.ts#exportName] | --run-free-sample | --help]
 
 Stops a local worker after it saves a CSV, retries it with the same request ID,
 then repeats the exercise with a changed ID. Needs Node 24.20+ on the 24.x line.
@@ -17,6 +17,9 @@ then repeats the exercise with a changed ID. Needs Node 24.20+ on the 24.x line.
           Read one synthetic JSON value from stdin offline (262144 bytes max).
           Print only byte counts or a diagnostic. Never save or submit the sample.
   --init  Create a new first-export directory with the SQLite worker and tests
+  --init --from ./src/report.ts#buildReport
+          Create first-job for your trusted .ts or .mjs function.
+          Only work-next imports it. Review the code before running it.
   --help  Print this help without running anything
 
   --run-free-sample
@@ -60,7 +63,32 @@ function runCase(requestId, flags, records) {
 
 // Use a fixed new directory. A second call, including one against a symlink,
 // must fail before we open anything in it.
-function installStarter() {
+// Write the adapter without loading app code, opening a database or reading a sample.
+async function installFunction(spec) {
+  const { describeJob } = await import("./function-worker.mjs");
+  const config = describeJob(process.cwd(), spec);
+  const files = [
+    ["job.json", JSON.stringify(config, null, 2) + "\n"],
+    ["worker.mjs", readFileSync(new URL("./function-worker.mjs", import.meta.url))],
+    ["check-job-input.mjs", readFileSync(new URL("./check-job-input.mjs", import.meta.url))],
+    ["README.md", readFileSync(new URL("./first-job.md", import.meta.url))],
+    ["LICENSE", readFileSync(new URL("../LICENSE", import.meta.url))],
+    [".gitignore", "*.sqlite*\n*.jsonl\n.env*\nnode_modules/\n"],
+  ];
+  mkdirSync("first-job", { mode: 0o700 });
+  for (const [name, data] of files) {
+    writeFileSync("first-job/" + name, data, { flag: "wx", mode: 0o600 });
+  }
+  console.log(`Created first-job. Review job.json and your code before running work-next.
+Use a private directory and a small, synthetic input. From this directory, run
+
+  node first-job/worker.mjs request demo-1 < sample.json
+  node first-job/worker.mjs work-next
+  node first-job/worker.mjs status demo-1
+  node first-job/worker.mjs result demo-1`);
+}
+
+async function installStarter(spec) {
   // npm exec can move from a subdirectory to the containing workspace root.
   // Use INIT_CWD only to detect that change, never as a destination.
   const { npm_lifecycle_event, INIT_CWD } = process.env;
@@ -69,6 +97,7 @@ function installStarter() {
     process.exitCode = 1;
     return;
   }
+  if (spec !== undefined) return installFunction(spec);
   const files = [
     "worker.mjs", "worker.test.mjs", "README.md",
     "verify-job.mjs", "check-result.mjs", "check-result-sdk.mjs", "jobs/csv-export.ts", "jobs/csv-export.json",
@@ -89,12 +118,13 @@ function installStarter() {
   cd first-export
   node --test worker.test.mjs
   node worker.mjs request november 2026-11
-  node worker.mjs work november
+  node worker.mjs work-next
   node worker.mjs status november`);
 }
 
 const args = process.argv.slice(2);
-if (args.length > 1 || (args.length === 1 && !["--json", "--check-input", "--init", "--run-free-sample", "--help"].includes(args[0]))) {
+const custom = args.length === 3 && args[0] === "--init" && args[1] === "--from";
+if ((!custom && args.length > 1) || (args.length === 1 && !["--json", "--check-input", "--init", "--run-free-sample", "--help"].includes(args[0]))) {
   console.error(`Unexpected arguments.\n\n${usage}`);
   process.exitCode = 2;
 } else if (args[0] === "--check-input") {
@@ -109,10 +139,12 @@ if (args.length > 1 || (args.length === 1 && !["--json", "--check-input", "--ini
   }
 } else if (args[0] === "--init") {
   try {
-    installStarter();
+    await installStarter(args[2]);
   } catch (error) {
     console.error(error.code === "EEXIST"
       ? "The destination already exists. Choose another working directory."
+      : custom
+      ? "Could not create first-job. Check the relative path, file and export name, then inspect any partial files."
       : "Could not create the starter. Check the package and directory for missing or partial files.");
     process.exitCode = 1;
   }
