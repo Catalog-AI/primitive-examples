@@ -8,14 +8,10 @@ import { fileURLToPath } from "node:url";
 
 const verify = fileURLToPath(new URL("verify-skills.mjs", import.meta.url));
 const source = new URL("../skills", import.meta.url);
-const releasedNode = new URL("./fixtures/first-node-csv-worker-1.8.0.txt", import.meta.url);
 function check(t, ...clients) {
   const project = mkdtempSync(join(tmpdir(), "skill-copies-"));
   t.after(() => rmSync(project, { recursive: true, force: true }));
   for (const dir of [".agents", ".claude"]) cpSync(source, join(project, dir, "skills"), { recursive: true });
-  if (clients.includes("github-copilot")) {
-    cpSync(releasedNode, join(project, ".agents", "skills", "first-node-csv-worker", "SKILL.md"));
-  }
   return {
     project,
     dir: join(project, ".agents", "skills", "primitive-background-jobs"),
@@ -178,7 +174,14 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
   const ref170 = "dc3d891089a99230e4cf12d26c458ae566381e9a";
   assert.ok(guide.includes(ref170));
   const from170 = installed(guide170, ref170, tree170, true);
-  const current = installed(file, rev, "20ab9ca14921ef894c9544de1e97b4e09fc3d788", true);
+  const guide180 = new URL("./fixtures/first-node-csv-worker-1.8.0.txt", import.meta.url);
+  const tree180 = "20ab9ca14921ef894c9544de1e97b4e09fc3d788";
+  const ref180 = "3a580cbc86d1ae1593cc221f2b6396f962a45d27";
+  assert.ok(guide.includes(ref180));
+  const from180 = installed(guide180, ref180, tree180, true);
+  const current = installed(file, rev, "16da1ae796b3bdf19b6338dd43a9ec41b4386c11", true);
+  writeFileSync(file, installed(file, ref180, tree180, true));
+  assert.notEqual(run(name + "@" + ref180).status, 0, "The updated guide cannot stand in for 1.8.0");
   writeFileSync(file, installed(file, ref170, tree170, true));
   assert.notEqual(run(name + "@" + ref170).status, 0, "The invoice guide cannot stand in for 1.7.0");
   writeFileSync(file, from161.replace("first-worker@0.6.1", "first-worker@0.7.0"));
@@ -193,7 +196,9 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
   assert.notEqual(run(name + "@" + releasedRef).status, 0);
   writeFileSync(file, from170.replace("first-worker@0.7.0", "first-worker@0.6.1"));
   assert.match(run(name + "@" + ref170).stderr, /differs from/);
-  writeFileSync(file, current.replace("first-worker@0.8.0", "first-worker@0.7.0"));
+  writeFileSync(file, from180.replace("first-worker@0.8.0", "first-worker@0.7.0"));
+  assert.match(run(name + "@" + ref180).stderr, /differs from/);
+  writeFileSync(file, current.replace("first-worker@0.8.1", "first-worker@0.8.0"));
   assert.match(run(selected).stderr, /differs from/);
   // New contents with the old pin and tree must still be rejected.
   writeFileSync(file, installed(guide140, previousRef, pinnedTree, true));
@@ -209,6 +214,7 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
     [name + "@" + ref160, from160],
     [name + "@" + ref161, from161],
     [name + "@" + ref170, from170],
+    [name + "@" + ref180, from180],
     [selected, current],
   ]) {
     writeFileSync(file, text);
@@ -227,9 +233,9 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
   assert.equal(run(selected).status, 0);
   assert.match(listed(native).stderr, /different worker guide/);
   assert.equal(listed(file).status, 0);
-  cpSync(releasedNode, native);
+  cpSync(new URL("../skills/first-node-csv-worker/SKILL.md", import.meta.url), native);
   assert.equal(listed(native).status, 0);
-  writeFileSync(native, readFileSync(native, "utf8").replace("first-worker@0.8.0", "first-worker@0.7.0"));
+  writeFileSync(native, readFileSync(native, "utf8").replace("first-worker@0.8.1", "first-worker@0.8.0"));
   assert.match(listed(native).stderr, /different worker guide/);
   checkKiroCopy(project, run, name, selected);
   for (const client of ["cursor", "opencode"]) {
@@ -268,16 +274,20 @@ test("verify the FastAPI guide and its pinned GitHub metadata", (t) => {
   const waitGuide = new URL("./fixtures/first-fastapi-worker-1.4.0.txt", import.meta.url);
   const standalone = new URL("./fixtures/first-fastapi-worker-1.5.0.txt", import.meta.url);
   const approval = new URL("./fixtures/first-fastapi-worker-148c67d.txt", import.meta.url);
-  const releasedApi = new URL("./fixtures/first-fastapi-worker-25fed65.txt", import.meta.url);
-  const installed = render(releasedApi, rev, "f513b73173b37370de759fe22c846aeb89eff524");
-  writeFileSync(file, render(file, rev, "f513b73173b37370de759fe22c846aeb89eff524"));
-  assert.notEqual(run(selected).status, 0, "A new guide cannot stand in for the previous install");
+  const editable = new URL("./fixtures/first-fastapi-worker-25fed65.txt", import.meta.url);
+  const editableRef = "25fed65ceb413ca22fd320588ea12ecb456d1f66";
+  const editableTree = "f513b73173b37370de759fe22c846aeb89eff524";
+  assert.ok(guide.includes(editableRef));
+  const installed = render(file, rev, "a6742a98676c8886ee70a7af8a922b01e50faa47");
+  writeFileSync(file, render(file, editableRef, editableTree));
+  assert.notEqual(run(name + "@" + editableRef).status, 0);
   for (const [fixture, pin, tree] of [
     [previous, "50db53f8d287480c61f5c3dd571ea19a34c8548e", "be6190cc8e673dd48fa73b319e5187cfb8991e65"],
     [previous, "fd1b56840aad172ef34a35e027b53aaaa49294f1", "be6190cc8e673dd48fa73b319e5187cfb8991e65"],
     [waitGuide, "6a5f6e8ae0cab8fb157c0d2899f8afd0b7b78ff3", "82d2662d35f3321ffb36dd73153da7bdfe163e6d"],
     [standalone, "6c2f9ded1c57ded2e94e6a9c85f4452219f444d8", "ec76cd3af23e59e2813c28c0413591e203389ba9"],
     [approval, "148c67ddc86b4c6aad49a8094ce1ce98913b7b82", "4784df92eab2f62b8020f94d5cd1bf9c82c4c3b8"],
+    [editable, editableRef, editableTree],
   ]) {
     writeFileSync(file, render(fixture, pin, tree));
     const earlier = run(name + "@" + pin);
@@ -291,6 +301,8 @@ test("verify the FastAPI guide and its pinned GitHub metadata", (t) => {
   checkKiroCopy(project, run, name, selected);
   assert.notEqual(run(name).status, 0);
   writeFileSync(file, installed.replace("github-pinned:", "github-edited:"));
+  assert.match(run(selected).stderr, /differs from/);
+  writeFileSync(file, installed.replace("receipt --recover", "receipt --rebuild"));
   assert.match(run(selected).stderr, /differs from/);
   writeFileSync(file, installed.replace("31,002", "34,927"));
   assert.match(run(selected).stderr, /differs from/);

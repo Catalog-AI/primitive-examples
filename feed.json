@@ -13,6 +13,18 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/534e444b6ec5ee6e6693484d974293cac0628af3",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/534e444b6ec5ee6e6693484d974293cac0628af3/skills/first-fastapi-worker/SKILL.md",
+      "title": "Did FastAPI accept the forecast before the connection dropped?",
+      "content_text": "Save the revision before approval. If the reply disappears, stop the API and worker and read the local receipt in the same project. A pending forecast is ready for the worker. A completed forecast can be read without submitting it again.",
+      "date_published": "2026-12-23T23:01:58Z",
+      "tags": [
+        "fastapi",
+        "python",
+        "background-jobs"
+      ]
+    },
+    {
       "id": "https://github.com/primitivesystemsdev/examples/commit/3a580cbc86d1ae1593cc221f2b6396f962a45d27",
       "url": "https://github.com/primitivesystemsdev/examples/blob/3a580cbc86d1ae1593cc221f2b6396f962a45d27/docs/first-worker.md",
       "title": "What if a Node.js API saves an invoice job but the HTTP 202 reply is lost?",

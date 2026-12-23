@@ -249,7 +249,7 @@ For a pinned copy, review the [1.0.4 plugin ZIP and SHA-256 checksum](https://gi
 
 [Review the Node skill](skills/first-node-csv-worker/SKILL.md). Start with the editable TypeScript example, your own function or a CSV export. For Python, [install the FastAPI skill](docs/plugins.md#try-a-first-fastapi-worker).
 
-**For a specific version**, [preview and install the pinned Node guide](docs/plugins.md#build-a-first-csv-export-worker) with GitHub CLI. Without a GitHub login on the project machine, [copy one guide from the 1.7.0 release](docs/offline-skills.md).
+**For a specific version**, [preview and install the pinned Node guide](docs/plugins.md#build-a-first-csv-export-worker) with GitHub CLI. Without a GitHub login on the project machine, [transfer one reviewed guide offline](docs/offline-skills.md).
 
 **For a project copy with the skills CLI**, select the repository and skill by name. This gets the current guide from GitHub. Check for an existing copy first. Run this from a trusted project, changing `codex` to your client.
 
