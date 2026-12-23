@@ -38,6 +38,7 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 | Finish an export after closing a Solid 2 tab | [Set up the monthly CSV app and run its worker in another terminal](docs/first-worker.md#run-a-monthly-export-in-solid-2) |
 | Run a worker from Nx Console | [Read current SQLite status after each step](docs/first-worker.md#run-the-worker-from-nx-console) |
 | Finish a CSV while Express is stopped | [Save a request, run the SQLite worker, then download after restart](examples/express-export/README.md) |
+| Process a build manifest in Fastify 5 | [Save the original file, restart and verify the owner’s report](examples/fastify-report/README.md) |
 | Add a first background worker to a Next.js app | [Start with a private CSV, a retry and a download after restart](https://github.com/primitivesystemsdev/nextjs-background-jobs) |
 | Offer a first Node.js worker in Backstage | [Stop a CSV worker before or after the write and check what the retry saved](examples/backstage/README.md) |
 | Resume a forecast in a Solara app | [Recover a missing receipt after restarting the dashboard](python/README.md#how-can-a-solara-app-resume-a-forecast-after-a-restart) |
