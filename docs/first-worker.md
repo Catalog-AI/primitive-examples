@@ -44,6 +44,8 @@ The tests call the handler with Web `Request` objects and use a temporary SQLite
 
 [Connect the handler to your server](../examples/invoice-job/route.md) using the signed-in owner's ID. After a lost reply, repeat the POST with the same owner, ID and amounts in order. A 409 confirms a conflict. Do not poll that ID for a new invoice. A 503 means the save is unconfirmed. Send the same POST again. A GET by ID alone could return an older result.
 
+If the gateway returns 504, [try a timeout before and after the save](../examples/invoice-http/gateway-timeout.md). The client sees the same error in both cases.
+
 ### Serve the invoice from your app
 
 With a plain Node server, [connect the handler to node:http](../examples/invoice-http/README.md#use-it-in-an-existing-node-server). You can [try the HTTP flow with curl](../examples/invoice-http/README.md#try-it-with-curl) over a private socket before adding a public route. Your app authenticates the caller on POST and GET.
@@ -192,6 +194,30 @@ if (!saved.ok) throw Error(saved.outcome);
 console.log(JSON.stringify(saved.value));
 JS
 ```
+
+### Run a 15-minute calculation
+
+[Save the request](#queue-it-from-your-server) and return 202 once the save is confirmed. The gateway can stop waiting long before the calculation finishes. The worker has a separate time limit.
+
+On macOS or Linux, plain `serve` allows 30 seconds per call, including startup. If it times out, it stops the child process and exits. The result might already be saved. Stop any other worker on this queue and wait for it to exit before restarting.
+
+From the directory containing `first-job/`, replace `report-1` with the original request ID. For a named queue, use its directory throughout.
+
+```sh
+node first-job/worker.mjs status report-1 &&
+  node first-job/worker.mjs pending
+```
+
+- If the status is `succeeded`, read the saved result with `node first-job/worker.mjs result report-1`.
+- If the status is `pending`, the calculation starts over. For a 15-minute job, start one worker with a 20-minute limit per call.
+
+```sh
+node first-job/worker.mjs serve --timeout-ms 1200000
+```
+
+Older pending jobs go first, each with its own time limit. From a second terminal, check the original ID again. Stop on any error. With the loop stopped, `node first-job/worker.mjs work-next --id report-1` picks only that request and has no built-in deadline.
+
+The maximum for `serve` is one hour per call. If the app can't share persistent disk with a worker, [check where the worker can run](#where-will-the-worker-run).
 
 ### Run an edited or second function
 
