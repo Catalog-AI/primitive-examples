@@ -2,7 +2,7 @@
   "$schema": "https://context7.com/schema/context7.json",
   "url": "https://context7.com/primitivesystemsdev/examples",
   "public_key": "pk_EqYD3IFDSDpCfJ7YEE6PP",
-  "projectTitle": "Primitive Systems examples for Next.js background jobs",
-  "description": "Add a first TypeScript background job to a web app. Create a local SQLite worker, save a request before HTTP 202, recover a lost receipt and deliver a private CSV. Includes Next.js, FastAPI, Hono, SvelteKit, Astro, Nuxt and TanStack Start examples, a Backstage template, GitHub Actions, MCP tasks and queue comparisons.",
-  "folders": ["docs", "saas-starter", "nextjs", "python", "queue-bridge", "examples/backstage", "examples/first-export", "examples/inventory-action", "examples/mcp-tasks", "examples/pg-boss-recovery", "examples/bullmq-postgres-idle", "examples/statement-pdf", "worker-pilot", "examples/graphile-report", "examples/payload-batches", "examples/wasp-forecast", "hono", "tanstack-start", "sveltekit", "nuxt", "astro", "workflow-devkit", "ai-sdk-worker"]
+  "projectTitle": "Primitive Systems examples for a first background worker",
+  "description": "Add a Node.js worker that can finish a CSV after the web app restarts. Start with SQLite, then compare a managed TypeScript job with the local result. Includes Next.js and FastAPI routes, a GitHub Copilot and Claude Code skill, Cloudflare Queues, Django admin, Hono, Langflow and n8n examples. Covers HTTP 202, lost replies, tool approval and private downloads.",
+  "folders": ["docs", "saas-starter", "nextjs", "python", "queue-bridge", "examples/backstage", "examples/first-export", "examples/inventory-action", "examples/mcp-tasks", "examples/pg-boss-recovery", "examples/bullmq-postgres-idle", "examples/statement-pdf", "worker-pilot", "examples/graphile-report", "examples/payload-batches", "examples/wasp-forecast", "hono", "tanstack-start", "sveltekit", "nuxt", "astro", "workflow-devkit", "ai-sdk-worker", "n8n", "skills/first-node-csv-worker", "examples/first-worker-package", "examples/cloudflare-queues", "examples/langflow"]
 }

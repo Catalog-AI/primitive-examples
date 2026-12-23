@@ -8,7 +8,11 @@ See [what your client sends and how long data is kept](documentation-privacy.md)
 
 [Try the public tools in a terminal](mcp.md) to check an estimate or watch eight example conversations before installing.
 
-The bundled skills help with workload selection and retry analysis using public tools or sanitized evidence. They contain no installation commands, hooks or executable downloads. The [standalone skills](../skills/) work from the conversation alone, including a small synthetic ledger for manual review. Run `node examples/verify-skills.mjs --offline` to check the guidance or omit the flag to compare both live aliases and public digests. The two distributions have different contents and digests.
+The bundled skills help with workload selection and retry analysis using public tools or sanitized evidence. They contain no installation commands, hooks or executable downloads. The standalone versions of those two checklists work from the conversation alone, including a small synthetic ledger for manual review. Run `node examples/verify-skills.mjs --offline` to check the guidance or omit the flag to compare both live aliases and public digests. The two distributions have different contents and digests.
+
+## Build a first CSV export worker
+
+For Claude Code or GitHub Copilot, [review the implementation skill](../skills/first-node-csv-worker/SKILL.md) and [install it in one project](../README.md#build-a-first-csv-worker-with-claude-code-or-github-copilot). It guides you through saving a request in SQLite and finishing the export after a restart. The plugin and checklist verifier cover only the two guidance skills. Installing `first-node-csv-worker` adds the guide. You choose when to [create the worker](first-worker.md#keep-a-worker-you-can-edit).
 
 ## Preview one checklist with GitHub CLI
 
