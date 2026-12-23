@@ -15,13 +15,13 @@ node --test index.test.mjs
 
 Preview computes the expected CSV locally. The tests use simulated HTTP responses. Neither command installs anything or contacts a service. Expect `preview`, `verified=false` and the SHA-256 `1141a7182acad08bed39b618d16870c765cfc764646566bd74faa973498106d2`.
 
-To add a step to a Linux job with Node set up, replace `REVIEWED_SHA` with the full commit ID of the revision you reviewed. No checkout of your application is required.
+To add a step to a Linux job with Node set up, review [the pinned action](https://github.com/primitivesystemsdev/examples/tree/831e186d7794eb85492916e523040f644c25b8f8/examples/inventory-action) and add this step. No checkout of your application is required.
 
 ```yaml
-- uses: primitivesystemsdev/examples/examples/inventory-action@REVIEWED_SHA
+- uses: primitivesystemsdev/examples/examples/inventory-action@831e186d7794eb85492916e523040f644c25b8f8
 ```
 
-For a complete manual workflow, copy [caller.yml](caller.yml) to `.github/workflows/inventory.yml` and replace all three references. Leave **mode** on **preview**. GitHub downloads the action and sets up Node. The preview step needs no key.
+For a complete manual workflow, copy [caller.yml](caller.yml) to `.github/workflows/inventory.yml` after reviewing the three pinned references. Leave **mode** on **preview**. GitHub downloads the action and sets up Node. The preview step needs no key.
 
 ## Check a deployed version
 

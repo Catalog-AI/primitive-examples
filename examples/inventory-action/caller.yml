@@ -1,4 +1,4 @@
-# Copy into .github/workflows/ and replace each REVIEWED_SHA with a reviewed full commit.
+# Review the pinned action before copying this file into .github/workflows/.
 name: Check inventory report
 on:
   workflow_dispatch:
@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: 24.20.0
           package-manager-cache: false
-      - uses: primitivesystemsdev/examples/examples/inventory-action@REVIEWED_SHA
+      - uses: primitivesystemsdev/examples/examples/inventory-action@831e186d7794eb85492916e523040f644c25b8f8
 
   submit:
     if: inputs.mode == 'submit' && github.ref == 'refs/heads/main'
@@ -35,7 +35,7 @@ jobs:
           node-version: 24.20.0
           package-manager-cache: false
       - id: start
-        uses: primitivesystemsdev/examples/examples/inventory-action@REVIEWED_SHA
+        uses: primitivesystemsdev/examples/examples/inventory-action@831e186d7794eb85492916e523040f644c25b8f8
         with:
           mode: submit
           approve-submit: 'true'
@@ -57,7 +57,7 @@ jobs:
           node-version: 24.20.0
           package-manager-cache: false
       - id: check
-        uses: primitivesystemsdev/examples/examples/inventory-action@REVIEWED_SHA
+        uses: primitivesystemsdev/examples/examples/inventory-action@831e186d7794eb85492916e523040f644c25b8f8
         with:
           mode: read
           target: ${{ vars.INVENTORY_TARGET }}
