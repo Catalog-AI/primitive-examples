@@ -2,6 +2,16 @@
 
 Use a small, non-sensitive input to generate a private file. Keep the owner check in the web app. A worker that has to reach a live database or third-party service cannot do that here.
 
+## Try a first worker without npm
+
+In a separate checkout of the [Next.js starter](https://github.com/primitivesystemsdev/nextjs-background-jobs#try-the-worker-offline), review `first-export.mjs`. From that starter’s root with Node 24.20+ on the 24.x line, try the offline exercise.
+
+```sh
+node first-export.mjs
+```
+
+Two worker threads take turns computing the same export. Expect one saved CSV, 4,107 verified bytes and a denied read for another owner. The threads exit with the app. To test HTTP recovery across restarts with the SDK, continue below in the examples repository.
+
 ## Try the private CSV app locally
 
 For a standalone App Router project, [download only the Next.js example with Create Next App](../nextjs/README.md#create-a-local-app). The guide installs locked dependencies and verifies the signed SDK and CLI. In `private-csv`, run `npm run validate` before `npm run dev`. The local worker should report `report` in offline preview mode. To test a lost response, run `npm run build && npm test` before starting the app. Expect one write, two process restarts and a verified 4,107-byte CSV.

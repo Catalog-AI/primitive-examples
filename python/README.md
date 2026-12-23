@@ -18,6 +18,26 @@ The simulated service accepts the request, reserves the last available seconds a
 
 The offline service supplies a known answer. For an independent run of the [actual calculation](../docs/inventory.md#run-the-local-example), use the Node check. Its synthetic result for seed 41 is `{"trials":100000,"stockouts":49415,"totalShortfall":1319085}`. This exercise tests software behavior, not demand forecasting accuracy.
 
+### Do FastAPI BackgroundTasks survive a server restart?
+
+A small [BackgroundTasks](https://fastapi.tiangolo.com/tutorial/background-tasks/) callback is a good fit for a best-effort notification. An abrupt process exit can interrupt it after the client has received HTTP 202. If the work must finish, save enough information to recover it and use a worker that can resume or safely retry it.
+
+Run the [restart demo](restart_demo.py) from the repository root with Python 3.11+ and SQLite. Installation needs network access. The demo only uses loopback, a temporary directory and synthetic data.
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install --only-binary=:all: fastapi==0.168.3 uvicorn==0.58.0
+.venv/bin/python -B python/restart_demo.py
+```
+
+The script starts its own FastAPI processes on temporary ports at `127.0.0.1`. It stops them abruptly to simulate crashes. A [graceful Uvicorn shutdown](https://uvicorn.dev/server-behavior/#graceful-process-shutdown) normally gives tasks time to finish.
+
+- **Two notices return 202.** The quick callback writes a file. The second pauses just before writing. The script waits for the response and that pause before stopping the app. Only the first file survives.
+- **A forecast returns 409.** The simulated service accepted the job but lost the reply. After restart, GET reports `unconfirmed` without contacting the service. The demo explicitly approves a second POST with the same stock revision, input and key. Both requests resolve to one simulated run.
+- **A second restart tests the saved receipt.** GET reads the original run and returns the expected forecast without another submission.
+
+The app uses the [real router](forecast_routes.py) and [SQLite adapter](forecasts.py). The parent process simulates the job service with a fixed answer. This exercise runs no TypeScript job and spends no credit. If your worker needs Python libraries, choose a Python worker.
+
 ### Exercise the FastAPI routes
 
 In a disposable Python environment, install the two optional dependencies and run the [in-process HTTP tests](route_test.py). The commands below use the versions tested on Python 3.14. Package installation uses the network. Both tests run offline.
