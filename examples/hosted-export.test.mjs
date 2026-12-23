@@ -5,7 +5,13 @@ import { failureMessage, runFreeSample } from "./hosted-export.mjs";
 
 const trial = "tr_" + "1".repeat(32);
 const run = "run_" + "2".repeat(32);
-const file = "file_" + "3".repeat(32);
+const file = "art_" + "3".repeat(32);
+const receipt = {
+  id: run,
+  job: "worker-crash",
+  versionId: "ver_" + "4".repeat(32),
+  createdAt: "2026-12-01T00:00:00Z",
+};
 const original =
   "id,total\n" +
   Array.from({ length: 200 }, (_, i) => i + 1 + "," + (i + 1) * 10 + "\n").join(
@@ -32,12 +38,16 @@ function service(fault) {
   return {
     events,
     wait: async () => {},
-    request: async (url, { method, headers, body, redirect, credentials }) => {
+    request: async (
+      url,
+      { method, headers, body, redirect, credentials, signal },
+    ) => {
       const { origin, pathname, search } = new URL(url);
       assert.equal(origin, "https://primitivesystems.dev");
       assert.equal(search, "");
       assert.equal(redirect, "error");
       assert.equal(credentials, "omit");
+      assert.ok(signal instanceof AbortSignal);
       assert.ok(!url.includes("sample-secret"));
       events.push(method + " " + pathname);
       if (pathname === "/v1/trials") {
@@ -49,7 +59,7 @@ function service(fault) {
           {
             id: trial,
             remaining: 1,
-            token: "sample-secret",
+            token: "sample-secret-token",
             chargeMicroUsd: fault === "price" ? 1 : 0,
             backend: "fixture",
           },
@@ -61,7 +71,7 @@ function service(fault) {
         !headers.Authorization
       )
         return new Response(null, { status: fault === "public" ? 200 : 401 });
-      assert.equal(headers.Authorization, "Bearer sample-secret");
+      assert.equal(headers.Authorization, "Bearer sample-secret-token");
       if (pathname === "/v1/trials/" + trial) {
         if (method === "DELETE") {
           if (fault === "cleanup-limit") return response({}, 429);
@@ -80,21 +90,25 @@ function service(fault) {
         if (last) assert.deepEqual({ body, headers }, last);
         const id = last && fault === "replay" ? "run_" + "9".repeat(32) : run;
         last = { body, headers };
-        return response(
-          { id, job: "worker-crash", createdAt: "2026-12-01T00:00:00Z" },
-          202,
-        );
+        return response({ ...receipt, id }, 202);
       }
       assert.equal(method, "GET");
       if (pathname === "/v1/runs/" + run) {
-        if (++polls === 1) return response({ id: run, status: "retry_wait" });
+        const final = fault === "terminal" ? "failed" : "succeeded";
         return response({
-          id: run,
-          status: fault === "terminal" ? "failed" : "succeeded",
+          ...receipt,
+          status: ++polls === 1 ? "retry_wait" : final,
           progress: 0,
           costMicroUsd: 0,
+          output: { artifactId: file },
           artifacts: [
-            { id: file, name: "report.csv", size: csv.length, digest },
+            {
+              id: file,
+              name: "report.csv",
+              contentType: "text/csv",
+              size: csv.length,
+              digest,
+            },
           ],
         });
       }
@@ -103,8 +117,10 @@ function service(fault) {
           runId: run,
           status: "succeeded",
           costMicroUsd: 0,
+          attemptCount: 2,
           attempts: [{ exitCode: 42 }, { exitCode: 0 }],
           verification: {
+            effect: "fixture.export_committed",
             verdict: "one_confirmed",
             observedCount: 1,
             coverage: fault === "missing" ? "partial" : "complete",
@@ -190,3 +206,185 @@ for (const fault of [
     if (fault === "price") assert.equal(mock.events.length, 3);
   });
 }
+
+// Each regression below changes one reply of the healthy fixture.
+const admit = "POST /v1/trials";
+const submit = "POST /v1/jobs/worker-crash/runs";
+const poll = "GET /v1/runs/" + run;
+const evidence = poll + "/evidence";
+const download = "GET /v1/artifacts/" + file + "/download";
+const remove = "DELETE /v1/trials/" + trial;
+const recheck = "GET /v1/trials/" + trial;
+const other = (prefix) => prefix + "_" + "9".repeat(32);
+const drop = () => {
+  throw new TypeError("sample-secret");
+};
+const limited = () => response({ error: "sample-secret" }, 429);
+const edit = (change) => async (reply, options, call) => {
+  const value = await reply.json();
+  change(value, call);
+  return response(value, reply.status);
+};
+function altered(changes, fault) {
+  const mock = service(fault);
+  const { request } = mock;
+  const calls = {};
+  mock.request = async (url, options) => {
+    const reply = await request(url, options);
+    const event = mock.events.at(-1);
+    calls[event] = (calls[event] ?? 0) + 1;
+    return changes[event]?.(reply, options, calls[event]) ?? reply;
+  };
+  return mock;
+}
+const rejectsWith = (mock, ...parts) =>
+  assert.rejects(runFreeSample(mock), (error) => {
+    const message = failureMessage(error);
+    for (const part of parts) assert.ok(message.includes(part), message);
+    assert.doesNotMatch(message + String(error), /sample-secret/);
+    assert.equal(error.cause, undefined);
+    return true;
+  });
+
+for (const [name, route, change, reason] of [
+  ["a text price", admit, edit((v) => (v.chargeMicroUsd = "0")), "A free run is unavailable"],
+  ["a boolean allowance", admit, edit((v) => (v.remaining = true)), "A free run is unavailable"],
+  ["an array run ID", submit, edit((v) => (v.id = [v.id])), "Unexpected receipt"],
+  ["another job", submit, edit((v) => (v.job = "other")), "Unexpected receipt"],
+  ["a missing version", submit, edit((v) => delete v.versionId), "Unexpected receipt"],
+  ["an empty creation time", submit, edit((v) => (v.createdAt = "")), "Unexpected receipt"],
+  ["a replay of another version", submit, edit((v, call) => call === 2 && (v.versionId = other("ver"))), "Replay changed the run"],
+  ["a poll of another version", poll, edit((v) => (v.versionId = other("ver"))), "Unexpected run"],
+  ["a poll of another job", poll, edit((v) => (v.job = "other")), "Unexpected run"],
+  ["an array status", poll, edit((v) => (v.status = [v.status])), "Run ended without success"],
+  ["a boolean cost", poll, edit((v) => (v.costMicroUsd = false)), "A free result was not confirmed"],
+  ["evidence for another run", evidence, edit((v) => (v.runId = other("run"))), "Evidence mismatch"],
+  ["a wrong attempt count", evidence, edit((v) => (v.attemptCount = 3)), "Expected a crash and one retry"],
+  ["attempts that are not a list", evidence, edit((v) => (v.attempts = { ...v.attempts, length: 2 })), "Expected a crash and one retry"],
+  ["another effect", evidence, edit((v) => (v.verification.effect = "other")), "A single write could not be verified"],
+  ["missing evidence that is not a list", evidence, edit((v) => (v.verification.missing = "")), "A single write could not be verified"],
+  ["output bound to another file", poll, edit((v) => (v.output.artifactId = other("art"))), "Unexpected file metadata"],
+  ["another content type", poll, edit((v) => (v.artifacts[0].contentType = "text/html")), "Unexpected file metadata"],
+  ["an oversized file", poll, edit((v) => (v.artifacts[0].size = 1048577)), "Unexpected file metadata"],
+  ["another digest", poll, edit((v) => (v.artifacts[0].digest = "0".repeat(64))), "Download integrity check failed"],
+  ["a denied reply that leaks the report", download, (reply, { headers }) => headers.Authorization ? reply : new Response(original, { status: 403 }), "Private download check failed"],
+  ["oversized JSON", submit, () => new Response(" ".repeat(65537), { status: 202 }), "Response exceeded its size limit"],
+  ["invalid JSON", submit, () => new Response("sample-secret", { status: 202 }), "Response was not valid JSON"],
+  ["a null JSON body", submit, () => response(null, 202), "Response was not a JSON object"],
+  ["an unexpected status", poll, () => response({ error: "sample-secret" }, 503), "(HTTP 503). Unexpected HTTP status"],
+]) {
+  test("reject " + name + " and confirm cleanup", async () => {
+    const mock = altered({ [route]: change });
+    await rejectsWith(mock, reason, "revocation confirmed");
+    assert.deepEqual(mock.events.slice(-2), [remove, recheck]);
+  });
+}
+
+test("never retry an ambiguous submission", async () => {
+  const mock = altered({ [submit]: drop });
+  await rejectsWith(mock, "Network or TLS failure", "revocation confirmed");
+  assert.deepEqual(mock.events, [admit, submit, remove, recheck]);
+});
+test("stop a download at its declared size", async () => {
+  let pulled = 0;
+  let cancelled = false;
+  const long = () =>
+    new ReadableStream({
+      pull(controller) {
+        if (++pulled > 64) controller.close();
+        else controller.enqueue(new Uint8Array(1024));
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+  const mock = altered({
+    [download]: (reply, { headers }) =>
+      headers.Authorization ? new Response(long()) : reply,
+  });
+  await rejectsWith(mock, "exceeded its size limit", "revocation confirmed");
+  assert.ok(cancelled);
+  assert.ok(pulled < 64);
+});
+test("one 15 second deadline covers each request and its body", async (t) => {
+  const limits = [];
+  let expire;
+  t.mock.method(AbortSignal, "timeout", (ms) => {
+    const controller = new AbortController();
+    limits.push(ms);
+    expire = () => controller.abort(new Error("sample-secret"));
+    return controller.signal;
+  });
+  // Like fetch, this stalled body fails only when the request signal aborts.
+  const stalled = (reply, { signal }) =>
+    new Response(
+      new ReadableStream({
+        start(controller) {
+          signal.addEventListener("abort", () =>
+            controller.error(signal.reason),
+          );
+        },
+        pull() {
+          expire();
+        },
+      }),
+      { status: 202 },
+    );
+  const mock = altered({ [submit]: stalled });
+  await rejectsWith(mock, "Network or TLS failure", "revocation confirmed");
+  assert.deepEqual(limits, [15000, 15000, 15000, 15000]);
+});
+test("keep a 429 when its body cannot be cancelled", async () => {
+  const mock = altered({
+    [poll]: () =>
+      new Response(new ReadableStream({ cancel: drop }), { status: 429 }),
+  });
+  await rejectsWith(mock, "HTTP 429", "revocation confirmed");
+  assert.deepEqual(mock.events.slice(-3), [poll, remove, recheck]);
+});
+for (const [name, change] of [
+  ["a dropped reply", drop],
+  ["a short token", edit((v) => (v.token = "short"))],
+  ["an unsafe token", edit((v) => (v.token += "\n"))],
+  ["an array trial ID", edit((v) => (v.id = [v.id]))],
+]) {
+  test("stop at admission after " + name, async () => {
+    const mock = altered({ [admit]: change });
+    await rejectsWith(mock, "did not receive a trial token it could use");
+    assert.deepEqual(mock.events, [admit]);
+  });
+}
+for (const [name, fault, changes, last, ...parts] of [
+  ["deletion is dropped", undefined, { [remove]: drop }, remove, "Network or TLS failure"],
+  ["deletion names another trial", undefined, { [remove]: edit((v) => (v.id = other("tr"))) }, remove, "Deletion not confirmed"],
+  ["deletion is dropped after a 429", "reserve", { [remove]: drop }, remove, "HTTP 429"],
+  ["deletion is limited after a failed run", "terminal", { [remove]: limited }, remove, "HTTP 429"],
+  ["the revocation check is limited", undefined, { [recheck]: limited }, recheck, "HTTP 429"],
+]) {
+  test("report unconfirmed cleanup when " + name, async () => {
+    const mock = altered(changes, fault);
+    await rejectsWith(mock, "Cleanup remains unconfirmed", ...parts);
+    assert.equal(mock.events.at(-1), last);
+    assert.equal(mock.events.filter((e) => e === remove).length, 1);
+  });
+}
+test("hide unexpected exceptions and still clean up", async () => {
+  const mock = service();
+  mock.wait = async () => drop();
+  await rejectsWith(mock, "Unexpected client failure", "revocation confirmed");
+});
+test("leave unchecked backend and timing fields out of the result", async () => {
+  const result = await runFreeSample(
+    altered({
+      [admit]: edit((v) => (v.backend = "sample-secret")),
+      [poll]: edit((v) => {
+        v.queueMs = "sample-secret";
+        v.executionMs = 12;
+      }),
+    }),
+  );
+  assert.equal(result.backend, undefined);
+  assert.equal(result.queueMs, undefined);
+  assert.equal(result.executionMs, 12);
+  assert.doesNotMatch(JSON.stringify(result), /sample-secret/);
+});
