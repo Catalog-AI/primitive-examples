@@ -21,6 +21,8 @@ Local commands need Node 24.20+ on 24.x or 26.3+ on 26.x.
   --init  Create a new first-export directory with the SQLite worker and tests
   --init --example
           Create invoice-worker with a TypeScript function, sample input and worker.
+          Includes route.mjs, a POST and GET handler to call from your own server.
+          See route.md there. For an optional test, run node --test route.test.mjs.
   --init --from ./src/report.ts#buildReport
           Create first-job for your trusted .ts, .mts or .mjs function.
           Review your code before running preview or work-next. Both import it.
@@ -129,6 +131,10 @@ async function installExample() {
       "From an HTTP handler one level above, import `./invoice-worker/first-job/client.mjs`. " +
       "Map each user’s local request ID to a unique queue ID and reuse it on retries.")
     .replace("From the parent directory,", "From `invoice-worker/`,");
+  // Read these before creating anything, so a missing file leaves no directory behind.
+  const route = ["route.mjs", "route.test.mjs.template", "route.md"].map((name) =>
+    [name.replace(/\.template$/, ""), readFileSync(new URL("./invoice-job/" + name, import.meta.url))],
+  );
   mkdirSync(root, { mode: 0o700 });
   const create = { flag: "wx", mode: 0o600 };
   writeFileSync(join(root, "report.mts"), `// Synthetic invoice amounts in cents. Keep a sum this small inline in a real app.
@@ -143,6 +149,7 @@ export function buildReport(cents: number[]) {
 }
 `, create);
   writeFileSync(join(root, "sample.json"), "[50, 75, 125]\n", create);
+  for (const [name, data] of route) writeFileSync(join(root, name), data, create);
   await writeFunction(root, "./report.mts#buildReport", "first-job", readme);
   console.log(`Created invoice-worker without running the report or saving any requests.
 
@@ -159,6 +166,12 @@ In a second terminal in invoice-worker, run
 
   node first-job/worker.mjs work-next --id demo-1 &&
   node first-job/worker.mjs result demo-1
+
+To accept invoices over HTTP, call route.mjs from your own server and keep the
+worker running separately. See route.md for authentication and rate limits.
+This test uses a private copy. Run it before editing the report.
+
+  node --test route.test.mjs
 
 To edit report.mts, finish pending work first. After editing, rerun this
 installer here with --init --from ./report.mts#buildReport --name v2.

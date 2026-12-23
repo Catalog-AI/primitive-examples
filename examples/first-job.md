@@ -101,9 +101,10 @@ node queue.mjs "$request_id" &&
 
 - Use a private local Node project with persistent disk. In a server, authorize the caller and retain the original bytes before using the helper. A pending receipt lets a handler return HTTP 202.
 - A successful request or status call returns `{ ok: true, receipt }`. A failed call returns `{ ok: false, outcome }`. The helper rejects invalid arguments with `not_started`. Use `unknown` as a reason to investigate. A deadline, missing record, changed entry or conflicting input can all lead to that outcome.
+- To return HTTP 409 for a confirmed mismatch, import `requestJobChecked` from the same client and use it in place of `requestJob`. It can also return `{ ok: false, outcome: "conflict" }` if this ID already belongs to different input bytes or a different job definition. The saved job stays unchanged. With `unknown`, retry the same ID and bytes. Never infer a conflict from a status lookup. Keep the generated client and worker together.
 - `readJobResult` accepts only a succeeded receipt and checks the saved JSON against its byte count and SHA-256. Success returns `{ ok: true, value }`. Check the shape of `value` before using it. Only newly generated workers include this helper.
 - If a request reply was lost, check by repeating the same ID and bytes. Status alone does not establish what input was saved. The helper never retries for you.
-- All three calls take an optional final argument such as `{ timeoutMs: 5000 }`. The limit applies to the short helper process. It defaults to 10 seconds and does not limit calculation time.
+- All four calls take an optional final argument such as `{ timeoutMs: 5000 }`. The limit applies to the short helper process. It defaults to 10 seconds and does not limit calculation time.
 
 ## Keep a worker running
 

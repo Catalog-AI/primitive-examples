@@ -14,6 +14,15 @@ export type Options = { timeoutMs?: number };
 /** Use the original JSON bytes. If the outcome is unknown, keep the same ID and bytes. */
 export function requestJob(id: string, input: Uint8Array, options?: Options): Promise<Reply>;
 
+export type CheckedReply = Reply | { ok: false; outcome: "conflict" };
+
+/**
+ * Save a request like requestJob, but report a confirmed mismatch as "conflict".
+ * The ID was already saved with different bytes (even just whitespace) or a different job definition.
+ * This call changed nothing. Use a new ID for new input. "unknown" can still hide a conflict.
+ */
+export function requestJobChecked(id: string, input: Uint8Array, options?: Options): Promise<CheckedReply>;
+
 /** Check the receipt for an ID. This cannot confirm which input the caller submitted. */
 export function readJobStatus(id: string, options?: Options): Promise<Reply>;
 
