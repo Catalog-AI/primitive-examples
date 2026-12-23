@@ -8,7 +8,9 @@
 npx --ignore-scripts --yes @primitivesystemsdev/first-worker@0.1.1
 ```
 
-npm downloads the package on first use. The exercise runs offline without an account. Expect one saved record with the same request ID and two with a changed ID, even though the files match. [Keep a SQLite worker you can edit](docs/first-worker.md#keep-a-worker-you-can-edit). From a checkout, run `node examples/check.mjs` without installing anything.
+npm downloads the package on first use. The exercise runs offline without an account. Expect one saved record with the same request ID and two with a changed ID, even though the files match. [Add a SQLite worker to an existing app](docs/first-worker.md#keep-a-worker-you-can-edit).
+
+**[Start a new Node.js project](https://github.com/primitivesystemsdev/node-background-worker)** with the GitHub template. Save a request, close the terminal and let a new process find the export. The tests run without an npm install. For this examples checkout, run `node examples/check.mjs` instead.
 
 **[Use the Next.js starter](https://github.com/primitivesystemsdev/nextjs-background-jobs)** for a private CSV export that survives a lost reply and a worker restart. Run the full recovery test locally without an account. If you already have a backend, [see the TypeScript SDK](https://github.com/primitivesystemsdev/typescript-sdk).
 
@@ -25,7 +27,7 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 | Goal | Start here |
 | --- | --- |
 | Build a Node.js worker without a framework | [Create a SQLite export worker from the terminal](docs/first-worker.md#keep-a-worker-you-can-edit) · [Inspect the code](examples/first-export/worker.mjs) |
-| Start a worker in a dev container | [Save an export request, close the terminal and finish it in a new process](examples/devcontainers/README.md) |
+| Start a worker in a dev container | [Open the template](https://github.com/primitivesystemsdev/node-background-worker) · [Generate it locally](examples/devcontainers/README.md) |
 | Finish a CSV while Express is stopped | [Save a request, run the SQLite worker, then download after restart](examples/express-export/README.md) |
 | Add a first background worker to a Next.js app | [Start with a private CSV, a retry and a download after restart](https://github.com/primitivesystemsdev/nextjs-background-jobs) |
 | Offer a first Node.js worker in Backstage | [Stop a CSV worker before or after the write and check what the retry saved](examples/backstage/README.md) |

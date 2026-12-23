@@ -16,6 +16,28 @@ npm downloads the package on first use. The worker runs offline with temporary S
 
 For a script, append `--json`. Check for a zero exit code, `schemaVersion` 1 and two cases. Each should show the first attempt exiting with 42 and its retry exiting with 0. The two record counts should be 1 and 2. Treat a failed check as inconclusive.
 
+## Start a new Node.js project on GitHub
+
+Open the [Node background worker template](https://github.com/primitivesystemsdev/node-background-worker) and choose **Use this template → Create a new repository**. Clone your copy. The local worker uses Node 24.20+ on 24.x and SQLite. There are no dependencies to install.
+
+From the project root, run `node --test first-export/worker.test.mjs`. Then save a request.
+
+```sh
+cd first-export
+node worker.mjs request november 2026-11
+```
+
+Close the terminal. From the project root in a new terminal, let the worker find the request without its ID.
+
+```sh
+cd first-export
+node worker.mjs work-next
+node worker.mjs status november
+node worker.mjs work-next
+```
+
+The first pickup saves 100,000 rows. The second prints `{"status":"idle"}` on a fresh project. For a replay in VS Code, use **Tasks: Run Task → Worker: Run November and check replay**. It targets November by ID and leaves other requests alone.
+
 ## Keep a worker you can edit
 
 To add a local starter, use a private working directory that has no `first-export` entry. Read the [worker](../examples/first-export/worker.mjs) and [tests](../examples/first-export/worker.test.mjs) before running it.
