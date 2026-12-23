@@ -4,6 +4,7 @@
 // loads the hosted client and uses the network.
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 
 const usage = `Usage: primitive-first-worker [--json | --init | --run-free-sample | --help]
@@ -33,7 +34,9 @@ const sha256 = "0521686ea4ff8ff6890666933705c377ba11b5cbc4a9bc39f91a015d6b43b10e
 function runCase(requestId, flags, records) {
   const child = spawnSync(process.execPath, [script, ...flags], {
     encoding: "utf8",
-    env: {},
+    // Sandboxed runners may allow writes only in their chosen temporary directory.
+    // Pass that path alone so the exercise never inherits the caller's other settings.
+    env: { [process.platform === "win32" ? "TEMP" : "TMPDIR"]: tmpdir() },
     killSignal: "SIGKILL",
     maxBuffer: 64 * 1024,
     stdio: ["ignore", "pipe", "pipe"],
@@ -134,7 +137,7 @@ See ${guide}`);
     }
   } catch (error) {
     console.error(`No finding to report. ${error.message}
-This exercise needs Node 24.20+ on the 24.x line. You are running ${process.version}.`);
+This exercise needs a writable temporary directory and Node 24.20+ on the 24.x line. You are running ${process.version}.`);
     process.exitCode = 1;
   }
 }

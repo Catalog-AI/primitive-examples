@@ -1,10 +1,9 @@
 // Node 24.20+. Reads one saved run of jobs/csv-export.ts and checks its file
 // against the same CSV built locally. It never starts, changes or cancels a run.
 import { createHash } from "node:crypto";
-import { buildCsv } from "./worker.mjs";
+import { buildExport } from "./worker.mjs";
 
 const baseUrl = "https://primitivesystems.dev";
-const rows = 100_000;
 const monthPattern = /^\d{4}-(0[1-9]|1[0-2])$/;
 // Check a pending run again later with the same ID.
 const pendingStatuses = ["queued", "starting", "running", "retry_wait", "cancel_requested"];
@@ -90,7 +89,8 @@ export async function checkResult(jobs, expected, month) {
   if (selected.length !== 1) throw Error("The saved run did not select exactly one file.");
 
   const [file] = selected;
-  const csv = Buffer.from(buildCsv(month, rows));
+  const { csv: text, rows } = buildExport(month);
+  const csv = Buffer.from(text);
   const sha256 = createHash("sha256").update(csv).digest("hex");
   if (
     file.name !== "export.csv" ||

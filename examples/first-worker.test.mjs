@@ -16,13 +16,15 @@ function tempDir(t) {
   return dir;
 }
 
+const tempKey = process.platform === "win32" ? "TEMP" : "TMPDIR";
+
 // Run from an unrelated directory and check that it stays empty.
-function run(t, args = [], script = command) {
+function run(t, args = [], script = command, scratch = tmpdir()) {
   const cwd = tempDir(t);
   const result = spawnSync(process.execPath, [script, ...args], {
     cwd,
     encoding: "utf8",
-    env: { FIRST_WORKER_CANARY: canary },
+    env: { [tempKey]: scratch, FIRST_WORKER_CANARY: canary },
     timeout: 70_000,
   });
   assert.equal(result.error, undefined);
@@ -129,11 +131,13 @@ test("--help and bad arguments do not start the exercise", (t) => {
   assert.equal(existsSync(marker), false);
 });
 
-test("the exercise does not receive the caller's environment", (t) => {
+test("the exercise gets the chosen temporary directory without unrelated caller values", (t) => {
   const { script, marker } = withStandIn(t);
-  const result = run(t, ["--json"], script);
+  const scratch = tempDir(t);
+  const result = run(t, ["--json"], script, scratch);
   assert.equal(result.status, 0, result.stderr);
   const environment = readFileSync(marker, "utf8");
+  assert.equal(JSON.parse(environment)[tempKey], scratch);
   assert.ok(!environment.includes("FIRST_WORKER_CANARY"));
   assert.ok(!environment.includes(canary));
 });

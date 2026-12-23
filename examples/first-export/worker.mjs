@@ -29,13 +29,18 @@ Exit codes: 0 success, 1 failed, 2 bad arguments
  * The calculation, kept apart from storage so you can replace or move it.
  * The same input always returns the same CSV, which makes repeating it safe.
  * @param {string} month
- * @param {number} rows
- * @returns {string}
+ * @param {number} [rows] Number of candidate rows before filtering
  */
-export function buildCsv(month, rows) {
+export function buildExport(month, rows = rowCount) {
   const lines = ["account,month,row,total_cents"];
   for (let i = 0; i < rows; i++) lines.push(`alice,${month},${i},${(17 * i) % 997}`);
-  return lines.join("\n") + "\n";
+  // Keep one entry per record. Count what we emitted, excluding the header.
+  return { csv: lines.join("\n") + "\n", rows: lines.length - 1 };
+}
+
+// Callers that only need the CSV can keep using the string helper.
+export function buildCsv(month, rows) {
+  return buildExport(month, rows).csv;
 }
 
 function readStatus(db, id) {
@@ -57,13 +62,13 @@ function saveRequest(db, id, month) {
 function finishExport(db, id) {
   const saved = readStatus(db, id);
   if (saved.status === "succeeded") return;
-  const csv = buildCsv(saved.month, rowCount);
+  const { csv, rows } = buildExport(saved.month);
   const sha256 = createHash("sha256").update(csv).digest("hex");
   // Two workers can both get this far. The first commit wins and the other
   // changes nothing, so the work may repeat but only one result is saved.
   db.prepare(
     "UPDATE exports SET rows = ?, bytes = ?, sha256 = ?, csv = ? WHERE id = ? AND sha256 IS NULL",
-  ).run(rowCount, Buffer.byteLength(csv), sha256, csv, id);
+  ).run(rows, Buffer.byteLength(csv), sha256, csv, id);
 }
 
 // Selection does not reserve the row. If two workers pick the same ID,
