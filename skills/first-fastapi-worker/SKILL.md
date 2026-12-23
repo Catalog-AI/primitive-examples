@@ -15,10 +15,10 @@ The sample worker is a Python process on the same machine as FastAPI.
 
 ## Run the sample
 
-Use Python 3.11+, uv and Git. [Review the pinned source](https://github.com/primitivesystemsdev/examples/tree/7b440f1308a63e83b9cc0827a0f6bf059b5d2f0c/python) and check that the developer wants to download it and install the dependencies. The commit pins the example source only. Start in a private directory outside the app and any uv workspace. Use a new name if `my-worker` exists. Run each step separately and stop if it fails. If the developer wants a PDF, insert `--with-pdf` before `my-worker` in the first command. The first build installs ReportLab separately.
+Use Python 3.11+, uv and Git. [Review the pinned source](https://github.com/primitivesystemsdev/examples/tree/835102e4cc923c1a227e8373bdd17cffe2340f5c/python) and check that the developer wants to download it and install the dependencies. The commit pins the example source only. Start in a private directory outside the app and any uv workspace. Use a new name if `my-worker` exists. Run each step separately and stop if it fails. If the developer wants a PDF, insert `--with-pdf` before `my-worker` in the first command. The first build installs ReportLab separately.
 
 ```sh
-uvx --isolated --from 'git+https://github.com/primitivesystemsdev/examples.git@7b440f1308a63e83b9cc0827a0f6bf059b5d2f0c#subdirectory=python' primitive-forecast-init my-worker
+uvx --isolated --from 'git+https://github.com/primitivesystemsdev/examples.git@835102e4cc923c1a227e8373bdd17cffe2340f5c#subdirectory=python' primitive-forecast-init my-worker
 cd my-worker
 ```
 
@@ -91,12 +91,18 @@ In a fresh project, run `uv run python -m first_worker serve --background-tasks`
 
 The callback runs in the API process. An abrupt stop can lose it, and restarting the API won't resume it. If it is still pending after the callback stopped, run `work` to finish the saved request. Ctrl+C may wait for the callback, so it doesn't test a crash. Keep sustained CPU work out of the API process.
 
+## Resume with the original calculation
+
+The first setup records the exact contents of `first_worker/local.py` and, if present, `first_worker/model.py`. Keep other imports and packages stable. If pickup stops after an edit, restore the original files and restart the processes. Check the same revision with `status`. Finish it with `work` only if pending. Finished results stay readable.
+
+Older projects may have no saved calculation version. Use their original reviewed setup to finish pending work. If you cannot confirm it, leave the request pending. If Python reports a stale cache, restart in a clean copy of the same project without `__pycache__`. Keep the same private database.
+
 ## Change the calculation
 
-Before starting the API in a new project, open `first_worker/local.py`. Run the calculation with a known input.
+Before starting the API in a new project, open `first_worker/local.py`. Use `-B` when trying a known input to avoid writing a Python cache between edits.
 
 ```sh
-uv run python -c '
+uv run python -B -c '
 from first_worker.local import calculate
 print(calculate(300))'
 ```

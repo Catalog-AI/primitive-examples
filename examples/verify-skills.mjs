@@ -34,11 +34,19 @@ const previousForecastRef = "50db53f8d287480c61f5c3dd571ea19a34c8548e";
 const releaseForecastRef = "fd1b56840aad172ef34a35e027b53aaaa49294f1";
 const waitForecastRef = "6a5f6e8ae0cab8fb157c0d2899f8afd0b7b78ff3";
 const standaloneForecastRef = "6c2f9ded1c57ded2e94e6a9c85f4452219f444d8";
-const forecastRef = "148c67ddc86b4c6aad49a8094ce1ce98913b7b82";
+const approvalForecastRef = "148c67ddc86b4c6aad49a8094ce1ce98913b7b82";
+const forecastRef = "25fed65ceb413ca22fd320588ea12ecb456d1f66";
 const pinnedForecast = forecast + "@" + forecastRef;
 const githubCopies = new Map([
   [pinnedForecast, {
     ref: forecastRef,
+    source: "468e1dd9288b9682bbe3e09428295424e2b876e4edab85700c4bd442397cf6b3",
+    installed: "535c1101124225655abc00231c4dda85107104b3fddbe20c014d4935f5352f32",
+    size: 9049,
+  }],
+  [forecast + "@" + approvalForecastRef, {
+    ref: approvalForecastRef,
+    fixture: "148c67d",
     source: "7b586542b53da1f5a7b73a982fba3f0ff5399c6f30baaa90997ec2bfefb374fb",
     installed: "0016cd29af3b0c3d56ad1743163a7d50bca79837bf61a433266aa8e3d6a1448b",
     size: 8317,

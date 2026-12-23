@@ -169,12 +169,14 @@ test("verify the FastAPI guide and its pinned GitHub metadata", (t) => {
   const previous = new URL("./fixtures/first-fastapi-worker-1.3.0.txt", import.meta.url);
   const waitGuide = new URL("./fixtures/first-fastapi-worker-1.4.0.txt", import.meta.url);
   const standalone = new URL("./fixtures/first-fastapi-worker-1.5.0.txt", import.meta.url);
-  const installed = render(file, rev, "4784df92eab2f62b8020f94d5cd1bf9c82c4c3b8");
+  const approval = new URL("./fixtures/first-fastapi-worker-148c67d.txt", import.meta.url);
+  const installed = render(file, rev, "f513b73173b37370de759fe22c846aeb89eff524");
   for (const [fixture, pin, tree] of [
     [previous, "50db53f8d287480c61f5c3dd571ea19a34c8548e", "be6190cc8e673dd48fa73b319e5187cfb8991e65"],
     [previous, "fd1b56840aad172ef34a35e027b53aaaa49294f1", "be6190cc8e673dd48fa73b319e5187cfb8991e65"],
     [waitGuide, "6a5f6e8ae0cab8fb157c0d2899f8afd0b7b78ff3", "82d2662d35f3321ffb36dd73153da7bdfe163e6d"],
     [standalone, "6c2f9ded1c57ded2e94e6a9c85f4452219f444d8", "ec76cd3af23e59e2813c28c0413591e203389ba9"],
+    [approval, "148c67ddc86b4c6aad49a8094ce1ce98913b7b82", "4784df92eab2f62b8020f94d5cd1bf9c82c4c3b8"],
   ]) {
     writeFileSync(file, render(fixture, pin, tree));
     const earlier = run(name + "@" + pin);

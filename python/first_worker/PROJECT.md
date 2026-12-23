@@ -85,7 +85,7 @@ from first_worker import local
 
 database = Path("first-worker.sqlite")
 
-if __name__ == "__main__":
+def main():
     match sys.argv[1:]:
         case ["prepare"]:
             print(local.init(database))
@@ -98,6 +98,13 @@ if __name__ == "__main__":
             print(local.status(database, revision))
         case _:
             raise SystemExit("Use prepare, or approve, work or status with a revision.")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except local.CalculationChanged as error:
+        raise SystemExit(str(error)) from None
 ```
 
 From the same directory in Bash or Zsh, prepare the stock count once.
@@ -114,23 +121,33 @@ python3 shop.py status "$revision"
 
 Expect `ready`, `pending` and then `succeeded` with 49,415 stockouts.
 Only `approve` requests work. A later `work` skips a saved answer. If the
-worker stops before saving or returns invalid values, fix the problem and run
-`work` again for the same pending revision. An `unconfirmed` request needs
-review before any retry.
+worker stops before saving, resume with `work` for that revision using the
+original code. An `unconfirmed` request needs review before any retry.
 
-Already have a forecast function? Before preparing a fresh database, edit
-`first_worker/local.py` to call it. For example, for a `model.py` beside
-`shop.py` with a compatible `forecast` function, replace `calculate` with
+Already have a pure forecast function? In a fresh project outside your app,
+copy that one function into `first_worker/model.py`. Keep app startup, database
+access and secrets out of it. In `first_worker/local.py` replace `calculate` with
 
 ```python
 def calculate(stock):
-    from model import forecast
+    from .model import forecast
 
     return forecast(stock)
 ```
 
-Compare your saved result with `forecast(300)`. Use one implementation per
-database and follow the [forecast contract](#change-the-simulation).
+Before `prepare`, check the [forecast contract](#change-the-simulation) on
+a known synthetic input. Run this from the generated folder. It opens no
+database. Compare all three values with your fixture and later saved result.
+
+```sh
+python3 -E -B -c '
+from first_worker.local import calculate
+from forecasts import _validated_output
+print(_validated_output(calculate(300), 300))'
+```
+
+The relative import selects your copy even if the app also has a `model.py`.
+Use one implementation per database.
 Never accept code or a module name from a request.
 These helpers assume one synthetic shop. Authorize reads and approvals in
 your own app and keep the database private.
@@ -142,7 +159,7 @@ Run `calculate(stock)` in `first_worker/local.py` with a sample count.
 You can do this without starting the server or writing a database.
 
 ```sh
-uv run python -c "from first_worker.local import calculate; print(calculate(300))"
+uv run python -B -c "from first_worker.local import calculate; print(calculate(300))"
 ```
 
 Before editing the file, check the answer.
@@ -173,6 +190,24 @@ The app rejects any other result fields or values outside these limits.
 Follow steps 1 to 4 to check the edit across a restart. The result should
 match the direct call. Finished requests keep their saved results. Use a
 new project for a different calculation and keep the old database private.
+
+### If the calculation changes
+
+The first `serve` or `prepare` records the exact bytes of `first_worker/local.py`
+and, if present, `first_worker/model.py` as one digest. Even a comment changes
+it. Other imports, installed packages and runtime behavior are outside this
+check. Keep the reviewed environment and both files unchanged during work.
+
+The preview uses `-B` to avoid writing a Python cache while you edit.
+If you see `Stale Python cache`, use a clean copy of the same files without
+`__pycache__` and restart. Keep the original database private.
+
+A mismatch blocks new approval and pickup. Finished results stay readable.
+For a pending job, restore the original project files and restart the processes.
+Check `status` before using `work` on the same revision. Older databases have
+no saved digest. Use the original reviewed project to finish those requests.
+If you cannot verify it, leave the job pending. Test a new calculation in a
+fresh folder with a fresh approval.
 
 This is a local simulation with synthetic demand. Editing it doesn't change
 or deploy a production job.
