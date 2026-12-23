@@ -1,0 +1,22 @@
+[
+  {
+    "label": "Invoice 1 Preview — $ZED_RELATIVE_DIR",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "command": "node .zed/invoice.mjs preview"
+  },
+  {
+    "label": "Invoice 2 Save — $ZED_RELATIVE_DIR",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "command": "node .zed/invoice.mjs save"
+  },
+  {
+    "label": "Invoice 3 Run saved — $ZED_RELATIVE_DIR",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "command": "node .zed/invoice.mjs run-saved"
+  },
+  {
+    "label": "Invoice 4 Read saved — $ZED_RELATIVE_DIR",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "command": "node .zed/invoice.mjs read-saved"
+  }
+]
