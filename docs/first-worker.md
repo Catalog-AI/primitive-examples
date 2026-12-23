@@ -113,7 +113,7 @@ If the export finished but Nx still says `pending`, check whether the status tar
 
 Creating a TanStack Start app? [Include the SQLite worker and a read-only status page](../examples/tanstack-worker/README.md). You can test the export before installing app dependencies.
 
-Using Pi? [Create the worker from the terminal’s slash menu](../examples/pi-first-export/README.md). Confirm the destination, then check that a second process finds the pending request and a retry returns the same saved CSV.
+Using Pi? [Choose `/first-job` from the terminal’s slash menu](../examples/pi-first-export/README.md) to save one input for your function. Exit Pi and run the worker from a fresh terminal. Choose `/first-export` for the full CSV example with a retry.
 
 To add a local starter, use a private working directory that has no `first-export` entry. Read the [worker](../examples/first-export/worker.mjs) and [tests](../examples/first-export/worker.test.mjs) before running it.
 
