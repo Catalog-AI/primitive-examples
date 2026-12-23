@@ -1,6 +1,6 @@
 ---
 name: first-fastapi-worker
-description: Choose between inline work, BackgroundTasks and a separate worker for a Python calculation in a FastAPI app. Save an approved request in SQLite, finish it after the API stops or restarts, and wait for the result without submitting twice.
+description: Choose between inline work, BackgroundTasks and a separate worker for a Python calculation in a FastAPI app. Save an approved request in SQLite, finish it after the API stops or restarts, wait for the result without submitting twice and optionally save a PDF.
 ---
 
 # Finish a FastAPI calculation after the server stops
@@ -15,10 +15,10 @@ The sample worker is a Python process on the same machine as FastAPI.
 
 ## Run the sample
 
-Use Python 3.11+, uv and Git. [Review the pinned source](https://github.com/primitivesystemsdev/examples/tree/413bce5ad749ee6f9542f24f99edb1efc0f61e5d/python) and check that the developer wants to download it and install the dependencies. The commit pins the example source only. Start in a private directory outside the app and any uv workspace. Use a new name if `my-worker` exists. Run each step separately and stop if it fails.
+Use Python 3.11+, uv and Git. [Review the pinned source](https://github.com/primitivesystemsdev/examples/tree/7b440f1308a63e83b9cc0827a0f6bf059b5d2f0c/python) and check that the developer wants to download it and install the dependencies. The commit pins the example source only. Start in a private directory outside the app and any uv workspace. Use a new name if `my-worker` exists. Run each step separately and stop if it fails. If the developer wants a PDF, insert `--with-pdf` before `my-worker` in the first command. The first build installs ReportLab separately.
 
 ```sh
-uvx --isolated --from 'git+https://github.com/primitivesystemsdev/examples.git@413bce5ad749ee6f9542f24f99edb1efc0f61e5d#subdirectory=python' primitive-forecast-init my-worker
+uvx --isolated --from 'git+https://github.com/primitivesystemsdev/examples.git@7b440f1308a63e83b9cc0827a0f6bf059b5d2f0c#subdirectory=python' primitive-forecast-init my-worker
 cd my-worker
 ```
 
@@ -32,7 +32,7 @@ uv run python -m first_worker serve
 
 Keep `first-worker.sqlite` private because it holds both demo grants.
 
-In a second terminal in `my-worker`, run `status` and expect `ready` with 300 units. Run `approve-local` only when the developer approves this synthetic calculation.
+For a worker that starts before approval, use [Wait for one approval](#wait-for-one-approval) below instead of the manual pickup. Otherwise, in a second terminal in `my-worker`, run `status` and expect `ready` with 300 units. Run `approve-local` only when the developer approves this synthetic calculation.
 
 ```sh
 uv run python -m first_worker status
@@ -46,6 +46,22 @@ uv run python -m first_worker work
 ```
 
 Start `serve` again in the first terminal. Wait for the API to start and honor the last `Retry-After` before running `status` in the second. Require `succeeded` at the original path with 49,415 stockouts and 1,319,085 units of unmet demand. Stop the demo server when done. If the result differs, investigate before sending another request.
+
+## Wait for one approval
+
+Keep the API running without `--background-tasks`. In a second terminal in `my-worker`, check that `uv run python -m first_worker status` says `ready` for 300 units. Start one worker.
+
+```sh
+uv run python -m first_worker work --wait-for-approval 60
+```
+
+Show the stock count to the developer. Only with approval, run `uv run python -m first_worker approve-local` in a third terminal in the project. Keep the 202 status path. The worker can finish after the API stops. Exit 3 means the wait expired. Check status before deciding whether to start a worker again. Never approve twice to restart pickup.
+
+After the worker exits, restart the API if needed. Honor `Retry-After` and require `succeeded` at the same path with 49,415 stockouts and 1,319,085 units of unmet demand. Stop the demo server when done.
+
+## Save an optional PDF
+
+For the original stock example with `--with-pdf`, wait for success and the worker to exit. The build can finish pending work if you run it early. Stop the API. With permission to install the PDF dependencies and write a file, run `uv run --script forecast_pdf.py build`, then `python3 forecast_pdf.py save`. Compare the SHA-256 values. If the build response was lost, try `save` first. For `shop.py`, follow the generated README and pass the saved revision to both commands.
 
 ## Wait from a script
 

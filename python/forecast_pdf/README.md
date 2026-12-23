@@ -8,29 +8,25 @@ Linux with SQLite and hard links.
 
 ## Include the script when creating a project
 
-From the repository root in a checkout with this option, run
+Review the [starter](../first_worker/README.md#create-an-editable-project) and the [PDF script](forecast_pdf.py). In a new private directory outside any uv workspace, run
 
 ```sh
-uvx --isolated --from ./python primitive-forecast-init --with-pdf stock
+uvx --isolated --from 'git+https://github.com/primitivesystemsdev/examples.git@7b440f1308a63e83b9cc0827a0f6bf059b5d2f0c#subdirectory=python' primitive-forecast-init --with-pdf stock
 cd stock
 ```
 
 The generator includes `forecast_pdf.py` and leaves the app dependencies
-unchanged. Skip the manual download below. Follow the generated README
-to approve one forecast, then build and save after the worker exits.
+unchanged. The first PDF build installs ReportLab separately. Skip the manual
+download below. Follow the generated README to approve one forecast, then
+build and save after the worker exits.
 
 ## Add one file
 
 Already have an [editable starter](../first_worker/README.md#create-an-editable-project)
-from uvx or Copier? Open that folder and keep its database. Otherwise
-start in a new directory.
+from uvx or Copier? Open that folder and keep its database. Skip this step
+if it already contains `forecast_pdf.py`.
 
-```sh
-uvx --isolated --from 'git+https://github.com/primitivesystemsdev/examples.git@413bce5ad749ee6f9542f24f99edb1efc0f61e5d#subdirectory=python' primitive-forecast-init stock
-cd stock
-```
-
-Review [forecast_pdf.py](forecast_pdf.py) and save it beside `forecasts.py`
+Review [forecast_pdf.py](https://github.com/primitivesystemsdev/examples/blob/7b440f1308a63e83b9cc0827a0f6bf059b5d2f0c/python/forecast_pdf/forecast_pdf.py) and save it beside `forecasts.py`
 using **Download raw file** on GitHub. The first build uses uv to install
 ReportLab in a separate environment. The starter dependencies stay unchanged.
 
