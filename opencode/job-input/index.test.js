@@ -4,6 +4,16 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import plugin from "./index.js";
+import packaged from "primitive-background-job-examples/server";
+import manifest from "primitive-background-job-examples/package.json" with { type: "json" };
+
+test("the Git package exposes the same tool and includes its shared checker", () => {
+  assert.equal(packaged, plugin);
+  assert.deepEqual(manifest.files, [
+    "opencode/job-input/index.js",
+    "examples/check-job-input.mjs",
+  ]);
+});
 
 const sample = "primitive-input.example.json";
 

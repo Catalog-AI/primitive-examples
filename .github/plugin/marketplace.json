@@ -10,8 +10,8 @@
     {
       "name": "primitive-systems",
       "source": "./plugins/primitive-systems",
-      "description": "Plan TypeScript background jobs for Next.js, estimate retry costs and investigate duplicate exports using public guides and synthetic examples.",
-      "version": "1.0.3"
+      "description": "Choose a first TypeScript worker for Next.js, check delivery deadlines, estimate retry costs and investigate duplicate exports.",
+      "version": "1.0.4"
     },
     {
       "name": "worker-delay",
