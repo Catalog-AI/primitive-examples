@@ -1,13 +1,46 @@
 ---
 name: first-node-csv-worker
-description: Build a first local CSV export worker for a Node.js app. Persist a request in SQLite, finish it in a separate process, and test replay before adapting the calculation or considering a managed TypeScript job.
+description: Build a local Node.js worker for an existing TypeScript or JavaScript function or a first CSV export. Save a request in SQLite, finish it after the caller exits and verify the stored result before retrying.
 ---
 
-# Build a CSV export that survives a restart
+# Run a Node.js calculation or CSV export after a restart
 
-Use this for implementation. If the query is the slow part, improve the query or use a database export first. If an existing worker meets the deadline, reuse it. A short calculation that fits the request can stay inline.
+Choose the function path for existing code or the CSV path for a new export. If the query is the slow part, improve the query or use a database export first. If an existing worker meets the deadline, reuse it. A short calculation that fits the request can stay inline.
 
-## Try the failure before changing the project
+## Use an existing TypeScript or JavaScript function
+
+Use Node 24.20+ on 24.x and npm 11. Choose a pure named ESM export from an `.mjs` file or a `.ts` file Node can load with type stripping. It takes one JSON value and returns plain JSON or a promise for it. Prepare a synthetic `sample.json` with a known answer. Keep input and result within 256 KiB each.
+
+Run from the trusted package that owns the function. Use forward slashes and quote the whole path and export if it contains spaces. Plain Node needs explicit extensions and ignores bundler aliases and `tsconfig` paths. Never overwrite `first-job/`. For a previous request, skip setup and check its status by the saved ID first. Check that the task authorizes downloading the CLI, creating the directory and saving the sample in SQLite. Keep `first-job/requests.sqlite` private.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.2.0 --init --from ./src/report.ts#buildReport
+```
+
+Check the path, export name and entry SHA-256 in `first-job/job.json`. Keep dependencies unchanged as only the entry file is pinned. Save one request and confirm `pending` after the caller exits.
+
+```sh
+node first-job/worker.mjs request report-1 < sample.json
+node first-job/worker.mjs status report-1
+```
+
+Review the module, its top-level code and imports. Run it only if the developer has authorized executing this code. Only `work-next` imports it, with normal local permissions including environment and network access. Use no secrets, network calls or external effects. In a second terminal at the same root, pick up the oldest pending request without supplying an ID.
+
+```sh
+node first-job/worker.mjs work-next
+node first-job/worker.mjs status report-1
+node first-job/worker.mjs result report-1
+```
+
+Require `succeeded` for `report-1` and compare the stored JSON with the expected answer before replaying. For the [sample report](https://github.com/primitivesystemsdev/examples/tree/43535574de297380b40c4467b97c542262b58beb/examples/own-function), expect 20 requests, `p95Ms` 260 and `overBudget` 2.
+
+Replay the completed request with the same ID and UTF-8 file, including its original line endings. Expect the same receipt and then `idle` from `work-next` on this otherwise empty queue. Use a new ID for changed input.
+
+After interruption, check status first. Retries and competing workers can repeat a pending calculation. Stop on mismatch or persistent failure. A failing request blocks later requests.
+
+Show the result and changed files. Initialization leaves the caller untouched. Agree with the developer where to persist the ID and how to start the worker before editing the app. This single-user worker runs manually. No hosted run is needed.
+
+## Try a CSV retry before changing the project
 
 Use Node 24.20+ on the 24.x line and synthetic data. The skill contains only this guide. Review the [CLI and worker](https://github.com/primitivesystemsdev/examples/tree/de4078e1823e2624322a10f493e94342027293ef/examples) first. With permission to download the pinned package using npm 11, run the local check.
 
