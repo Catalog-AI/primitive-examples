@@ -1,6 +1,6 @@
 ---
 name: first-node-csv-worker
-description: Build a first Node.js background worker in an empty folder or add one for an existing TypeScript or JavaScript function. Preview a calculation, save a request in SQLite and finish it after the caller exits. Includes a CSV export retry.
+description: Build a first Node.js background worker in an empty folder or for an existing TypeScript or JavaScript function. Test an HTTP 202 invoice route, recover a lost reply, finish a SQLite job after the caller exits or retry a CSV export.
 ---
 
 # Run a Node.js calculation or CSV export after a restart
@@ -14,11 +14,23 @@ For CSV, go to **Try a CSV retry**. Use Node 24.20+ on 24.x or 26.3+ on 26.x and
 No function yet? Start in a trusted directory without `invoice-worker/`.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.7.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.0 --init --example &&
 cd invoice-worker
 ```
 
-Stay in `invoice-worker/` in every terminal. The parent may have its own queue. Check `report.mts` and `sample.json` (50, 75 and 125 cents). Skip to **Check the input**.
+Stay in `invoice-worker/` in every terminal. The parent may have its own queue. Check `report.mts` and `sample.json` (50, 75 and 125 cents). For an API, test the generated route before editing. Otherwise skip to **Check the input**.
+
+### Recover a lost HTTP reply
+
+Review `route.mjs`, `route.test.mjs` and `first-job/job.json`. With permission, run this in the fresh 0.8.0 example. It uses a temporary queue and needs no web server.
+
+```sh
+node --test route.test.mjs
+```
+
+Require exit 0. After a lost reply and worker completion, repeating `POST /invoices` with the same owner, ID and amounts in order returns `202`. Each owner gets `200` and their own total from `GET /invoices/november`. Never poll after a rejected POST.
+
+Use `route.md` to connect the handler to your app. Supply the owner from server authentication. To save a request yourself, skip to **Check the input**.
 
 ## Use an existing TypeScript or JavaScript function
 
@@ -27,7 +39,7 @@ Use a pure named ESM export Node can load directly. Accept and return JSON up to
 In the trusted package, supply `sample.json` with a known answer. Substitute your `.ts`, `.mts` or `.mjs` entry and export. Use `.mts` in CommonJS and forward slashes in paths. For spaces, quote the entire argument.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.7.0 --init --from ./src/report.ts#buildReport
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.0 --init --from ./src/report.ts#buildReport
 ```
 
 ## Check the input and preview the result
@@ -35,7 +47,7 @@ npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@
 Verify path, export and SHA-256 in `first-job/job.json`. Only the entry is pinned. Keep dependencies stable and SQLite private. Setup and this JSON check run no app code and save no requests. Require `ok: true`. Validate fields separately.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.7.0 --check-input < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.0 --check-input < sample.json
 ```
 
 Review the function, imports and top-level code. Get permission to run them. Preview and pickup use normal permissions. Avoid secrets, network and outside effects. Logs and warnings can reveal data. Preview has no timeout or receipt.

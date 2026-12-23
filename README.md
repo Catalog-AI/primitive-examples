@@ -2,7 +2,20 @@
 
 [Primitive Systems](https://primitivesystems.dev/) runs managed TypeScript background jobs. A Next.js route submits JSON and returns a run ID. The worker can finish after the web server restarts. When the customer comes back, your app checks ownership before serving private artifacts such as a CSV.
 
-**Building your first background worker?** [Start in an empty folder](docs/first-worker.md#start-without-a-function). The CLI creates an editable TypeScript invoice report, sample input and a local worker. Preview the answer, save a request, close the terminal and finish the job in a new one. No account required.
+**Building your first background worker?** [Try a TypeScript invoice route](docs/first-worker.md#start-without-a-function) that returns HTTP 202 before a worker finishes. Start in an empty private folder with Node 24.20+ on 24.x or 26.3+ on 26.x, npm 11 and Bash or Zsh. npm downloads the CLI. No checkout, account or web server required.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.0 --init --example &&
+cd invoice-worker
+```
+
+Stop if setup fails. Review `report.mts`, `route.mjs` and `route.test.mjs`. From `invoice-worker/` run
+
+```sh
+node --test route.test.mjs
+```
+
+The [recovery test](docs/first-worker.md#recover-a-lost-http-reply) drops a reply and reads the saved result from another process. It uses a temporary queue. To keep a request, [finish one invoice after a restart](docs/first-worker.md#save-an-invoice-request).
 
 **Have a function you want to run after the caller exits?** [Try it with a TypeScript report](examples/own-function/README.md). The test below saves one request in SQLite, lets another process find it and checks every byte against the direct call. From this checkout, use Node 24.20+ on 24.x. No install or account required.
 
@@ -13,7 +26,7 @@ node --test examples/own-function/worker.test.mjs
 To use your own code, choose a trusted, pure ESM export. Replace the path and name below with yours. Use Node 24.20+ on 24.x or 26.3+ on 26.x and npm 11. Run this from the package that owns the file. npm downloads the CLI on first use.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.7.0 --init --from ./src/report.ts#buildReport
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.0 --init --from ./src/report.ts#buildReport
 ```
 
 This creates `first-job/` without importing your function or editing your caller. If setup succeeds, [save one request and finish it in another terminal](docs/first-worker.md#save-and-finish-one-request). For a retry, send the same ID and identical JSON bytes. Use a new ID for changed input.

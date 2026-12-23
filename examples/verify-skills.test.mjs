@@ -125,7 +125,11 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
   const ref161 = "d92ffdf158c1d4b8489da6ce2666380d10ac131e";
   assert.ok(guide.includes(ref161));
   const from161 = installed(guide161, ref161, "a11129137db4ff0e8e84553c3ce23b20880106d2", true);
-  const current = installed(file, rev, "8f6786ca34f44d93efc0f5d28a2f237bdbf827d3", true);
+  const guide170 = new URL("./fixtures/first-node-csv-worker-1.7.0.txt", import.meta.url);
+  const tree170 = "8f6786ca34f44d93efc0f5d28a2f237bdbf827d3";
+  const current = installed(guide170, rev, tree170, true);
+  writeFileSync(file, installed(file, rev, tree170, true));
+  assert.notEqual(run(selected).status, 0, "The invoice guide cannot stand in for 1.7.0");
   writeFileSync(file, from161.replace("first-worker@0.6.1", "first-worker@0.7.0"));
   assert.match(run(name + "@" + ref161).stderr, /differs from/);
   writeFileSync(file, from160.replace("first-worker@0.6.0", "first-worker@0.6.1"));

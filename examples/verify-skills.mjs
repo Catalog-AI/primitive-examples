@@ -85,6 +85,7 @@ const githubCopies = new Map([
   }],
   [pinnedWorker, {
     ref: workerRef,
+    fixture: "1.7.0",
     source: "1ab2085a0d84f9d45926a73e9a673535f08243d76e45f57ddf394a499665b9ab",
     installed: "c524872b0a11a9fb14b2add798f7ded0f9816d590728eb434e9b8b74dd263672",
     size: 9898,
@@ -192,9 +193,9 @@ if ([implementation, legacyTag, previousWorker, releaseWorker, worker140, worker
   const dir = new URL("../skills/" + implementation + "/", import.meta.url);
   assert.deepEqual(await readdir(dir), ["SKILL.md"]);
   // Keep verifying earlier installs against their released source.
-  const bytes = await readFile(selection === pinnedWorker
-    ? new URL("SKILL.md", dir)
-    : new URL(`./fixtures/${implementation}-${copy.fixture}.txt`, import.meta.url));
+  const bytes = await readFile(copy.fixture
+    ? new URL(`./fixtures/${implementation}-${copy.fixture}.txt`, import.meta.url)
+    : new URL("SKILL.md", dir));
   await checkCopies(implementation, bytes, "sha256:" + hash("sha256", bytes));
 }
 const skills = offline ? [] : JSON.parse(await read(index + "/index.json")).skills;
