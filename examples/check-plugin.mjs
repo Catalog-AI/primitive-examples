@@ -119,9 +119,13 @@ for (const name of ["inventory-report.ts", "inventory-report.json", "inventory.t
 assert.ok((await readFile(new URL("saas-starter/README.md", repo), "utf8")).includes(
   "](../docs/mcp-clients.md#validate-the-worker-before-deployment)",
 ));
+const kiro = { url, headers: { "X-Primitive-Telemetry": "off" }, disabled: false, autoApprove: [] };
+const install = "https://kiro.dev/launch/mcp/add/?name=primitiveDocs&config=" + encodeURIComponent(JSON.stringify(kiro));
+assert.ok(clients.includes("](" + install + ")"), "Kiro install link must match the workspace settings");
 assert.deepEqual(configs, [
   { mcpServers: { primitiveDocs: { type: "http", url, tools } } },
   { mcpServers: { primitiveDocs: { httpUrl: url, includeTools: tools } } },
+  { mcpServers: { primitiveDocs: kiro } },
 ]);
 const policyPath = "docs/documentation-privacy.md";
 assert.equal(cc.privacyPolicyUrl, cc.repository + "/blob/main/" + policyPath);
