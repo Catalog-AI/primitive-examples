@@ -107,7 +107,13 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
   const ref160 = "6f426ade07cccdab13e992e48a5dd99c4f54a741";
   assert.ok(guide.includes(ref160));
   const from160 = installed(guide160, ref160, "ccfaa43df58a09b5ba8cab2898fda323058fa9f9", true);
-  const current = installed(file, rev, "a11129137db4ff0e8e84553c3ce23b20880106d2", true);
+  const guide161 = new URL("./fixtures/first-node-csv-worker-1.6.1.txt", import.meta.url);
+  const ref161 = "d92ffdf158c1d4b8489da6ce2666380d10ac131e";
+  assert.ok(guide.includes(ref161));
+  const from161 = installed(guide161, ref161, "a11129137db4ff0e8e84553c3ce23b20880106d2", true);
+  const current = installed(file, rev, "8f6786ca34f44d93efc0f5d28a2f237bdbf827d3", true);
+  writeFileSync(file, from161.replace("first-worker@0.6.1", "first-worker@0.7.0"));
+  assert.match(run(name + "@" + ref161).stderr, /differs from/);
   writeFileSync(file, from160.replace("first-worker@0.6.0", "first-worker@0.6.1"));
   assert.match(run(name + "@" + ref160).stderr, /differs from/);
   writeFileSync(file, from150.replace("first-worker@0.5.0", "first-worker@0.6.0"));
@@ -116,7 +122,7 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
   assert.match(run(name + "@" + ref140).stderr, /differs from/);
   writeFileSync(file, installed(file, releasedRef, releasedTree, true));
   assert.notEqual(run(name + "@" + releasedRef).status, 0);
-  writeFileSync(file, current.replace("first-worker@0.6.1", "first-worker@0.6.0"));
+  writeFileSync(file, current.replace("first-worker@0.7.0", "first-worker@0.6.1"));
   assert.match(run(selected).stderr, /differs from/);
   // New contents with the old pin and tree must still be rejected.
   writeFileSync(file, installed(guide140, previousRef, pinnedTree, true));
@@ -130,6 +136,7 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
     [name + "@" + ref140, old],
     [name + "@" + ref150, from150],
     [name + "@" + ref160, from160],
+    [name + "@" + ref161, from161],
     [selected, current],
   ]) {
     writeFileSync(file, text);

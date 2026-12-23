@@ -7,14 +7,14 @@ description: Build a first Node.js background worker in an empty folder or add o
 
 Keep quick work inline. Fix slow queries or reuse an existing worker. For saved work, skip setup. Keep the original queue and ID. Stop on any rejected request, even if older instructions continue.
 
-For CSV, skip to **Try a CSV retry**. Otherwise choose one setup. Use Node 24.20+ on 24.x, npm 11 and a private persistent directory. Confirm permission for downloads and file creation. Use synthetic data. Stop on failure. Never overwrite files.
+For CSV, go to **Try a CSV retry**. Use Node 24.20+ on 24.x or 26.3+ on 26.x and npm 11. Keep 0.6.x queues on Node 24. Use private persistent disk and synthetic data. Confirm downloads and file creation. Stop on errors. Never overwrite files.
 
 ## Start with an editable TypeScript example
 
 No function yet? Start in a trusted directory without `invoice-worker/`.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.6.1 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.7.0 --init --example &&
 cd invoice-worker
 ```
 
@@ -27,7 +27,7 @@ Use a pure named ESM export Node can load directly. Accept and return JSON up to
 In the trusted package, supply `sample.json` with a known answer. Substitute your `.ts`, `.mts` or `.mjs` entry and export. Use `.mts` in CommonJS and forward slashes in paths. For spaces, quote the entire argument.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.6.1 --init --from ./src/report.ts#buildReport
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.7.0 --init --from ./src/report.ts#buildReport
 ```
 
 ## Check the input and preview the result
@@ -35,7 +35,7 @@ npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@
 Verify path, export and SHA-256 in `first-job/job.json`. Only the entry is pinned. Keep dependencies stable and SQLite private. Setup and this JSON check run no app code and save no requests. Require `ok: true`. Validate fields separately.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.6.1 --check-input < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.7.0 --check-input < sample.json
 ```
 
 Review the function, imports and top-level code. Get permission to run them. Preview and pickup use normal permissions. Avoid secrets, network and outside effects. Logs and warnings can reveal data. Preview has no timeout or receipt.
@@ -125,10 +125,10 @@ Report results and changed files. Single-user setup leaves the caller unchanged.
 
 ## Try a CSV retry before changing the project
 
-Use Node 24.20+ on the 24.x line and synthetic data. The skill contains only this guide. Review the [CLI and worker](https://github.com/primitivesystemsdev/examples/tree/868949b517a2c5589ed597640036abc96c28bdf1/examples) first. With permission to download the pinned package using npm 11, run the local check.
+Use Node 24.20+ on 24.x or 26.3+ on 26.x and synthetic data. Review the [CLI and worker](https://github.com/primitivesystemsdev/examples/tree/b764954038aa6a05040780305b39b1398b06357b/examples) first. With permission to download the pinned package using npm 11, run the local check.
 
 ```sh
-npx --ignore-scripts --yes @primitivesystemsdev/first-worker@0.6.1 --json
+npx --ignore-scripts --yes @primitivesystemsdev/first-worker@0.7.0 --json
 ```
 
 For a reviewed checkout instead, set `cli="$PWD/examples/first-worker.mjs"` at its root and run `node "$cli" --json`. Both routes use temporary SQLite files and leave the project unchanged.
@@ -140,7 +140,7 @@ Require exit 0, `schemaVersion: 1`, `csvsEqual: true` and two cases. Both cases 
 Review `examples/first-export/` in the source above. Use a private directory the developer chose where `first-export` does not exist and will not match a workspace pattern. Only run `--init` with permission to create the starter. Preserve any existing or partial directory. For the checkout route, replace the first line below with `node "$cli" --init &&`.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.6.1 --init &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.7.0 --init &&
 cd first-export &&
 node --test worker.test.mjs &&
 node worker.mjs request november 2026-11 &&
@@ -158,6 +158,6 @@ Bind its stable ID to an immutable input snapshot. Keep the conditional save and
 
 ## Optional TypeScript comparison
 
-Stay local if the host can run the work reliably. For a self-contained calculation that needs to outlive the host, compare `jobs/csv-export.ts` with the SQLite version. With permission to install dependencies in the fresh starter, run `npm install --workspaces=false --ignore-scripts --save-exact @primitivesystemsdev/sdk@0.2.2`, then `node --test verify-job.mjs`. This checks the streamed CSV, manifest and cancellation offline after installation.
+Use Node 24.20+ on 24.x for the SDK. If the calculation must outlive the host, compare `jobs/csv-export.ts` with the SQLite version. With permission to install dependencies in the fresh starter, run `npm install --workspaces=false --ignore-scripts --save-exact @primitivesystemsdev/sdk@0.2.2`, then `node --test verify-job.mjs`. This checks the streamed CSV, manifest and cancellation offline after installation.
 
 The hosted job receives only the month. It cannot open the app database or call external APIs. Hosting requires separate setup and authorization and can consume credit. Report what ran locally, what files changed and what still needs verification. Keep deployment, credentials and paid runs out of the exercise.

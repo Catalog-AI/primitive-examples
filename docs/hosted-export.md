@@ -9,13 +9,13 @@ The worker saves an export and crashes before it can acknowledge the request. Di
 
 **Get permission first.** This command starts a real job on shared capacity without a confirmation prompt. Choose one client and run it once. Turn off automatic retries in any script or agent that launches it.
 
-Use Node 24.20+ on 24.x and npm 11 in a new folder. Review [the command](../examples/first-worker.mjs) and [the client](../examples/hosted-export.mjs) before running the [published package](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.4.0).
+Use Node 24.20+ on 24.x and npm 11 in a new folder. Review [the command](../examples/first-worker.mjs) and [the client](../examples/hosted-export.mjs) before running the [published package](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.7.0).
 
 ```sh
-npx --ignore-scripts --yes @primitivesystemsdev/first-worker@0.4.0 --run-free-sample
+npx --ignore-scripts --yes @primitivesystemsdev/first-worker@0.7.0 --run-free-sample
 ```
 
-The client waits quietly. The [two recorded runs](#observed-on-december-18-2026) took about 107 and 165 seconds to verify the download. Leave time for cleanup too.
+When stderr is a terminal, the client reports its progress there. Read the final JSON from stdout. Keep the same process running through cleanup. The [two recorded runs](#observed-on-december-18-2026) took about 107 and 165 seconds to verify the download. Leave time for cleanup too.
 
 Check for exit code 0 and these fields in the JSON.
 
@@ -60,7 +60,7 @@ Stop submitting jobs. If the example received a trial token, it requests deletio
 If you came from npm, replace the hosted flag with `--json`. After npm has the package, this runs entirely on your machine.
 
 ```sh
-npx --offline --ignore-scripts --yes @primitivesystemsdev/first-worker@0.4.0 --json
+npx --offline --ignore-scripts --yes @primitivesystemsdev/first-worker@0.7.0 --json
 ```
 
 Look for one local record when the ID stays the same and two when it changes. This check can’t confirm a hosted run. If you have a checkout, you can also test how the client handles a limit. Run these commands from the repository root.
