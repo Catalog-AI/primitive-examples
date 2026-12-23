@@ -16,6 +16,11 @@ type Options = {
 type Intent = { perMinute: number; target: string; key: string; run: string | null };
 const runId = z.string().regex(/^run_[a-f0-9]{32}$/);
 
+const nonSuccess = new Set([
+  "queued", "starting", "running", "retry_wait", "cancel_requested",
+  "failed", "cancelled", "timed_out",
+]);
+
 export function capacityApi({ db, authenticate, apiKey, baseUrl, target }: Options) {
   if (!target || !baseUrl || !apiKey) throw new Error("Configure a target, origin and server key");
   const jobs = new Jobs({ apiKey, baseUrl, retries: 0, timeoutMs: 5000 });
@@ -80,7 +85,10 @@ export function capacityApi({ db, authenticate, apiKey, baseUrl, target }: Optio
     const run = await jobs.runs.get(row.run);
     if (run.id !== row.run || run.job !== job.name)
       return c.json({ error: "Wrong run" }, 502);
-    if (run.status !== "succeeded") return c.json({ status: run.status });
+    if (run.status !== "succeeded") {
+      if (!nonSuccess.has(run.status)) return c.json({ error: "Unknown job status" }, 502);
+      return c.json({ status: run.status });
+    }
     const report = result.safeParse(run.output);
     if (!report.success || report.data.perMinute !== row.perMinute)
       return c.json({ error: "Wrong result" }, 502);
