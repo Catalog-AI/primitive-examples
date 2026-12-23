@@ -14,8 +14,8 @@ function check(t, ...clients) {
   for (const dir of [".agents", ".claude"]) cpSync(source, join(project, dir, "skills"), { recursive: true });
   return {
     dir: join(project, ".agents", "skills", "primitive-background-jobs"),
-    run: (skill) => spawnSync(process.execPath,
-      [verify, "--offline", ...(skill ? ["--gh-installed", project, skill] : ["--installed", project]), ...clients],
+    run: (skill, targets = clients) => spawnSync(process.execPath,
+      [verify, "--offline", ...(skill ? ["--gh-installed", project, skill] : ["--installed", project]), ...targets],
       { encoding: "utf8", cwd: project }),
   };
 }
@@ -102,6 +102,14 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
     writeFileSync(file, text.replace("github-ref:", "github-tag:"));
     assert.match(run(selector).stderr, /differs from/);
   }
+  writeFileSync(file, current);
+  for (const client of ["cursor", "opencode"]) {
+    const result = run(selected, [client]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.ok(result.stdout.includes(client + " " + name + " matches"));
+    assert.match(run(undefined, [client]).stderr, /Use --offline/);
+  }
+  assert.match(run(selected, ["cursor", "opencode"]).stderr, /one client per directory/);
   writeFileSync(file, current.replace("github-pinned:", "github-edited:"));
   assert.match(run(selected).stderr, /differs from/);
   assert.match(check(t, "github-copilot", "codex").run(name).stderr, /one client per directory/);
