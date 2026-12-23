@@ -98,6 +98,7 @@ The first pickup saves 100,000 rows. The second prints `{"status":"idle"}` on a 
 
 ## Add a local worker to an existing app with shadcn
 
+- For a team using shadcn MCP, [let your editor find both the report worker and the AI SDK approval panel](shadcn.md). The direct installs below work without adding a registry.
 - For a Node HTTP handler and a background job, [install the report worker](../examples/own-function/README.md#install-the-report-in-an-existing-app). Run the sample from your app root and check the 64-byte download.
 - For a CSV export and a 100,000-row retry check, follow the steps below.
 
