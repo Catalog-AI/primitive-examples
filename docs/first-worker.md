@@ -86,7 +86,7 @@ node first-job/worker.mjs serve --timeout-ms 120000
 
 It checks for new requests on its own and waits up to ten seconds between empty checks. Stop it with Ctrl-C before trying `work-next` by hand. If a call fails or times out, the worker exits. Check `node first-job/worker.mjs pending` and the saved status before you run it again. The oldest request goes first.
 
-On a Linux VPS, [start the worker with your user session](../examples/own-function/systemd/README.md). Keep the app and worker on the same private disk. Give each queue one worker.
+On a Linux VPS, use a [systemd user service](../examples/own-function/systemd/README.md). If your app already uses PM2, [run the worker with PM2](../examples/own-function/pm2/README.md) instead. Keep the app and worker on the same private disk. Give each queue one worker.
 
 In your app, look up the request ID for the signed-in user. Read a finished report with the receipt from that queue. After `sample-1` succeeds, run this in Bash or Zsh from the directory that contains `first-job/`. Expect the same JSON as the `result` command above.
 
