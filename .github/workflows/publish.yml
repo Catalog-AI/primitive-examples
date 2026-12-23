@@ -30,8 +30,8 @@ env:
   RELEASE_REPO: primitivesystemsdev/examples
   RELEASE_REPO_ID: '1502382555'
   PACKAGE: '@primitivesystemsdev/first-worker'
-  VERSION: '0.2.1'
-  ARCHIVE: primitivesystemsdev-first-worker-0.2.1.tgz
+  VERSION: '0.3.0'
+  ARCHIVE: primitivesystemsdev-first-worker-0.3.0.tgz
   NODE_VERSION: '24.20.0'
   NPM_VERSION: '11.19.0'
   MODE: ${{ inputs.mode }}
@@ -86,6 +86,8 @@ jobs:
           payload=(
             examples/first-worker.mjs
             examples/function-worker.mjs
+            examples/function-client.mjs
+            examples/function-client.d.mts
             examples/first-job.md
             examples/check-job-input.mjs
             examples/worker-crash.mjs
@@ -106,6 +108,7 @@ jobs:
             examples/first-worker-package/verify.mjs
             examples/first-worker.test.mjs
             examples/own-function.test.mjs
+            examples/function-client.test.mjs
             examples/check-job-input.test.mjs
           )
           for file in LICENSE "${payload[@]}" "${tooling[@]}"; do
@@ -129,7 +132,7 @@ jobs:
           printf 'package/%s\n' LICENSE README.md package.json "${payload[@]}" | LC_ALL=C sort > "$out/allowed.txt"
           tar -tzf "$tarball" | LC_ALL=C sort > "$out/files.txt"
           diff -u "$out/allowed.txt" "$out/files.txt"
-          "${clean[@]}" node --test --test-concurrency=1 examples/first-worker.test.mjs examples/own-function.test.mjs examples/check-job-input.test.mjs
+          "${clean[@]}" node --test --test-concurrency=1 examples/first-worker.test.mjs examples/own-function.test.mjs examples/function-client.test.mjs examples/check-job-input.test.mjs
           "${clean[@]}" node examples/first-worker-package/verify.mjs --tarball "$tarball"
           actual="sha512-$(openssl dgst -sha512 -binary "$tarball" | openssl base64 -A)"
           [[ "$actual" == "$EXPECTED_INTEGRITY" ]]

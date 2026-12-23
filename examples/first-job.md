@@ -1,6 +1,6 @@
 # Run your function after the caller exits
 
-Use a trusted local project and Node 24.20+ on the 24.x line. Check the relative entry path, export name and entry file digest in `job.json`. Keep the function and its dependencies unchanged until the work finishes. The digest covers the entry file only. Choose an ordinary ESM `.mjs` file or an ESM-compatible `.ts` file Node can load with built-in type stripping. The worker calls the export with one JSON value and awaits the return value.
+Use a trusted local project and Node 24.20+ on the 24.x line. Check the relative entry path, export name and entry file digest in `job.json`. Keep the function and its dependencies unchanged until the work finishes. The digest covers the entry file only. Use an ESM `.mjs`, `.mts` or `.ts` file Node can load without a build. In a CommonJS package, use `.mts` for ESM TypeScript. The worker calls the export with one JSON value and awaits the return value.
 
 ## Check the module before saving a request
 
@@ -40,11 +40,34 @@ The worker selects the oldest pending request without being given its ID. The co
 
 Repeat the request with the same ID and identical input bytes, including whitespace. It should return the same receipt. A different payload needs its own ID. A final `work-next` should print `{"status":"idle"}` if nothing else is waiting.
 
+## Queue work from Node
+
+From the app root, you can use the generated client in place of the terminal request. The client reads and writes the same local queue. Each call starts one short Node process and leaves the calculation for a separate `work-next` command.
+
+```js
+import { readFile } from "node:fs/promises";
+import { requestJob, readJobStatus } from "./first-job/client.mjs";
+
+const bytes = await readFile(new URL("./sample.json", import.meta.url));
+const reply = await requestJob("demo-1", bytes);
+if (reply.ok) {
+  console.log(await readJobStatus(reply.receipt.id));
+} else {
+  console.log(reply.outcome);
+  process.exitCode = 1;
+}
+```
+
+- Use a private local Node project with persistent disk. In a server, authorize the caller and retain the original bytes before using the helper. A pending receipt lets a handler return HTTP 202.
+- A successful call returns `{ ok: true, receipt }`. A failed call returns `{ ok: false, outcome }`. The helper rejects invalid arguments with `not_started`. Use `unknown` as a reason to investigate. A deadline, missing record or conflicting input can all lead to that outcome.
+- If a request reply was lost, check by repeating the same ID and bytes. Status alone does not establish what input was saved. The helper never retries for you.
+- Both calls take an optional final argument such as `{ timeoutMs: 5000 }`. The limit applies to the short helper process. It defaults to 10 seconds and does not limit calculation time.
+
 ## If the process stops
 
 Use `status` with the original ID first. A crash before saving the result leaves the request pending. A new worker can repeat that calculation. Competing workers can compute the same request and only the first result is saved. If the entry file changed, restore the reviewed version before retrying.
 
-Valid JSON with the wrong fields can block later requests. If a calculation throws, check the ID in the error. Use `pending` to see the first 20 waiting IDs in order, with `more` true if others are waiting. This reads only IDs and leaves the input private. Use opaque IDs without personal data.
+Valid JSON with the wrong fields can block later requests. If a calculation throws, check the ID in the error. Use `pending` to see the first 20 waiting IDs in order, with `more` true if others are waiting. To see the next page, run `node first-job/worker.mjs pending --after LAST_ID` with the last ID on the previous page. It works even if that request has since finished. The command prints IDs and leaves the input private. Use opaque IDs without personal data.
 
 If `bad-1` keeps failing and you know `good-2` is ready, select that request explicitly.
 

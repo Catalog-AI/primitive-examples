@@ -17,8 +17,8 @@ class Problem extends Error {}
 function locate(root, spec) {
   const [file, name, ...extra] = spec.split("#");
   if (extra.length || !name || !/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name) ||
-      !file.startsWith("./") || !/\.(?:mjs|ts)$/.test(file) || file.endsWith(".d.ts")) {
-    throw new Problem("Use ./path/to/file.ts#exportName or ./path/to/file.mjs#exportName.");
+      !file.startsWith("./") || !/\.(?:mjs|m?ts)$/.test(file) || /\.d\.m?ts$/.test(file)) {
+    throw new Problem("Use ./path/to/file.ts#exportName, or the same form with .mts or .mjs.");
   }
   let path = root;
   for (const part of file.slice(2).split("/")) {
@@ -102,19 +102,21 @@ function explain(error, id) {
 async function run(args) {
   const action = args[0];
   const next = action === "work-next";
-  const id = args[next ? 2 : 1];
-  const withoutId = args.length === 1 && (next || action === "pending");
-  const withId = next ? args.length === 3 && args[1] === "--id" :
+  const pending = action === "pending";
+  const id = args[next || pending ? 2 : 1];
+  const withoutId = args.length === 1 && (next || pending);
+  const withId = next || pending ? args.length === 3 && args[1] === (next ? "--id" : "--after") :
     args.length === 2 && ["request", "status", "result"].includes(action);
   if (!withoutId && !(withId && safeId.test(id))) {
-    throw new Problem("Use work-next [--id ID], pending, request ID < sample.json, status ID or result ID.");
+    throw new Problem("Use work-next [--id ID], pending [--after ID], request ID < sample.json, status ID or result ID.");
   }
   const config = JSON.parse(readFileSync(new URL("./job.json", import.meta.url), "utf8"));
   const binding = JSON.stringify(config);
   const input = action === "request" ? await readInput() : null;
-  const readOnly = action === "status" || action === "result" || action === "pending";
+  const readOnly = action === "status" || action === "result" || pending;
   const path = join(import.meta.dirname, "requests.sqlite");
-  if (action === "pending" && !statSync(path, { throwIfNoEntry: false })) {
+  if (pending && !statSync(path, { throwIfNoEntry: false })) {
+    if (id) throw new Problem("No saved request has this ID.");
     return { ids: [], more: false };
   }
   const db = new DatabaseSync(path, { readOnly, timeout: 5000 });
@@ -123,8 +125,12 @@ async function run(args) {
       id TEXT PRIMARY KEY NOT NULL, binding TEXT NOT NULL, input TEXT NOT NULL,
       result TEXT, sha256 TEXT, CHECK ((result IS NULL) = (sha256 IS NULL))
     ) STRICT`);
-    if (action === "pending") {
-      const rows = db.prepare("SELECT id FROM requests WHERE result IS NULL ORDER BY rowid LIMIT 21").all();
+    if (pending) {
+      // Rows are never deleted, so a completed ID still marks its place in the queue.
+      const after = id ? db.prepare("SELECT rowid FROM requests WHERE id = ?").get(id) : { rowid: 0 };
+      if (!after) throw new Problem("No saved request has this ID.");
+      const rows = db.prepare("SELECT id FROM requests WHERE result IS NULL AND rowid > ? ORDER BY rowid LIMIT 21")
+        .all(after.rowid);
       return { ids: rows.slice(0, 20).map(row => row.id), more: rows.length > 20 };
     }
     const get = db.prepare("SELECT * FROM requests WHERE id = ?");
