@@ -25,6 +25,7 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 | Goal | Start here |
 | --- | --- |
 | Build a Node.js worker without a framework | [Create a SQLite export worker from the terminal](docs/first-worker.md#keep-a-worker-you-can-edit) · [Inspect the code](examples/first-export/worker.mjs) |
+| Finish a CSV while Express is stopped | [Save a request, run the SQLite worker, then download after restart](examples/express-export/README.md) |
 | Add a first background worker to a Next.js app | [Start with a private CSV, a retry and a download after restart](https://github.com/primitivesystemsdev/nextjs-background-jobs) |
 | Offer a first Node.js worker in Backstage | [Stop a CSV worker before or after the write and check what the retry saved](examples/backstage/README.md) |
 | Export selected rows from Django admin | [Submit only after commit, recover a lost reply and download the buyer's CSV](python/stock_reports/README.md) |

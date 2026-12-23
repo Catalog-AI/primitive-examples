@@ -1,0 +1,15 @@
+{
+  "name": "express-export-example",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24.20.0 <25" },
+  "scripts": {
+    "starter": "primitive-first-worker --init",
+    "test": "node --test export.test.mjs",
+    "work-next": "cd first-export && node worker.mjs work-next"
+  },
+  "dependencies": {
+    "@primitivesystemsdev/first-worker": "0.1.1",
+    "express": "5.3.0"
+  }
+}

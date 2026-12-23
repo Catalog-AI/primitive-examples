@@ -1,0 +1,148 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { hash } from "node:crypto";
+import { once } from "node:events";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import express from "express";
+import { exportRouter } from "./exports.mjs";
+
+const cli = fileURLToPath(import.meta.resolve("@primitivesystemsdev/first-worker/examples/first-worker.mjs"));
+
+function setup(t) {
+  const root = mkdtempSync(join(tmpdir(), "express-export-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const run = (cwd, ...args) => execFileSync(process.execPath, args, { cwd, env: {}, encoding: "utf8" });
+  run(root, cli, "--init");
+  const dir = join(root, "first-export");
+  const work = () => JSON.parse(run(dir, "worker.mjs", "work-next"));
+
+  // The test controls the signed-in user on the server, never via an HTTP header.
+  async function asUser(user, exercise, dropReply = false) {
+    const db = new DatabaseSync(join(dir, "first-export.sqlite"));
+    const app = express();
+    app.use("/exports", (req, res, next) => {
+      req.user = user;
+      if (dropReply) res.json = () => res.destroy();
+      next();
+    }, exportRouter(db));
+    const server = app.listen(0, "127.0.0.1");
+    try {
+      await once(server, "listening");
+      const url = `http://127.0.0.1:${server.address().port}/exports/report`;
+      const put = (month) => fetch(url, {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ month }),
+      });
+      await exercise({ db, put, status: () => fetch(url), file: () => fetch(url + "/file") });
+    } finally {
+      await new Promise(resolve => server.close(resolve));
+      db.close();
+    }
+  }
+
+  return { asUser, work, dir };
+}
+
+const alice = { id: "alice" };
+const bob = { id: "bob" };
+
+test("a lost reply and a stopped Express app leave one recoverable export", async (t) => {
+  const { asUser, work } = setup(t);
+  await asUser(alice, async ({ put }) => {
+    await assert.rejects(put("2026-11"), TypeError);
+  }, true);
+  await asUser(alice, async ({ put, status, file }) => {
+    assert.deepEqual(await (await status()).json(), { status: "pending", month: "2026-11" });
+    const retry = await put("2026-11");
+    assert.equal(retry.status, 202);
+    assert.equal(retry.headers.get("location"), "/exports/report");
+    assert.equal((await put("2026-12")).status, 409);
+    assert.equal((await file()).status, 409);
+  });
+
+  // No listener or web database connection is open while the CLI works.
+  const saved = work();
+  assert.equal(saved.status, "succeeded");
+  assert.equal(saved.rows, 100_000);
+  assert.equal(saved.sha256, "0521686ea4ff8ff6890666933705c377ba11b5cbc4a9bc39f91a015d6b43b10e");
+  await asUser(alice, async ({ put, status, file }) => {
+    assert.equal((await put("2026-11")).status, 200);
+    assert.equal((await put("2026-12")).status, 409);
+    const receipt = await (await status()).json();
+    assert.equal(receipt.sha256, saved.sha256);
+    const response = await file();
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("content-disposition"), /export-2026-11\.csv/);
+    assert.match(response.headers.get("cache-control"), /no-store/);
+    const csv = await response.bytes();
+    assert.equal(csv.length, 2_377_880);
+    assert.equal(hash("sha256", csv), receipt.sha256);
+  });
+  assert.deepEqual(work(), { status: "idle" });
+});
+
+test("two users can reuse a key without sharing an export", async (t) => {
+  const { asUser, work } = setup(t);
+  await asUser(undefined, async ({ put, status, file }) => {
+    for (const response of [await put("2026-11"), await status(), await file()]) {
+      assert.equal(response.status, 401);
+    }
+  });
+  await asUser(alice, async ({ put }) => {
+    assert.equal((await put("2026-13")).status, 400);
+    assert.equal((await put("2026-11")).status, 202);
+  });
+  const first = work();
+  await asUser(bob, async ({ put, status, file }) => {
+    assert.equal((await status()).status, 404);
+    assert.equal((await file()).status, 404);
+    assert.equal((await put("2026-12")).status, 202);
+  });
+  const second = work();
+  assert.notEqual(first.id, second.id);
+  assert.equal(second.month, "2026-12");
+  await asUser(alice, async ({ status }) => {
+    assert.equal((await (await status()).json()).sha256, first.sha256);
+  });
+});
+
+test("a busy SQLite writer leaves the key available for retry", async (t) => {
+  const { asUser, dir } = setup(t);
+  await asUser(alice, async ({ put, status }) => {
+    const writer = new DatabaseSync(join(dir, "first-export.sqlite"));
+    try {
+      writer.exec("BEGIN IMMEDIATE");
+      const busy = await put("2026-11");
+      assert.equal(busy.status, 503);
+      assert.equal(busy.headers.get("retry-after"), "1");
+    } finally {
+      writer.close();
+    }
+    assert.equal((await status()).status, 404);
+    assert.equal((await put("2026-11")).status, 202);
+  });
+});
+
+test("the router never acknowledges work that the caller can roll back", async (t) => {
+  const { asUser, work } = setup(t);
+  await asUser(alice, async ({ db, put, status, file }) => {
+    db.exec("BEGIN");
+    try {
+      const reply = await put("2026-11");
+      assert.equal(reply.status, 503);
+      assert.equal(reply.headers.get("retry-after"), "1");
+      assert.equal((await status()).status, 503);
+      assert.equal((await file()).status, 503);
+    } finally {
+      db.exec("ROLLBACK");
+    }
+    assert.equal((await status()).status, 404);
+    assert.equal((await put("2026-11")).status, 202);
+  });
+  assert.equal(work().status, "succeeded");
+  assert.equal(work().status, "idle");
+});
