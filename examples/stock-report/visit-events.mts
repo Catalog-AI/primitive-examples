@@ -20,10 +20,12 @@ app.on(["POST", "GET"], "/stock/:revision", stockReportEvents(report));
 const path = "/stock/" + revision;
 const watch = () => app.request(path + "?watch=1");
 if (action === "before") {
-  // Discard the first reply. Read the same URL to recover without another POST.
+  // A pending GET cannot confirm the count. Replay the lost POST before watching.
   const lost = await app.request(path, { method: "POST" });
   await lost.body?.cancel();
-  assert.equal((await app.request(path)).status, 202, "Use a fresh revision");
+  const retry = await app.request(path, { method: "POST" });
+  assert.equal(retry.status, 202, "Use a fresh revision");
+  assert.equal(retry.headers.get("location"), path);
 }
 const state = action === "before" ? "pending" : "ready";
 const event = await watch();

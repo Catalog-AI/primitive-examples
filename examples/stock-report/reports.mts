@@ -1,6 +1,6 @@
 import { hash } from "node:crypto";
 import type { Handler } from "hono";
-import { readJobResult, readJobStatus, requestJob } from "./first-job-stock/client.mjs";
+import { readJobResult, readJobStatus, requestJobChecked } from "./first-job-stock/client.mjs";
 
 type Shop = {
   authenticate: (request: Request) => Promise<string | null>;
@@ -22,8 +22,12 @@ export function stockReport({ authenticate, readCount }: Shop): Handler {
     // Retries of one immutable revision use the same ID and bytes.
     const id = hash("sha256", JSON.stringify([owner, revision]), "hex");
     if (c.req.method === "POST") {
-      const saved = await requestJob(id, Buffer.from(JSON.stringify(stock)));
-      if (!saved.ok) return c.json({ error: "save_unconfirmed" }, 503);
+      const saved = await requestJobChecked(id, Buffer.from(JSON.stringify(stock)));
+      if (!saved.ok) {
+        // Retrying cannot fix a confirmed mismatch. Any other failure leaves the save unconfirmed.
+        if (saved.outcome === "conflict") return c.json({ error: "revision_conflict" }, 409);
+        return c.json({ error: "save_unconfirmed" }, 503);
+      }
       if (saved.receipt.status === "succeeded") return c.redirect(c.req.path, 303);
       c.header("Location", c.req.path);
       return c.json({ status: "pending" }, 202);
