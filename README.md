@@ -1,47 +1,65 @@
 # Primitive Systems · TypeScript background jobs for web apps
 
-[Primitive Systems](https://primitivesystems.dev/) runs managed TypeScript background jobs. A Next.js route submits JSON and returns a run ID. The worker can finish after the web server restarts. When the customer comes back, your app checks ownership before serving private artifacts such as a CSV.
+Save a job, close the terminal and read the result after a separate worker finishes. [Choose where it runs](docs/first-worker.md#where-will-the-worker-run).
 
-**Building your first background worker?** [Try a TypeScript invoice route](docs/first-worker.md#start-without-a-function) that returns HTTP 202 before a worker finishes. Start in an empty private folder with Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. npm downloads the CLI. No checkout, account or web server required.
+- **App and worker on one machine with persistent disk?** Try the local SQLite worker below. No account required.
+- **Serverless app?** A [hosted TypeScript job](https://primitivesystems.dev/) can run a self-contained calculation after the request ends. It has no outbound network access.
+- **Already have a worker?** Keep it if it meets your deadline. [Compare runtimes](docs/compare.md) if the job needs a database connection, external API or native binary.
+
+## Run your first background job
+
+Start in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. This downloads [first-worker 0.8.1](examples/first-worker-package/README.md) and creates an [editable invoice example](docs/first-worker.md#start-without-a-function). [Coding agents should ask first](AGENTS.md).
 
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.1 --init --example &&
-cd invoice-worker
+cd invoice-worker &&
+pwd
 ```
 
-Stop if setup fails. Review `report.mts`, `route.mjs` and `route.test.mjs`. From `invoice-worker/` run
+Stop if the folder existed before setup or any command fails. Save the printed path. Review `report.mts`, `first-job/job.json`, `route.mjs` and `route.test.mjs`. Test [a lost HTTP reply](docs/first-worker.md#recover-a-lost-http-reply) on a temporary queue, then [save your own request](docs/first-worker.md#save-an-invoice-request).
 
 ```sh
-node --test route.test.mjs
+node --test route.test.mjs &&
+node first-job/worker.mjs request demo-1 < sample.json
 ```
 
-The [recovery test](docs/first-worker.md#recover-a-lost-http-reply) drops a reply and reads the saved result from another process. It uses a temporary queue. To keep a request, [finish one invoice after a restart](docs/first-worker.md#save-an-invoice-request).
+Expect two passing tests and a `pending` receipt. Close the terminal. In a new terminal, return to the exact directory you saved. Repeat the request as if you lost the receipt, then finish it. If either file check fails, find the original queue before continuing.
 
-Using an existing API? [Connect a plain Node server and try it with curl](examples/invoice-http/README.md), or [generate a TypeScript client](examples/invoice-openapi/README.md#generate-a-typescript-client) that handles both pending and completed results.
+```sh
+test -f route.test.mjs &&
+test -f first-job/requests.sqlite &&
+node first-job/worker.mjs request demo-1 < sample.json &&
+node first-job/worker.mjs work-next --id demo-1 &&
+node first-job/worker.mjs status demo-1 &&
+node first-job/worker.mjs result demo-1
+```
 
-**Have a function you want to run after the caller exits?** [Try it with a TypeScript report](examples/own-function/README.md). The test below saves one request in SQLite, lets another process find it and checks every byte against the direct call. From this checkout, use Node 24.24+ on 24.x. No install or account required.
+Expect `succeeded`, 23 bytes and `{"count":3,"total":250}`. Retrying with the same ID and file finds the original job. If the ID conflicts, stop. Use a new ID for different input.
+
+## Add a worker to your app
+
+| Starting point | Next step |
+| --- | --- |
+| TypeScript or JavaScript | [Wrap a pure function](docs/first-worker.md#save-and-finish-one-request) · [Submit it from your server](docs/first-worker.md#queue-it-from-your-server) · [Keep the worker running](docs/first-worker.md#keep-the-worker-running-beside-your-app) |
+| Node API | [Return 202 and check the owner](examples/invoice-job/route.md) · [Try it with curl](examples/invoice-http/README.md) · [Generate a client](examples/invoice-openapi/README.md#generate-a-typescript-client) |
+| Self-hosted Next.js | [Use an App Router session](https://github.com/primitivesystemsdev/nextjs-background-jobs/tree/c3c104214c82f97165c008e2fe5c8ee23f46aa96/invoice/next) or [start a private export](https://github.com/primitivesystemsdev/nextjs-background-jobs) |
+| FastAPI | [Verify the wheel](python/first_worker/README.md#start-from-one-verified-wheel) · [Create an editable Python worker](python/first_worker/README.md#create-an-editable-project) |
+| New project | [Clone the Node template](https://github.com/primitivesystemsdev/node-background-worker) · [Use shadcn](examples/own-function/README.md#install-the-report-in-an-existing-app) · [Install an agent guide](docs/plugins.md#build-a-first-csv-export-worker) |
+
+For a managed job, [try a free hosted export](docs/hosted-export.md#try-the-export-without-cloning-the-repo) with synthetic data. Your own [SDK jobs](https://github.com/primitivesystemsdev/typescript-sdk) use credit. Send up to 256 KiB of non-sensitive JSON and allow [up to one hour per attempt](https://primitivesystems.dev/limits).
+
+<details>
+<summary>Test your own function before connecting it</summary>
+
+From this checkout, use Node 24.24+ on 24.x to [compare a saved request with a direct call](examples/own-function/README.md). No install or account required.
 
 ```sh
 node --test examples/own-function/worker.test.mjs
 ```
 
-To use your own code, choose a trusted, pure ESM export. Replace the path and name below with yours. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Run this from the package that owns the file. npm downloads the CLI on first use.
+For a new version of your calculation, [keep the previous queue and create a new one](docs/first-worker.md#run-an-edited-or-second-function). [Check ownership on every download](examples/own-function/README.md#serve-a-report-from-a-node-app). You can also [replay a CSV retry without cloning](docs/first-worker.md#try-a-worker-without-cloning-this-repository) or [compare interactive sandboxes](https://primitivesystems.dev/blog/primitive-vs-agent-sandboxes).
 
-```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.1 --init --from ./src/report.ts#buildReport
-```
-
-This creates `first-job/` without importing your function or editing your caller. If setup succeeds, [save one request and finish it in another terminal](docs/first-worker.md#save-and-finish-one-request). For a retry, send the same ID and identical JSON bytes. Use a new ID for changed input.
-
-[Call `requestJob` from your server](docs/first-worker.md#queue-it-from-your-server) with those original bytes. For continuous pickup, [run the worker as a service](docs/first-worker.md#keep-the-worker-running-beside-your-app). After an edit or for another function, [create a separate queue](docs/first-worker.md#run-an-edited-or-second-function). The [HTTP example](examples/own-function/README.md#serve-a-report-from-a-node-app) keeps each user’s results private in a local SQLite worker. No Primitive account required. The [agent guide](docs/plugins.md#build-a-first-csv-export-worker) covers the same steps in Copilot, Claude Code and Codex.
-
-**Starting a new app?** [Choose a worker for your runtime](docs/first-worker.md#where-will-the-worker-run). [Use the Node.js template](https://github.com/primitivesystemsdev/node-background-worker) for a CSV export, [install a report handler and worker with shadcn](examples/own-function/README.md#install-the-report-in-an-existing-app) or [try the crash and retry exercise without cloning anything](docs/first-worker.md#try-a-worker-without-cloning-this-repository).
-
-**Need a private download?** [Use the Next.js starter](https://github.com/primitivesystemsdev/nextjs-background-jobs). Start a CSV export, restart the worker and retrieve the file from the original session. For another backend, see the [TypeScript SDK](https://github.com/primitivesystemsdev/typescript-sdk) or [editable FastAPI project](python/first_worker/README.md#create-an-editable-project).
-
-**Considering a hosted worker?** [Verify one free export after a crash](docs/hosted-export.md#try-the-export-without-cloning-the-repo) with 200 synthetic rows. The hosted job has no outbound network access. Read from your database or external API in your app. Send at most 256 KiB of non-sensitive JSON. Use pure JavaScript dependencies and allow up to one hour per attempt. See [current limits](https://primitivesystems.dev/limits).
-
-Choose a job for a calculation with a fixed input and a result you can check. If an agent needs an interactive shell, compare [sandbox options](https://primitivesystems.dev/blog/primitive-vs-agent-sandboxes). If the worker needs a live database connection or a native binary, [compare runtimes](docs/compare.md) before moving it.
+</details>
 
 [Agent quickstart](AGENTS.md) · [Versioned examples feed](https://raw.githubusercontent.com/primitivesystemsdev/examples/main/feed.json) · [Next.js recovery](nextjs/README.md) · [Workload comparison](docs/compare.md) · [Agent plugins](docs/plugins.md) · [MPP checks](mpp/README.md)
 

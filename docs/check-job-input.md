@@ -2,7 +2,7 @@
 
 Check the **original UTF-8 file** before using `primitivectl run`. With the [signed 0.2.0 client](https://primitivesystems.dev/docs/install), duplicate fields can disappear, numbers can change, and an invalid UTF-8 sequence can turn into a replacement character. Once a parser has changed the input, the server cannot reconstruct it.
 
-Run [this local check](../examples/check-job-input.mjs) from the repository root with Node 24.20 or later in the 24.x series. It needs no install, account or network.
+Use Node 24.24+ on 24.x for this walkthrough. Run [the local check](../examples/check-job-input.mjs) from the repository root. It needs no install, account or network.
 
 ```sh
 printf '%s\n' '{"orderId":9007199254740993}' | node examples/check-job-input.mjs
@@ -42,7 +42,7 @@ The tool checks the session location and [read permission](https://opencode.ai/d
 
 ### Run the checked sample as a first background job
 
-Next, run a [TypeScript function](../examples/own-function/README.md) after its caller exits. In Bash or Zsh with Node 24.20+ on 24.x, start at the root of a clean checkout. Copy the function and its 20 synthetic durations to a temporary directory, then check the input.
+Next, run a [TypeScript function](../examples/own-function/README.md) after its caller exits. Use Node 24.24+ on 24.x in both terminals. The input check can pass on an older runtime that the worker refuses. In Bash or Zsh, start at the root of a clean checkout. Copy the function and its 20 synthetic durations to a temporary directory, then check the input.
 
 ```sh
 repo="$PWD" &&

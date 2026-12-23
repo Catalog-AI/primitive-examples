@@ -6,6 +6,16 @@ Paste the URL into your MCP client. Opening it in a browser sends a GET request 
 
 Review the [connection and data policy](documentation-privacy.md) first. Use synthetic examples. Keep project secrets, real job inputs and customer records out of requests. Your editor or agent may have other tools and separate sign-in requirements.
 
+## Test a first Node.js worker without MCP
+
+If a worker saves a CSV and stops before it can reply, will a retry save a second copy? Try both cases in a terminal with Node 24.24+ on 24.x and npm 11. npm downloads the [worker package](../examples/first-worker-package/README.md) on first use. The exercise uses synthetic data and temporary SQLite files. It needs no account or project key.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.1 --json
+```
+
+Compare `records` in the two JSON cases. Reusing the request ID saves one record. Changing it saves two, even though `csvsEqual` is true. Both cases report `"exits":[42,0]` because the first attempt stops on purpose. To keep a queue and inspect it after restart, [create an editable worker](first-worker.md#keep-a-worker-you-can-edit).
+
 ## Connect one project
 
 Choose one setup to connect without installing the plugin or skills. Skip this step if the plugin already connects the same server. Check the publisher and URL before allowing tool calls. The estimates come from Primitive Systems. Compare them with the alternatives you already run.
@@ -125,7 +135,7 @@ Expect five read-only tools, `search`, `fetch`, `job_limits`, `estimate_job` and
 
 > Call `get_example` on Primitive Systems with `{"example":"worker"}`. Show me how a new process picks up a saved CSV request after the caller exits. Use synthetic data. Don't read my files or run the commands.
 
-Look for `pending`, `succeeded` with 100,000 rows, then `idle` on an empty queue. The [SQLite example](https://github.com/primitivesystemsdev/node-background-worker) needs Node 24.20+ on 24.x and the same persistent local disk for both processes. Connecting the docs starts no worker.
+Look for `pending`, `succeeded` with 100,000 rows, then `idle` on an empty queue. The [SQLite example](https://github.com/primitivesystemsdev/node-background-worker) needs Node 24.24+ on 24.x and the same persistent local disk for both processes. Connecting the docs starts no worker.
 
 ## VS Code with Copilot or GitHub Copilot CLI
 
