@@ -6,22 +6,22 @@ If the work can finish comfortably in the request, keep it there. A Node worker 
 
 ## Try a worker without cloning this repository
 
-Use Node 24.20+ on 24.x, npm 11 and Git. Review the [command](../examples/first-worker.mjs) and [worker](../examples/worker-crash.mjs) first. Run this in an empty directory.
+Use Node 24.20+ on 24.x and npm 11. Review the [command](../examples/first-worker.mjs) and [worker](../examples/worker-crash.mjs) first.
 
 ```sh
-npm exec --ignore-scripts --yes --package=github:primitivesystemsdev/examples#main -- primitive-first-worker
+npx --ignore-scripts --yes @primitivesystemsdev/first-worker@0.1.1
 ```
 
-npm fetches the GitHub package into its cache. Replace `main` with the full commit you reviewed to pin the code. No account or API key is needed. The command runs locally with temporary SQLite files. On a restricted runner, set `TMPDIR` (`TEMP` on Windows) to a writable local directory before starting npm. It never submits a job or changes the app.
+npm downloads the package on first use. The worker runs offline with temporary SQLite files and needs no account or API key. On a restricted runner, set `TMPDIR` (`TEMP` on Windows) to a writable local directory before starting npm. The exercise never submits a job or changes the app.
 
 For a script, append `--json`. Check for a zero exit code, `schemaVersion` 1 and two cases. Each should show the first attempt exiting with 42 and its retry exiting with 0. The two record counts should be 1 and 2. Treat a failed check as inconclusive.
 
 ## Keep a worker you can edit
 
-To add a local starter, use a private working directory that has no `first-export` entry. Read the [worker](../examples/first-export/worker.mjs) and [tests](../examples/first-export/worker.test.mjs) before running it. Use the full commit ID in place of `main` to pin the version you reviewed.
+To add a local starter, use a private working directory that has no `first-export` entry. Read the [worker](../examples/first-export/worker.mjs) and [tests](../examples/first-export/worker.test.mjs) before running it.
 
 ```sh
-npm exec --workspaces=false --ignore-scripts --yes --package=github:primitivesystemsdev/examples#main -- primitive-first-worker --init &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.1.1 --init &&
 cd first-export &&
 node --test worker.test.mjs &&
 node worker.mjs request november 2026-11 &&
@@ -34,6 +34,8 @@ The `--workspaces=false` flag keeps npm in the directory you chose. If your app 
 Only `--init` creates a starter. It creates a new directory with the worker, tests, optional TypeScript job, private package manifest, README, license and Git ignore file. It refuses an existing destination. The SQLite worker uses Node alone. The optional [TypeScript version](../examples/first-export/README.md#try-the-same-export-as-a-typescript-job) uses the public SDK. If you already ran that job, [compare its selected file with the local export](../examples/first-export/README.md#verify-a-saved-run-against-the-local-csv).
 
 Each command runs in a separate process. The worker [finds the first pending request](../examples/first-export/README.md#find-a-request-after-the-app-stops) without getting an ID from the app. Another `work-next` reports `idle`. Running `node worker.mjs work november` returns the same saved export with 100,000 rows. [Save a copy and adapt the calculation](../examples/first-export/README.md) before wiring it into your app.
+
+Prefer GitHub? With Git installed, use `npm exec --workspaces=false --ignore-scripts --yes --package=github:primitivesystemsdev/examples#de4078e1823e2624322a10f493e94342027293ef -- primitive-first-worker --init` for the same starter from source.
 
 ## See what happens when the worker stops
 
@@ -69,13 +71,13 @@ Use a worker you already operate if it meets the delivery deadline. Keep jobs th
 
 A [Primitive Systems job](https://primitivesystems.dev/docs) can run a bounded TypeScript calculation after your web process stops. Read the source data in the app. Send at most 256 KiB of non-sensitive JSON, use pure JavaScript dependencies and allow for a [one-hour limit per attempt](https://primitivesystems.dev/limits). Verify authorization again when someone requests the result.
 
-Before sending a sample, check the original JSON bytes offline from a checkout.
+In Bash or Zsh, check the original JSON bytes before a parser can round this synthetic ID.
 
 ```sh
-printf '%s' '{"orderId":9007199254740993}' | node examples/first-worker.mjs --check-input
+printf '%s' '{"orderId":9007199254740993}' | npx --ignore-scripts --yes @primitivesystemsdev/first-worker@0.1.1 --check-input
 ```
 
-Expect exit 1. If your schema accepts string IDs, quote the digits and try again. Exit 0 reports byte counts. This command uses the [job input checker](check-job-input.md) and also flags integers outside JavaScript's safe range, even if they round-trip. It accepts one synthetic value on stdin and never saves or submits it.
+Expect exit 1. If your schema accepts string IDs, quote the digits and try again. Exit 0 reports byte counts. From a checkout, pipe the same input to `node examples/first-worker.mjs --check-input`. This command uses the [job input checker](check-job-input.md) and also flags integers outside JavaScript's safe range, even if they round-trip. It accepts one synthetic value on stdin and never saves or submits it.
 
 [Check the earliest delivery deadline](plugins.md#can-one-worker-finish-in-time) before choosing a worker. If you lost a submission reply, look up the saved request first. Repeat the same target, input and key only when starting the job late would still be safe.
 

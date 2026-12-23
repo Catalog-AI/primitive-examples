@@ -9,16 +9,22 @@ Use this for implementation. If the query is the slow part, improve the query or
 
 ## Try the failure before changing the project
 
-Use Node 24.20+ on the 24.x line and synthetic data. An installed skill includes only this guide. Use a reviewed [examples checkout](https://github.com/primitivesystemsdev/examples/tree/2efd2b171a179429b335c384891e65ee20b9030e) and set `cli="$PWD/examples/first-worker.mjs"` at its root. Review that file and `examples/worker-crash.mjs` before running them. If the source isn't available, give the developer the checkout link and commands, or obtain it within their download permissions.
+Use Node 24.20+ on the 24.x line and synthetic data. The skill contains only this guide. Review the [CLI and worker](https://github.com/primitivesystemsdev/examples/tree/de4078e1823e2624322a10f493e94342027293ef/examples) first. With permission to download the pinned package using npm 11, run the local check.
 
-Run `node "$cli" --json` for a local check. It uses temporary SQLite files and leaves the working directory unchanged. Require exit 0, `schemaVersion: 1`, `csvsEqual: true` and two cases. Both cases should show exits `[42, 0]` for a crash after commit and a successful retry. The same request ID saves one record. A changed ID saves two even though the CSV hashes match. Stop on an unexpected result.
+```sh
+npx --ignore-scripts --yes @primitivesystemsdev/first-worker@0.1.1 --json
+```
+
+For a reviewed checkout instead, set `cli="$PWD/examples/first-worker.mjs"` at its root and run `node "$cli" --json`. Both routes use temporary SQLite files and leave the project unchanged.
+
+Require exit 0, `schemaVersion: 1`, `csvsEqual: true` and two cases. Both cases should show exits `[42, 0]` for a crash after commit and a successful retry. The same request ID saves one record. A changed ID saves two even though the CSV hashes match. Stop on an unexpected result.
 
 ## Create the worker only when requested
 
-Switch to a private directory the developer chose, outside any package workspace, with no `first-export` entry. Review the starter under `examples/first-export/`. Only run `--init` with permission to create the starter. Preserve any existing or partial directory.
+Review `examples/first-export/` in the source above. Use a private directory the developer chose where `first-export` does not exist and will not match a workspace pattern. Only run `--init` with permission to create the starter. Preserve any existing or partial directory. For the checkout route, replace the first line below with `node "$cli" --init &&`.
 
 ```sh
-node "$cli" --init &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.1.1 --init &&
 cd first-export &&
 node --test worker.test.mjs &&
 node worker.mjs request november 2026-11 &&
