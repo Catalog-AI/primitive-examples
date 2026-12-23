@@ -79,6 +79,50 @@ function checkKiroCopy(project, run, name, selected) {
   assert.match(run(undefined, ["kiro-cli"]).stderr, /Use --offline/);
 }
 
+function copilotList(project, input) {
+  return spawnSync(process.execPath, [verify, "--offline", "--copilot-worker"], {
+    cwd: project, encoding: "utf8", input: typeof input === "string" ? input : JSON.stringify(input),
+  });
+}
+
+test("require an enabled project worker in Copilot's list without echoing other skills", t => {
+  const { project } = check(t, "github-copilot");
+  const name = "first-node-csv-worker";
+  const path = join(".agents", "skills", name);
+  const item = { name, path, enabled: true, source: "project" };
+  const result = copilotList(project, [{ name: "unrelated" }, item]);
+  assert.equal(result.status, 0, result.stderr);
+  for (const input of [
+    [], [item, item], [{ ...item, enabled: false }], [{ ...item, path: "../unrelated" }],
+    [{ ...item, source: "personal" }], [{ ...item, path: undefined }], "unrelated: malformed JSON",
+  ]) {
+    const failed = copilotList(project, input);
+    assert.notEqual(failed.status, 0);
+    assert.doesNotMatch(failed.stderr, /unrelated/);
+  }
+  const file = join(project, path, "SKILL.md");
+  rmSync(file);
+  symlinkSync(new URL("../skills/first-node-csv-worker/SKILL.md", import.meta.url), file);
+  assert.match(copilotList(project, [item]).stderr, /one regular/);
+});
+
+test("Copilot accepts the reviewed offline ZIP layout and rejects a changed or linked license", t => {
+  const { project } = check(t, "github-copilot");
+  const name = "first-node-csv-worker";
+  const path = join(".agents", "skills", name);
+  const listed = () => copilotList(project, [{ name, path, enabled: true, source: "project" }]);
+  const license = join(project, path, "LICENSE");
+  const original = new URL("../skills/LICENSE", import.meta.url);
+  cpSync(original, license);
+  const result = listed();
+  assert.equal(result.status, 0, result.stderr);
+  writeFileSync(license, Buffer.alloc(readFileSync(original).length));
+  assert.notEqual(listed().status, 0);
+  rmSync(license);
+  symlinkSync(original, license);
+  assert.notEqual(listed().status, 0);
+});
+
 test("verify only the requested worker revision including GitHub CLI metadata", (t) => {
   const { dir, run, project } = check(t, "github-copilot");
   const name = "first-node-csv-worker";
@@ -172,6 +216,17 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
     assert.match(run(selector).stderr, /differs from/);
   }
   writeFileSync(file, current);
+  // A verified GitHub CLI install can coexist with different bytes under .github.
+  const native = join(project, ".github", "skills", name, "SKILL.md");
+  const listed = path => copilotList(project, [{ name, path, source: "project", enabled: true }]);
+  cpSync(guide170, native);
+  assert.equal(run(selected).status, 0);
+  assert.match(listed(native).stderr, /different worker guide/);
+  assert.equal(listed(file).status, 0);
+  cpSync(new URL("../skills/first-node-csv-worker/SKILL.md", import.meta.url), native);
+  assert.equal(listed(native).status, 0);
+  writeFileSync(native, readFileSync(native, "utf8").replace("first-worker@0.8.0", "first-worker@0.7.0"));
+  assert.match(listed(native).stderr, /different worker guide/);
   checkKiroCopy(project, run, name, selected);
   for (const client of ["cursor", "opencode"]) {
     const result = run(selected, [client]);

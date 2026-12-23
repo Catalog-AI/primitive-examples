@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import { lstat, readFile, readdir } from "node:fs/promises";
 import { hash } from "node:crypto";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 
 const site = "https://primitivesystems.dev";
 const index = "/.well-known/agent-skills";
@@ -165,6 +165,7 @@ const githubCopies = new Map([
     size: 3560,
   }],
 ]);
+const copilot = mode === "--copilot-worker";
 const github = mode === "--gh-installed";
 const selection = github ? targets.shift() : undefined;
 const copy = githubCopies.get(selection);
@@ -172,7 +173,10 @@ if (github) {
   clients.set("kiro-cli", ".kiro");
   for (const client of ["github-copilot", "cursor", "opencode"]) clients.set(client, ".agents");
 }
-if (args.length) {
+if (copilot) {
+  assert(offline && args.length === 1, "From the project root, use --offline --copilot-worker");
+  await checkCopilotWorker();
+} else if (args.length) {
   assert(offline && (github ? copy : mode === "--installed") && project && targets.length &&
     targets.every(t => clients.has(t)) && new Set(targets.map(t => clients.get(t))).size === targets.length,
   "Use --offline --installed PATH or --offline --gh-installed PATH SKILL[@REV] " +
@@ -209,7 +213,7 @@ if ([implementation, legacyTag, previousWorker, releaseWorker, worker140, worker
 const skills = offline ? [] : JSON.parse(await read(index + "/index.json")).skills;
 if (!offline) assert.deepEqual(skills.map(s => s.name).sort(), Object.keys(aliases).sort());
 for (const [name, alias] of Object.entries(aliases)) {
-  if (github && selection !== name) continue;
+  if (copilot || (github && selection !== name)) continue;
   const dir = new URL("../skills/" + name + "/", import.meta.url);
   assert.deepEqual(await readdir(dir), ["SKILL.md"]);
   const bytes = await readFile(new URL("SKILL.md", dir));
@@ -250,15 +254,7 @@ for (const [name, alias] of Object.entries(aliases)) {
 async function checkCopies(name, bytes, digest) {
   if (copy) assert.equal(digest, "sha256:" + copy.source, "Source changed since the pinned GitHub CLI install");
   for (const target of targets) {
-    let installed = project;
-    for (const part of [clients.get(target), "skills", name]) {
-      installed = join(installed, part);
-      assert((await lstat(installed)).isDirectory(), "Expected copied directories for " + target);
-    }
-    const entries = await readdir(installed, { withFileTypes: true });
-    assert(entries.length === 1 && entries[0].name === "SKILL.md" && entries[0].isFile(),
-      target + " " + name + " should contain just one regular SKILL.md");
-    const file = join(installed, "SKILL.md");
+    const { file } = await skillFile(project, clients.get(target), name, target);
     assert.equal((await lstat(file)).size, copy?.size ?? bytes.length, target + " " + name + " changed size");
     const saved = await readFile(file);
     assert(copy ? hash("sha256", saved) === copy.installed : bytes.equals(saved), target + " " + name + " differs from the reviewed file");
@@ -266,4 +262,61 @@ async function checkCopies(name, bytes, digest) {
   }
   if (github) console.log(name, "GitHub CLI", copy.ref ?? githubRef, "sha256:" + copy.installed);
   else console.log(name, digest, offline ? "local" : "live");
+}
+
+async function skillFile(root, folder, name, target, allowArchive = false) {
+  let installed = root;
+  for (const part of [folder, "skills", name]) {
+    installed = join(installed, part);
+    assert((await lstat(installed)).isDirectory(), "Expected copied directories for " + target);
+  }
+  const entries = await readdir(installed, { withFileTypes: true });
+  const archive = allowArchive && entries.some(e => e.name === "LICENSE" && e.isFile());
+  assert(entries.length === (archive ? 2 : 1) && entries.some(e => e.name === "SKILL.md" && e.isFile()),
+    target + " " + name + " should contain one regular SKILL.md and only the expected files");
+  if (archive) {
+    const license = join(installed, "LICENSE");
+    assert((await lstat(license)).size === 1147 &&
+      hash("sha256", await readFile(license)) === "e50040d3e65743d8190ef804b93462ebbc8759d954a616d8d5dc54b27e5f6f7c",
+      "The license differs from the reviewed skill archive");
+  }
+  return { file: join(installed, "SKILL.md"), archive };
+}
+
+// Check the copy Copilot lists. A pinned .agents install can be shadowed by .github.
+async function checkCopilotWorker() {
+  const usage = "Pipe copilot skill list --json into this check from the project root";
+  assert(!process.stdin.isTTY, usage);
+  let text = "";
+  for await (const chunk of process.stdin.setEncoding("utf8")) {
+    text += chunk;
+    assert(text.length <= 2_000_000, "Copilot skill list exceeds the input limit");
+  }
+  let rows;
+  try {
+    rows = JSON.parse(text);
+  } catch {
+    assert.fail(usage); // Keep other skill names and local paths out of diagnostics.
+  }
+  assert(Array.isArray(rows), usage);
+  const matches = rows.filter(row => row?.name === implementation);
+  assert.equal(matches.length, 1, "Expected exactly one first-node-csv-worker in Copilot's list");
+  const [row] = matches;
+  assert(row.source === "project", "Copilot must list a project skill");
+  assert(row.enabled === true, "Copilot lists the worker guide as disabled or missing its enabled flag");
+  assert(typeof row.path === "string" && row.path, "Copilot did not report a skill path");
+
+  // Read only fixed project paths, never a file supplied by stdin.
+  const folder = [".github", ".agents"].find(root => {
+    const dir = resolve(root, "skills", implementation);
+    return resolve(row.path) === dir || resolve(row.path) === join(dir, "SKILL.md");
+  });
+  assert(folder, "Check which project and skill directory Copilot is using");
+  const { file, archive } = await skillFile(".", folder, implementation, "Copilot CLI", folder === ".agents");
+  const pin = githubCopies.get(pinnedWorker);
+  assert((await lstat(file)).size <= pin.size, "Worker guide exceeds the reviewed size");
+  const digest = hash("sha256", await readFile(file));
+  assert(digest === pin.source || (!archive && folder === ".agents" && digest === pin.installed),
+    "Copilot lists a different worker guide in " + folder + "/skills. Review it before using it.");
+  console.log("Copilot CLI lists the enabled, verified guide at", file);
 }
