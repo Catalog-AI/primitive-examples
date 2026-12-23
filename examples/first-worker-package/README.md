@@ -9,7 +9,7 @@ the package on first use. The local exercise runs offline without an account,
 an API key or the SDK.
 
 ```sh
-npm exec --ignore-scripts --package=@primitivesystemsdev/first-worker@0.2.0 -- primitive-first-worker --json
+npm exec --ignore-scripts --package=@primitivesystemsdev/first-worker@0.2.1 -- primitive-first-worker --json
 ```
 
 Check that the command exits successfully. Both retries produce the same
@@ -30,7 +30,7 @@ runs top-level code. Review the module and its dependencies first.
 Choose a small synthetic `sample.json` that your calculation understands.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.2.0 --init --from ./src/report.ts#buildReport
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.2.1 --init --from ./src/report.ts#buildReport
 node first-job/worker.mjs request report-1 < sample.json
 ```
 
@@ -52,6 +52,22 @@ receipt. A further `work-next` reports `idle` if no other request is waiting.
 Keep inputs and results within 256 KiB each. Keep the SQLite directory
 private. This local starter provides no accounts, scheduling or isolation.
 
+### If a report keeps failing
+
+A request can contain valid JSON and still have the wrong fields. Use
+`node first-job/worker.mjs pending` to list up to 20 waiting IDs in order.
+To process a specific later report, use its ID.
+
+```sh
+node first-job/worker.mjs work-next --id report-2
+```
+
+The earlier request keeps its place. Plain `work-next` tries the oldest
+pending request. A finished ID returns its receipt without running again.
+Keep request IDs free of personal data. These commands are for function
+workers created with version 0.2.1. Installing a newer CLI leaves an
+existing worker unchanged.
+
 ## Will my job input keep the same values?
 
 Pipe the original JSON into the offline checker before a parser can round
@@ -59,8 +75,8 @@ numbers or merge fields. Use synthetic data. To reuse the pinned package,
 run these commands in a Bash or Zsh terminal.
 
 ```sh
-printf '%s' '{"orderId":9007199254740993}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.2.0 -- primitive-first-worker --check-input
-printf '%s' '{"orderId":"9007199254740993"}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.2.0 -- primitive-first-worker --check-input
+printf '%s' '{"orderId":9007199254740993}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.2.1 -- primitive-first-worker --check-input
+printf '%s' '{"orderId":"9007199254740993"}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.2.1 -- primitive-first-worker --check-input
 ```
 
 The first exits 1 with a `number` error. The second exits 0 with byte
@@ -78,7 +94,7 @@ path and never saves or submits the data. Check your job schema separately.
 From the directory where you want to create a new `first-export` folder, run
 
 ```sh
-npm exec --workspaces=false --ignore-scripts --package=@primitivesystemsdev/first-worker@0.2.0 -- primitive-first-worker --init
+npm exec --workspaces=false --ignore-scripts --package=@primitivesystemsdev/first-worker@0.2.1 -- primitive-first-worker --init
 cd first-export
 node --test worker.test.mjs
 node worker.mjs request november 2026-11

@@ -1,7 +1,7 @@
 // Copied beside job.json by --init --from. Only work-next imports your code.
 // Use one trusted local project and a pure function. See the generated README.
 import { hash } from "node:crypto";
-import { lstatSync, readFileSync } from "node:fs";
+import { lstatSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
@@ -9,6 +9,7 @@ import { isDeepStrictEqual } from "node:util";
 import { parseJobInput } from "./check-job-input.mjs";
 
 const digest = (data) => hash("sha256", data);
+const safeId = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 class Problem extends Error {}
 
 // Resolve a project-relative entry without importing it or following a symlink.
@@ -89,24 +90,43 @@ async function calculate(config, row) {
   return result;
 }
 
+// Name the affected request without repeating its input or a raw thrown error.
+function explain(error, id) {
+  const reason = error instanceof Problem ? error.message :
+    "Could not calculate the request. Check the entry file, function and input fields.";
+  return new Problem(safeId.test(id)
+    ? `${reason}\nRequest ${id} did not finish. Check the saved status.\nnode first-job/worker.mjs status ${id}`
+    : reason);
+}
+
 async function run(args) {
-  const [action, id] = args;
-  if (action === "work-next" ? args.length !== 1 :
-      !["request", "status", "result"].includes(action) || args.length !== 2 ||
-      !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(id)) {
-    throw new Problem("Use work-next, request ID < sample.json, status ID or result ID.");
+  const action = args[0];
+  const next = action === "work-next";
+  const id = args[next ? 2 : 1];
+  const withoutId = args.length === 1 && (next || action === "pending");
+  const withId = next ? args.length === 3 && args[1] === "--id" :
+    args.length === 2 && ["request", "status", "result"].includes(action);
+  if (!withoutId && !(withId && safeId.test(id))) {
+    throw new Problem("Use work-next [--id ID], pending, request ID < sample.json, status ID or result ID.");
   }
   const config = JSON.parse(readFileSync(new URL("./job.json", import.meta.url), "utf8"));
   const binding = JSON.stringify(config);
   const input = action === "request" ? await readInput() : null;
-  const readOnly = action === "status" || action === "result";
+  const readOnly = action === "status" || action === "result" || action === "pending";
   const path = join(import.meta.dirname, "requests.sqlite");
+  if (action === "pending" && !statSync(path, { throwIfNoEntry: false })) {
+    return { ids: [], more: false };
+  }
   const db = new DatabaseSync(path, { readOnly, timeout: 5000 });
   try {
     if (!readOnly) db.exec(`CREATE TABLE IF NOT EXISTS requests (
       id TEXT PRIMARY KEY NOT NULL, binding TEXT NOT NULL, input TEXT NOT NULL,
       result TEXT, sha256 TEXT, CHECK ((result IS NULL) = (sha256 IS NULL))
     ) STRICT`);
+    if (action === "pending") {
+      const rows = db.prepare("SELECT id FROM requests WHERE result IS NULL ORDER BY rowid LIMIT 21").all();
+      return { ids: rows.slice(0, 20).map(row => row.id), more: rows.length > 20 };
+    }
     const get = db.prepare("SELECT * FROM requests WHERE id = ?");
     if (action === "request") {
       db.prepare("INSERT INTO requests(id,binding,input) VALUES (?,?,?) ON CONFLICT(id) DO NOTHING")
@@ -117,12 +137,20 @@ async function run(args) {
       }
       return receipt(saved);
     }
-    if (action === "work-next") {
-      const row = db.prepare("SELECT * FROM requests WHERE result IS NULL ORDER BY rowid LIMIT 1").get();
+    if (next) {
+      const row = id ? get.get(id) :
+        db.prepare("SELECT * FROM requests WHERE result IS NULL ORDER BY rowid LIMIT 1").get();
+      // A chosen ID is never idle. It is missing, already completed or pending.
+      if (id && (!row || row.result !== null)) return receipt(row);
       if (!row) return { status: "idle" };
       // No write lock during calculation. A crash leaves the request pending.
       // Workers can race, so use this only for repeatable calculations.
-      const result = await calculate(config, row);
+      let result;
+      try {
+        result = await calculate(config, row);
+      } catch (error) {
+        throw explain(error, row.id);
+      }
       db.prepare("UPDATE requests SET result = ?, sha256 = ? WHERE id = ? AND result IS NULL")
         .run(result, digest(result), row.id);
       const saved = get.get(row.id);

@@ -94,11 +94,14 @@ try {
     cwd: dir, env, timeout: 10000, input: '{"a":2,"b":3}',
   }));
   assert.deepEqual(request(), { id: "sum-1", status: "pending" });
+  assert.deepEqual(JSON.parse(run(process.execPath, job, "pending")), { ids: ["sum-1"], more: false });
   const done = { id: "sum-1", status: "succeeded", bytes: 1, sha256: hash("sha256", "5") };
   assert.deepEqual(JSON.parse(run(process.execPath, job, "work-next")), done);
   assert.deepEqual(JSON.parse(run(process.execPath, job, "status", "sum-1")), done);
   assert.equal(run(process.execPath, job, "result", "sum-1").toString(), "5\n");
   assert.deepEqual(request(), done);
+  assert.deepEqual(JSON.parse(run(process.execPath, job, "work-next", "--id", "sum-1")), done);
+  assert.deepEqual(JSON.parse(run(process.execPath, job, "pending")), { ids: [], more: false });
   assert.deepEqual(JSON.parse(run(process.execPath, job, "work-next")), { status: "idle" });
   console.log(pkg.name, pkg.version, digest, "offline checks passed");
 } finally {
