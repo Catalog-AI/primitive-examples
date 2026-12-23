@@ -28,7 +28,9 @@ const worker150Ref = "b96c2c8d94c9c7cdaf73ae0279e6864da6e80b3a";
 const worker150 = implementation + "@" + worker150Ref;
 const worker160Ref = "6f426ade07cccdab13e992e48a5dd99c4f54a741";
 const worker160 = implementation + "@" + worker160Ref;
-const workerRef = "d92ffdf158c1d4b8489da6ce2666380d10ac131e";
+const worker161Ref = "d92ffdf158c1d4b8489da6ce2666380d10ac131e";
+const worker161 = implementation + "@" + worker161Ref;
+const workerRef = "dc3d891089a99230e4cf12d26c458ae566381e9a";
 const pinnedWorker = implementation + "@" + workerRef;
 const legacyTag = implementation + "@skills-v1.0.1";
 const forecast = "first-fastapi-worker";
@@ -83,6 +85,13 @@ const githubCopies = new Map([
   }],
   [pinnedWorker, {
     ref: workerRef,
+    source: "1ab2085a0d84f9d45926a73e9a673535f08243d76e45f57ddf394a499665b9ab",
+    installed: "c524872b0a11a9fb14b2add798f7ded0f9816d590728eb434e9b8b74dd263672",
+    size: 9898,
+  }],
+  [worker161, {
+    ref: worker161Ref,
+    fixture: "1.6.1",
     source: "4c13f52c155e27028cb5bc882240b64386ec10cdff0a46c533ab2994a6e82fd3",
     installed: "892082104c9fc0dea73ee034b2412eadba4e25805a63cbe6b0a536007b22ed63",
     size: 9965,
@@ -178,7 +187,7 @@ if (selection?.startsWith(forecast + "@")) {
     : new URL("./fixtures/first-fastapi-worker-" + copy.fixture + ".txt", import.meta.url));
   await checkCopies(forecast, bytes, "sha256:" + hash("sha256", bytes));
 }
-if ([implementation, legacyTag, previousWorker, releaseWorker, worker140, worker150, worker160, pinnedWorker].includes(selection)) {
+if ([implementation, legacyTag, previousWorker, releaseWorker, worker140, worker150, worker160, worker161, pinnedWorker].includes(selection)) {
   const dir = new URL("../skills/" + implementation + "/", import.meta.url);
   assert.deepEqual(await readdir(dir), ["SKILL.md"]);
   // Keep verifying earlier installs against their released source.
