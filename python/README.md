@@ -12,6 +12,8 @@ Starting a FastAPI app? [Create an editable project with uvx](first_worker/READM
 
 Using Shiny for Python? [Create a stock simulator with the Shiny CLI](shiny_stock/README.md). Change the next order while a separate process works on the first one.
 
+Using marimo? [Approve two stock forecasts and compare their results after restarting the notebook](marimo_stock/README.md). Each local worker finishes one approved calculation.
+
 Building a Solara dashboard? [Recover a forecast after restarting the server](#how-can-a-solara-app-resume-a-forecast-after-a-restart).
 
 Using Django admin? [Add stock reports to your app](stock_reports/README.md#use-it-in-a-development-app). [Approve a stock forecast, stop Django and collect the CSV after a local worker finishes](stock_reports/README.md). [Download one saved report with Django Ninja](stock_reports/README.md#download-one-report-with-django-ninja).
