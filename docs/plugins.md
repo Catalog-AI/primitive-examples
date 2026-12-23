@@ -10,6 +10,12 @@ See [what your client sends and how long data is kept](documentation-privacy.md)
 
 The two checklists help with workload selection and retry analysis using public tools or sanitized evidence. They contain no installation commands, hooks or executable downloads. The standalone versions of those two checklists work from the conversation alone, including a small synthetic ledger for manual review. Run `node examples/verify-skills.mjs --offline` to check the guidance or omit the flag to compare both live aliases and public digests. The two distributions have different contents and digests.
 
+## Try a first FastAPI worker
+
+[Open the FastAPI worker skill](../skills/first-fastapi-worker/SKILL.md) to test a calculation after the API stops. It uses Python, SQLite and a small stock forecast. The guide includes setup commands. Keep it separate from the read-only checklists.
+
+For an [editable app](../python/first_worker/README.md#create-an-editable-project), choose uvx for a one-off copy or [Copier](../python/first_worker/README.md#keep-local-edits-with-copier) to merge later template changes into a project.
+
 ## Build a first CSV export worker
 
 Use [this skill](../skills/first-node-csv-worker/SKILL.md) for a CSV export or an [existing TypeScript or JavaScript calculation](../examples/own-function/README.md). Save a SQLite request, close the caller and check the stored result before retrying. Installing the skill copies one guide. You decide when to [create the worker](first-worker.md#keep-a-worker-you-can-edit).
