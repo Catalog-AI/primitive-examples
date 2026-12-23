@@ -38,7 +38,19 @@ function tooLarge() {
   );
 }
 
+// Never include the parsed value in the OpenCode or CLI summary.
 export function checkJobInput(bytes) {
+  return inspect(bytes, false);
+}
+
+// For trusted application code only. Return the same value that passed the checks.
+export function parseJobInput(bytes) {
+  const result = inspect(bytes, true);
+  if (!result.ok) throw new Error(result.error.message, { cause: result.error });
+  return result.input;
+}
+
+function inspect(bytes, includeInput) {
   if (!Buffer.isBuffer(bytes))
     throw new TypeError("Pass the original input as a Buffer.");
   if (bytes.length > limit) return tooLarge();
@@ -124,6 +136,7 @@ export function checkJobInput(bytes) {
       "serialized_size",
       "The serialized input exceeds 262144 bytes. Split the input.",
     );
+  if (includeInput) return { ok: true, input: value };
   return {
     ok: true,
     fileBytes: bytes.length,

@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import plugin from "./index.js";
+import { checkJobInput, parseJobInput } from "primitive-background-job-examples/check-job-input";
 import packaged from "primitive-background-job-examples/server";
 import manifest from "primitive-background-job-examples/package.json" with { type: "json" };
 
@@ -12,7 +13,27 @@ test("the Git package exposes the same tool and includes its shared checker", ()
   assert.deepEqual(manifest.files, [
     "opencode/job-input/index.js",
     "examples/check-job-input.mjs",
+    "examples/check-job-input.d.mts",
   ]);
+});
+
+test("the installed server can use the checked value without reopening the sample", () => {
+  const bytes = Buffer.from('{"orderId":"9007199254740993"}');
+  const input = parseJobInput(bytes);
+  assert.deepEqual(checkJobInput(bytes), {
+    ok: true, fileBytes: 30, serializedBytes: 30, remainingBytes: 262114,
+  });
+  bytes.fill(0);
+  assert.deepEqual(input, { orderId: "9007199254740993" });
+  for (const source of ['{"private":9007199254740993}', '{"private":1,"private":2}', '{"private":}']) {
+    const raw = Buffer.from(source);
+    const summary = checkJobInput(raw);
+    assert.throws(() => parseJobInput(raw), (error) => {
+      assert.deepEqual(error.cause, summary.error);
+      assert.doesNotMatch(error.message + JSON.stringify(error.cause), /private|9007199254740993/);
+      return true;
+    });
+  }
 });
 
 const sample = "primitive-input.example.json";
