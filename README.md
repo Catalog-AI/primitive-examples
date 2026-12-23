@@ -152,7 +152,7 @@ node examples/check-inventory.mjs
 
 A seed of 41, 300 units of stock and 100,000 simulated months give 49,415 stockouts and a total shortfall of 1,319,085 units. These are synthetic draws from a uniform distribution. A real forecast needs a model fitted to your demand. The local test spends no credit. [See the expected output and estimate the cost of a 25-minute version](docs/inventory.md).
 
-[Give an AI SDK tool a background worker](ai-sdk-worker/README.md) to request human approval, submit the simulation once and check its result after a server restart. The offline test needs no model or account.
+[Use the approval skill](skills/approved-job-receipt/SKILL.md) or [give an AI SDK tool a background worker](ai-sdk-worker/README.md) to request human approval, submit the simulation once and check its result after a server restart. The offline test needs no model or account.
 
 ## Check a payment request without paying
 
@@ -199,9 +199,21 @@ npx --ignore-scripts skills@1.11.0 add primitivesystemsdev/examples --skill firs
 
 Try asking “I need a CSV export that survives a restart. Show me what happens if the worker finishes but its reply gets lost. Leave my app unchanged.”
 
+### Let someone close the chat while a tool runs
+
+[Review the approval skill](skills/approved-job-receipt/SKILL.md) and its [acceptance checks](skills/approved-job-receipt/references/acceptance.md). It helps you add a first long-running tool to a TypeScript app using the Vercel AI SDK. The app keeps a receipt so the owner can check progress without another model call.
+
+To install it for Codex in a trusted project, run the following command. It downloads the installer and skill, copies the files and may update the project lockfile. For Claude Code or GitHub Copilot, change `codex` to `claude-code` or `github-copilot`.
+
+```sh
+npx --ignore-scripts skills@1.11.0 add primitivesystemsdev/examples --skill approved-job-receipt --agent codex --copy
+```
+
+Try asking “Our chatbot runs a forecast. Add approval and a status page. Show me what happens if I close the chat and the worker loses its reply.” The [offline example](ai-sdk-worker/README.md) uses scripted tool calls.
+
 ### Standalone skills
 
-The two guidance skills below are also available in the documentation plugin. The implementation guide above is distributed separately.
+The two guidance skills below are also available in the documentation plugin. The two implementation guides above are distributed separately.
 
 - [Primitive background jobs](skills/primitive-background-jobs/SKILL.md) covers evaluation, integration and private downloads.
 - [Diagnose job retries](skills/diagnose-job-retries/SKILL.md) inspects a sanitized ledger from any worker.
