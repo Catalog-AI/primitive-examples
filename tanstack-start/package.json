@@ -1,0 +1,29 @@
+{
+  "name": "tanstack-start-forecast",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.20.0 <25"
+  },
+  "scripts": {
+    "build": "vite build && tsc --noEmit",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "node check.mjs"
+  },
+  "dependencies": {
+    "@primitivesystemsdev/sdk": "0.2.0",
+    "@tanstack/react-router": "1.171.0",
+    "@tanstack/react-start": "1.170.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "seroval": "1.9.5",
+    "typescript": "6.0.3",
+    "vite": "8.4.5"
+  }
+}
