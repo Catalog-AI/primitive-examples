@@ -74,7 +74,7 @@ if (result?.status === "ready") {
 }
 ```
 
-The reader only sends GET requests. It checks the returned month and receipt fields before offering the file. The SHA-256 describes the saved CSV. Verify the downloaded bytes separately, as in [the restart demo](restart.mjs).
+The reader only sends GET requests. It checks the returned month and receipt fields before offering the file. The file endpoint reads the CSV, byte count and SHA-256 together and verifies the stored bytes before serving the download. You can compare the received bytes with the status response as in [the restart demo](restart.mjs).
 
 By default the reader stops after 30 checks or 60 seconds. A pending result lets the user check again later. On a 503, respect any returned `retryAfterMs` before resuming. For `missing`, check the account and key. For `failed`, handle the reported reason before retrying. Neither result starts new work. Aborting rejects with the signal's reason and leaves the export running.
 
@@ -84,6 +84,6 @@ Replace the demo identity with your app's authentication middleware. Use a stabl
 
 Give the router a dedicated SQLite connection in autocommit mode. Otherwise a later rollback could erase a request after the caller received 202. An open transaction on that connection or a busy writer returns 503. Wait for the `Retry-After` interval and try again with the same key and month.
 
-Choose a fresh key of 1 to 64 ASCII letters, digits, hyphens or underscores for each report and keep it for retries. The router derives a worker ID from the signed-in user and the key on every read and write. Missing authentication returns 401. An unknown export returns 404. A file that is still pending returns 409. The word `alice` in the CSV is a fixed sample label.
+Choose a fresh key of 1 to 64 ASCII letters, digits, hyphens or underscores for each report and keep it for retries. The router derives a worker ID from the signed-in user and the key on every read and write. Missing authentication returns 401. An unknown export returns 404. A file that is still pending returns 409. A completed export with missing or mismatched bytes returns 500 on GET and HEAD. Keep its key and investigate the stored export before retrying. This small demo reads and hashes the whole file in memory on each download. The word `alice` in the CSV is a fixed sample label.
 
 This adapter shares the table layout of first-worker 0.1.1. Point the web app and worker at the same dedicated `first-export.sqlite` on persistent local disk. Rerun the tests before upgrading. SQLite calls are synchronous and downloads buffer the whole CSV. For a real service, limit requests and storage, set a retention policy and arrange repeated worker pickup. Two workers can compute the same report. Only one saves it. See the [optional TypeScript comparison](../first-export/README.md#try-the-same-export-as-a-typescript-job) to check the same calculation offline with the SDK.

@@ -10,7 +10,8 @@ export function exportRouter(db) {
   )`);
   const save = db.prepare("INSERT INTO exports (id, month) VALUES (?, ?) ON CONFLICT(id) DO NOTHING");
   const read = db.prepare("SELECT month, rows, bytes, sha256 FROM exports WHERE id = ?");
-  const file = db.prepare("SELECT month, csv FROM exports WHERE id = ?");
+  // One SELECT keeps the receipt and the stored bytes in the same snapshot.
+  const file = db.prepare("SELECT month, bytes, sha256, CAST(csv AS BLOB) AS csv FROM exports WHERE id = ?");
 
   const router = express.Router();
   router.use((req, res, next) => {
@@ -60,8 +61,12 @@ export function exportRouter(db) {
   router.get("/:key/file", requireAutocommit, (req, res) => {
     const row = file.get(res.locals.exportId);
     if (!row) return res.sendStatus(404);
-    if (row.csv === null) return res.sendStatus(409);
-    res.attachment(`export-${row.month}.csv`).type("text/csv").send(row.csv);
+    if (row.sha256 === null) return res.sendStatus(409);
+    // Never send a file that contradicts the receipt from the status route.
+    if (row.csv?.byteLength !== row.bytes || hash("sha256", row.csv) !== row.sha256) return res.sendStatus(500);
+    // Wrap the checked bytes in a Buffer view. Express would copy a Uint8Array.
+    const body = Buffer.from(row.csv.buffer, row.csv.byteOffset, row.csv.byteLength);
+    res.attachment(`export-${row.month}.csv`).type("text/csv").send(body);
   });
 
   // Another process may hold SQLite's write lock. Don't block the event loop
