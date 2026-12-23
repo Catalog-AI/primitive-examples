@@ -1,0 +1,48 @@
+# Pick up a stock forecast after FastAPI stops
+
+How often would a shop with 300 units run out over 100,000 simulated
+months? Try one synthetic forecast locally. You need Python 3.11+
+with SQLite. No account or hosted worker is involved.
+
+In the new project, install the dependencies and start the API (macOS or Linux).
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install --only-binary=:all: -r requirements.txt
+.venv/bin/python -m first_worker serve
+```
+
+In another terminal in this folder, run `.venv/bin/python -m first_worker status`.
+Check the stock count. To approve the simulation, run
+`.venv/bin/python -m first_worker approve-local`. Keep the 202 status path.
+If you missed the reply, check status before retrying.
+
+1. Stop the server with Ctrl+C before starting any work.
+2. Run `.venv/bin/python -m first_worker work` while FastAPI is down.
+3. Start the API again. Check status at least five seconds after approval.
+   Expect the original path and 49,415 stockouts.
+
+To try a different demand model, open `calculate` in `first_worker/local.py`.
+Check the current answer without starting FastAPI.
+
+```sh
+.venv/bin/python -c "from first_worker.local import calculate; print(calculate(300))"
+```
+
+Use a fresh project when you change the calculation. Finished requests keep
+their saved answer.
+
+Keep `first-worker.sqlite` private. It contains both local grants. To adapt
+the app, edit `first_worker/app.py` and replace the demo authorization before
+serving real users. The calculation can run again, so keep it free of external
+effects.
+
+## Bring in template changes
+
+Commit your edits and `.copier-answers.yml` in your own Git repository.
+Finish pending work and stop the API and worker. Review a newer revision of
+`primitivesystemsdev/examples` that includes the template. From a clean
+branch, set `NEXT_SHA` to that commit's full SHA and run
+`copier update --vcs-ref="${NEXT_SHA:?set a full commit SHA}"`.
+Inspect `git status` and `git diff`. Resolve conflicts before running the app.
+Reinstall dependencies if they changed. Copier does not migrate SQLite data.

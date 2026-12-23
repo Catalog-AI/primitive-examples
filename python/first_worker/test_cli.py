@@ -7,11 +7,24 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from forecasts import connect, record_stock, start
 from inventory_api import Stopped
 
 from . import local
+
+EXPECTED = {"trials": 100000, "stockouts": 49415, "totalShortfall": 1319085}
+
+
+class CalculateTest(unittest.TestCase):
+    def test_each_count_starts_from_the_same_seed(self):
+        # Thirty days of at most 20 units can never exceed 600.
+        self.assertEqual(
+            local.calculate(600),
+            {"trials": 100000, "stockouts": 0, "totalShortfall": 0},
+        )
+        self.assertEqual(local.calculate(300), EXPECTED)
 
 
 class WorkCommandTest(unittest.TestCase):
@@ -50,15 +63,18 @@ class WorkCommandTest(unittest.TestCase):
         start(self.db, self.api, 2, other)
         self.work(error="ready")
         start(self.db, self.api, 1, self.revision)
-        expected = {"trials": 100000, "stockouts": 49415, "totalShortfall": 1319085}
-        self.assertEqual(self.work(), expected)
-        self.assertEqual(self.work(), expected)
+        self.assertEqual(self.work(), EXPECTED)
+        self.assertEqual(self.work(), EXPECTED)
         waiting = self.db.execute("SELECT stock FROM demo WHERE answer IS NULL")
         self.assertEqual([row["stock"] for row in waiting], [50])
 
     def test_work_recovers_the_background_result_before_the_first_get(self):
         start(self.db, self.api, 1, self.revision)
-        result = local.work(self.path, self.revision)
+        # A distinct valid result shows that the new process reads the saved answer.
+        result = {"trials": 100000, "stockouts": 1, "totalShortfall": 2}
+        with patch.object(local, "calculate", return_value=result) as calculate:
+            self.assertEqual(local.work(self.path, self.revision), result)
+        calculate.assert_called_once_with(300)
         self.assertEqual(self.work(), result)
 
     def test_work_never_confirms_a_lost_reply(self):

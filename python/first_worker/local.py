@@ -10,6 +10,26 @@ from inventory_api import Stopped, Target
 TARGET = Target("ws_" + "1" * 32, "prj_" + "2" * 32, "ver_" + "3" * 32)
 
 
+def calculate(stock):
+    """Simulate monthly demand for a whole stock count from 0 to 10,000.
+
+    Pure and repeatable. Edit the demand here, but keep 100,000 trials, whole
+    monthly demand from 0 to 600 and these three integer result fields.
+    """
+    seed = 41
+    count = shortfall = 0
+    for _ in range(100_000):
+        demand = 0
+        for _ in range(30):
+            # Each day sells 0 to 20 units.
+            seed = (seed * 48271) % 2147483647
+            demand += seed * 21 // 2147483647
+        if demand > stock:
+            count += 1
+            shortfall += demand - stock
+    return {"trials": 100000, "stockouts": count, "totalShortfall": shortfall}
+
+
 def init(database):
     database.touch(mode=0o600, exist_ok=False)
     with closing(connect(database)) as db:
@@ -83,17 +103,7 @@ def work(database, revision=None, *, receipt=None):
             ).fetchone()
             if job is None:
                 return
-        seed = 41
-        count = shortfall = 0
-        for _ in range(100_000):
-            demand = 0
-            for _ in range(30):
-                seed = (seed * 48271) % 2147483647
-                demand += seed * 21 // 2147483647
-            if demand > job["stock"]:
-                count += 1
-                shortfall += demand - job["stock"]
-        result = {"trials": 100000, "stockouts": count, "totalShortfall": shortfall}
+        result = calculate(job["stock"])
         saved = db.execute(
             "UPDATE demo SET answer=? WHERE run=? AND answer IS NULL",
             (json.dumps(result), job["run"]),

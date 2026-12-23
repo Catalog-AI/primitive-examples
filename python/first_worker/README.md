@@ -40,6 +40,21 @@ uv run python -m first_worker serve
 
 The first command writes [the project](PROJECT.md) without starting a job. It refuses existing destinations. The last command installs the app's dependencies and starts FastAPI. In another terminal in `my-worker`, run `uv run python -m first_worker status`. Follow the generated README to approve one forecast and finish it after shutdown. Edit `first_worker/app.py` to add your own routes.
 
+### Keep local edits with Copier
+
+Use [Copier](https://copier.readthedocs.io/en/stable/) with pip if you want to merge later template changes into your own Git project. Review a revision that includes [copier.yml](../../copier.yml) and set `STARTER_SHA` to its full 40-character commit SHA. In Bash or Zsh, start outside existing workspaces.
+
+```sh
+if [[ ${STARTER_SHA:-} =~ ^[a-f0-9]{40}$ ]]; then
+  mkdir -m 700 my-worker &&
+    copier copy --vcs-ref="$STARTER_SHA" gh:primitivesystemsdev/examples my-worker
+else
+  echo 'Set STARTER_SHA to the full commit SHA first.' >&2
+fi
+```
+
+Copier writes the same seven Python modules and records the commit in `.copier-answers.yml`. It runs no setup tasks. Open `my-worker/README.md` to try the forecast and see how to bring in updates after committing your edits.
+
 ## Run from a checkout
 
 Only installation needs internet access for this route. Already have this repository? Start at terminal 1. For a small checkout, run these commands first.

@@ -6,15 +6,14 @@ The app uses synthetic demand on your machine. No account or hosted job is neede
 
 ## Create the app from GitHub
 
-Use a fresh Python 3.11+ virtual environment. Open this README on GitHub,
-press **Y** for a permanent link and review the code. Replace `REVIEWED_SHA`
-with the 40-character commit ID between `/blob/` and `/python/`. The pin
-selects the example source. Setup downloads Python dependencies and the
-repository archive. Choose a new folder name.
+Use a fresh Python 3.11+ virtual environment. Review the
+[pinned example](https://github.com/primitivesystemsdev/examples/tree/c31cb0210b67c2500e6a71ce2573a148209163d5/python/shiny_stock)
+and choose a new folder name. Setup downloads the repository archive and
+Python dependencies. The commit pins the example source.
 
 ```sh
 python -m pip install --only-binary=:all: shiny==1.11.0
-shiny create --github primitivesystemsdev/examples@REVIEWED_SHA --template stock-risk --dir my-shop
+shiny create --github primitivesystemsdev/examples@c31cb0210b67c2500e6a71ce2573a148209163d5 --template stock-risk --dir my-shop
 cd my-shop
 python test_stock.py
 shiny run --host 127.0.0.1 app.py

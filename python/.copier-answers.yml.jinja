@@ -1,0 +1,2 @@
+# Keep the full source commit so Copier can compare your edits with that version.
+{{ {"_src_path": _copier_answers._src_path, "_commit": _copier_conf.vcs_ref_hash} | to_nice_yaml | trim }}

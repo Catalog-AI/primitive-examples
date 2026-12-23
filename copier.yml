@@ -1,0 +1,16 @@
+# Keep the starter small even as new Python examples are added.
+_subdirectory: python
+_exclude:
+  - '*'
+  - '!/LICENSE'
+  - '!/.gitignore'
+  - '!/.copier-answers.yml'
+  - '!/requirements.txt'
+  - '!/README.md'
+  - '!/first_worker/__init__.py'
+  - '!/first_worker/__main__.py'
+  - '!/first_worker/app.py'
+  - '!/first_worker/local.py'
+  - '!/forecast_routes.py'
+  - '!/forecasts.py'
+  - '!/inventory_api.py'
