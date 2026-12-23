@@ -45,7 +45,7 @@ The tests call the handler with Web `Request` objects and use a temporary SQLite
 
 With a plain Node server, [connect the handler to node:http](../examples/invoice-http/README.md#use-it-in-an-existing-node-server). You can [try the HTTP flow with curl](../examples/invoice-http/README.md#try-it-with-curl) over a private socket before adding a public route. Your app authenticates the caller on POST and GET.
 
-If your team generates clients, [try the invoice OpenAPI contract](../examples/invoice-openapi/README.md#generate-a-typescript-client). A successful GET can mean the job is still pending (202) or the total is available (200).
+If your team generates clients, [try the invoice OpenAPI contract](../examples/invoice-openapi/README.md#generate-a-typescript-client). A successful GET can mean the job is still pending (202) or the total is available (200). If Python calls your Node API, [generate a Python client and retry after restarting the server](../examples/python-invoice-client/README.md).
 
 ### Save an invoice request
 
