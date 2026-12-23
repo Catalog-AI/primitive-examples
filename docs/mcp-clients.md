@@ -91,6 +91,30 @@ If each run bills 60 seconds, the total charge is **$3**. Wait for each run to s
 
 **Checking a past charge?** In your app, read `GET /v1/runs/{id}` with the read scope. Once `usage.settledAt` is set, use `usage.usedSeconds` for the run and `attempts[].billedSeconds` for the breakdown. A timeout can take longer to stop than the estimate allows. Keep real run IDs and receipts out of the public docs tools.
 
+## Neovim with MCPHub
+
+Use [MCPHub’s tool form](https://github.com/ravitemer/mcphub.nvim/blob/a0032cdaa93834b0fc95b01387bf7608ce905763/doc/index.md#usage) to find a SQLite worker without starting a chat. This setup needs a local hub with `server_url` unset. [Workspace discovery](https://github.com/ravitemer/mcphub.nvim/blob/a0032cdaa93834b0fc95b01387bf7608ce905763/doc/workspace.md) is off by default. To opt into project review across workspaces, set `workspace = { enabled = true }` in your existing `require("mcphub").setup` call. Keep any other workspace options.
+
+Skip this setup if you already have a project configuration or this server. In a fresh, trusted project, save this as `.mcphub/servers.json`. It takes precedence over `.vscode/mcp.json` and `.cursor/mcp.json` in the same directory and enables only `get_example` on this server.
+
+```json
+{
+  "mcpServers": {
+    "primitiveDocs": {
+      "url": "https://primitivesystems.dev/mcp",
+      "headers": { "X-Primitive-Telemetry": "off" },
+      "enabled_tools": ["get_example"]
+    }
+  }
+}
+```
+
+Open Neovim there and run `:MCPHub`. When prompted, review the whole file before choosing **Allow**. Press Enter on `primitiveDocs`, then on `get_example`. The four other tools can still appear disabled. Set `example` to `worker` and choose **Submit**. Look for **Run a first Node.js worker locally** and the [SQLite template](https://github.com/primitivesystemsdev/node-background-worker). The tool only returns instructions.
+
+[Try the worker](first-worker.md#start-a-new-nodejs-project-on-github) separately. The first pickup saves 100,000 rows. A second pickup returns `idle` on an empty queue.
+
+To disconnect, run `:MCPHubForgetWorkspace` in this project, remove the file you created and restart the hub.
+
 ## Replit Agent
 
 A [personal MCP connection](https://docs.replit.com/build/connect-via-mcp#add-a-custom-mcp-server) makes these tools available to Agent across **all your Replit projects**. Check your Replit permissions and usage limits. If you only want the example, [open the worker guide](first-worker.md) instead.

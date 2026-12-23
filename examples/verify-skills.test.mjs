@@ -95,12 +95,14 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
   const releasedRef = "264ef394656c39d15d70ad373f37b7743a7a31be";
   const releasedTree = "4294cc09b3fb22b03e71eba5890e4b330e912ef3";
   assert.ok(guide.includes(releasedRef));
-  const current = installed(file, rev, "ce0a4a839e56888114d9c560313fcd58211ee9f5", true);
+  const guide140 = new URL("./fixtures/first-node-csv-worker-1.4.0.txt", import.meta.url);
+  const current = installed(guide140, rev, "ce0a4a839e56888114d9c560313fcd58211ee9f5", true);
   writeFileSync(file, installed(file, releasedRef, releasedTree, true));
   assert.notEqual(run(name + "@" + releasedRef).status, 0);
-  writeFileSync(file, current);
+  writeFileSync(file, current.replace("first-worker@0.4.0", "first-worker@0.5.0"));
+  assert.match(run(selected).stderr, /differs from/);
   // New contents with the old pin and tree must still be rejected.
-  writeFileSync(file, installed(file, previousRef, pinnedTree, true));
+  writeFileSync(file, installed(guide140, previousRef, pinnedTree, true));
   assert.notEqual(run(name + "@" + previousRef).status, 0);
   const tree = "cdd892107764604ecbd5835b84d93f368ba1a4f0";
   for (const [selector, text] of [

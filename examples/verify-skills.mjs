@@ -133,10 +133,9 @@ if ([implementation, legacyTag, previousWorker, releaseWorker, pinnedWorker].inc
   const dir = new URL("../skills/" + implementation + "/", import.meta.url);
   assert.deepEqual(await readdir(dir), ["SKILL.md"]);
   // Keep verifying earlier installs against their released source.
-  const version = selection === releaseWorker ? "1.3.0" : selection === previousWorker ? "1.1.0" : "1.0.1";
-  const bytes = await readFile(selection === pinnedWorker
-    ? new URL("SKILL.md", dir)
-    : new URL(`./fixtures/${implementation}-${version}.txt`, import.meta.url));
+  const version = selection === pinnedWorker ? "1.4.0" : selection === releaseWorker ? "1.3.0" :
+    selection === previousWorker ? "1.1.0" : "1.0.1";
+  const bytes = await readFile(new URL(`./fixtures/${implementation}-${version}.txt`, import.meta.url));
   await checkCopies(implementation, bytes, "sha256:" + hash("sha256", bytes));
 }
 const skills = offline ? [] : JSON.parse(await read(index + "/index.json")).skills;
