@@ -2,7 +2,7 @@
 
 [Primitive Systems](https://primitivesystems.dev/) runs managed TypeScript background jobs. A Next.js route submits JSON and returns a run ID. The worker can finish after the web server restarts. When the customer comes back, your app checks ownership before serving private artifacts such as a CSV.
 
-**[Adding your first worker?](docs/first-worker.md)** Run `node examples/check.mjs` with Node 24.20+ on the 24.x line. A worker commits a CSV and crashes. See why a retry can create two records even when both files have the same hash. No install, network or account required.
+**[Adding your first worker?](docs/first-worker.md)** Run `node examples/check.mjs` with Node 24.20+ on the 24.x line. A worker commits a CSV and crashes. See why a retry can create two records even when both files have the same hash. No install, network or account required. Without a checkout, [try the GitHub package with npm](docs/first-worker.md#try-a-worker-without-cloning-this-repository).
 
 **[Use the Next.js starter](https://github.com/primitivesystemsdev/nextjs-background-jobs)** for a private CSV export that survives a lost reply and a worker restart. Run the full recovery test locally without an account. If you already have a backend, [see the TypeScript SDK](https://github.com/primitivesystemsdev/typescript-sdk).
 

@@ -14,6 +14,8 @@ test("the Git package exposes the same tool and includes its shared checker", ()
     "opencode/job-input/index.js",
     "examples/check-job-input.mjs",
     "examples/check-job-input.d.mts",
+    "examples/first-worker.mjs",
+    "examples/worker-crash.mjs",
   ]);
 });
 

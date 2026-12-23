@@ -4,6 +4,18 @@ A customer clicks **Export**, closes the tab and returns after a deploy. They sh
 
 If the work can finish comfortably in the request, keep it there. A Node worker thread helps when a calculation blocks the event loop. If the work must survive the app stopping, save it somewhere the next process can find.
 
+## Try a worker without cloning this repository
+
+Use Node 24.20+ on 24.x, npm 11 and Git. Review the [command](../examples/first-worker.mjs) and [worker](../examples/worker-crash.mjs) first. Run this in an empty directory.
+
+```sh
+npm exec --ignore-scripts --yes --package=github:primitivesystemsdev/examples#main -- primitive-first-worker
+```
+
+npm fetches the GitHub package into its cache. Replace `main` with the full commit you reviewed to pin the code. No account or API key is needed. The command runs locally with temporary SQLite files. It never submits a job or changes the app.
+
+For a script, append `--json`. Check for a zero exit code, `schemaVersion` 1 and two cases. Each should show the first attempt exiting with 42 and its retry exiting with 0. The two record counts should be 1 and 2. Treat a failed check as inconclusive.
+
 ## See what happens when the worker stops
 
 With Node 24.20+ on the 24.x line, run this from the examples checkout. It needs no packages, network or account.
