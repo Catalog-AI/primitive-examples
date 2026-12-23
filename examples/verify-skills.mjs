@@ -17,7 +17,14 @@ const [mode, project, ...targets] = args;
 // Exact bytes from the GitHub CLI 2.94.0 project installs in docs/plugins.md.
 // This includes all generated metadata. Do not ignore or strip unknown fields.
 const githubRef = "1c8d8c0fa3f0806a2dc78775eea4d6eb149e726a";
+const implementation = "first-node-csv-worker";
 const githubCopies = new Map([
+  [implementation, {
+    ref: "fec546c12838c6d315748eb86bcc35762f2ba2db",
+    source: "d39d999e437187fb705966040c6b6bbe093c2b75a7fad5e764f33884a6b6012a",
+    installed: "51a790e262ca6184d82a2c8e143d1f7c72fe96b72c82933c7d41ffb5dd7dc192",
+    size: 4108,
+  }],
   ["diagnose-job-retries", {
     source: "90b313ef34fa30d2401c0c90e3558ee84bfc9b43d388089747904c481c1c58b0",
     installed: "5222b67bf0d865b315faa1b7c883308e6b1c312371aee9d13ebb95c435b5ddbe",
@@ -32,10 +39,11 @@ const githubCopies = new Map([
 const github = mode === "--gh-installed";
 const selection = github ? targets.shift() : undefined;
 const copy = githubCopies.get(selection);
+if (github) clients.set("github-copilot", ".agents");
 if (args.length) {
-  assert(offline && (github ? copy && Object.hasOwn(aliases, selection) : mode === "--installed") && project && targets.length &&
-    targets.every(t => clients.has(t)) && new Set(targets).size === targets.length,
-  "Use --offline --installed PATH or --offline --gh-installed PATH SKILL followed by codex, claude-code or both");
+  assert(offline && (github ? copy : mode === "--installed") && project && targets.length &&
+    targets.every(t => clients.has(t)) && new Set(targets.map(t => clients.get(t))).size === targets.length,
+  "Use --offline --installed PATH or --offline --gh-installed PATH SKILL followed by one client per directory (codex or github-copilot, claude-code)");
 }
 async function read(path) {
   const response = await fetch(site + path, {
@@ -45,6 +53,14 @@ async function read(path) {
   });
   assert.equal(response.status, 200, path);
   return Buffer.from(await response.arrayBuffer());
+}
+// The implementation skill contains commands. It has its own reviewed pin and
+// is intentionally absent from the two read-only aliases on the public site.
+if (selection === implementation) {
+  const dir = new URL("../skills/" + implementation + "/", import.meta.url);
+  assert.deepEqual(await readdir(dir), ["SKILL.md"]);
+  const bytes = await readFile(new URL("SKILL.md", dir));
+  await checkCopies(implementation, bytes, "sha256:" + hash("sha256", bytes));
 }
 const skills = offline ? [] : JSON.parse(await read(index + "/index.json")).skills;
 if (!offline) assert.deepEqual(skills.map(s => s.name).sort(), Object.keys(aliases).sort());
@@ -84,6 +100,10 @@ for (const [name, alias] of Object.entries(aliases)) {
     assert.equal(item.digest, digest);
     for (const path of [route, alias]) assert.deepEqual(await read(path), bytes, path);
   }
+  await checkCopies(name, bytes, digest);
+}
+
+async function checkCopies(name, bytes, digest) {
   if (copy) assert.equal(digest, "sha256:" + copy.source, "Source changed since the pinned GitHub CLI install");
   for (const target of targets) {
     let installed = project;
@@ -100,6 +120,6 @@ for (const [name, alias] of Object.entries(aliases)) {
     assert(copy ? hash("sha256", saved) === copy.installed : bytes.equals(saved), target + " " + name + " differs from the reviewed file");
     console.log(target, name, "matches");
   }
-  if (github) console.log(name, "GitHub CLI", githubRef, "sha256:" + copy.installed);
+  if (github) console.log(name, "GitHub CLI", copy.ref ?? githubRef, "sha256:" + copy.installed);
   else console.log(name, digest, offline ? "local" : "live");
 }
