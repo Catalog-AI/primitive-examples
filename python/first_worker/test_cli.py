@@ -133,7 +133,7 @@ class WorkCommandTest(unittest.TestCase):
 
     def command(self, *args):
         return {
-            "args": [sys.executable, "-BS", "-m", "first_worker", "work", *args],
+            "args": [sys.executable, "-BS", "-m", "first_worker", *args],
             "cwd": self.path.parent,
             "env": {
                 **os.environ,
@@ -142,7 +142,10 @@ class WorkCommandTest(unittest.TestCase):
             "text": True,
         }
 
-    def work(self, *args, error=None, code=1):
+    def work(self, *args, **options):
+        return self.invoke("work", *args, **options)
+
+    def invoke(self, *args, error=None, code=1):
         process = subprocess.run(
             **self.command(*args), capture_output=True, timeout=15, check=False
         )
@@ -159,7 +162,7 @@ class WorkCommandTest(unittest.TestCase):
         other = record_stock(self.db, 2, 2, 50, local.TARGET)
         start(self.db, self.api, 2, other)
         with subprocess.Popen(
-            **self.command("--wait-for-approval", "5"),
+            **self.command("work", "--wait-for-approval", "5"),
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
         ) as worker:
@@ -288,6 +291,42 @@ class WorkCommandTest(unittest.TestCase):
         self.work(error="unconfirmed")
         self.work("--wait-for-approval", "5", error="unconfirmed")
         self.assertIsNone(self.db.execute("SELECT answer FROM demo").fetchone()[0])
+        self.assertIsNone(self.db.execute("SELECT run FROM forecasts").fetchone()[0])
+
+    def test_local_receipt_without_a_server(self):
+        self.db.execute("DROP TABLE demo_session")
+        ready = {"revision": self.revision, "state": "ready"}
+        self.assertEqual(self.invoke("receipt"), ready)
+        with self.assertRaises(Stopped):
+            start(self.db, local.LocalJob(self.path, lose_reply=True), 1, self.revision)
+        self.assertEqual(self.invoke("receipt"), {**ready, "state": "unconfirmed"})
+        self.assertIsNone(self.db.execute("SELECT run FROM forecasts").fetchone()[0])
+
+        recover = ("receipt", "--recover", self.revision)
+        for _ in range(2):
+            self.assertEqual(self.invoke(*recover), {**ready, "state": "pending"})
+        jobs = self.db.execute("SELECT count(*), count(answer) FROM demo").fetchone()
+        self.assertEqual(tuple(jobs), (1, 0))
+        self.assertEqual(local.work(self.path, self.revision), EXPECTED)
+
+    def test_receipt_does_not_approve_or_create_a_job(self):
+        recover = ("receipt", "--recover", self.revision)
+        self.invoke(*recover, error="saved local approval")
+        self.db.execute("UPDATE forecasts SET sent=1")
+        self.invoke(*recover, error="saved local approval")
+        self.assertEqual(self.db.execute("SELECT count(*) FROM demo").fetchone()[0], 0)
+        self.assertIsNone(self.db.execute("SELECT run FROM forecasts").fetchone()[0])
+
+    def test_receipt_rejects_a_different_revision_session_or_input(self):
+        with self.assertRaises(Stopped):
+            start(self.db, local.LocalJob(self.path, lose_reply=True), 1, self.revision)
+        recover = ("receipt", "--recover")
+        self.invoke(*recover, "another", error="saved local approval")
+        self.db.execute("UPDATE demo_session SET revision='another'")
+        self.invoke(*recover, self.revision, error="saved local approval")
+        self.db.execute("UPDATE demo_session SET revision=?", (self.revision,))
+        self.db.execute("UPDATE demo SET stock=301")
+        self.invoke(*recover, self.revision, error="saved local approval")
         self.assertIsNone(self.db.execute("SELECT run FROM forecasts").fetchone()[0])
 
     def test_work_after_a_transfer_leaves_the_old_request_alone(self):
