@@ -1,18 +1,25 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
+import { constants } from "node:fs";
+import { lstat, open } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { pipeline } from "node:stream/promises";
 import { promisify } from "node:util";
+import { checkJobInput } from "../check-job-input.mjs";
 
 const run = promisify(execFile);
 const cli = fileURLToPath(new URL("../first-worker.mjs", import.meta.url));
 
 export default function firstExport(pi) {
-  pi.registerCommand("first-export", {
-    description: "Create a local SQLite worker and replay a synthetic CSV export",
-    async handler(args, ctx) {
-      if (!ctx.hasUI || ctx.mode !== "tui") throw new Error("Use /first-export in the Pi terminal.");
-      if (args.trim()) return ctx.ui.notify("Usage: /first-export", "warning");
+  register("first-export", "Create a local SQLite worker and replay a synthetic CSV export");
+  register("first-job", "Queue sample.json for your TypeScript or JavaScript function without running it");
+
+  function register(name, description) {
+    pi.registerCommand(name, { description, handler });
+    async function handler(args, ctx) {
+      if (!ctx.hasUI || ctx.mode !== "tui") throw new Error(`Use /${name} in the Pi terminal.`);
+      if (args.trim()) return ctx.ui.notify(`Usage: /${name}`, "warning");
       if (ctx.isProjectTrusted?.() !== true) {
         return ctx.ui.notify("Use a private project you trust in Pi.", "warning");
       }
@@ -23,28 +30,32 @@ export default function firstExport(pi) {
 
       const { cwd, signal } = ctx;
       if (signal?.aborted) return;
+      const changed = () => cwd !== ctx.cwd || ctx.isProjectTrusted() !== true;
+      async function node(at, argv, input) {
+        signal?.throwIfAborted();
+        if (changed()) throw new Error("Project changed");
+        const task = run(process.execPath, argv, { cwd: at, env: {}, signal, timeout: 30_000, maxBuffer: 65_536 });
+        if (input) await Promise.all([task, pipeline([input], task.child.stdin)]);
+        return task;
+      }
+
+      if (name === "first-job") return stageJob(ctx, cwd, changed, node);
       const dir = join(cwd, "first-export");
       const yes = await ctx.ui.confirm("Create a CSV worker?",
         `Create ${dir}, save a synthetic request, process it and retry it with Node. The CSV stays in SQLite.`,
         { signal });
       if (yes !== true || signal?.aborted) return;
 
-      const changed = () => cwd !== ctx.cwd || ctx.isProjectTrusted() !== true;
       if (changed()) return ctx.ui.notify("Project or trust changed. Nothing created.", "warning");
 
-      async function node(at, ...argv) {
-        signal?.throwIfAborted();
-        if (changed()) throw new Error("Project changed");
-        return run(process.execPath, argv, { cwd: at, env: {}, signal, timeout: 30_000, maxBuffer: 65_536 });
-      }
       async function worker(...argv) {
-        return JSON.parse((await node(dir, "worker.mjs", ...argv)).stdout);
+        return JSON.parse((await node(dir, ["worker.mjs", ...argv])).stdout);
       }
 
       let created = false;
       try {
         // The CLI creates the directory exclusively. Never execute a pre-existing worker.
-        await node(cwd, cli, "--init");
+        await node(cwd, [cli, "--init"]);
         created = true;
         const request = { id: "november", month: "2026-11" };
         assert.deepEqual(await worker("request", request.id, request.month), { ...request, status: "pending" });
@@ -63,6 +74,63 @@ export default function firstExport(pi) {
           ? "Could not verify the export. Check first-export/README.md."
           : "Could not create first-export. Use a fresh private directory.", "error");
       }
-    },
-  });
+    }
+  }
+}
+
+async function stageJob(ctx, cwd, changed, node) {
+  const { ui, signal } = ctx;
+  const spec = await ui.input("ESM file and named export", "./src/report.ts#buildReport", { signal });
+  if (!spec || signal?.aborted || changed()) return;
+  if (!spec.startsWith("./") || /[\x00-\x1f\x7f]/.test(spec))
+    return ui.notify("Use ./src/report.ts#buildReport or a named .mjs export.", "warning");
+
+  const dir = join(cwd, "first-job");
+  const yes = await ui.confirm("Save one pending request?",
+    `Read synthetic sample.json and ${spec}. Create ${dir} and store the input in SQLite. Your function will not run.`,
+    { signal });
+  if (yes !== true || signal?.aborted || changed()) return;
+
+  let problem = "Use a regular sample.json with up to 256 KiB of synthetic JSON.";
+  try {
+    const file = join(cwd, "sample.json");
+    const info = await lstat(file);
+    if (!info.isFile() || info.nlink !== 1 || info.size > 262144) return ui.notify(problem, "error");
+    // Bound the read even if an editor replaces or extends the file.
+    const handle = await open(file, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+    const input = Buffer.alloc(info.size);
+    try {
+      const current = await handle.stat();
+      if (current.dev !== info.dev || current.ino !== info.ino || !current.isFile() || current.nlink !== 1)
+        return ui.notify(problem, "error");
+      let used = 0;
+      while (used < input.length) {
+        signal?.throwIfAborted();
+        const { bytesRead } = await handle.read(input, used, input.length - used);
+        if (!bytesRead) break;
+        used += bytesRead;
+      }
+      const after = await handle.stat();
+      if (used !== info.size || info.size !== after.size || info.mtimeMs !== after.mtimeMs)
+        return ui.notify("Finish saving sample.json and try again.", "warning");
+    } finally {
+      await handle.close();
+    }
+    const check = checkJobInput(input);
+    if (!check.ok) return ui.notify(check.error.message, "error");
+
+    // Only use request and status in the worker we just created. Never import the app from Pi.
+    problem = "Check the relative entry and export name. Preserve any existing first-job directory.";
+    await node(cwd, [cli, "--init", "--from", spec]);
+    problem = "Before retrying, run node first-job/worker.mjs status report-1.";
+    const pending = { id: "report-1", status: "pending" };
+    const request = await node(dir, ["worker.mjs", "request", pending.id], input);
+    assert.deepEqual(JSON.parse(request.stdout), pending);
+    const saved = await node(dir, ["worker.mjs", "status", pending.id]);
+    assert.deepEqual(JSON.parse(saved.stdout), pending);
+    ui.notify("report-1 is pending. Review first-job/job.json and your code. In a new terminal at the same root, run\n" +
+      "node first-job/worker.mjs work-next\nnode first-job/worker.mjs result report-1", "info");
+  } catch {
+    ui.notify(problem, "error");
+  }
 }

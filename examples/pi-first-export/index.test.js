@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -7,24 +8,24 @@ import { DatabaseSync } from "node:sqlite";
 import test from "node:test";
 import firstExport from "./index.js";
 
-function fixture(t) {
+function fixture(t, name = "first-export") {
   const cwd = mkdtempSync(join(tmpdir(), "pi local export-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   const commands = [];
   firstExport({ registerCommand: (name, { handler }) => commands.push({ name, handler }) });
-  assert.deepEqual(commands.map(c => c.name), ["first-export"]);
+  assert.deepEqual(commands.map(c => c.name), ["first-export", "first-job"]);
   const notices = [];
   const ctx = {
     cwd, hasUI: true, mode: "tui", isProjectTrusted: () => true,
     ui: {
       confirm: async (_, message) => {
-        assert.ok(message.includes(join(cwd, "first-export")));
+        assert.ok(message.includes(join(cwd, name)));
         return true;
       },
       notify: (_, level) => notices.push(level),
     },
   };
-  return { cwd, ctx, notices, command: commands[0].handler };
+  return { cwd, ctx, notices, command: commands.find(c => c.name === name).handler };
 }
 
 test("only an explicitly confirmed command in the same trusted terminal project can write", async (t) => {
@@ -95,4 +96,66 @@ test("an existing link never runs a worker", { skip: process.platform === "win32
   await command("", ctx);
   assert.deepEqual(notices, ["error"]);
   assert.deepEqual(readdirSync(other), ["worker.mjs"]);
+});
+
+test("first-job stops before setup on cancellation, a trust change or invalid input", async (t) => {
+  const { cwd, ctx, command, notices } = fixture(t, "first-job");
+  await assert.rejects(command("", { ...ctx, mode: "rpc" }), /first-job/);
+  await command("extra", ctx);
+  await command("", { ...ctx, isProjectTrusted: () => false });
+  await command("", { ...ctx, signal: AbortSignal.abort() });
+  assert.deepEqual(notices, ["warning", "warning"]);
+  const sample = join(cwd, "sample.json");
+  writeFileSync(sample, '{"amount":9007199254740993}');
+  writeFileSync(join(cwd, "sum.mjs"), "export const sum = x => x.amount;");
+  ctx.ui.input = async () => undefined;
+  await command("", ctx);
+  ctx.ui.input = async () => "./sum.mjs#sum";
+  await command("", { ...ctx, ui: { ...ctx.ui, confirm: async () => false } });
+  await command("", ctx);
+  assert.deepEqual(notices, ["warning", "warning", "error"]);
+  writeFileSync(sample, " ".repeat(262145));
+  await command("", ctx);
+  assert.deepEqual(notices, ["warning", "warning", "error", "error"]);
+  writeFileSync(sample, '{"amount":8}');
+  ctx.ui.confirm = async () => {
+    ctx.isProjectTrusted = () => false;
+    return true;
+  };
+  await command("", ctx);
+  assert.deepEqual(readdirSync(cwd).sort(), ["sample.json", "sum.mjs"]);
+});
+
+test("first-job saves the original request without loading the function, then Node picks it up", async (t) => {
+  const { cwd, ctx, command, notices } = fixture(t, "first-job");
+  const sample = '{ "orders": [7, 12] }\r\n';
+  writeFileSync(join(cwd, "sample.json"), sample);
+  writeFileSync(join(cwd, "my report.ts"), `
+    import { writeFileSync } from "node:fs";
+    writeFileSync(new URL("./loaded", import.meta.url), "yes");
+    export function total({ orders }: { orders: number[] }) {
+      return { total: orders.reduce((a, b) => a + b, 0) };
+    }
+  `);
+  ctx.ui.input = async () => "./my report.ts#total";
+  await command("", ctx);
+  assert.deepEqual(notices, ["info"]);
+  const worker = (...args) => JSON.parse(execFileSync(process.execPath,
+    ["first-job/worker.mjs", ...args], { cwd, env: {}, timeout: 10000 }));
+  assert.deepEqual(worker("status", "report-1"), { id: "report-1", status: "pending" });
+  const db = new DatabaseSync(join(cwd, "first-job", "requests.sqlite"), { readOnly: true });
+  try {
+    assert.equal(db.prepare("SELECT input FROM requests").get().input, sample);
+  } finally {
+    db.close();
+  }
+  assert.ok(!readdirSync(cwd).includes("loaded"));
+  const receipt = worker("work-next");
+  assert.equal(receipt.status, "succeeded");
+  assert.deepEqual(worker("result", "report-1"), { total: 19 });
+  assert.equal(readFileSync(join(cwd, "loaded"), "utf8"), "yes");
+  await command("", ctx);
+  assert.deepEqual(notices, ["info", "error"]);
+  assert.deepEqual(worker("status", "report-1"), receipt);
+  assert.deepEqual(worker("work-next"), { status: "idle" });
 });
