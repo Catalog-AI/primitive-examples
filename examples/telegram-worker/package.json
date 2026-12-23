@@ -1,0 +1,10 @@
+{
+  "name": "telegram-worker",
+  "private": true,
+  "dependencies": {
+    "grammy": "1.48.0"
+  },
+  "devDependencies": {
+    "@primitivesystemsdev/first-worker": "0.5.0"
+  }
+}

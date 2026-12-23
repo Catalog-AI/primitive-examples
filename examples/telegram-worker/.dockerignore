@@ -1,0 +1,7 @@
+*
+!package.json
+!package-lock.json
+!staff.mjs
+!report.mjs
+!bot.mjs
+!demo.mjs
