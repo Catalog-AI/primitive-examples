@@ -1,6 +1,8 @@
 # Find a background worker with shadcn MCP
 
-For a single install, [add the report directly from GitHub](https://github.com/primitivesystemsdev/examples/blob/d68a9359ea761b5bf7f2d790d9453c328c61e644/examples/own-function/README.md#install-the-report-in-an-existing-app). To let teammates and the [shadcn MCP server](https://ui.shadcn.com/docs/mcp) find both examples by description later, configure a project alias.
+For a single install, [add the report directly from GitHub](../examples/own-function/README.md#install-the-report-in-an-existing-app). To let teammates and the [shadcn MCP server](https://ui.shadcn.com/docs/mcp) find both examples by description later, configure a project alias.
+
+Use the direct install for [two worker routes in one app](../examples/own-function/INSTALL.md#add-a-second-job-without-replacing-the-first) or [continuous pickup](../examples/own-function/README.md#keep-a-worker-running-in-a-terminal). The alias below installs the original 1.0.0 release.
 
 ## Let this project search both examples
 
