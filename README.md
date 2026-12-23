@@ -51,6 +51,7 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 | Start a job from a TanStack Start server function | [Recover a dropped reply and reload the forecast in the same session](tanstack-start/README.md) |
 | A Cloudflare Queues consumer runs out of CPU | [Resume a report from a D1 checkpoint and test a failed continuation](examples/cloudflare-queues/README.md) |
 | A Vercel Workflow lost the receipt for a background job | [Retry the submit and wake a sleeping workflow locally](workflow-devkit/README.md) |
+| Two Nitro tasks return the same report | [Save separate SQLite requests and pick up the second after a restart](examples/nitro-reports/README.md) |
 | Recover a price audit after a Nuxt restart | [Save the receipt before HTTP 202 and keep the report private to one session](nuxt/README.md) |
 | Run a background job from an Astro Action | [Find missing article links and recover the report without browser JavaScript](astro/README.md) |
 | Add a first worker to a Hono API | [Return HTTP 202, recover a lost receipt and check who can read the result](hono/README.md) |
