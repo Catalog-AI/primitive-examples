@@ -4,6 +4,8 @@ A shop owner requests a CSV for up to 120 stores, closes the tab and comes back 
 
 If the calculation fits the request, keep it there. [Supabase background tasks](https://supabase.com/docs/guides/functions/background-tasks) can continue after the response, within [worker limits](https://supabase.com/docs/guides/functions/limits). For longer calculations, save the request before sending it elsewhere. [Temporary files](https://supabase.com/docs/guides/functions/ephemeral-storage) can disappear between invocations.
 
+If the calculation fits in SQL, [save the result with Supabase Queues](../supabase-queues/README.md). The SQL example keeps the data in Postgres and needs no separate compute service.
+
 ## Try the request cycle offline
 
 From the repository root on Node 24.20, run
