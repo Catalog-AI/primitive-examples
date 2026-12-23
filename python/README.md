@@ -123,6 +123,27 @@ to check them independently.
    the second checks the saved submission inside the SQLite transaction
    before it can send anything to the worker.
 
+### Restart the app immediately after approval
+
+From the same environment, run the [offline demo](chat_recovery_demo.py).
+
+```sh
+python -B python/chat_recovery_demo.py
+```
+
+The demo starts a separate Python process, approves a synthetic forecast
+and stops the process before it can answer the chat. It repeats the exercise
+with the submission reply dropped. Both times the test worker accepts one
+request. A fresh chat gets only the saved selection and read access to SQLite.
+
+| What the app saved | New chat after the stop | New chat after the app checks for a result |
+| --- | --- | --- |
+| Run ID | `pending` | `succeeded` |
+| Submission record without a run ID | `unconfirmed` | `unconfirmed` |
+
+Neither chat submits another forecast. The second case needs reconciliation
+outside the chat. The last line of output gives both observations as JSON.
+
 ## Verify a free hosted export from Python
 
 [This client](free_export.py) runs the built-in `worker-crash` job with 200 synthetic rows. It leaves your FastAPI app and inventory data local. You only need Python 3.11 or later. No package install, account, project key or payment method is required.
