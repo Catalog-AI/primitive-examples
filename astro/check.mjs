@@ -103,6 +103,22 @@ const workspaceId = "ws_" + "1".repeat(32);
 const projectId = "prj_" + "2".repeat(32);
 const version = "ver_" + "3".repeat(32);
 const credentials = { workspaceId, projectId, version, apiKey: "synthetic" };
+// Rebuild this single-file job with the 0.2.0 preview settings. A stale pin must fail.
+const { build } = await import("esbuild");
+const { hash } = await import("node:crypto");
+const bundle = await build({
+  entryPoints: ["jobs/link-review.ts"], platform: "node", target: "node24",
+  bundle: true, minify: true, write: false, format: "esm", tsconfigRaw: {}, legalComments: "none",
+});
+// JSON object order can change when the service reads the schema from storage.
+const { properties, ...schema } = manifest.inputSchema;
+const reviewed = {
+  id: version, name: job.name, active: true, createdAt: "2026-01-15T12:00:00.000Z",
+  digest: hash("sha256", bundle.outputFiles[0].contents),
+  timeoutSeconds: job.timeoutSeconds, maxAttempts: job.maxAttempts,
+  inputSchema: { properties, ...schema },
+};
+let current = reviewed;
 const intercept = mock.method(globalThis, "fetch", async (url, init) => {
   assert.equal(init.method, "GET");
   assert.equal(init.headers.authorization, "Bearer synthetic");
@@ -111,14 +127,26 @@ const intercept = mock.method(globalThis, "fetch", async (url, init) => {
   });
   assert.equal(url, "https://primitivesystems.dev/v1/jobs");
   return Response.json({ items: [{
-    name: job.name, activeVersionId: version, versions: [{ id: version, ...manifest }],
+    name: job.name, activeVersionId: version, versions: [current],
   }] });
 });
 try {
   assert.equal((await hosted(credentials)).target, projectId + "/" + version);
   await assert.rejects(hosted({ ...credentials, projectId: "prj_" + "4".repeat(32) }), /project/);
   await assert.rejects(hosted({ ...credentials, version: "ver_" + "5".repeat(32) }), /active job/);
-  console.log("Hosted configuration checked with in-memory responses only.");
+  const changed = structuredClone(reviewed.inputSchema);
+  changed.properties.pages.items.properties.links.maxItems++;
+  for (const [override, reason] of [
+    [{ active: false }, /active job/], [{ name: "other" }, /active job/],
+    [{ timeoutSeconds: 121 }, /settings/], [{ maxAttempts: 1 }, /settings/],
+    [{ digest: "f".repeat(64) }, /digest/], [{ digest: undefined }, /digest/],
+    [{ inputSchema: changed }, /schema/], [{ inputSchema: undefined }, /schema/],
+  ]) {
+    current = { ...reviewed, ...override };
+    await assert.rejects(hosted(credentials), reason);
+  }
+  assert.ok(intercept.mock.calls.every(({ arguments: [, init] }) => init.method === "GET"));
+  console.log("Hosted version, digest and schema checked with in-memory reads only.");
 } finally {
   intercept.mock.restore();
 }
