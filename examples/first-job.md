@@ -18,7 +18,13 @@ node --input-type=module -e '
 '
 ```
 
-If you need to change the entry, use a fresh project copy and run `--init` again. Existing requests stay bound to the original file.
+## Use a second function or change this one
+
+Before saving a new ID, `request` checks the entry file against `job.json` without importing it. If the file changed or went missing, an exact retry of a saved request can still recover its receipt. The check covers only the entry file. Keep its dependencies stable too.
+
+Review pending IDs before switching. Finish them only with the code intended for them. For a second function or a revised entry, review the new code and repeat the installer command with an unused label. For example, adding `--name v2` after `--init --from ./src/report.ts#buildReport` creates `first-job-v2`. Use the matching `./first-job-v2/client.mjs` and `node first-job-v2/worker.mjs`.
+
+Installing a new worker leaves existing workers unchanged. Each directory has its own queue. Keep the directory, ID and original input bytes together for retries. The same ID in another queue starts independent work.
 
 ## Try one request
 
@@ -59,7 +65,7 @@ if (reply.ok) {
 ```
 
 - Use a private local Node project with persistent disk. In a server, authorize the caller and retain the original bytes before using the helper. A pending receipt lets a handler return HTTP 202.
-- A successful call returns `{ ok: true, receipt }`. A failed call returns `{ ok: false, outcome }`. The helper rejects invalid arguments with `not_started`. Use `unknown` as a reason to investigate. A deadline, missing record or conflicting input can all lead to that outcome.
+- A successful call returns `{ ok: true, receipt }`. A failed call returns `{ ok: false, outcome }`. The helper rejects invalid arguments with `not_started`. Use `unknown` as a reason to investigate. A deadline, missing record, changed entry or conflicting input can all lead to that outcome.
 - If a request reply was lost, check by repeating the same ID and bytes. Status alone does not establish what input was saved. The helper never retries for you.
 - Both calls take an optional final argument such as `{ timeoutMs: 5000 }`. The limit applies to the short helper process. It defaults to 10 seconds and does not limit calculation time.
 

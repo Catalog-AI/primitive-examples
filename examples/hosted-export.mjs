@@ -79,7 +79,7 @@ function parse(bytes) {
   return value;
 }
 
-export function failureMessage(error) {
+export function failureMessage(error, { workerCli = false } = {}) {
   const known = error instanceof TrialError;
   const status = known ? error.status : null;
   const cleanup =
@@ -89,10 +89,13 @@ export function failureMessage(error) {
         ? "The client did not receive a trial token it could use."
         : "Cleanup remains unconfirmed.";
   if (status === 429 || (known && error.cleanupLimited)) {
+    const offline = workerCli
+      ? "Replace the hosted flag with --json in the same first-worker command to check SQLite retries locally. Expect one record with the same request ID and two with a changed ID. "
+      : "From the examples repository root, run node examples/check.mjs for the local SQLite proof, or node --test examples/hosted-export.test.mjs for simulated API checks. ";
     return (
       "Free trial verification incomplete (HTTP 429). A request or capacity limit was reached. " +
       cleanup + " Stop submitting jobs. Do not open a new trial, switch keys or buy credits to retry. " +
-      "Run node examples/check.mjs for the local SQLite proof, or node --test examples/hosted-export.test.mjs for simulated API checks. " +
+      offline +
       "Report these as offline results. The hosted check is incomplete."
     );
   }

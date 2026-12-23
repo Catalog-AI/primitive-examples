@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join, sep } from "node:path";
 import { test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const command = fileURLToPath(new URL("./first-worker.mjs", import.meta.url));
 const worker = join("first-job", "worker.mjs");
@@ -414,6 +414,79 @@ test("a killed worker leaves the request pending and available to the next worke
     }
     assertPending(app);
   }
+});
+
+test("a changed entry blocks new IDs but keeps pending and completed receipts recoverable", t => {
+  const { app, entry, marker } = makeApp(t);
+  const original = readFileSync(entry);
+  const input = JSON.stringify({ values: [2, 3], note: canary });
+  const rejectNew = () => {
+    const result = job(app, ["request", "new"], input);
+    failed(result);
+    assert.match(result.stderr, /No new request saved.*--name/);
+  };
+  passed(init(app));
+  appendFileSync(entry, "// edited before the first request\n");
+  rejectNew();
+  assert(!existsSync(join(app, "first-job", "requests.sqlite")));
+  assert(!existsSync(marker));
+
+  writeFileSync(entry, original);
+  passed(job(app, ["request", "done"], input));
+  const receipt = printed(job(app, ["work-next"]), { status: "succeeded" });
+  const pending = printed(job(app, ["request", "waiting"], input), { status: "pending" });
+  for (const change of [() => appendFileSync(entry, "// revised\n"), () => rmSync(entry)]) {
+    change();
+    rejectNew();
+    printed(job(app, ["request", "done"], input), receipt);
+    printed(job(app, ["request", "waiting"], input), pending);
+    failed(job(app, ["request", "done"], input + " "));
+    assert.deepEqual(JSON.parse(passed(job(app, ["pending"])).stdout).ids, ["waiting"]);
+  }
+  assert.equal(readFileSync(marker, "utf8"), "imported\n");
+  writeFileSync(entry, original);
+  printed(job(app, ["work-next"]), { id: "waiting", status: "succeeded" });
+});
+
+test("a named worker runs the revised function in its own directory", async t => {
+  const { app, entry, marker } = makeApp(t);
+  const input = JSON.stringify({ values: [2, 3] });
+  passed(init(app));
+  passed(job(app, ["request", "same"], input));
+  passed(job(app, ["work-next"]));
+  writeFileSync(entry, readFileSync(entry, "utf8").replace("Résumé ✓", "revised"));
+
+  const args = [command, "--init", "--from", "./src/report.ts#buildReport", "--name", "v2"];
+  assert.match(passed(run(app, args)).stdout, /node first-job-v2\/worker\.mjs request/);
+  const dir = join(app, "first-job-v2");
+  const guide = readFileSync(join(dir, "README.md"), "utf8");
+  assert.match(guide, /from "\.\/first-job-v2\/client\.mjs"/);
+  assert.doesNotMatch(guide, /first-job\//);
+  const { requestJob, readJobStatus } = await import(pathToFileURL(join(dir, "client.mjs")));
+  const queued = await requestJob("same", Buffer.from(input));
+  assert.deepEqual(queued, { ok: true, receipt: { id: "same", status: "pending" } });
+  failed(run(app, args)); // Never replace an existing queue.
+  assert.deepEqual(await readJobStatus("same"), queued);
+  assert.equal(readFileSync(marker, "utf8"), "imported\n");
+  const next = (...args) => run(app, [join(dir, "worker.mjs"), ...args]);
+  printed(next("work-next"), { status: "succeeded" });
+  printed(next("result", "same"), { label: "revised" });
+  printed(job(app, ["result", "same"]), { label: "Résumé ✓" });
+
+  const invalid = await requestJob("bad", Buffer.from('{"mode":"throw"}'));
+  assert.equal(invalid.ok, true);
+  const error = next("work-next");
+  failed(error);
+  assert.match(error.stderr, /node first-job-v2\/worker\.mjs status bad/);
+});
+
+test("names are short labels and only apply to function workers", t => {
+  const { app } = makeApp(t);
+  for (const name of ["", "-draft", "a/b", "Two Words", "a".repeat(33)]) {
+    failed(run(app, [command, "--init", "--from", "./src/report.ts#buildReport", "--name", name]));
+  }
+  failed(run(app, [command, "--init", "--name", "v2"]));
+  assert.deepEqual(readdirSync(app).sort(), ["package.json", "src"]);
 });
 
 test("changing the entry after a request prevents its execution", (t) => {

@@ -9,7 +9,7 @@ the package on first use. The local exercise runs offline without an account,
 an API key or the SDK.
 
 ```sh
-npm exec --ignore-scripts --package=@primitivesystemsdev/first-worker@0.3.0 -- primitive-first-worker --json
+npm exec --ignore-scripts --package=@primitivesystemsdev/first-worker@0.4.0 -- primitive-first-worker --json
 ```
 
 Check that the command exits successfully. Both retries produce the same
@@ -32,7 +32,7 @@ runs top-level code. Review the module and its dependencies first.
 Choose a small synthetic `sample.json` that your calculation understands.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.3.0 --init --from ./src/report.ts#buildReport
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.4.0 --init --from ./src/report.ts#buildReport
 node first-job/worker.mjs request report-1 < sample.json
 ```
 
@@ -96,8 +96,31 @@ node first-job/worker.mjs work-next --id report-2
 The earlier request keeps its place. Plain `work-next` tries the oldest
 pending request. A finished ID returns its receipt without running again.
 Keep request IDs free of personal data. These commands are for function
-workers created with version 0.3.0. Installing a newer CLI leaves an
-existing worker unchanged.
+workers created with version 0.3.0 or later.
+
+### When you edit your function
+
+Each worker records the entry file it reviewed at setup. Starting with
+0.4.0, a changed or missing entry stops the worker from saving a new ID.
+A matching retry can still return a saved receipt. If the Node client
+reports `unknown`, retry the original ID and bytes from the command line
+to see the error. Check pending IDs before switching. To finish old work,
+restore the code and dependencies it used.
+
+For a second function or a revised report, review the code and use an
+unused name. This example creates `first-job-v2` beside `first-job`.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.4.0 --init --from ./src/report.ts#buildReport --name v2
+node first-job-v2/worker.mjs request report-3 < sample.json
+node first-job-v2/worker.mjs work-next --id report-3
+node first-job-v2/worker.mjs result report-3
+```
+
+Read new receipts through `./first-job-v2/client.mjs`. IDs and results
+belong to their own directory. Keep reading earlier requests through the
+original client. Installing a newer CLI leaves existing workers as they
+were. The file check covers only the entry, so review imports separately.
 
 ## Will my job input keep the same values?
 
@@ -106,8 +129,8 @@ numbers or merge fields. Use synthetic data. To reuse the pinned package,
 run these commands in a Bash or Zsh terminal.
 
 ```sh
-printf '%s' '{"orderId":9007199254740993}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.3.0 -- primitive-first-worker --check-input
-printf '%s' '{"orderId":"9007199254740993"}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.3.0 -- primitive-first-worker --check-input
+printf '%s' '{"orderId":9007199254740993}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.4.0 -- primitive-first-worker --check-input
+printf '%s' '{"orderId":"9007199254740993"}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.4.0 -- primitive-first-worker --check-input
 ```
 
 The first exits 1 with a `number` error. The second exits 0 with byte
@@ -125,7 +148,7 @@ path and never saves or submits the data. Check your job schema separately.
 From the directory where you want to create a new `first-export` folder, run
 
 ```sh
-npm exec --workspaces=false --ignore-scripts --package=@primitivesystemsdev/first-worker@0.3.0 -- primitive-first-worker --init
+npm exec --workspaces=false --ignore-scripts --package=@primitivesystemsdev/first-worker@0.4.0 -- primitive-first-worker --init
 cd first-export
 node --test worker.test.mjs
 node worker.mjs request november 2026-11
