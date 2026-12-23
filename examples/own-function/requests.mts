@@ -1,0 +1,107 @@
+// POST /reports/:id saves a job and returns 202. GET the same path for its status.
+// GET /reports/:id/result returns the owner's verified JSON once the worker finishes.
+import { readResult } from "./result.mts";
+import { Buffer } from "node:buffer";
+import { createHash } from "node:crypto";
+import { readJobStatus, requestJob } from "./first-job/client.mjs";
+
+const maxBytes = 262_144;
+
+function reply(status: number, body: Record<string, string>, headers: Record<string, string> = {}) {
+  return Response.json(body, { status, headers: { ...headers, "cache-control": "no-store" } });
+}
+
+// Never return the receipt itself. It holds the internal ID and result digest.
+function progress(status: "pending" | "succeeded", headers?: Record<string, string>) {
+  return reply(status === "succeeded" ? 200 : 202, { status }, headers);
+}
+
+// Match buildReport's input rules without running the slow function here.
+function isReportInput(value: unknown): boolean {
+  const validMs = (ms: unknown) => typeof ms === "number" && Number.isFinite(ms) && ms >= 0;
+  return typeof value === "object" && value !== null &&
+    "region" in value && typeof value.region === "string" && value.region.trim() !== "" &&
+    "budgetMs" in value && validMs(value.budgetMs) &&
+    "durationsMs" in value && Array.isArray(value.durationsMs) &&
+    value.durationsMs.length > 0 && value.durationsMs.every(validMs);
+}
+
+/** Returns undefined once the body exceeds maxBytes. */
+async function readBody(request: Request): Promise<Buffer | undefined> {
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  const reader = request.body?.getReader();
+  while (reader) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > maxBytes) {
+      void reader.cancel().catch(() => {});
+      return undefined;
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks);
+}
+
+/**
+ * Pass a stable, opaque userId from your server-side auth, never from the request.
+ * The caller chooses the report ID before its first POST and keeps it for retries.
+ */
+export async function handleReportRequest(request: Request, userId: string): Promise<Response> {
+  // Without this check, callers with no user ID would all share one owner.
+  if (typeof userId !== "string" || !userId) return reply(401, { error: "unauthenticated" });
+
+  const route = /^\/reports\/([a-z0-9][a-z0-9-]{0,63})(\/result)?$/.exec(new URL(request.url).pathname);
+  if (!route) return reply(404, { error: "not_found" });
+
+  const [, reportId, download] = route;
+  if (download && request.method !== "GET") {
+    return reply(405, { error: "method_not_allowed" }, { allow: "GET" });
+  }
+
+  // The JSON array keeps the boundary between the two values unambiguous.
+  const jobId = createHash("sha256").update(JSON.stringify([userId, reportId])).digest("hex");
+
+  if (request.method === "GET") {
+    const read = await readJobStatus(jobId);
+    // The client does not separate a missing job from a failed read, so neither do we.
+    // Another user's report gets this same reply.
+    if (!read.ok) return reply(503, { error: "status_unavailable" });
+    if (!download || read.receipt.status === "pending") return progress(read.receipt.status);
+
+    const result = await readResult(read.receipt);
+    if (!result.ok) return reply(503, { error: "result_unavailable" });
+    return new Response(result.bytes, {
+      headers: {
+        "cache-control": "no-store",
+        "content-type": "application/json",
+        "content-disposition": 'attachment; filename="report.json"',
+        "x-content-type-options": "nosniff",
+      },
+    });
+  }
+  if (request.method !== "POST") {
+    return reply(405, { error: "method_not_allowed" }, { allow: "GET, POST" });
+  }
+  if (!/^application\/json\s*(;|$)/i.test(request.headers.get("content-type") ?? "")) {
+    return reply(415, { error: "json_required" });
+  }
+
+  let input: Buffer | undefined;
+  try {
+    input = await readBody(request);
+    if (!input) return reply(413, { error: "too_large" });
+    const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(input);
+    if (!isReportInput(JSON.parse(text))) return reply(400, { error: "invalid_report" });
+  } catch {
+    return reply(400, { error: "invalid_report" });
+  }
+
+  // Send the original bytes, not reserialized JSON, so that a retry can match.
+  const saved = await requestJob(jobId, input);
+  if (saved.ok) return progress(saved.receipt.status, { location: `/reports/${reportId}` });
+  // After save_unknown, the caller should repeat this POST with the same path and bytes.
+  // A status read cannot confirm which input was saved, so do not substitute one here.
+  return reply(503, { error: saved.outcome === "unknown" ? "save_unknown" : "not_saved" });
+}

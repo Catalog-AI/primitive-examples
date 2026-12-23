@@ -9,7 +9,7 @@ If the work can finish comfortably in the request, keep it there. A Node worker 
 Use Node 24.20+ on 24.x and npm 11. Review the [command](../examples/first-worker.mjs) and [worker](../examples/worker-crash.mjs) first.
 
 ```sh
-npx --ignore-scripts --yes @primitivesystemsdev/first-worker@0.2.1
+npx --ignore-scripts --yes @primitivesystemsdev/first-worker@0.3.0
 ```
 
 npm downloads the package on first use. The worker runs offline with temporary SQLite files and needs no account or API key. On a restricted runner, set `TMPDIR` (`TEMP` on Windows) to a writable local directory before starting npm. The exercise never submits a job or changes the app.
@@ -23,7 +23,7 @@ The [example function](../examples/own-function/README.md) summarizes 20 request
 Use Node 24.20+ on 24.x and npm 11. From a checkout, run `node --test examples/own-function/worker.test.mjs` for a temporary local test. To keep a worker, open `examples/own-function` with no `first-job/` directory. Review the [worker code](../examples/function-worker.mjs) and [report](../examples/own-function/src/report.ts) first. npm downloads the CLI on first use.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.2.1 --init --from ./src/report.ts#buildReport
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.3.0 --init --from ./src/report.ts#buildReport
 node first-job/worker.mjs request sample-1 < sample.json
 ```
 
@@ -41,7 +41,7 @@ node first-job/worker.mjs result sample-1
 {"region":"São Paulo","requests":20,"p95Ms":260,"overBudget":2}
 ```
 
-If a calculation throws, check the ID in the error. For a function worker created with 0.2.1, `node first-job/worker.mjs pending` lists up to 20 waiting IDs. You can [run one later report by ID](../examples/first-job.md) while you investigate the oldest request. That earlier request keeps its place.
+If a calculation throws, check the ID in the error. For a function worker created with 0.2.1 or 0.3.0, `node first-job/worker.mjs pending` lists up to 20 waiting IDs. With 0.3.0, if `more` is true, run `node first-job/worker.mjs pending --after LAST_ID` with the last ID on the page. You can [run one later report by ID](../examples/first-job.md) while you investigate the oldest request. That earlier request keeps its place.
 
 For your own function, run the same commands from the trusted ESM package that owns the file. Change the path and export name, and supply a small synthetic `sample.json`. The function should take one JSON value and return plain JSON, up to 256 KiB each way. Node ignores `tsconfig.json` paths and needs file extensions in relative imports. [Check that Node can load the module](../examples/first-job.md#check-the-module-before-saving-a-request) before saving a request.
 
@@ -50,6 +50,29 @@ For your own function, run the same commands from the trusted ESM package that o
 This exercise stays on your machine. It doesn't deploy the function or submit a job to Primitive Systems, and you start the worker yourself. Your route still calls the function directly until you change it. When you do, save the request and its owner before replying, then check the owner before returning the result. [Choose where the job runs](#choose-where-the-job-runs) before using the hosted service.
 
 If the worker needs to survive losing the machine, [compare the same function with an SDK job](../examples/own-function/README.md#compare-the-same-report-with-the-typescript-sdk). Check its parser, cancellation and output locally, then verify the bundle before deciding whether to deploy it.
+
+### Queue it from your server
+
+A function worker created with 0.3.0 includes `first-job/client.mjs`. After `sample-1` succeeds, replay it in Bash or Zsh from the same directory.
+
+```sh
+node --input-type=module <<'JS'
+import { readFile } from "node:fs/promises";
+import { requestJob, readJobStatus } from "./first-job/client.mjs";
+
+const id = "sample-1";
+const saved = await requestJob(id, await readFile("sample.json"));
+if (!saved.ok) throw Error(saved.outcome);
+const current = await readJobStatus(id);
+if (!current.ok) throw Error(current.outcome);
+if (current.receipt.status !== "succeeded") throw Error(current.receipt.status);
+console.log(JSON.stringify(current.receipt));
+JS
+```
+
+Expect the same `succeeded` receipt with 64 bytes. The client never runs the calculation. [Try the HTTP handler](../examples/own-function/README.md#serve-a-report-from-a-node-app) to queue the same report for two users and download each result separately.
+
+In your server, authorize the caller and save the owner, a stable ID and the original JSON bytes. Pass that ID and those bytes to `requestJob`. Keep the server and worker on the same machine. `not_started` means the arguments were rejected. On `unknown`, retry only with the same ID and identical bytes. A newer CLI leaves an existing worker unchanged.
 
 ## Start a new Node.js project on GitHub
 
@@ -132,7 +155,7 @@ Using Pi? [Choose `/first-job` from the terminal’s slash menu](../examples/pi-
 To add a local starter, use a private working directory that has no `first-export` entry. Read the [worker](../examples/first-export/worker.mjs) and [tests](../examples/first-export/worker.test.mjs) before running it.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.2.1 --init &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.3.0 --init &&
 cd first-export &&
 node --test worker.test.mjs &&
 node worker.mjs request november 2026-11 &&
@@ -218,7 +241,7 @@ A [Primitive Systems job](https://primitivesystems.dev/docs) can run a bounded T
 In Bash or Zsh, check the original JSON bytes before a parser can round this synthetic ID.
 
 ```sh
-printf '%s' '{"orderId":9007199254740993}' | npx --ignore-scripts --yes @primitivesystemsdev/first-worker@0.2.1 --check-input
+printf '%s' '{"orderId":9007199254740993}' | npx --ignore-scripts --yes @primitivesystemsdev/first-worker@0.3.0 --check-input
 ```
 
 Expect exit 1. If your schema accepts string IDs, quote the digits and try again. Exit 0 reports byte counts. From a checkout, pipe the same input to `node examples/first-worker.mjs --check-input`. This command uses the [job input checker](check-job-input.md) and also flags integers outside JavaScript's safe range, even if they round-trip. It accepts one synthetic value on stdin and never saves or submits it.

@@ -57,6 +57,39 @@ Keep `first-job/requests.sqlite` private and use non-sensitive JSON within
 256 KiB each way. A crash or a competing worker can cause a calculation to
 run again. Use a pure function and keep the code unchanged while work is pending.
 
+## Serve a report from a Node app
+
+[requests.mts](requests.mts) handles Web `Request` objects. Pass the stable
+user ID from your server's session check as its second argument. Two users
+can both request `november` without sharing a job.
+
+| Request | Response |
+| --- | --- |
+| `POST /reports/november` with the bytes in `sample.json` | 202 after the save, or 200 if the same request already finished |
+| `GET /reports/november` | 202 while waiting, then 200 with the status |
+| `GET /reports/november/result` | 202 while waiting, then a 64-byte JSON attachment |
+
+Try it from this directory. The tests create fresh workers in temporary
+folders and run a separate process to finish each report. They simulate a
+lost response and request the file as two different users.
+
+```sh
+node --test requests.test.mjs result.test.mjs
+```
+
+To use the handler, create `first-job/` as above, then import
+`handleReportRequest` from `./requests.mts`. Start the worker separately
+on the same machine. Only the worker imports your report. The
+[result reader](result.mts) checks the byte length and SHA-256 against the
+owner's saved receipt before returning the file.
+
+Keep the original JSON bytes and ID until you get a confirmed save.
+If a POST returns `save_unknown`, replay the exact request. A status
+check alone cannot prove which input was saved. A missing receipt and a
+failed status check both return 503. Limit retries and investigate
+persistent failures. Supply authentication, request deadlines and rate
+limits in your app before exposing these routes.
+
 ## Check a new report before saving it
 
 `request` checks the JSON. Only `buildReport` knows which fields it needs.
