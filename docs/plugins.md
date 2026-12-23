@@ -101,7 +101,9 @@ To remove the checklists, undo only the additions for these two skills and their
 | Claude | Find **Primitive Systems Docs** in the [Claude Directory](https://claude.ai/directory/connectors/primitive-systems-docs) or [connect directly](#connect-claude-to-the-public-docs). | A remote connector with five public tools. Use the separate Claude Code instructions below for the bundled skills. |
 | An MCP client | Search the [official registry](https://registry.modelcontextprotocol.io/v0.1/servers?search=primitive-systems) for `primitive-systems`. Match `io.github.Catalog-AI/primitive-systems` and use the Streamable HTTP URL `https://primitivesystems.dev/mcp`. | Live lookups of public guides, examples, job limits and cost estimates. No Primitive login or API key is needed. |
 | Context7 for product documentation | Select the verified [Primitive Systems](https://context7.com/llmstxt/primitivesystems_dev_llms_txt) with library ID `/llmstxt/primitivesystems_dev_llms_txt`. | Indexed snippets from the [public documentation](https://primitivesystems.dev/llms.txt). Check the current [limits](https://primitivesystems.dev/limits) and [prices](https://primitivesystems.dev/pricing) before planning a deployment. |
-| Context7 for working examples | Choose [Next.js background jobs](https://context7.com/primitivesystemsdev/examples) with library ID `/primitivesystemsdev/examples`. | TypeScript routes, private CSV downloads and retry tests from this repository. [Run the Next.js and PostgreSQL test](../saas-starter/README.md) before adapting the code. |
+| Context7 for working examples | Select [the examples repository](https://context7.com/primitivesystemsdev/examples) by library ID `/primitivesystemsdev/examples`. | TypeScript routes, private CSV downloads and retry tests from this repository. [Run the Next.js and PostgreSQL test](../saas-starter/README.md) before adapting the code. |
+
+To build a first worker, ask how to finish a CSV export after the app exits. If you need the code before the index updates, [run the Node.js template](https://github.com/primitivesystemsdev/node-background-worker) with SQLite.
 
 For a standalone project, see the [Next.js template](https://context7.com/primitivesystemsdev/nextjs-background-jobs) or [TypeScript SDK](https://context7.com/primitivesystemsdev/typescript-sdk) on Context7.
 
@@ -135,6 +137,19 @@ Try this question with synthetic data.
 > A BullMQ worker spends 12 minutes computing a report from a 120 KiB snapshot. A deployment gives it 30 seconds to exit. Can the job query Postgres directly? Compare a worker thread with a separate job. Check the limits and explain how the app would recover after losing the submission response.
 
 Check the answer against [the limits](https://primitivesystems.dev/limits) and [the recovery example](../queue-bridge/RECOVERY.md). The app reads Postgres and owns the final write. A thread can free the event loop, but restarting that process still interrupts the calculation. A separately accepted run can continue. The app needs to keep the original request key and input to recover the receipt.
+
+## Share a worker skill through Context7
+
+Looking up a library gives you documentation. To share a skill with your team, review the [CSV worker](../skills/first-node-csv-worker/SKILL.md) or the [approved job](../skills/approved-job-receipt/SKILL.md) and its [acceptance checks](../skills/approved-job-receipt/references/acceptance.md).
+
+A Context7 owner or admin can open **Skills → Browse skills.sh** and paste one GitHub folder URL. Choose **Pin to** a reviewed commit before installing for the team.
+
+```text
+https://github.com/primitivesystemsdev/examples/tree/main/skills/first-node-csv-worker
+https://github.com/primitivesystemsdev/examples/tree/main/skills/approved-job-receipt
+```
+
+[Skills over MCP](https://context7.com/docs/howto/skills-over-mcp) requires a compatible client connected to the remote Context7 server with that teamspace. The local server cannot serve teamspace skills.
 
 ## Triage a BullMQ stall in Copilot CLI
 
