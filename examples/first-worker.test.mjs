@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -48,6 +48,39 @@ process.exitCode = ${exitCode};
 `,
   );
   return { script, marker };
+}
+
+const sample = {
+  backend: "fixture", rows: 200, attempts: [42, 0], replayMatched: true, writes: 1,
+  bytes: 1593, sha256: "0".repeat(64), anonymousStatus: 401, costMicroUsd: 0,
+  queueMs: 1, executionMs: 2, elapsedMs: 3, deletionRequested: true, tokenRevoked: true,
+};
+const sanitized = "Fixed failure message from the mock.";
+
+// Build a sparse package whose hosted client is a mock with no network code.
+// It logs each import and run. The real client is never copied or loaded.
+function withHostedMock(t, fault) {
+  const { script, marker } = withStandIn(t);
+  const dir = dirname(script);
+  const log = join(dir, "hosted.log");
+  writeFileSync(join(dir, "../package.json"), JSON.stringify({ private: true, type: "module" }));
+  writeFileSync(
+    join(dir, "hosted-export.mjs"),
+    `import { appendFileSync } from "node:fs";
+const log = (event) => appendFileSync(${JSON.stringify(log)}, event + "\\n");
+log("import");
+const failure = new Error("HTTP 429. ${canary}");
+if (${fault === "load"}) throw failure;
+export async function runFreeSample(...options) {
+  log("run with " + options.length + " arguments");
+  if (${fault === "run"}) throw failure;
+  return ${JSON.stringify(sample)};
+}
+export const failureMessage = (error) =>
+  error === failure ? ${JSON.stringify(sanitized)} : "failureMessage received another error";
+`,
+  );
+  return { script, marker, log };
 }
 
 test("--json prints one stable observation from the real exercise", (t) => {
@@ -151,4 +184,75 @@ test("--init refuses to write through an existing directory link", { skip: proce
   const result = spawnSync(process.execPath, [command, "--init"], { cwd, env: {}, timeout: 10_000 });
   assert.equal(result.status, 1);
   assert.deepEqual(readdirSync(outside), []);
+});
+
+test("--help discloses what the hosted sample does", (t) => {
+  const { script } = withHostedMock(t);
+  const help = run(t, ["--help"], script).stdout.replace(/\s+/g, " ");
+  for (const part of ["--run-free-sample", "real job on primitivesystems.dev", "200 synthetic rows", "shared, limited capacity", "explicit approval", "requests cleanup"]) {
+    assert.ok(help.includes(part), part);
+  }
+});
+
+test("offline options never import the hosted client", (t) => {
+  const { script, log } = withHostedMock(t);
+  for (const args of [[], ["--json"], ["--help"]]) {
+    const result = run(t, args, script);
+    assert.equal(result.status, 0, result.stderr);
+  }
+  // --init only copies these files, so placeholders are enough.
+  const dir = dirname(script);
+  mkdirSync(join(dir, "first-export/jobs"), { recursive: true });
+  for (const file of ["README.md", "worker.mjs", "worker.test.mjs", "verify-job.mjs", "jobs/csv-export.ts", "jobs/csv-export.json"]) {
+    writeFileSync(join(dir, "first-export", file), "placeholder");
+  }
+  writeFileSync(join(dir, "../LICENSE"), "placeholder");
+  const init = spawnSync(process.execPath, [script, "--init"], {
+    cwd: tempDir(t), env: {}, encoding: "utf8", timeout: 10_000,
+  });
+  assert.equal(init.status, 0, init.stderr);
+  assert.equal(existsSync(log), false);
+});
+
+test("--run-free-sample with anything else runs nothing", (t) => {
+  const { script, marker, log } = withHostedMock(t);
+  const flag = "--run-free-sample";
+  const combinations = ["--json", "--init", "--help", flag, canary, ""].flatMap((other) => [[flag, other], [other, flag]]);
+  for (const args of [...combinations, [flag + "=true"], [flag + " "]]) {
+    const result = run(t, args, script);
+    assert.equal(result.status, 2);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /^Unexpected arguments/);
+  }
+  assert.equal(existsSync(log), false);
+  assert.equal(existsSync(marker), false);
+});
+
+test("--run-free-sample runs the hosted client exactly once", (t) => {
+  const { script, marker, log } = withHostedMock(t);
+  const result = run(t, ["--run-free-sample"], script);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stderr, "");
+  assert.equal(result.stdout, JSON.stringify(sample, null, 2) + "\n");
+  assert.equal(readFileSync(log, "utf8"), "import\nrun with 0 arguments\n");
+  assert.equal(existsSync(marker), false);
+});
+
+// run() also checks that the raw error, which contains the canary, stays hidden.
+test("a failed hosted sample prints only the sanitized message and is not retried", (t) => {
+  const { script, log } = withHostedMock(t, "run");
+  const result = run(t, ["--run-free-sample"], script);
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, "");
+  assert.equal(result.stderr, sanitized + "\n");
+  assert.equal(readFileSync(log, "utf8"), "import\nrun with 0 arguments\n");
+});
+
+test("a hosted client that cannot load fails without details", (t) => {
+  for (const { script } of [withStandIn(t), withHostedMock(t, "load")]) {
+    const result = run(t, ["--run-free-sample"], script);
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+    assert.equal(result.stderr, "Could not load the hosted sample. No request was sent.\n");
+  }
 });

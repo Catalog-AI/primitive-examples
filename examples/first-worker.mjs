@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // Node 24.20+. Runs the two local cases in worker-crash.mjs and reports what
-// they show. Only --init writes files in your directory.
+// they show. Only --init writes files in your directory. Only --run-free-sample
+// loads the hosted client and uses the network.
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const usage = `Usage: primitive-first-worker [--json | --init | --help]
+const usage = `Usage: primitive-first-worker [--json | --init | --run-free-sample | --help]
 
 Stops a local worker after it saves a CSV, retries it with the same request ID,
 then repeats the exercise with a changed ID. Needs Node 24.20+ on the 24.x line.
@@ -14,7 +15,13 @@ then repeats the exercise with a changed ID. Needs Node 24.20+ on the 24.x line.
   --init  Create a new first-export directory with the SQLite worker and tests
   --help  Print this help without running anything
 
-Exit codes: 0 success, 1 exercise failed, 2 bad arguments`;
+  --run-free-sample
+          Start a real job on primitivesystems.dev with 200 synthetic rows.
+          Get explicit approval before using the shared, limited capacity.
+          The client requests cleanup when it has a trial token.
+          Every other option stays offline.
+
+Exit codes: 0 success, 1 exercise or sample failed, 2 bad arguments`;
 
 const script = fileURLToPath(new URL("./worker-crash.mjs", import.meta.url));
 const guide = "https://github.com/primitivesystemsdev/examples/blob/main/docs/first-worker.md";
@@ -73,7 +80,7 @@ function installStarter() {
 }
 
 const args = process.argv.slice(2);
-if (args.length > 1 || (args.length === 1 && !["--json", "--init", "--help"].includes(args[0]))) {
+if (args.length > 1 || (args.length === 1 && !["--json", "--init", "--run-free-sample", "--help"].includes(args[0]))) {
   console.error(`Unexpected arguments.\n\n${usage}`);
   process.exitCode = 2;
 } else if (args[0] === "--init") {
@@ -87,6 +94,18 @@ if (args.length > 1 || (args.length === 1 && !["--json", "--init", "--help"].inc
   }
 } else if (args[0] === "--help") {
   console.log(usage);
+} else if (args[0] === "--run-free-sample") {
+  let hosted;
+  try {
+    // Import here so that no other path can load the network client.
+    hosted = await import("./hosted-export.mjs");
+    console.log(JSON.stringify(await hosted.runFreeSample(), null, 2));
+  } catch (error) {
+    console.error(hosted
+      ? hosted.failureMessage(error)
+      : "Could not load the hosted sample. No request was sent.");
+    process.exitCode = 1;
+  }
 } else {
   try {
     const cases = [runCase("same", [], 1), runCase("changed", ["--duplicate"], 2)];
