@@ -319,6 +319,8 @@ Only with permission, start one hosted job. The client repeats the submission wi
 python3 -B python/free_export.py --run-free-sample
 ```
 
+Allow a few minutes. Progress appears on stderr in a terminal. Read the final JSON from stdout.
+
 Compare the JSON with the [recorded JavaScript result](../docs/hosted-export.md#observed-on-december-18-2026). Expect exit codes 42 then 0, one confirmed export write, a 1,593-byte CSV verified in memory and zero cost. `tokenRevoked: true` confirms access was revoked. Deletion is asynchronous. [On HTTP 429](../docs/hosted-export.md#what-if-the-free-trial-returns-http-429), stop and report the hosted check as incomplete.
 
 ## Connect a development project

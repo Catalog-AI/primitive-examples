@@ -10,10 +10,10 @@
 node --test examples/own-function/worker.test.mjs
 ```
 
-To use your own code, choose a trusted, pure ESM export. Replace the path and name below with yours. Run this with npm 11 from the package that owns the file. npm downloads the CLI on first use.
+To use your own code, choose a trusted, pure ESM export. Replace the path and name below with yours. Use Node 24.20+ on 24.x or 26.3+ on 26.x and npm 11. Run this from the package that owns the file. npm downloads the CLI on first use.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.6.1 --init --from ./src/report.ts#buildReport
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.7.0 --init --from ./src/report.ts#buildReport
 ```
 
 This creates `first-job/` without importing your function or editing your caller. If setup succeeds, [save one request and finish it in another terminal](docs/first-worker.md#save-and-finish-one-request). For a retry, send the same ID and identical JSON bytes. Use a new ID for changed input.
