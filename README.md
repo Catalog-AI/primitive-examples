@@ -169,14 +169,32 @@ For a pinned copy, review the [1.0.4 plugin ZIP and SHA-256 checksum](https://gi
 
 [Browse workload comparisons](https://primitivesystems.dev/blog) or read the [Markdown index](https://primitivesystems.dev/blog/llms.txt).
 
-[Install the plugin from this repository](docs/plugins.md) for both skills and the [read-only MCP server](https://primitivesystems.dev/agents#documentation-mcp). Ask about a workload, estimate a retry, or diagnose duplicate writes using a local synthetic example. [Try all five tools](docs/mcp.md) with `node examples/estimate-job.mjs` and check a 300-job cost estimate. You can also install just one skill.
+[Install the plugin from this repository](docs/plugins.md) for the two checklists and the [read-only MCP server](https://primitivesystems.dev/agents#documentation-mcp). Ask about a workload, estimate a retry, or diagnose duplicate writes using a local synthetic example. [Try all five tools](docs/mcp.md) with `node examples/estimate-job.mjs` and check a 300-job cost estimate. You can also install just one skill.
+
+### Build a first CSV worker with Claude Code or GitHub Copilot
+
+[Review the standalone skill](skills/first-node-csv-worker/SKILL.md). It walks through a local retry, a SQLite export in a new directory and an optional comparison with a TypeScript job. It gives you the checks to run before adapting the calculation. It needs no hosted service.
+
+From a trusted project, choose a client below. Installation downloads the skill and the CLI. It writes a project copy of the guide and may update the skill lockfile. Review the starter separately before creating any files.
+
+```sh
+npx --ignore-scripts skills@1.11.0 add primitivesystemsdev/examples --skill first-node-csv-worker --agent claude-code --copy
+```
+
+```sh
+npx --ignore-scripts skills@1.11.0 add primitivesystemsdev/examples --skill first-node-csv-worker --agent github-copilot --copy
+```
+
+Try asking “I need a CSV export that survives a restart. Show me what happens if the worker finishes but its reply gets lost. Leave my app unchanged.”
 
 ### Standalone skills
+
+The two guidance skills below are also available in the documentation plugin. The implementation guide above is distributed separately.
 
 - [Primitive background jobs](skills/primitive-background-jobs/SKILL.md) covers evaluation, integration and private downloads.
 - [Diagnose job retries](skills/diagnose-job-retries/SKILL.md) inspects a sanitized ledger from any worker.
 
-After installation, both skills work offline as read-only checklists. They need no Primitive account or executable scripts to evaluate a workload or a sanitized ledger. For a separate runnable example, see the [offline crash test](examples/worker-crash.mjs).
+After installation, the two checklists work offline. They need no Primitive account or executable scripts to evaluate a workload or a sanitized ledger. For a separate runnable example, see the [offline crash test](examples/worker-crash.mjs).
 
 [Preview one checklist with GitHub CLI](docs/plugins.md#preview-one-checklist-with-github-cli) using its exact path and revision. For a project shared by Codex and Claude Code, [add both checklists and verify the installed files offline](docs/plugins.md#compare-workers-inside-a-project).
 
