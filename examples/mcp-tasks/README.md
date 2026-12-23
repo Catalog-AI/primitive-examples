@@ -17,6 +17,9 @@ Only installation needs the internet. No model, account, external API key or
 hosted run is involved. This example builds its own server. The public
 [documentation MCP](../../docs/mcp.md) remains read-only.
 
+If your client only supports ordinary tool calls,
+[use the local worker](#run-without-the-tasks-extension).
+
 ## Follow one task
 
 1. The [client](demo.ts) negotiates MCP 2026-07-28 and checks for
@@ -83,3 +86,40 @@ The launcher supplies a trusted owner and a single run from the local fixture.
 Treat the launcher and database as private. No user authentication is implemented.
 Each watch expires after 60 seconds. The test removes its temporary directory
 on exit. The app and provider stay alive throughout this check.
+
+## Run without the Tasks extension
+
+If your client times out on long tools or gets `-32021` from `stock_risk`,
+try the [local server](local.ts). One tool saves a request and returns an ID.
+Another reads the report. The simulation is quick here, so manual pickup
+makes the handoff visible. From `examples/mcp-tasks` in a full checkout,
+after installing dependencies, run the offline check.
+
+```sh
+node --test local.test.ts
+```
+
+The check discards the first reply, reopens the client and recovers the same
+pending ID. It closes both sides before starting the worker. A third session
+checks the saved result against its byte count and SHA-256 digest. Expect
+26,805 shortages in 100,000 simulated months. The temporary queue is removed.
+
+To use your own stdio client, review [the calculation](risk.ts) and create
+a dedicated queue once with the [local CLI](../first-worker-package/README.md).
+
+```sh
+node ../first-worker.mjs --init --from './risk.ts#runRisk'
+```
+
+1. Configure your client to launch Node 24.20+ on the 24.x line with the
+   absolute path to `local.ts` as its only argument.
+   Call `request_stock_report` with `{}`. If you lose the reply, repeat that
+   call. It always submits the same bytes for 320 units.
+2. Once you have a pending receipt for `stock-320`, you can close the client.
+   From the same directory run `node first-job/worker.mjs work-next --id stock-320`.
+3. Reconnect and call `read_stock_report` with `{"id":"stock-320"}`.
+   It returns `pending` or the checked report. Reading never starts the worker.
+
+Use one trusted operator and one private disk. This sample has no login.
+Closing the client leaves the request in SQLite. Only the separate worker
+runs the simulation.
