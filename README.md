@@ -17,6 +17,7 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 | Goal | Start here |
 | --- | --- |
 | Add a first background worker to a Next.js app | [Start with a private CSV, a retry and a download after restart](https://github.com/primitivesystemsdev/nextjs-background-jobs) |
+| Will a FastAPI background task survive a crash? | [Stop a local app after HTTP 202 and recover a forecast across two restarts](python/README.md#do-fastapi-backgroundtasks-survive-a-server-restart) |
 | A Vercel Workflow lost the receipt for a background job | [Retry the submit and wake a sleeping workflow locally](workflow-devkit/README.md) |
 | Add a first worker to a Hono API | [Return HTTP 202, recover a lost receipt and check who can read the result](hono/README.md) |
 | Add a long-running tool to Vercel AI SDK 7 | [Approve a simulation and recover its status across chat sessions](ai-sdk-worker/README.md) |
@@ -55,7 +56,6 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 | Save a CPU-intensive Node.js calculation to Postgres | [Reject an outdated forecast and let only one of two retries write](docs/inventory.md#save-a-background-job-result-to-postgres) |
 | Recover missed daily reports after a cron outage | [Replay three dated forecasts, lose a reply and check the complete CSV](docs/daily-inventory.md) |
 | Run a Monte Carlo inventory simulation | [Check 100,000 synthetic months and estimate a longer run](docs/inventory.md) |
-| Call a TypeScript job from Python or FastAPI | [Recover a missing response after a restart and reject an outdated forecast](python/README.md) |
 | Compare a 20-minute job with an existing worker | [Connect the public docs to one Codex or Claude Code project](docs/mcp-clients.md#connect-one-project) and check `job_limits` and `estimate_job` |
 | Check card prepayment for TypeScript background jobs over MPP | [Verify the offer without a wallet](docs/machine-payments.md) |
 
