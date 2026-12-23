@@ -41,6 +41,7 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 | Process a build manifest in Fastify 5 | [Save the original file, restart and verify the owner’s report](examples/fastify-report/README.md) |
 | Add a first background worker to a Next.js app | [Start with a private CSV, a retry and a download after restart](https://github.com/primitivesystemsdev/nextjs-background-jobs) |
 | Offer a first Node.js worker in Backstage | [Stop a CSV worker before or after the write and check what the retry saved](examples/backstage/README.md) |
+| Keep a Shiny for Python dashboard responsive | [Change an order while a worker simulates 100,000 months of demand](python/shiny_stock/README.md) |
 | Resume a forecast in a Solara app | [Recover a missing receipt after restarting the dashboard](python/README.md#how-can-a-solara-app-resume-a-forecast-after-a-restart) |
 | Export selected rows from Django admin | [Submit only after commit, recover a lost reply and download the buyer's CSV](python/stock_reports/README.md) |
 | Return 202 from Flask before the worker starts | [Queue an export, submit from the CLI and serve a private CSV](python/README.md#how-can-flask-return-202-before-the-worker-starts) |

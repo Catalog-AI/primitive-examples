@@ -1,0 +1,6 @@
+{
+  "id": "stock-risk",
+  "title": "Stockout simulation",
+  "description": "Forecast missed sales in a separate Python process while Shiny responds to changes.",
+  "next_steps": "Run shiny run --host 127.0.0.1 app.py in the new folder."
+}
