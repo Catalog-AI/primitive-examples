@@ -16,6 +16,8 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 
 | Goal | Start here |
 | --- | --- |
+| Add a first background worker to a Next.js app | [Start with a private CSV, a retry and a download after restart](https://github.com/primitivesystemsdev/nextjs-background-jobs) |
+| Check an existing background job in a Dify workflow | [Branch on the run status and opt in to JSON results](dify/README.md) |
 | Why does Postgres stay awake when my BullMQ queue is idle? | [Measure idle queries, scheduled starts and abandoned job recovery](examples/bullmq-postgres-idle/README.md) |
 | A Payload job waits after another handler finishes | [Compare shared and dedicated runners with a fixed batch](examples/payload-batches/README.md) |
 | A PDF changes when a worker retries | [Regenerate 50 pages and recover the first receipt](examples/statement-pdf/README.md) |

@@ -1,0 +1,43 @@
+identity:
+  name: get_run
+  author: primitivesystemsdev
+  label:
+    en_US: Get Primitive run
+    zh_Hans: 查询 Primitive 任务
+description:
+  human:
+    en_US: Check one existing run once. No job is started or retried.
+    zh_Hans: 单次查询现有任务。不会启动或重试任务。
+  llm: Look up one existing Primitive run by its exact saved ID. Never infer an ID or assume a pending result succeeded.
+parameters:
+  - name: run_id
+    type: string
+    required: true
+    label:
+      en_US: Run ID
+      zh_Hans: 运行 ID
+    human_description:
+      en_US: Use the run_ identifier from the original receipt.
+      zh_Hans: 使用原始回执中以 run_ 开头的标识符。
+    llm_description: Exact run ID from the authorized receipt.
+    form: llm
+  - name: include_output
+    type: boolean
+    required: false
+    default: false
+    label:
+      en_US: Include successful JSON output
+      zh_Hans: 包含成功任务的 JSON 输出
+    human_description:
+      en_US: Enable only if this workflow may receive and retain the result.
+      zh_Hans: 仅在此工作流有权接收并保留结果时启用。
+    form: form
+output_schema:
+  type: object
+  properties:
+    status:
+      type: string
+      description: Current Primitive run status for an IF/ELSE node.
+extra:
+  python:
+    source: tools/get_run.py

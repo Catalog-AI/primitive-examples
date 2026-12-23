@@ -1,0 +1,26 @@
+identity:
+  author: primitivesystemsdev
+  name: primitive_runs
+  label:
+    en_US: Primitive Runs
+    zh_Hans: Primitive 任务
+  description:
+    en_US: Read a saved run from one Primitive project and environment.
+    zh_Hans: 在指定的 Primitive 项目和环境中读取已保存的任务。
+  icon: icon.svg
+credentials_for_provider:
+  api_key:
+    type: secret-input
+    required: true
+    label:
+      en_US: Primitive project key
+      zh_Hans: Primitive 项目密钥
+    help:
+      en_US: Use a project key with read access for the environment that owns the run.
+      zh_Hans: 请使用任务所属环境中具备读取权限的项目密钥。
+    url: https://primitivesystems.dev
+tools:
+  - tools/get_run.yaml
+extra:
+  python:
+    source: provider/primitive_runs.py

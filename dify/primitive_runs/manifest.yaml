@@ -1,0 +1,33 @@
+version: 0.0.1
+type: plugin
+author: primitivesystemsdev
+name: primitive_runs
+repo: https://github.com/primitivesystemsdev/examples
+contact: https://github.com/primitivesystemsdev/examples/issues
+label:
+  en_US: Primitive Runs
+  zh_Hans: Primitive 任务
+description:
+  en_US: Check a background job by its saved run ID. Route a workflow by status and optionally collect the JSON result.
+  zh_Hans: 使用已保存的运行 ID 查询后台任务，按状态选择工作流分支，并可获取 JSON 结果。
+tags:
+  - utilities
+icon: icon.svg
+resource:
+  memory: 268435456
+  permission: {}
+plugins:
+  tools:
+    - provider/primitive_runs.yaml
+meta:
+  version: 0.0.1
+  arch:
+    - amd64
+    - arm64
+  runner:
+    language: python
+    version: "3.12"
+    entrypoint: main
+created_at: 2026-12-22T23:53:12Z
+privacy: PRIVACY.md
+verified: false
