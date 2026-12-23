@@ -8,6 +8,7 @@ Both uvx commands below are pinned to one commit. [Review that exact Python sour
 
 - **[Try the CLI](#try-it-from-github-with-uv)** to run the forecast now. It keeps the local database in your working directory.
 - **[Create an editable project](#create-an-editable-project)** to get a new folder with 11 files, including the FastAPI app and worker.
+- **Using Shiny for Python?** [Run the same forecast in a second process](../shiny_stock/README.md) when the result only needs to last for the current session.
 - **Already have a Django admin app?** [Add stock reports to it](../stock_reports/README.md#use-it-in-a-development-app) and try a single local job.
 
 ## Try it from GitHub with uv
