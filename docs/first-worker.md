@@ -101,6 +101,21 @@ Each command runs in a separate process. The worker [finds the first pending req
 
 Prefer GitHub? With Git installed, use `npm exec --workspaces=false --ignore-scripts --yes --package=github:primitivesystemsdev/examples#de4078e1823e2624322a10f493e94342027293ef -- primitive-first-worker --init` for the same starter from source.
 
+## Would a worker thread be enough?
+
+From the examples repository root, use [the same CSV calculation](../examples/first-export/preview.mjs) twice. The first run stays on the main thread. The second starts a worker thread, waits for it to load and sends back the whole CSV. Neither run saves a request or calls a service.
+
+```sh
+node examples/first-export/preview.mjs 100000
+node --test examples/first-export/preview.test.mjs
+```
+
+First compare `rows`, `bytes` and `sha256`. Both runs should produce 100,000 data rows and 2,377,880 bytes with the same digest.
+
+Then compare `timerWaitMs`. This is how long the main thread took to answer a 1 ms timer scheduled just before the calculation. A shorter wait can matter to another customer using the app, even if the file takes longer to build. The timer can fire before the CSV comes back. Check `startupMs` and `roundTripMs` as well to see what starting a thread and returning the file cost. Repeat the test under typical load.
+
+If keeping the app responsive is enough, a thread may solve the problem. If you already promised the customer a file, stop the process after accepting the request and run the pickup test below. A thread stops with its process.
+
 ## Will the job finish if the customer never retries?
 
 Pause the worker, submit an export and close the client after the server accepts it. A new worker should find the pending job on its own. Repeating the request first can recreate a missing job and make the test pass.
