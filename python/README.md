@@ -6,6 +6,8 @@ Save the stock revision and a private request key in the app database **before**
 
 Use this pattern when a Python server calls an existing TypeScript calculation. For small models, run them locally. For work that needs Python libraries, a GPU or live database access, use a worker with those capabilities. [FastAPI's background tasks](https://fastapi.tiangolo.com/tutorial/background-tasks/#caveat) work well for small tasks in the serving process. Primitive runs isolated JavaScript and TypeScript with [bounded JSON and no outbound network](https://primitivesystems.dev/limits).
 
+Checking the first export? [Compare delivery time with a deadline in Jupyter](#did-my-first-export-meet-its-deadline).
+
 Building a Solara dashboard? [Recover a forecast after restarting the server](#how-can-a-solara-app-resume-a-forecast-after-a-restart).
 
 Using Django admin? [Wait for commit before submitting and export selected reports as CSV](stock_reports/README.md). [Download one saved report with Django Ninja](stock_reports/README.md#download-one-report-with-django-ninja).
@@ -252,6 +254,28 @@ app.register_blueprint(forecast_exports(
    While queued or pending, observe `Retry-After` and your own deadline. Stop
    on 409. A lost submission reply leaves `unconfirmed` even with `--submit`.
    Reconcile in Runs. Stock edits and transfers invalidate the old download.
+
+## Did my first export meet its deadline?
+
+Open [first_run.ipynb](first_run.ipynb) in a local Jupyter environment with
+Python 3.11+ and ipywidgets 8. Run all cells from this directory. The saved
+example uses a simulated clock and no network. Try 30 and 40 seconds.
+
+To compare another receipt, use a **separate trusted terminal** and paste
+only the command's JSON into the notebook. Leave keys and raw responses out.
+Choose either path with permission.
+
+- [Verify a free hosted export](#verify-a-free-hosted-export-from-python)
+  for the time through a private CSV check, including polling and replay.
+- For an existing run, execute `python -B first_run.py --read` from this
+  directory. Enter the project ID, run ID and a read-only project key at the
+  hidden prompts. The helper checks the target and reads the run with two
+  HTTPS GETs. The summary excludes IDs and results. It measures service
+  completion only and leaves unsettled credit unknown.
+
+Test both inputs offline with `python -B test_first_run.py`. One run cannot
+establish a latency percentile. [Compare repeated runs](../docs/compare.md)
+before setting a deadline.
 
 ## Verify a free hosted export from Python
 

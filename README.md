@@ -79,6 +79,7 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 | Run an approved price report from the browser | [Review a standalone job and check its private CSV against the local result](docs/browser-prices.md) |
 | Save a verified price report after a lost reply | [Use the npm SDK without a CLI, check the shop and export receipt, and save once in SQLite](docs/accept-prices.md) |
 | Resume an oversized price report | [Preview the part count locally and recover the next unverified part](docs/price-batch.md) |
+| Did the customer get the CSV in time? | [Compare execution and delivery time in Jupyter](python/first_run.ipynb) · [Check an existing run from the terminal](python/README.md#did-my-first-export-meet-its-deadline) |
 | Verify a real private CSV without a signup | [One hosted trial with npm and Git](docs/hosted-export.md#try-the-export-without-cloning-the-repo) · [Run the same check with Python alone](python/README.md#verify-a-free-hosted-export-from-python) |
 | Continue after a free trial returns HTTP 429 | [Verify write counts offline and report the hosted result separately](docs/hosted-export.md#what-if-the-free-trial-returns-http-429) |
 | Recover a Next.js export after a restart | [App Router integration test](nextjs/README.md) |
