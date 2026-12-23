@@ -14,6 +14,8 @@ The two checklists help with workload selection and retry analysis using public 
 
 [Open the FastAPI worker skill](../skills/first-fastapi-worker/SKILL.md) to test a calculation after the API stops. It uses Python, SQLite and a small stock forecast. The guide includes setup commands. Keep it separate from the read-only checklists.
 
+If your team already uses uv, [share the worker in a dependency group](../python/first_worker/uv-project.md). The example keeps its SQLite database outside the app and runs in a separate environment.
+
 For an [editable app](../python/first_worker/README.md#create-an-editable-project), choose uvx for a one-off copy or [Copier](../python/first_worker/README.md#keep-local-edits-with-copier) to merge later template changes into a project.
 
 In a trusted project, preview the skill using GitHub CLI 2.94.0. Choose one of `codex`, `github-copilot`, `cursor`, `opencode` or `claude-code`.
