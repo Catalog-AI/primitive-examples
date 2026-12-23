@@ -22,6 +22,7 @@ For a first run, [try the three-invoice example](../../docs/first-worker.md#star
 | --- | --- |
 | Finish the request you saved before closing the editor | [VS Code tasks or Neovim with Overseer](editor/README.md) run one ID at a time. |
 | Choose between apps with the same request ID | [Zed tasks](zed/README.md) select the invoice project by its open report file. |
+| Check a retry after the report code is gone | [IntelliJ IDEA or a connected coding agent](jetbrains/README.md) runs the invoice in a temporary queue. |
 | Stop before printing an old result if submission fails | [Process Compose](process-compose/README.md) waits for each step to exit successfully. |
 | Start a worker with one app in a monorepo | [Turborepo](turbo/README.md) starts both tasks on demand. The ordinary `dev` command stays the same. |
 | Pick up one waiting job every five seconds | [Bree](bree/README.md) starts the generated worker in a thread. |
@@ -156,6 +157,30 @@ Use a trusted, quiet function that starts no other processes. At the limit
 the loop sends SIGKILL to its direct child and waits for it to close. Forcibly
 killing the loop itself can leave that child running. Use non-sensitive queue
 labels. To test with temporary queues, run `node --test serve.test.mjs`.
+
+### Finish selected requests after a failure
+
+Stop all workers on this queue. Check the failed ID and approve only jobs
+that can finish out of order. For one request, run
+`node first-job/worker.mjs work-next --id good-2`.
+
+For several, copy [after-failure.mjs](after-failure.mjs) beside `first-job/`.
+From that directory, list up to 19 IDs behind the first pending request.
+The list shows no inputs. Check each ID in your app before choosing it.
+
+```sh
+node after-failure.mjs bad-1
+```
+
+Pass only approved IDs in the order shown. You can leave gaps.
+
+```sh
+node after-failure.mjs bad-1 --run good-2 good-4
+```
+
+Each call uses an empty environment and a 30-second deadline. On error,
+check the named ID’s status before retrying. List again if `more` was true.
+The helper leaves `bad-1` pending. Starting the loop again will retry it.
 
 ## Serve a report from a Node app
 
