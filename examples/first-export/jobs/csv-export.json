@@ -1,0 +1,13 @@
+{
+  "name": "csv-export",
+  "timeoutSeconds": 120,
+  "maxAttempts": 2,
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "month": { "type": "string", "minLength": 7, "maxLength": 7 }
+    },
+    "required": ["month"],
+    "additionalProperties": false
+  }
+}
