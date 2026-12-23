@@ -18,12 +18,12 @@ node --test worker.test.mjs
 
 If your app already uses shadcn, you can add the worker, typed HTTP handler
 and result reader together. From the app root, review the
-[14 files](https://github.com/primitivesystemsdev/examples/blob/9bc610dbfb406e87b58f4e79dc3ed3fd7f40ec26/registry.json) and [instructions](https://github.com/primitivesystemsdev/examples/blob/9bc610dbfb406e87b58f4e79dc3ed3fd7f40ec26/examples/own-function/INSTALL.md) first.
+[14 files](https://github.com/primitivesystemsdev/examples/blob/2ab0a83fa4f364f59836122d196aeb8c0487f247/registry.json) and [instructions](https://github.com/primitivesystemsdev/examples/blob/2ab0a83fa4f364f59836122d196aeb8c0487f247/examples/own-function/INSTALL.md) first.
 Use Node 24.20+ on 24.x, npm 11 and Bash or Zsh. Keep the directory private.
 
 ```sh
 mkdir -m 700 report-worker &&
-npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add primitivesystemsdev/examples/report-worker#9bc610dbfb406e87b58f4e79dc3ed3fd7f40ec26 --yes
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add primitivesystemsdev/examples/report-worker#2ab0a83fa4f364f59836122d196aeb8c0487f247 --yes
 ```
 
 The [GitHub installer](https://ui.shadcn.com/docs/registry/github) uses
@@ -32,6 +32,12 @@ through, inspect it before continuing. Keep any saved requests.
 
 Already have a TypeScript report? [Bind the handler to your own queue](INSTALL.md#connect-your-app)
 at server startup. The sample keeps its own queue inside `report-worker/`.
+
+Need two jobs in the same app? [Add a second route and queue](INSTALL.md#add-a-second-job-without-replacing-the-first).
+A request to `/percentiles/test-1` can finish while `/reports/test-1` stays
+pending. Each handler checks the signed-in user before serving a result.
+If you already installed the handler, compare your copy of
+[`requests.mts`](requests.mts) before updating it. Keep your queues in place.
 
 To try the sample, review the installed code and run these commands separately.
 
