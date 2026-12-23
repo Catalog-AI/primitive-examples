@@ -75,17 +75,29 @@ The first pickup saves 100,000 rows. The second prints `{"status":"idle"}` on a 
 
 ## Add a local worker to an existing app with shadcn
 
-Review the [registry item](https://github.com/primitivesystemsdev/node-background-worker/blob/186cd37fdf892ecee94bae0e5cdef62b880b323b/registry.json) and [demo](https://github.com/primitivesystemsdev/node-background-worker/blob/186cd37fdf892ecee94bae0e5cdef62b880b323b/first-export/demo.mjs). From an npm app root with `tsconfig.json` or `jsconfig.json`, use Bash or Zsh with Node 24.20+ on 24.x and npm 11.
+Review the [registry item](https://github.com/primitivesystemsdev/node-background-worker/blob/2359c1d48204250d4141705fb67a5c6d4002a7b4/registry.json), [demo](https://github.com/primitivesystemsdev/node-background-worker/blob/2359c1d48204250d4141705fb67a5c6d4002a7b4/first-export/demo.mjs) and [app helper](https://github.com/primitivesystemsdev/node-background-worker/blob/2359c1d48204250d4141705fb67a5c6d4002a7b4/first-export/app.mjs). From an npm app root with `tsconfig.json` or `jsconfig.json`, use Bash or Zsh with Node 24.20+ on 24.x and npm 11.
 
 ```sh
+test ! -e first-export.sqlite &&
 mkdir -m 700 first-export &&
-npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add primitivesystemsdev/node-background-worker/first-export#186cd37fdf892ecee94bae0e5cdef62b880b323b --yes &&
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add primitivesystemsdev/node-background-worker/first-export#2359c1d48204250d4141705fb67a5c6d4002a7b4 --yes &&
 node first-export/demo.mjs
 ```
 
-Keep `mkdir` so the command stops before touching an existing directory. Shadcn copies five files without adding dependencies, app scripts or a nested package. The demo checks a 100,000-row CSV offline. Keep `first-export/first-export.sqlite` private.
+Keep both checks. If the app already has a database or a directory with those names, stop and inspect it. Shadcn copies six files without adding dependencies, app scripts or a nested package. The demo checks a 100,000-row CSV offline. Keep `first-export/first-export.sqlite` private.
 
 For a restart, replace the last line with `node first-export/demo.mjs --request-only`. After `pending`, run `node first-export/demo.mjs --finish` from a new terminal in the app root. Expect `succeeded` and 2,377,880 bytes. A retry returns the same receipt.
+
+To queue your own export, run these commands from the app root. Use a fresh ID for a different request.
+
+```sh
+node first-export/app.mjs request weekly 2026-11
+node first-export/app.mjs status weekly
+```
+
+Run `node first-export/app.mjs work weekly` in a second terminal. Repeat the first two commands. Both now return the same completed receipt with the CSV hash. If the status looks wrong, check for a second database. Running `worker.mjs` directly from the app root can create an unignored `first-export.sqlite` there. The helper stops if it sees that file.
+
+In a trusted local Node.js or Next.js app, import `requestCsv` and `csvStatus` from [the helper](https://github.com/primitivesystemsdev/node-background-worker/blob/2359c1d48204250d4141705fb67a5c6d4002a7b4/first-export/app.mjs). Return HTTP 202 for a pending receipt. Keep the worker in a separate process on the same persistent disk. For multiple users, [check who owns the request before serving it](https://github.com/primitivesystemsdev/nextjs-background-jobs).
 
 ## Run a monthly export in Solid 2
 
