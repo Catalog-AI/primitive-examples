@@ -81,9 +81,9 @@ can mount the handler after its authentication middleware.
 ```ts
 import { bindReportWorker } from "./report-worker/requests.mts";
 
-const reports = await bindReportWorker("first-job", value =>
-  Array.isArray(value) && value.length > 0 && value.every(Number.isSafeInteger)
-);
+const accepts = (value: unknown) =>
+  Array.isArray(value) && value.length > 0 && value.every(Number.isSafeInteger);
+const reports = await bindReportWorker("first-job", accepts);
 app.on(["GET", "POST"], ["/reports/:id", "/reports/:id/result"], c =>
   reports(c.req.raw, c.get("userId"))
 );
@@ -122,10 +122,46 @@ Use native Node with the same private disk for the web app and worker.
 Bundling or splitting them across machines can break the file paths.
 Set request limits in your app.
 
+## Add a second job without replacing the first
+
+Keep `/reports` on the original queue. Suppose you also want a 95th percentile
+for the same kind of integer samples. Save this as `src/percentile.mts`.
+
+```ts
+export function percentile(values: number[]) {
+  const sorted = values.toSorted((a, b) => a - b);
+  return { p95: sorted[Math.ceil(sorted.length * 0.95) - 1] };
+}
+```
+
+Review the function, create its own queue and check `first-job-p95/job.json`.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.5.0 --init --from ./src/percentile.mts#percentile --name p95
+```
+
+Add this next to the Hono routes above. The third argument sets the path for
+both requests and the returned `Location`. Use distinct paths with lowercase
+letters, digits and hyphens, without a trailing slash. Bind a separate queue
+for each job. Changing only the URL would still share requests and results.
+
+```ts
+const percentiles = await bindReportWorker("first-job-p95", accepts, "/percentiles");
+app.on(["GET", "POST"], ["/percentiles/:id", "/percentiles/:id/result"], c =>
+  percentiles(c.req.raw, c.get("userId"))
+);
+```
+
+POST `[6,7,5]` to `/percentiles/test-1` as JSON. Expect 202 with
+`Location: /percentiles/test-1`. On a lost reply, repeat the same POST and
+bytes as the same user. Run `node first-job-p95/worker.mjs work-next` from
+the app root. GET `/percentiles/test-1/result` as that user for `{"p95":7}`.
+This leaves `/reports/test-1` alone, even though both use the ID `test-1`.
+
 ## Keep your work
 
-Keep `first-job/requests.sqlite`, the sample's separate database under
-`report-worker/first-job/` and their sidecar files private.
+Keep each queue’s `requests.sqlite` and sidecar files private, including
+those in `first-job/`, `first-job-p95/` and `report-worker/first-job/`.
 The included Git rules ignore them. Check that `git status` excludes your data
 before committing any code. Replacing or deleting the directory can lose
 saved jobs. Start with a new directory for a fresh install.

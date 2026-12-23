@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import * as sampleClient from "./first-job/client.mjs";
 
 const maxBytes = 262_144;
+const defaultPath = "/reports";
 
 function reply(status: number, body: Record<string, string>, headers: Record<string, string> = {}) {
   return Response.json(body, { status, headers: { ...headers, "cache-control": "no-store" } });
@@ -54,13 +55,20 @@ export function handleReportRequest(request: Request, userId: string): Promise<R
 const loadReader = (): Promise<typeof import("./result.mts")> =>
   import(new URL("./result.mts", import.meta.url).href);
 
-// Bind once at startup. Choose the queue in app code, never from a request.
-export async function bindReportWorker(directory: string, accepts: (value: unknown) => boolean) {
+// Bind once at startup. Choose the queue and its route in app code.
+export async function bindReportWorker(
+  directory: string,
+  accepts: (value: unknown) => boolean,
+  basePath = defaultPath,
+) {
   if (typeof accepts !== "function") throw new TypeError("Supply an input validator.");
+  if (typeof basePath !== "string" || !/^(?:\/[a-z0-9][a-z0-9-]*)+$/.test(basePath)) {
+    throw new TypeError("Use a path like /reports without a trailing slash.");
+  }
   const reader = await loadReader();
   const root = reader.workerDirectory(directory);
   const client: typeof sampleClient = await import(new URL("client.mjs", root).href);
-  return (request: Request, userId: string) => handle(request, userId, client, accepts, directory);
+  return (request: Request, userId: string) => handle(request, userId, client, accepts, directory, basePath);
 }
 
 async function handle(
@@ -69,11 +77,14 @@ async function handle(
   { requestJob, readJobStatus }: typeof sampleClient,
   accepts: (value: unknown) => boolean,
   directory?: string,
+  basePath = defaultPath,
 ): Promise<Response> {
   // Without this check, callers with no user ID would all share one owner.
   if (typeof userId !== "string" || !userId.trim()) return reply(401, { error: "unauthenticated" });
 
-  const route = /^\/reports\/([a-z0-9][a-z0-9-]{0,63})(\/result)?$/.exec(new URL(request.url).pathname);
+  const pathname = new URL(request.url).pathname;
+  const route = pathname.startsWith(basePath)
+    && /^\/([a-z0-9][a-z0-9-]{0,63})(\/result)?$/.exec(pathname.slice(basePath.length));
   if (!route) return reply(404, { error: "not_found" });
 
   const [, reportId, download] = route;
@@ -122,7 +133,7 @@ async function handle(
 
   // Send the original bytes, not reserialized JSON, so that a retry can match.
   const saved = await requestJob(jobId, input);
-  if (saved.ok) return progress(saved.receipt.status, { location: `/reports/${reportId}` });
+  if (saved.ok) return progress(saved.receipt.status, { location: pathname });
   // After save_unknown, the caller should repeat this POST with the same path and bytes.
   // A status read cannot confirm which input was saved, so do not substitute one here.
   return reply(503, { error: saved.outcome === "unknown" ? "save_unknown" : "not_saved" });
