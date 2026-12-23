@@ -20,7 +20,7 @@ If your team already uses uv, [share the worker in a dependency group](../python
 
 For an [editable app](../python/first_worker/README.md#create-an-editable-project), choose uvx for a one-off copy or [Copier](../python/first_worker/README.md#keep-local-edits-with-copier) to merge later template changes into a project.
 
-In a trusted project, preview the skill using GitHub CLI 2.94.0. Choose one of `codex`, `github-copilot`, `cursor`, `opencode` or `claude-code`.
+In a trusted project, preview the skill using GitHub CLI 2.94.0. Set `client` to `codex`, `github-copilot`, `cursor`, `opencode`, `claude-code` or [`kiro-cli`](#use-a-worker-in-kiro-cli).
 
 ```sh
 rev=25fed65ceb413ca22fd320588ea12ecb456d1f66
@@ -29,7 +29,7 @@ client=codex
 gh skill preview primitivesystemsdev/examples "skills/$skill@$rev"
 ```
 
-Review **Finish a FastAPI calculation after the server stops**. If the project has no copy, install the guide once. Claude Code uses `.claude/skills/`. The other four clients share `.agents/skills/`. The install copies the guide without starting a server or installing Python packages.
+Review **Finish a FastAPI calculation after the server stops**. If the project has no copy, install the guide once. Claude Code uses `.claude/skills/`, Kiro CLI uses `.kiro/skills/` and the other four clients share `.agents/skills/`. The install copies the guide without starting a server or installing Python packages.
 
 ```sh
 gh skill install primitivesystemsdev/examples "skills/$skill" --pin "$rev" --scope project --agent "$client"
@@ -62,6 +62,7 @@ From a trusted project, preview the guide with [GitHub CLI](https://cli.github.c
 
 - [Cursor](https://cursor.com/docs/context/skills) (`cursor`), [OpenCode](https://opencode.ai/docs/skills/) (`opencode`), Codex (`codex`) and GitHub Copilot (`github-copilot`) share one project copy in `.agents/skills/first-node-csv-worker/`.
 - Claude Code (`claude-code`) uses `.claude/skills/first-node-csv-worker/`.
+- [Kiro CLI](#use-a-worker-in-kiro-cli) (`kiro-cli`) uses `.kiro/skills/first-node-csv-worker/`.
 
 ```sh
 rev=dc3d891089a99230e4cf12d26c458ae566381e9a
@@ -110,6 +111,16 @@ node examples/verify-skills.mjs --offline --gh-installed "$stage" "$skill@$rev" 
 Review the staged `$stage/.agents/skills/first-node-csv-worker/SKILL.md`. Back up the old file outside the project, replace only that file in the chosen client's folder and repeat the project check. If verification fails, restore the backup. Leave other skills alone.
 
 For a plain copy instead, see the [skills CLI commands](../README.md#install-the-first-nodejs-worker-skill-in-your-project).
+
+## Use a worker in Kiro CLI
+
+[Kiro CLI 3.7.1 and later](https://kiro.dev/docs/skills/) can reuse a project guide in `.agents/skills/`. Keep its original verification steps. If the same name appears in `.kiro/skills/`, Kiro uses that copy first.
+
+For a fresh install, replace `client=codex` with `client=kiro-cli` in the [Node](#build-a-first-csv-export-worker) or [FastAPI](#try-a-first-fastapi-worker) steps above. Keep that value for the offline check.
+
+After verification, start a fresh session at the project root and type `/` to find `/first-node-csv-worker` or `/first-fastapi-worker`. Try “Show me how to finish a report after the caller exits. Ask before downloading anything or running commands.”
+
+If a [custom agent](https://kiro.dev/docs/custom-agents/configuration-reference/#resources-field) excludes default resources, add only the reviewed guide to its existing `resources` list. For example, the Node guide installed with `client=kiro-cli` uses `skill://.kiro/skills/first-node-csv-worker/SKILL.md`. Keep the agent’s existing permissions.
 
 ## Build a worker in Claude Code
 
