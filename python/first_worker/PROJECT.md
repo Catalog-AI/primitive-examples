@@ -16,7 +16,8 @@ instead of starting one manually in step 3.
 3. Stop the API with Ctrl+C. Run `uv run python -m first_worker work`.
 4. Restart the API and run `uv run python -m first_worker status` again at
    least five seconds after approval. Check the original path for success.
-   If you lost the approval reply, check status before deciding to retry.
+   If you lost the approval reply,
+   [check the local receipt](#recover-a-missing-local-receipt).
 
 To capture just the result JSON, leave the server running and use
 `uv run python -m first_worker status --wait 60` for step 4 after the initial
@@ -108,7 +109,9 @@ if __name__ == "__main__":
 ```
 
 From the same directory in Bash or Zsh, prepare the stock count once.
-Keep the revision in your app before approving this calculation.
+Keep the revision in your app before approving this calculation. Stop on
+any error. If `prepare` loses its reply,
+[recover the revision](#recover-a-missing-local-receipt).
 
 ```sh
 revision=$(python3 shop.py prepare)
@@ -122,7 +125,8 @@ python3 shop.py status "$revision"
 Expect `ready`, `pending` and then `succeeded` with 49,415 stockouts.
 Only `approve` requests work. A later `work` skips a saved answer. If the
 worker stops before saving, resume with `work` for that revision using the
-original code. An `unconfirmed` request needs review before any retry.
+original code. For `unconfirmed`,
+[check the local receipt](#recover-a-missing-local-receipt).
 
 Already have a pure forecast function? In a fresh project outside your app,
 copy that one function into `first_worker/model.py`. Keep app startup, database
@@ -151,6 +155,40 @@ Use one implementation per database.
 Never accept code or a module name from a request.
 These helpers assume one synthetic shop. Authorize reads and approvals in
 your own app and keep the database private.
+
+## Recover a missing local receipt
+
+Keep the original private project and stop the API and worker. If you
+lost the reply from `prepare` or approval, check the saved app state.
+
+```sh
+python3 -m first_worker receipt
+```
+
+This read-only command prints the shop's revision and last recorded state.
+It does not contact a service or refresh the result. Save the revision
+before continuing. If the state is `ready`, use the normal approval step
+only if you want to start the job. For `pending` or `succeeded`, check
+status first. A result may already be waiting.
+
+Only for `unconfirmed`, check that you approved this revision and that
+the original files are in place. To link an existing local acceptance,
+replace `REVISION` with that exact revision and run
+
+```sh
+python3 -m first_worker receipt --recover REVISION
+```
+
+This never approves, submits or calculates. It needs both the original
+approval and a matching job in this demo's SQLite file. Repeating it
+can recover a lost reply. If it reports `pending`, run the command for
+your project with the same revision.
+
+- For the Python caller, run `python3 shop.py work REVISION`.
+- For the FastAPI example, run `python3 -m first_worker work`.
+
+If recovery fails, stop and review the original approval. Do not approve
+again to recover a receipt.
 
 ## Change the simulation
 

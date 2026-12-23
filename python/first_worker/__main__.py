@@ -1,4 +1,4 @@
-"""Run a loopback FastAPI app, approve one forecast, or pick it up locally."""
+"""Run the local forecast demo. Use receipt to inspect a saved revision offline."""
 
 import argparse
 import json
@@ -12,8 +12,8 @@ from contextlib import closing
 from http.client import HTTPConnection, HTTPException
 from pathlib import Path
 
-from forecasts import _validated_output, connect, current, refresh
-from inventory_api import Stopped
+from forecasts import _bound, _validated_output, connect, current, refresh
+from inventory_api import Stopped, _identifier, require
 
 from . import local
 
@@ -86,6 +86,52 @@ def _wait_for_approval(db, revision, deadline):
         file=sys.stderr,
     )
     raise SystemExit(3)
+
+
+def local_receipt(recover=None):
+    """Read the local revision. Link an existing acceptance only on explicit request."""
+    mode = "ro" if recover is None else "rw"
+    uri = f"{DATABASE.resolve().as_uri()}?mode={mode}"
+    with closing(sqlite3.connect(uri, uri=True, isolation_level=None)) as db:
+        db.row_factory = sqlite3.Row
+        db.execute("BEGIN" if recover is None else "BEGIN IMMEDIATE")
+        stock = db.execute(
+            "SELECT revision FROM stock WHERE owner=1 AND item=1"
+        ).fetchone()
+        require(stock is not None)
+        revision = stock["revision"]
+        row = _bound(db, local.LocalJob(DATABASE), 1, revision)
+        # When a server was started, it pinned one revision for this shop.
+        if db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='demo_session'"
+        ).fetchone():
+            pinned = db.execute("SELECT revision FROM demo_session")
+            require([r[0] for r in pinned] == [revision])
+
+        if recover is not None:
+            require(recover == revision and row["sent"] is not None)
+            local.check_calculation(db)
+            require(db.execute("SELECT count(*) FROM demo_source").fetchone()[0] == 1)
+            jobs = db.execute(
+                "SELECT run, stock, answer FROM demo WHERE key=?", (row["request_key"],)
+            ).fetchall()
+            require(len(jobs) == 1)
+            job = jobs[0]
+            require(job["stock"] == row["units"] and _identifier(job["run"], "run"))
+            if row["run"] is None:
+                # Link two existing records. Never adopt a stray result.
+                require(row["terminal"] is None and row["answer"] is None)
+                require(job["answer"] is None)
+                db.execute(
+                    "UPDATE forecasts SET run=? WHERE revision=? AND run IS NULL",
+                    (job["run"], revision),
+                )
+            else:
+                require(row["run"] == job["run"])
+
+        state = current(db, 1, revision)["state"]
+        db.commit()
+        return {"revision": revision, "state": state}
 
 
 def work_approved(*, wait_for_approval=None):
@@ -208,7 +254,15 @@ def _stop_worker(signum, frame):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("action", choices=("serve", "approve-local", "work", "status"))
+    parser.add_argument(
+        "action", choices=("serve", "approve-local", "work", "status", "receipt")
+    )
+    parser.add_argument(
+        "--recover",
+        action="append",
+        metavar="REVISION",
+        help="With receipt, link a matching local acceptance. Never submit or run.",
+    )
     parser.add_argument(
         "--background-tasks",
         action="store_true",
@@ -232,6 +286,8 @@ def main():
     )
     args = parser.parse_args()
     action = args.action
+    if args.recover and (action != "receipt" or len(args.recover) != 1):
+        parser.error("use receipt --recover with one revision")
     if args.background_tasks and action != "serve":
         parser.error("--background-tasks requires serve")
     if args.wait is not None and (action != "status" or not 1 <= args.wait <= 3600):
@@ -245,6 +301,15 @@ def main():
             serve(background=args.background_tasks)
         except local.CalculationChanged as error:
             raise SystemExit(str(error)) from None
+    elif action == "receipt":
+        try:
+            print(json.dumps(local_receipt(args.recover[0] if args.recover else None)))
+        except local.CalculationChanged as error:
+            raise SystemExit(str(error)) from None
+        except (OSError, sqlite3.Error, Stopped, ValueError):
+            raise SystemExit(
+                "Check the original project, current revision and saved local approval."
+            ) from None
     elif not DATABASE.is_file():
         raise SystemExit("Run 'serve' in this directory first.")
     elif action == "work":
