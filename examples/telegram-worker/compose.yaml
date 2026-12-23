@@ -1,0 +1,34 @@
+name: primitive-lunch-reports
+
+services:
+  worker:
+    build: .
+    command: ["node", "first-job/worker.mjs", "serve"]
+    init: true
+    network_mode: none
+    stop_grace_period: 45s
+    volumes: [state:/app/data]
+
+  bot:
+    build: .
+    command: ["node", "bot.mjs"]
+    init: true
+    depends_on: [worker]
+    stop_grace_period: 45s
+    volumes: [state:/app/data]
+    secrets: [telegram_token]
+
+  demo:
+    profiles: [demo]
+    build: .
+    command: ["node", "demo.mjs"]
+    init: true
+    network_mode: none
+    stop_grace_period: 45s
+
+volumes:
+  state:
+
+secrets:
+  telegram_token:
+    environment: BOT_TOKEN
