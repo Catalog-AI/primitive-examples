@@ -12,5 +12,8 @@
     "@astrojs/node": "11.2.2",
     "@primitivesystemsdev/sdk": "0.2.0",
     "astro": "7.5.3"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
   }
 }

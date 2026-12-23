@@ -4,10 +4,11 @@ An editor wants to find two related articles that have no link between them. A f
 
 ## Try it locally
 
-Use Node 24.20+ on the 24.x line and npm 11 in this directory. The install fetches packages. The build, test and app need no account, key, payment or hosted job.
+Start at the root of a fresh examples checkout. Use Node 24.20.0 or later on the 24.x line and npm 11. The install fetches packages and replaces `astro/node_modules`. If you already have an older copy, keep your changes and use a separate clean checkout to try this version. No account, key, payment or hosted job is needed.
 
 ```sh
-npm ci --ignore-scripts
+cd astro
+npm ci --ignore-scripts --include=dev --include=optional
 npm run build
 npm test
 npm start
@@ -26,10 +27,22 @@ The [test](check.mjs) submits the compiled form over loopback using the real SDK
 3. Copy the [form and 303 redirect](src/pages/index.astro) and the [form action](src/actions/index.ts). The [server logic](src/lib/report.mjs) saves the request key on the initial page view. Only a POST submits. A GET with a saved receipt reads one run. It checks the job, version, edition and returned pair before displaying local titles. It does not independently prove a global maximum.
 4. For a shared site, authenticate the editor and check current collection access before every action and read. Persist the snapshot, target, owner, unique key and run ID together in shared storage. Use a conditional update to prevent concurrent tabs from overwriting a receipt. The local session is for one editor and one edition at a time.
 
+### Preview the upload offline
+
+This optional step needs macOS or Linux on x64 or arm64. The install above includes the pinned builder and platform binary. Follow the [signed 0.2.0 installation guide](https://primitivesystems.dev/docs/install) in a separate `tool/` project next to `astro/`. Keep the archive SDK with the CLI there and the npm SDK in the app. Skip `init`. From `astro/` with no account configuration, check the existing worker.
+
+```sh
+../tool/node_modules/.bin/primitivectl validate jobs/link-review.ts --json
+```
+
+Expect an offline preview of just `jobs/link-review.ts` and `jobs/link-review.json`, with a 120-second timeout and two attempts. For this unchanged example the 867-byte bundle has SHA-256 `61ffa30281cf51544596bf19b72f8ddf044cfab48c852aed57fe9d28f40fd560`. The separate `bodyHash` also covers the input schema and settings. Stop here. Validation saves a local plan. Ignore the suggested deployment command. A preview does not run the worker or authorize an upload.
+
 ## Optional hosted service
 
-Keep [serve.mjs](serve.mjs) local. In your own authenticated server, [validate the job](https://github.com/primitivesystemsdev/examples/blob/main/docs/validate-typescript.md) with its [manifest](jobs/link-review.json). Deploy only after approval. Have an operator confirm the development project, active version, available credit and permission to spend.
+Keep [serve.mjs](serve.mjs) local. Review this [job](jobs/link-review.ts) and [manifest](jobs/link-review.json) against the [runtime limits](https://primitivesystems.dev/limits). The job has no outbound network access. Get approval and a fresh preview for the intended project before any deployment. Have an operator confirm the development project, active version, available credit and permission to spend.
 
-After those checks, pass the result of `await hosted({ apiKey, workspaceId, projectId, version })` from [service.mjs](service.mjs) as `locals.jobs` in your server middleware. Supply trusted server configuration and a development key with only read and run scopes. The helper checks identity, scopes and active settings. Coordinate deployments with submissions. A version switch can still cost credit. No form field selects the service, key, job or run.
+After authorizing the editor on each request, pass a fresh result of `await hosted({ apiKey, workspaceId, projectId, version })` from [service.mjs](service.mjs) as `locals.jobs` in your server middleware. Supply trusted server configuration and a development key with only read and run scopes. The helper checks project identity, scopes, active version, timeout, attempt count, bundle digest and input schema. If you change the job, review the manifest and update `reviewedDigest` in the helper from the fresh preview’s top-level `digest`. Keep that value independent of the server response.
 
-The hosted configuration test uses synthetic responses. The [Astro Actions guide](https://docs.astro.build/en/guides/actions/) covers adding this POST and redirect pattern to other forms.
+Do not cache the helper result. SDK 0.2.0 submits by name. A version switch between the check and submission can still cost credit, so coordinate deployments with submissions. No form field selects the service, key, job or run.
+
+The hosted configuration test rebuilds this single-file job locally and uses synthetic service responses. The [Astro Actions guide](https://docs.astro.build/en/guides/actions/) covers adding this POST and redirect pattern to other forms.
