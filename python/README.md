@@ -8,6 +8,8 @@ Use this pattern when a Python server calls an existing TypeScript calculation. 
 
 Checking the first export? [Compare delivery time with a deadline in Jupyter](#did-my-first-export-meet-its-deadline).
 
+Starting a FastAPI app? [Accept a job, stop the API and finish the forecast in another terminal](first_worker/README.md). The worker uses Python and SQLite.
+
 Building a Solara dashboard? [Recover a forecast after restarting the server](#how-can-a-solara-app-resume-a-forecast-after-a-restart).
 
 Using Django admin? [Wait for commit before submitting and export selected reports as CSV](stock_reports/README.md). [Download one saved report with Django Ninja](stock_reports/README.md#download-one-report-with-django-ninja).

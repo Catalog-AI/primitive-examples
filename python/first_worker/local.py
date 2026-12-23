@@ -1,0 +1,81 @@
+"""One synthetic shop and one deterministic job. Shared by FastAPI and Solara."""
+
+import json
+import secrets
+from contextlib import closing
+
+from forecasts import connect, initialize, record_stock
+from inventory_api import Stopped, Target
+
+TARGET = Target("ws_" + "1" * 32, "prj_" + "2" * 32, "ver_" + "3" * 32)
+
+
+def init(database):
+    database.touch(mode=0o600, exist_ok=False)
+    with closing(connect(database)) as db:
+        initialize(db)
+        record_stock(db, 1, 1, 300, TARGET)
+        db.execute(
+            "CREATE TABLE demo (key TEXT PRIMARY KEY, stock INTEGER, "
+            "run TEXT UNIQUE, answer TEXT)"
+        )
+
+
+class LocalJob:
+    target = TARGET
+
+    def __init__(self, database, *, lose_reply=False):
+        self.database = database
+        self.lose_reply = lose_reply
+
+    def estimate(self):
+        return {"available": True}
+
+    def _submit_prechecked(self, stock, key):
+        with closing(connect(self.database)) as db:
+            created = db.execute(
+                "INSERT INTO demo(key, stock, run) VALUES (?, ?, ?) "
+                "ON CONFLICT(key) DO NOTHING",
+                (key, stock, "run_" + secrets.token_hex(16)),
+            )
+            if created.rowcount and self.lose_reply:
+                raise Stopped("Simulated lost reply after acceptance")
+            job = db.execute("SELECT * FROM demo WHERE key=?", (key,)).fetchone()
+            if stock != job["stock"]:
+                raise Stopped("Input changed")
+            return job["run"]
+
+    def read(self, run):
+        with closing(connect(self.database)) as db:
+            answer = db.execute(
+                "SELECT answer FROM demo WHERE run=?", (run,)
+            ).fetchone()[0]
+        if answer is None:
+            return {"status": "queued"}
+        return {"status": "succeeded", "output": json.loads(answer)}
+
+
+def work(database):
+    """Run the seeded demand model from jobs/inventory.ts in another process."""
+    with closing(connect(database)) as db:
+        job = db.execute("SELECT * FROM demo WHERE answer IS NULL").fetchone()
+        if job is None:
+            raise SystemExit("No waiting forecast")
+        seed = 41
+        count = shortfall = 0
+        for _ in range(100_000):
+            demand = 0
+            for _ in range(30):
+                seed = (seed * 48271) % 2147483647
+                demand += seed * 21 // 2147483647
+            if demand > job["stock"]:
+                count += 1
+                shortfall += demand - job["stock"]
+        result = {"trials": 100000, "stockouts": count, "totalShortfall": shortfall}
+        saved = db.execute(
+            "UPDATE demo SET answer=? WHERE run=? AND answer IS NULL",
+            (json.dumps(result), job["run"]),
+        )
+        if not saved.rowcount:
+            raise SystemExit("Another worker already saved this result")
+        return result
