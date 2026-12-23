@@ -14,6 +14,19 @@ node app.mjs < sample.json
 node --test worker.test.mjs
 ```
 
+## Choose how to run the worker
+
+For a first run, [try the three-invoice example](../../docs/first-worker.md#start-without-a-function) with Node and SQLite. If you already use one of these tools, pick the job you want it to do. Keep one worker per queue.
+
+| What you need | How to run it |
+| --- | --- |
+| Finish the request you saved before closing the editor | [VS Code tasks or Neovim with Overseer](editor/README.md) run one ID at a time. |
+| Choose between apps with the same request ID | [Zed tasks](zed/README.md) select the invoice project by its open report file. |
+| Stop before printing an old result if submission fails | [Process Compose](process-compose/README.md) waits for each step to exit successfully. |
+| Start a worker with one app in a monorepo | [Turborepo](turbo/README.md) starts both tasks on demand. The ordinary `dev` command stays the same. |
+| Pick up one waiting job every five seconds | [Bree](bree/README.md) starts the generated worker in a thread. |
+| Keep a worker running from the command line | [The built-in loop](#keep-a-worker-running-in-a-terminal) picks up all waiting requests, oldest first. |
+
 ## Install the report in an existing app
 
 If your app already uses shadcn, you can add the worker, typed HTTP handler

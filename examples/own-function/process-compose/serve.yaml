@@ -1,0 +1,22 @@
+version: "0.5"
+
+# Separate, long-running project. This worker processes every pending request.
+processes:
+  report-worker:
+    command: |
+      if [ "$(basename "$PWD")" != invoice-worker ] || ! grep -Fqs '"./report.mts#buildReport"' first-job/job.json; then
+        echo "Run from the generated invoice-worker directory." >&2
+        exit 2
+      fi
+      exec node first-job/worker.mjs serve
+    availability:
+      restart: exit_on_failure
+    readiness_probe:
+      exec:
+        command: test -f first-job/requests.sqlite && node first-job/worker.mjs pending >/dev/null
+      initial_delay_seconds: 1
+      period_seconds: 30
+      timeout_seconds: 8
+    shutdown:
+      signal: 15
+      timeout_seconds: 40

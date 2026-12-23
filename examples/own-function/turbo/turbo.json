@@ -1,0 +1,12 @@
+{
+  "extends": ["//"],
+  "tasks": {
+    "dev:reports": {
+      "extends": false,
+      "cache": false,
+      "persistent": true,
+      "interactive": false,
+      "with": ["dev"]
+    }
+  }
+}
