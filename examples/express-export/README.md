@@ -2,17 +2,21 @@
 
 An Express 5 route saves a month in SQLite before returning HTTP 202. Stop Express and let the [generated worker](../first-worker-package/README.md) find the request. Restart the API and download the result with the original request key.
 
-## Try the lost reply first
+## Watch the worker finish after Express exits
 
 Use Node 24.20+ on 24.x and npm 11. From the repository root run
 
 ```sh
 cd examples/express-export
 npm ci --ignore-scripts
-npm test
+node restart.mjs
 ```
 
-Only installation needs internet access. The tests drop the first response after the save, close the HTTP listener and SQLite connection, and reopen the app to recover the request. They run the worker in a separate process and compare the downloaded bytes. Two users can both request `report` without sharing a receipt.
+The [demo](restart.mjs) starts Express on a local port and saves the November request. Look at the process IDs. The first server exits before the worker starts. The next server uses GET to find the same export. The demo verifies all 2,377,880 bytes, checks that another pickup returns `idle` and deletes its temporary directory. It leaves any existing `first-export` folder alone.
+
+## Lose the 202 response
+
+Run `npm test` in the same folder. Only installation needs internet access. The tests drop the first response after the save, close the HTTP listener and SQLite connection, and reopen the app to recover the request. They run the worker in a separate process and compare the downloaded bytes. Two users can both request `report` without sharing a receipt.
 
 ## Keep the worker
 
