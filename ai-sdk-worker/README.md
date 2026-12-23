@@ -2,7 +2,7 @@
 
 An assistant proposes simulating 100,000 months of inventory demand. The user decides whether to spend credit. The app can close the chat as soon as it stores a run ID, then check the result after a restart.
 
-This example uses [Vercel AI SDK 7 tool approval](https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling#tool-execution-approval), Node SQLite and the published Primitive SDK. The worker is the [inventory job](../jobs/inventory.ts). It needs no database access or model key.
+This example uses [Vercel AI SDK 7 tool approval](https://ai-sdk.dev/docs/ai-sdk-core/tools-and-tool-calling#tool-execution-approval), Node SQLite and Primitive SDK 0.2.1. The worker is the [inventory job](../jobs/inventory.ts). It needs no database access or model key.
 
 ## Run without an account
 
@@ -14,7 +14,7 @@ npm run check
 npm test
 ```
 
-The test uses scripted tool calls and replaces HTTP in memory. The AI SDK dispatches the tools and the Primitive SDK builds requests. No model inference, credentials, deployment or compute credit is needed. Two approved continuations compete for one submission. The test closes and reopens SQLite, checks ownership and reads a synthetic result matching the [local simulation](../docs/inventory.md). It also drops a submission reply and checks that a repeat cannot silently start new work.
+The test uses scripted tool calls and replaces HTTP in memory. The AI SDK dispatches the tools and the Primitive SDK builds requests. No model inference, credentials, deployment or compute credit is needed. Two approved continuations compete for one submission. The test closes and reopens SQLite, checks ownership and reads a synthetic result matching the [local simulation](../docs/inventory.md). It also drops a submission reply and checks that a duplicate continuation sends nothing. A separate fixture deliberately enables one internal HTTP retry. It loses the first reply and rejects the second attempt. SDK 0.2.1 keeps the outcome unknown because the first attempt might have succeeded.
 
 ## Connect a server
 
@@ -22,7 +22,7 @@ A user approves a forecast on Monday. You deploy a different model on Tuesday. S
 
 [The approval handler](inventory-tools.ts) saves the owner, input, project, environment, inventory version and budget revision together. Before submitting it checks the current server configuration and claims the saved request in one conditional update. [Try the two-turn test](test.ts). It changes the target with a chat open, restarts the app and tries to continue the old approval.
 
-Use one server with a persistent SQLite database and autocommit. For multiple replicas, use a shared database with the same conditional update. Keep the project key on the server.
+Use one server with a persistent SQLite database and autocommit. Keep the connection out of transactions while the tool runs. Use the client returned by `verifyTarget`, which sets `retries: 0`. The SDK default allows two internal retries. For multiple replicas, use a shared database with the same conditional update. Keep the project key on the server.
 
 1. Authenticate the owner. Prepare one request per deliberate action. Save its UUID with the chat. If the HTTP route can be retried, enforce a unique owner and client action ID before calling `prepare`.
 2. In the first `generateText` call, spread `...request.settings()`. Save the server-generated messages and approval ID. Show the exact input, environment, version, retry policy and projected cost. Never accept approval from model text.
@@ -65,4 +65,6 @@ Older rows in `inventory_requests` have no approved target. This example leaves 
 - `version_mismatch` means the receipt or read did not match the approved version. A charge is possible. Keep the saved run ID, withhold the result and reconcile it. The example never retries the POST.
 - `accepted` means the receipt was saved. Only `succeeded` with a validated result returns counts. The application decides how to deliver or retain them.
 - `read_error` means the lookup failed. Retry the read. A missing or malformed successful output yields `result_unavailable`.
-- `submission_unknown` covers a crash after claiming the request, a rejected submission or a lost response. The app deliberately makes no automatic second POST. Reconcile with the operator using the saved ID. Reusing the same key and payload can still create the first run if the service never received it. Only consider that within the service's deduplication window with explicit authorization for a possible launch. Never mint a fresh ID to resolve an uncertain outcome.
+- `autocommit_required` means a SQLite transaction was open before the claim. The tool made no POST. End the transaction and check the saved request before offering a new approval.
+- `submission_rejected` means the SDK reported an explicit rejection. The app records the refusal and keeps the request closed, even if the response suggests retrying. Review the cause before authorizing a separate action.
+- `submission_unknown` covers a crash after claiming the request, a lost response, a malformed receipt or a failure to save it. The app deliberately makes no automatic second POST. Reconcile with the operator using the saved ID. Reusing the same key and payload can still create the first run if the service never received it. Only consider that within the service's deduplication window with explicit authorization for a possible launch. Never mint a fresh ID to resolve an uncertain outcome.

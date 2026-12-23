@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import { Jobs } from '@primitivesystemsdev/sdk';
+import { Jobs, JobsError } from '@primitivesystemsdev/sdk';
 import { tool } from 'ai';
 import { z } from 'zod';
 
@@ -21,6 +21,8 @@ const targetSchema = z.strictObject({
 });
 export type Target = z.infer<typeof targetSchema>;
 
+// attempted stays nonzero after any submission. Existing 0/1 rows retain their meaning.
+// 0 = unsent, 1 = claimed (with or without a receipt), 2 = explicitly rejected.
 // Older unbound rows stay in inventory_requests and are never read or submitted.
 function ensureTable(db: DatabaseSync) {
   db.exec(`CREATE TABLE IF NOT EXISTS inventory_bound_requests (
@@ -90,6 +92,7 @@ export function inventoryRequest(
 
   async function status() {
     const row = read();
+    if (row.attempted === 2) return { state: 'submission_rejected' };
     if (row.version_mismatch) return { state: 'version_mismatch' };
     if (!row.run_id)
       return { state: row.attempted ? 'submission_unknown' : 'not_sent' };
@@ -149,9 +152,10 @@ export function inventoryRequest(
             JSON.stringify(parameters.parse(proposal)) !== read().payload
           )
             return { state: 'approval_required' };
-          // Autocommit before the POST. A duplicate continuation cannot submit again.
-          // The same statement requires the approved target to match exactly.
+          // Commit the claim before the POST. A caller's rollback must never
+          // make an in-flight request eligible again.
           const now = targetSchema.parse(currentTarget());
+          if (db.isTransaction) return { state: 'autocommit_required' };
           const claim = db
             .prepare(
               `UPDATE inventory_bound_requests SET attempted = 1
@@ -169,21 +173,41 @@ export function inventoryRequest(
           if (!claim.changes)
             return read().attempted ? status() : { state: 'approval_stale' };
           try {
-            const receipt = await jobs.runs.create('inventory', {
-              input,
-              idempotencyKey: id,
-            });
+            let receipt;
+            try {
+              receipt = await jobs.runs.create('inventory', {
+                input,
+                idempotencyKey: id,
+              });
+            } catch (error) {
+              // SDK 0.2.1 keeps an ambiguous earlier attempt unknown even if
+              // its last HTTP attempt was rejected. Never act on retryable.
+              if (
+                error instanceof JobsError &&
+                error.error.outcome === 'rejected' &&
+                !db.isTransaction
+              ) {
+                const saved = db.prepare(
+                  `UPDATE inventory_bound_requests SET attempted = 2
+                   WHERE id = ? AND owner = ? AND attempted = 1 AND run_id IS NULL`,
+                ).run(id, owner);
+                if (saved.changes) return { state: 'submission_rejected' };
+              }
+              return { state: 'submission_unknown' };
+            }
             if (
+              db.isTransaction ||
               !/^run_[a-f0-9]{32}$/.test(receipt.id) ||
               receipt.job !== 'inventory'
             )
               return { state: 'submission_unknown' };
             // Save the receipt even if the target changed during the POST.
             const matches = receipt.versionId === now.inventoryVersion;
-            db.prepare(
+            const saved = db.prepare(
               `UPDATE inventory_bound_requests SET run_id = ?, version_mismatch = ?
-               WHERE id = ? AND owner = ?`,
+               WHERE id = ? AND owner = ? AND attempted = 1 AND run_id IS NULL`,
             ).run(receipt.id, matches ? 0 : 1, id, owner);
+            if (!saved.changes) return { state: 'submission_unknown' };
             return matches
               ? { state: 'accepted' }
               : { state: 'version_mismatch' };

@@ -10,7 +10,7 @@
     "check": "tsc --noEmit"
   },
   "dependencies": {
-    "@primitivesystemsdev/sdk": "0.2.0",
+    "@primitivesystemsdev/sdk": "0.2.1",
     "ai": "7.1.18",
     "zod": "4.6.7"
   },
