@@ -1,4 +1,4 @@
-// Node 24.20+. One process saves an export request, a separate process does the
+// Node 24.24+. One process saves an export request, a separate process does the
 // work and SQLite keeps both. Synthetic data, no packages, network or account.
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";

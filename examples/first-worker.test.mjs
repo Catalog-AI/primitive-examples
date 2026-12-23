@@ -41,6 +41,7 @@ function withStandIn(t, { writes = "duplicate ? 2 : 1", exitCode = 0 } = {}) {
   const script = join(dir, "first-worker.mjs");
   const marker = join(dir, "environment.json");
   copyFileSync(command, script);
+  copyFileSync(new URL("./check-job-input.mjs", import.meta.url), join(dir, "check-job-input.mjs"));
   writeFileSync(
     join(dir, "worker-crash.mjs"),
     `import { writeFileSync } from "node:fs";
@@ -90,7 +91,6 @@ export const failureMessage = (error, options) =>
 
 test("--check-input uses only stdin and never runs either worker", (t) => {
   const { script, log, marker } = withHostedMock(t);
-  copyFileSync(new URL("./check-job-input.mjs", import.meta.url), join(dirname(script), "check-job-input.mjs"));
   const check = (input) => {
     const result = run(t, ["--check-input"], script, tmpdir(), input);
     assert.equal(result.stderr, "");

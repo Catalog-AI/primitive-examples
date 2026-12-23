@@ -2,7 +2,7 @@
 
 Save the job, reply with a URL to check, and let a separate worker do the calculation.
 This example adds that route to the `invoice-worker/` directory you generated with `--init --example`.
-It uses Node 24.20+ on 24.x or 26.3+ on 26.x and needs no other packages.
+It uses Node 24.24+ on 24.x or 26.15.1+ on 26.x and needs no other packages.
 
 ## Check that it works
 

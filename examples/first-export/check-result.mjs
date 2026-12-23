@@ -1,4 +1,4 @@
-// Node 24.20+. Reads one saved run of jobs/csv-export.ts and checks its file
+// Node 24.24+. Reads one saved run of jobs/csv-export.ts and checks its file
 // against the same CSV built locally. It never starts, changes or cancels a run.
 import { createHash } from "node:crypto";
 import { buildExport } from "./worker.mjs";

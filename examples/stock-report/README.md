@@ -4,7 +4,7 @@ When a shop closes a stock count, estimate how often that quantity would run out
 
 ## Try two stock counts
 
-Use Node 24.20+ on 24.x or 26.3+ on 26.x, with npm 11. In an existing Hono app, put [forecast.mts](forecast.mts), [reports.mts](reports.mts) and [visit.mts](visit.mts) in a new private `stock-report/` directory. Only the walkthrough needs `visit.mts`.
+Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, with npm 11. In an existing Hono app, put [forecast.mts](forecast.mts), [reports.mts](reports.mts) and [visit.mts](visit.mts) in a new private `stock-report/` directory. Only the walkthrough needs `visit.mts`.
 
 For a standalone demo from the examples checkout, install just Hono here.
 

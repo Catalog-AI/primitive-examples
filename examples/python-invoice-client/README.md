@@ -5,8 +5,8 @@ Submit 1,000 amounts from Python, let the caller exit, then run the Node worker
 and read the total from a new Python process. The [local HTTP server](../invoice-http/server.mjs)
 uses a private Unix socket. No hosted service, account or API key is needed.
 
-Use macOS or Linux, Bash or Zsh, Python 3.14 with pip, and Node 24.20+ on 24.x
-or 26.3+ on 26.x. Start in the repository root. The Python install downloads
+Use macOS or Linux, Bash or Zsh, Python 3.14 with pip, and Node 24.24+ on 24.x
+or 26.15.1+ on 26.x. Start in the repository root. The Python install downloads
 packages. After setup the demo can run offline.
 
 ## Generate and start the demo

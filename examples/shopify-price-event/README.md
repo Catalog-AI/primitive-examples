@@ -16,7 +16,7 @@ combinations per delivery.
 
 ## Try a lost reply offline
 
-Use macOS or Linux and Node 24.20+ on 24.x or 26.3+ on 26.x. From the
+Use macOS or Linux and Node 24.24+ on 24.x or 26.15.1+ on 26.x. From the
 repository root, run this with Bash or Zsh.
 
 ```sh

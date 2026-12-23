@@ -6,7 +6,7 @@ import { basename, dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
-import { checkJobInput, parseJobInput } from "./check-job-input.mjs";
+import { checkJobInput, parseJobInput, workerRuntimeError } from "./check-job-input.mjs";
 
 const digest = (data) => hash("sha256", data);
 const safeId = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
@@ -268,6 +268,8 @@ async function run(args) {
 
 if (import.meta.main) {
   try {
+    const runtimeError = workerRuntimeError();
+    if (runtimeError) throw new Problem(runtimeError);
     const args = process.argv.slice(2);
     if (args[0] === "preview") {
       if (args.length !== 1) throw new Problem("Use preview < sample.json without other arguments.");

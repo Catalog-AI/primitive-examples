@@ -5,7 +5,7 @@ one worker as the same unprivileged user. Keep the app directory and
 `first-job/requests.sqlite` on private local disk that survives deployments.
 The web process can exit after saving a request.
 
-Use PM2 7.1.4 with Node 24.20+ on the 24.x line. The Node executable path
+Use PM2 7.1.4 with Node 24.24+ on the 24.x line. The Node executable path
 must be stable and contain no spaces. If `first-job/worker.mjs` already
 supports `serve`, copy [ecosystem.config.cjs](ecosystem.config.cjs)
 into `pm2/` in the app root. Skip the demo and check your own request ID.

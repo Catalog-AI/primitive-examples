@@ -56,7 +56,9 @@ Try asking “Start the worker before I approve the forecast. Can I stop FastAPI
 
 ## Build a first CSV export worker
 
-Use [this skill](../skills/first-node-csv-worker/SKILL.md) for [a first worker in an empty folder](first-worker.md#start-without-a-function), a CSV export or an [existing TypeScript or JavaScript calculation](../examples/own-function/README.md). Save a SQLite request, close the caller and check the stored result before retrying. If a request fails, stop. An older result can still exist under that ID. Retry with the same input bytes or choose a fresh ID for different input. In a new project, you can [test an invoice API](first-worker.md#recover-a-lost-http-reply) by dropping a reply, then reading the completed result. The 0.8.0 CLI supports Node 24.20+ on 24.x or 26.3+ on 26.x. Keep 0.6.x queues on Node 24. Installing the skill copies one guide. You decide when to [create the worker](first-worker.md#keep-a-worker-you-can-edit).
+Check the app and worker runtimes before following a pinned guide. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, even if an older copy allows an earlier version. [Node 26 security update](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability).
+
+Use [this skill](../skills/first-node-csv-worker/SKILL.md) for [a first worker in an empty folder](first-worker.md#start-without-a-function), a CSV export or an [existing TypeScript or JavaScript calculation](../examples/own-function/README.md). Save a SQLite request, close the caller and check the stored result before retrying. If a request fails, stop. An older result can still exist under that ID. Retry with the same input bytes or choose a fresh ID for different input. In a new project, you can [test an invoice API](first-worker.md#recover-a-lost-http-reply) by dropping a reply, then reading the completed result. Keep 0.6.x queues on Node 24. Installing the skill copies one guide. You decide when to [create the worker](first-worker.md#keep-a-worker-you-can-edit).
 
 Using Copilot CLI? [Install the Node guide from a checkout or verify the copy Copilot sees](#check-the-node-guide-in-copilot-cli).
 
@@ -385,7 +387,7 @@ To load the bundled skill directly, use its [plugin-qualified name](https://code
 
 **One slot misses the first deadline by 30 seconds.** It needs 180 seconds for the first two files. All six need 540 seconds, so checking only the ten-minute deadline hides the miss. Returning HTTP 202 acknowledges a request. It does not deliver a file.
 
-Check those numbers from the repository root with Node 24.20+ on the 24.x line. This [standalone calculator](../examples/worker-deadlines.mjs) stays outside the plugin. It needs no packages, network or credentials.
+Check those numbers from the repository root with Node 24.24+ on the 24.x line. This [standalone calculator](../examples/worker-deadlines.mjs) stays outside the plugin. It needs no packages, network or credentials.
 
 ```sh
 node examples/worker-deadlines.mjs 2x90@150 4x90@600

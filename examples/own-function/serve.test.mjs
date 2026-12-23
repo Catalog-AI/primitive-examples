@@ -8,13 +8,16 @@ import { basename, join } from "node:path";
 import { test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 import { classify, poll, supportsNode } from "./serve.mjs";
+import { workerRuntimeError } from "../check-job-input.mjs";
 
-test("foreground pickup accepts only supported Node lines and minimums", () => {
-  for (const version of ["24.20.0", "24.21.0", "26.3.0", "26.13.0"]) {
+test("the installer, client, worker and standalone pickup agree on Node patch levels", () => {
+  for (const version of ["24.24.0", "24.25.0", "26.15.1", "26.15.2", "26.16.0"]) {
     assert.equal(supportsNode(version), true, version);
+    assert.equal(workerRuntimeError(version), undefined, version);
   }
-  for (const version of ["22.22.0", "24.19.9", "25.9.0", "26.2.9", "27.0.0"]) {
+  for (const version of ["22.24.0", "24.23.9", "25.9.0", "26.14.9", "26.15.0", "26.15.1-rc.1", "27.0.0"]) {
     assert.equal(supportsNode(version), false, version);
+    assert.match(workerRuntimeError(version), /26[.]15[.]1/, version);
   }
 });
 

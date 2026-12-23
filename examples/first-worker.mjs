@@ -7,12 +7,13 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkStdinSample, workerRuntimeError } from "./check-job-input.mjs";
 
 const usage = `Usage: primitive-first-worker [--json | --check-input | --init [--example | --from ./file.ts#exportName [--name LABEL]] | --run-free-sample | --help]
 
 Stops a local worker after it saves a CSV, retries it with the same request ID,
 then repeats the exercise with a changed ID.
-Local commands need Node 24.20+ on 24.x or 26.3+ on 26.x.
+Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
 
   --json  Print one JSON observation for CI
   --check-input
@@ -214,15 +215,18 @@ async function installStarter(spec, directory, example) {
 }
 
 const args = process.argv.slice(2);
+const runtimeError = workerRuntimeError();
 const example = args.length === 2 && args[0] === "--init" && args[1] === "--example";
 const named = args.length === 5 && args[3] === "--name" && /^[a-z0-9][a-z0-9-]{0,31}$/.test(args[4]);
 const custom = args[0] === "--init" && args[1] === "--from" && (args.length === 3 || named);
 if ((!custom && !example && args.length > 1) || (args.length === 1 && !["--json", "--check-input", "--init", "--run-free-sample", "--help"].includes(args[0]))) {
   console.error(`Unexpected arguments.\n\n${usage}`);
   process.exitCode = 2;
+} else if (runtimeError && args[0] !== "--help") {
+  console.error(runtimeError);
+  process.exitCode = 1;
 } else if (args[0] === "--check-input") {
   try {
-    const { checkStdinSample } = await import("./check-job-input.mjs");
     const result = await checkStdinSample();
     console.log(JSON.stringify(result));
     if (!result.ok) process.exitCode = 1;
@@ -280,7 +284,7 @@ See ${guide}`);
     }
   } catch (error) {
     console.error(`No finding to report. ${error.message}
-This exercise needs a writable temporary directory and Node 24.20+ on 24.x or 26.3+ on 26.x. You are running ${process.version}.`);
+This exercise needs a writable temporary directory and Node 24.24+ on 24.x or 26.15.1+ on 26.x. You are running ${process.version}.`);
     process.exitCode = 1;
   }
 }

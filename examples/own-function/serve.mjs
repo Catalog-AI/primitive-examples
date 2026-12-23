@@ -98,9 +98,12 @@ function command(directory) {
     : "node worker.mjs";
 }
 
+// This file also runs on its own beside older queues, without the input checker.
 export function supportsNode(version) {
-  const [major, minor] = version.split(".").map(Number);
-  return (major === 24 && minor >= 20) || (major === 26 && minor >= 3);
+  if (!/^\d+\.\d+\.\d+$/.test(version)) return false;
+  const [major, minor, patch] = version.split(".").map(Number);
+  return (major === 24 && minor >= 24) ||
+    (major === 26 && (minor > 15 || (minor === 15 && patch >= 1)));
 }
 
 async function main(args, installed) {
@@ -124,7 +127,7 @@ async function main(args, installed) {
       : `Usage: node serve.mjs [--name LABEL] [--timeout-ms 1-3600000]
 Use the label from --init --from FILE#EXPORT --name LABEL.`;
     return say(process.stderr, `${usage}
-Needs macOS or Linux and Node 24.20+ on 24.x or 26.3+ on 26.x.`);
+Needs macOS or Linux and Node 24.24+ on 24.x or 26.15.1+ on 26.x.`);
   }
   const { directory, timeoutMs } = options;
   const { signal } = stop;

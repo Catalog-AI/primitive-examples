@@ -11,7 +11,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with:
-          node-version: 24.20.0
+          node-version: 24.24.0
           package-manager-cache: false
       - name: Verify the report worker's systemd user unit without starting a service
         run: |
@@ -78,8 +78,8 @@ jobs:
       - name: Pack the local worker with the release toolchain
         run: |
           set -euo pipefail
-          test "$(node -v)" = v24.20.0
-          test "$(npm -v)" = 11.19.0
+          test "$(node -v)" = v24.24.0
+          test "$(npm -v)" = 11.21.3
           echo "NODE_BEFORE=$(command -v node)" >> "$GITHUB_ENV"
           mkdir "$RUNNER_TEMP/worker-lts"
           cd "$RUNNER_TEMP/worker-lts"

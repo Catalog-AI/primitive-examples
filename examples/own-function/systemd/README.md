@@ -1,6 +1,6 @@
 # Keep a report worker running on a Linux VPS
 
-Use a systemd user session and Node 24.20+ on the 24.x line. Run the web app
+Use a systemd user session and Node 24.24+ on the 24.x line. Run the web app
 and **one worker** as the same unprivileged user on the same machine.
 Keep the app root, code and `first-job/requests.sqlite` on private persistent local
 disk, outside the web root and any directory replaced on deploy. The app queues

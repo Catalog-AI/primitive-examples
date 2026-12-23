@@ -6,7 +6,7 @@ value gives a nearest-rank p95 of **260 ms**, and two requests exceeded 200 ms.
 Keep the direct call for this small input. Try the worker to see how a slower
 report could finish after the caller exits.
 
-Use Node 24.20 or later on the 24.x line. From `examples/own-function` in this
+Use Node 24.24 or later on the 24.x line. From `examples/own-function` in this
 checkout, run the app and test a temporary copy. No install or account is needed.
 
 ```sh
@@ -34,7 +34,7 @@ For a first run, [try the three-invoice example](../../docs/first-worker.md#star
 If your app already uses shadcn, you can add the worker, typed HTTP handler
 and result reader together. From the app root, review the
 [14 files](https://github.com/primitivesystemsdev/examples/blob/2ab0a83fa4f364f59836122d196aeb8c0487f247/registry.json) and [instructions](https://github.com/primitivesystemsdev/examples/blob/2ab0a83fa4f364f59836122d196aeb8c0487f247/examples/own-function/INSTALL.md) first.
-Use Node 24.20+ on 24.x, npm 11 and Bash or Zsh. Keep the directory private.
+Use Node 24.24+ on 24.x, npm 11 and Bash or Zsh. Keep the directory private.
 
 ```sh
 mkdir -m 700 report-worker &&
@@ -113,7 +113,7 @@ run again. Use a pure function and keep the code unchanged while work is pending
 ## Keep a worker running in a terminal
 
 The optional [serve.mjs](serve.mjs) picks up requests even after the app
-exits. Use macOS or Linux with Node 24.20+ on 24.x. After the queue above
+exits. Use macOS or Linux with Node 24.24+ on 24.x. After the queue above
 reports `idle`, start the loop from `examples/own-function`.
 
 ```sh

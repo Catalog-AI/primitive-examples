@@ -7,7 +7,7 @@ A separate worker calculates the total in cents.
 
 ## Try the full flow offline
 
-From the repository root, use Node 24.20+ on 24.x or 26.3+ on 26.x.
+From the repository root, use Node 24.24+ on 24.x or 26.15.1+ on 26.x.
 
 ```sh
 node --test examples/invoice-openapi/check.mjs
