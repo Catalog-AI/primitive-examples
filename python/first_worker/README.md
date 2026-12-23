@@ -4,8 +4,9 @@ A shop has 300 units in stock. How often would it run out over 100,000 simulated
 
 This runs on one machine with Python 3.11+ and SQLite. No account, hosted job or queue service is needed.
 
-[Build a first FastAPI worker](../../skills/first-fastapi-worker/SKILL.md) with your coding agent, or use the steps below. Both uvx commands below are pinned to one commit. [Review that exact Python source on GitHub](https://github.com/primitivesystemsdev/examples/tree/58414af0cbdff5052be1cd451eabc2e4305dbdd4/python) before running either one, then choose a starting point.
+[Build a first FastAPI worker](../../skills/first-fastapi-worker/SKILL.md) with your coding agent, or use the steps below. Both uvx commands below are pinned to one commit. [Review that exact Python source on GitHub](https://github.com/primitivesystemsdev/examples/tree/413bce5ad749ee6f9542f24f99edb1efc0f61e5d/python) before running either one, then choose a starting point.
 
+- **Already have a Python app?** [Run the worker without an HTTP server](PROJECT.md#run-the-worker-without-http) using just Python and SQLite from this checkout.
 - **[Try the CLI](#try-it-from-github-with-uv)** to run the forecast now. It keeps the local database in your working directory.
 - **[Create an editable project](#create-an-editable-project)** to get a new folder with 11 files, including the FastAPI app and worker.
 - **Using Shiny for Python?** [Run the same forecast in a second process](../shiny_stock/README.md) when the result only needs to last for the current session.
@@ -17,7 +18,7 @@ Use [uvx](https://docs.astral.sh/uv/guides/tools/) and Git to run the demo separ
 
 ```sh
 run_local_forecast() {
-  uvx --isolated --from 'git+https://github.com/primitivesystemsdev/examples.git@58414af0cbdff5052be1cd451eabc2e4305dbdd4#subdirectory=python' primitive-forecast "$@"
+  uvx --isolated --from 'git+https://github.com/primitivesystemsdev/examples.git@413bce5ad749ee6f9542f24f99edb1efc0f61e5d#subdirectory=python' primitive-forecast "$@"
 }
 ```
 
@@ -33,19 +34,28 @@ The tool can fetch source and dependencies each time. The commit pins the exampl
 To keep and change the code, choose a **new** folder name outside existing workspaces. With uv and Git, run these commands from its parent.
 
 ```sh
-uvx --isolated --from 'git+https://github.com/primitivesystemsdev/examples.git@58414af0cbdff5052be1cd451eabc2e4305dbdd4#subdirectory=python' primitive-forecast-init my-worker
+uvx --isolated --from 'git+https://github.com/primitivesystemsdev/examples.git@413bce5ad749ee6f9542f24f99edb1efc0f61e5d#subdirectory=python' primitive-forecast-init my-worker
 cd my-worker
+```
+
+The generator writes [the project](PROJECT.md) without starting a job. It refuses existing destinations. Pick one of the two paths below. To try both, generate a fresh folder for each because they use the same `first-worker.sqlite` file.
+
+**Without a web server**, open the “Run the worker without HTTP” section in the generated `README.md`. Use Python 3.11+ to save, approve and run a forecast in separate processes.
+
+**With FastAPI**, install the app's dependencies and start the server.
+
+```sh
 uv run python -m first_worker serve
 ```
 
-The first command writes [the project](PROJECT.md) without starting a job. It refuses existing destinations. The last command installs the app's dependencies and starts FastAPI. In another terminal in `my-worker`, run `uv run python -m first_worker status`. Follow the generated README to approve one forecast and finish it after shutdown. Edit `first_worker/app.py` to add your own routes.
+In another terminal in `my-worker`, run `uv run python -m first_worker status`. Follow the generated README to approve one forecast and finish it after shutdown. Edit `first_worker/app.py` to add your own routes.
 
 ### Keep local edits with Copier
 
-Use [Copier](https://copier.readthedocs.io/en/stable/) with pip if you want to merge later template changes into your own Git project. Review [copier.yml](../../copier.yml) and the [tested template](https://github.com/primitivesystemsdev/examples/tree/58414af0cbdff5052be1cd451eabc2e4305dbdd4/python). In Bash or Zsh, start outside existing workspaces.
+Use [Copier](https://copier.readthedocs.io/en/stable/) with pip if you want to merge later template changes into your own Git project. Review [copier.yml](../../copier.yml) and the [tested template](https://github.com/primitivesystemsdev/examples/tree/413bce5ad749ee6f9542f24f99edb1efc0f61e5d/python). In Bash or Zsh, start outside existing workspaces.
 
 ```sh
-STARTER_SHA=58414af0cbdff5052be1cd451eabc2e4305dbdd4
+STARTER_SHA=413bce5ad749ee6f9542f24f99edb1efc0f61e5d
 if [[ ${STARTER_SHA:-} =~ ^[a-f0-9]{40}$ ]]; then
   mkdir -m 700 my-worker &&
     copier copy --vcs-ref="$STARTER_SHA" gh:primitivesystemsdev/examples my-worker

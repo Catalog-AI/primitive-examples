@@ -8,6 +8,8 @@ Use this pattern when a Python server calls an existing TypeScript calculation. 
 
 Checking the first export? [Compare delivery time with a deadline in Jupyter](#did-my-first-export-meet-its-deadline).
 
+Already have a Python app? In the `python/` directory of this checkout, [run a forecast across process exits without an HTTP server](first_worker/PROJECT.md#run-the-worker-without-http). The caller and worker use only the standard library.
+
 Starting a FastAPI app? [Create an editable project with uvx](first_worker/README.md#create-an-editable-project). [Accept a job, stop the API and finish the forecast in another terminal](first_worker/README.md). The worker uses Python and SQLite. [Try FastAPI BackgroundTasks on the same saved request](first_worker/README.md#can-fastapi-backgroundtasks-pick-up-the-job) and see what survives an abrupt stop.
 
 Using Shiny for Python? [Create a stock simulator with the Shiny CLI](shiny_stock/README.md). Change the next order while a separate process works on the first one.
@@ -249,7 +251,17 @@ app.register_blueprint(forecast_exports(
    Both return the signed-in owner's integer ID or abort. The latter must also
    check CSRF, the exact revision and spending approval. POST to
    `/exports/<revision>`. A 202 means the request was saved locally. If the
-   reply is lost, the same revision still points to the same export.
+   reply is lost, the owner can GET `/exports/<revision>.csv` to check it
+   without resubmitting.
+
+   If the worker restarts without the ID, a trusted operator can run
+   `flask --app shop exports pending` on the same machine. Flask imports your
+   app, so keep startup offline and create the Jobs client only inside
+   `inventory_client()`. This command opens SQLite read-only. It lists up to
+   20 unfinished, current revisions across all owners in revision order.
+   Use `--after REVISION` for the next page. It never checks Jobs or submits
+   work. For `queued`, check approval before step 2. For `pending`, skip to
+   step 3. For `unconfirmed`, stop and reconcile the missing reply in Runs.
 2. Only after [development setup](#connect-a-development-project) and explicit
    cost approval, run `flask --app shop exports step REVISION --submit`.
    Replace `shop` with your app and `REVISION` with the saved stock revision.

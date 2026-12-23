@@ -3,8 +3,9 @@
 import json
 import secrets
 from contextlib import closing
+from pathlib import Path
 
-from forecasts import connect, initialize, record_stock
+from forecasts import _validated_output, connect, initialize, record_stock, refresh, start
 from inventory_api import Stopped, Target
 
 TARGET = Target("ws_" + "1" * 32, "prj_" + "2" * 32, "ver_" + "3" * 32)
@@ -31,14 +32,34 @@ def calculate(stock):
 
 
 def init(database):
+    """Prepare one private shop and return its stock revision without starting work."""
     database.touch(mode=0o600, exist_ok=False)
     with closing(connect(database)) as db:
         initialize(db)
-        record_stock(db, 1, 1, 300, TARGET)
+        revision = record_stock(db, 1, 1, 300, TARGET)
         db.execute(
             "CREATE TABLE demo (key TEXT PRIMARY KEY, stock INTEGER, "
             "run TEXT UNIQUE, answer TEXT)"
         )
+    return revision
+
+
+def _open(database):
+    if not Path(database).is_file():
+        raise FileNotFoundError("Missing local forecast database.")
+    return connect(database)
+
+
+def approve(database, revision):
+    """Approve this shop's local request. Never resend an unconfirmed request."""
+    with closing(_open(database)) as db:
+        return start(db, LocalJob(database), 1, revision, retry_unconfirmed=False)
+
+
+def status(database, revision):
+    """Check this shop's saved request without submitting or running it."""
+    with closing(_open(database)) as db:
+        return refresh(db, LocalJob(database), 1, revision)
 
 
 class LocalJob:
@@ -77,7 +98,7 @@ class LocalJob:
 
 def work(database, revision=None, *, receipt=None):
     """Run one synthetic forecast, optionally restricted to a revision or receipt."""
-    with closing(connect(database)) as db:
+    with closing(_open(database)) as db:
         if receipt is not None:
             if revision is not None:
                 raise ValueError("Choose a revision or a receipt")
@@ -97,6 +118,7 @@ def work(database, revision=None, *, receipt=None):
             job = db.execute(
                 """SELECT d.* FROM demo d
                    JOIN forecasts f ON d.run=f.run AND d.key=f.request_key
+                       AND d.stock=f.units
                    JOIN stock USING (owner,item,revision)
                    WHERE f.revision=? AND d.answer IS NULL""",
                 (revision,),
@@ -106,7 +128,7 @@ def work(database, revision=None, *, receipt=None):
         result = calculate(job["stock"])
         saved = db.execute(
             "UPDATE demo SET answer=? WHERE run=? AND answer IS NULL",
-            (json.dumps(result), job["run"]),
+            (_validated_output(result, job["stock"]), job["run"]),
         )
         if not saved.rowcount:
             if revision is not None or receipt is not None:

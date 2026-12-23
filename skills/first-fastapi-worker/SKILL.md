@@ -15,14 +15,16 @@ The sample worker is a Python process on the same machine as FastAPI.
 
 ## Run the sample
 
-Use Python 3.11+, uv and Git. [Review the pinned source](https://github.com/primitivesystemsdev/examples/tree/58414af0cbdff5052be1cd451eabc2e4305dbdd4/python) and check that the developer wants to download it, install the dependencies and start a local server. The commit pins the example source only. Start in a private directory outside the app and any uv workspace. Use a new name if `my-worker` exists. Run each step separately and stop if it fails.
+Use Python 3.11+, uv and Git. [Review the pinned source](https://github.com/primitivesystemsdev/examples/tree/413bce5ad749ee6f9542f24f99edb1efc0f61e5d/python) and check that the developer wants to download it and install the dependencies. The commit pins the example source only. Start in a private directory outside the app and any uv workspace. Use a new name if `my-worker` exists. Run each step separately and stop if it fails.
 
 ```sh
-uvx --isolated --from 'git+https://github.com/primitivesystemsdev/examples.git@58414af0cbdff5052be1cd451eabc2e4305dbdd4#subdirectory=python' primitive-forecast-init my-worker
+uvx --isolated --from 'git+https://github.com/primitivesystemsdev/examples.git@413bce5ad749ee6f9542f24f99edb1efc0f61e5d#subdirectory=python' primitive-forecast-init my-worker
 cd my-worker
 ```
 
-For the separate worker, start the server in the first terminal. For the [BackgroundTasks test](#test-backgroundtasks), use the command in that section instead.
+If the app only needs a Python function, skip FastAPI. Follow “Run the worker without HTTP” in the generated `README.md`. Save the revision before asking for approval. With approval, run the worker after the caller exits, then read the result using that revision. Stop here. Use a fresh directory to try the HTTP example because both paths use the same SQLite file.
+
+For FastAPI, confirm the developer wants to start a local server. To use the separate worker, run the following command in the first terminal. For the [BackgroundTasks test](#test-backgroundtasks), use the command in that section instead.
 
 ```sh
 uv run python -m first_worker serve
