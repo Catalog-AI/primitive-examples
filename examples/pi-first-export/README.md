@@ -10,7 +10,7 @@ Use a reviewed checkout named `examples`, the npm build of [Pi](https://pi.dev/)
 1.11.0 and Node 24.20+ on the 24.x line. Review [the extension](index.js)
 and the [local CLI](../first-worker.mjs) first. Pi extensions run with your
 permissions. These commands use the checked-in
-[`first-worker@0.2.0`](../first-worker-package/README.md). They register no
+[`first-worker@0.2.1`](../first-worker-package/README.md). They register no
 model tools and make no downloads, model calls or hosted requests.
 
 For the sample, start in the directory **containing** the checkout.

@@ -8,7 +8,7 @@ Review the [connection and data policy](documentation-privacy.md) first. Use syn
 
 ## Connect one project
 
-Use either of the following setups if you want current documentation without installing the plugin or skills. Skip this step if the plugin already connects the same server. Check the publisher and URL before allowing tool calls. The estimates come from Primitive Systems. Compare them with the alternatives you already run.
+Choose one setup to connect without installing the plugin or skills. Skip this step if the plugin already connects the same server. Check the publisher and URL before allowing tool calls. The estimates come from Primitive Systems. Compare them with the alternatives you already run.
 
 ### Codex
 
@@ -33,6 +33,19 @@ claude mcp get primitive_docs
 ```
 
 Check for a connected HTTP server and the expected URL. Start a new session and check `/mcp`. To disconnect, run `claude mcp remove --scope local primitive_docs` from the same directory. [Claude Code MCP scopes](https://code.claude.com/docs/en/mcp)
+
+### Cursor with Tuff
+
+If you already manage Cursor with [Tuff](https://tuffcli.dev/primitives/mcp-servers/), run `tuff mcp search primitive-systems --json`. Check the [official registry entry](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.Catalog-AI%2Fprimitive-systems&limit=100&version=latest) for the full name below and `https://primitivesystems.dev/mcp`. Tuff installs the latest registry version.
+
+Skip installation if `primitive-systems` or that URL already appears in `.cursor/mcp.json`. With Cursor registered in a trusted Tuff 0.21.1 project, run these commands from its root. The first adds the server to that shared file, writes a record under `.cursor/mcp-servers/` and updates `tuff.lock`.
+
+```sh
+tuff add mcp io.github.Catalog-AI/primitive-systems -a cursor
+tuff check --json
+```
+
+Look for `primitive-systems` with status `ok` and review the URL in `.cursor/mcp.json`. This checks local configuration only. To disconnect, run `tuff delete primitive-systems -a cursor`.
 
 ### Check the answer
 
@@ -77,6 +90,18 @@ The CLI adds 500 maximum holds of $0.012 each. That $6 ceiling explains `fitsWel
 If each run bills 60 seconds, the total charge is **$3**. Wait for each run to settle before starting the next. The first 499 cost $2.994. Adding the last $0.012 hold gives **$3.006** in required starting credit. An eligible $5 balance covers that sequence with no other usage or pending holds. Project budgets and shared capacity still apply.
 
 **Checking a past charge?** In your app, read `GET /v1/runs/{id}` with the read scope. Once `usage.settledAt` is set, use `usage.usedSeconds` for the run and `attempts[].billedSeconds` for the breakdown. A timeout can take longer to stop than the estimate allows. Keep real run IDs and receipts out of the public docs tools.
+
+## Replit Agent
+
+A [personal MCP connection](https://docs.replit.com/build/connect-via-mcp#add-a-custom-mcp-server) makes these tools available to Agent across **all your Replit projects**. Check your Replit permissions and usage limits. If you only want the example, [open the worker guide](first-worker.md) instead.
+
+[Add Primitive Systems to Replit](https://replit.com/integrations?mcp=eyJkaXNwbGF5TmFtZSI6IlByaW1pdGl2ZSBTeXN0ZW1zIiwiYmFzZVVybCI6Imh0dHBzOi8vcHJpbWl0aXZlc3lzdGVtcy5kZXYvbWNwIiwiaGVhZGVycyI6W3sia2V5IjoiWC1QcmltaXRpdmUtVGVsZW1ldHJ5IiwidmFsdWUiOiJvZmYifV19). Before saving, check for personal scope, the name `Primitive Systems` and `https://primitivesystems.dev/mcp`. The [install link](https://docs.replit.com/features/mcp/overview#share-your-own-install-link) sets one header, `X-Primitive-Telemetry: off`, to opt out of [aggregate measurement](documentation-privacy.md). No Primitive sign-in, token or workspace sharing is needed.
+
+Expect five read-only tools, `search`, `fetch`, `job_limits`, `estimate_job` and `get_example`. They receive tool arguments and connection metadata. Keep private data out of calls. Try this in Agent.
+
+> Call `get_example` on Primitive Systems with `{"example":"worker"}`. Show me how a new process picks up a saved CSV request after the caller exits. Use synthetic data. Don't read my files or run the commands.
+
+Look for `pending`, `succeeded` with 100,000 rows, then `idle` on an empty queue. The [SQLite example](https://github.com/primitivesystemsdev/node-background-worker) needs Node 24.20+ on 24.x and the same persistent local disk for both processes. Connecting the docs starts no worker.
 
 ## VS Code with Copilot or GitHub Copilot CLI
 
