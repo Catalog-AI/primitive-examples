@@ -11,10 +11,10 @@ node --test examples/own-function/worker.test.mjs
 To use your own code, choose a trusted, pure ESM export. Replace the path and name below with yours. Run this with npm 11 from the package that owns the file. npm downloads the CLI on first use.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.2.1 --init --from ./src/report.ts#buildReport
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.3.0 --init --from ./src/report.ts#buildReport
 ```
 
-This creates `first-job/` without importing your function or editing your caller. [Save the input and run the worker in another terminal](docs/first-worker.md#move-a-typescript-function-out-of-the-request). The sample uses local SQLite and needs no Primitive account. The [agent guide](docs/plugins.md#build-a-first-csv-export-worker) covers the same steps in Copilot, Claude Code and Codex.
+This creates `first-job/` without importing your function or editing your caller. [Save the input and run the worker in another terminal](docs/first-worker.md#move-a-typescript-function-out-of-the-request), then [call `requestJob` from your server](docs/first-worker.md#queue-it-from-your-server) with the original JSON bytes. The [HTTP example](examples/own-function/README.md#serve-a-report-from-a-node-app) keeps each user’s results private in a local SQLite worker. No Primitive account required. The [agent guide](docs/plugins.md#build-a-first-csv-export-worker) covers the same steps in Copilot, Claude Code and Codex.
 
 **Starting a new app?** [Use the Node.js template](https://github.com/primitivesystemsdev/node-background-worker) for a CSV export, [install a worker with shadcn](docs/first-worker.md#add-a-local-worker-to-an-existing-app-with-shadcn) or [try the crash and retry exercise without cloning anything](docs/first-worker.md#try-a-worker-without-cloning-this-repository).
 
@@ -209,7 +209,7 @@ For a pinned copy, review the [1.0.4 plugin ZIP and SHA-256 checksum](https://gi
 
 Using Cursor, OpenCode, Codex or Copilot? [Install the pinned guide once for all four](docs/plugins.md#build-a-first-csv-export-worker). In OpenCode you can also [check a sample and run the function in a fresh terminal](docs/check-job-input.md#run-the-checked-sample-as-a-first-background-job).
 
-[Review the standalone skill](skills/first-node-csv-worker/SKILL.md). Start with a function from your app or a CSV export. Check the saved result before repeating the request. The [versioned release](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.1.0) includes checksums and a pinned GitHub CLI install.
+[Review the standalone skill](skills/first-node-csv-worker/SKILL.md). Start with a function from your app or a CSV export. Check the saved result before repeating the request. The [versioned release](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.2.0) includes checksums and a pinned GitHub CLI install.
 
 In Claude Code, [install both implementation skills for this checkout](docs/plugins.md#build-a-worker-in-claude-code) to build a CSV export or save a receipt for an approved tool call.
 
