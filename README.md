@@ -63,7 +63,7 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 | Start a Telegram bot and worker together | [Simulate a lunch rush and collect the CSV after a restart](examples/telegram-worker/README.md) |
 | Start a worker from a Slack command | [Compare two stock levels with Bolt for Python and read the private result after restart](python/slack_stock/README.md) |
 | A Pydantic AI chat needs a long calculation | [Defer for owner approval and check the saved forecast from a second chat](python/README.md#how-can-a-pydantic-ai-tool-request-a-forecast-and-check-it-in-another-chat) |
-| Start a worker from a SvelteKit form action | [Handle duplicate tabs and recover a saved reorder plan after restart](sveltekit/README.md) |
+| Start a worker from a SvelteKit form action | [Add a local worker to a fresh app](examples/own-function/sv/README.md) or [recover a saved reorder plan after restart](sveltekit/README.md) |
 | Generate a TanStack Start app with a first worker | [Finish a local CSV after restart and check its status page](examples/tanstack-worker/README.md) |
 | Start a job from a TanStack Start server function | [Recover a dropped reply and reload the forecast in the same session](tanstack-start/README.md) |
 | A Cloudflare Queues consumer runs out of CPU | [Resume a report from a D1 checkpoint and test a failed continuation](examples/cloudflare-queues/README.md) |
