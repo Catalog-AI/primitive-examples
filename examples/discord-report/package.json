@@ -1,0 +1,15 @@
+{
+  "name": "discord-report",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24.20.0 <25" },
+  "scripts": {
+    "setup": "primitive-first-worker --init --from ./standings.ts#forecast",
+    "work": "node first-job/worker.mjs serve",
+    "test": "node --test report.test.mjs"
+  },
+  "dependencies": {
+    "@primitivesystemsdev/first-worker": "0.5.0",
+    "discord.js": "14.28.1"
+  }
+}
