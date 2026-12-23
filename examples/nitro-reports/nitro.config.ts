@@ -1,0 +1,7 @@
+import { defineConfig } from "nitro";
+
+export default defineConfig({
+  serverDir: "./server",
+  builder: false,
+  experimental: { tasks: true },
+});
