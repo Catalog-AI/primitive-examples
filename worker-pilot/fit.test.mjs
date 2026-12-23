@@ -363,6 +363,123 @@ test("a mixed burst can expire without filling its overall result deadline", () 
   assert.equal(assess(s).decision, "Resolve the open checks");
 });
 
+// A burst with no open checks unless its first launches reach queue expiry.
+function burst(runs, workSeconds, groups) {
+  const s = small();
+  s.peak = { runs, workSeconds, deadlineSeconds: 8000, spacingSeconds: 9000 };
+  s.attempt = { timeoutSeconds: 1800, maxAttempts: 2 };
+  s.month = { days: 30, groups };
+  s.comparison.avoidableMonthlyCents = 100;
+  return s;
+}
+
+function checkQueue(profile, latestSeconds, expires) {
+  const r = assess(profile);
+  assert.equal(r.peak.stageForFirstTrySuccess, 0);
+  assert.equal(r.peak.lastInitialStart.latestSeconds, latestSeconds);
+  assert.deepEqual(r.blocked, []);
+  assert.equal(r.review.length, expires ? 1 : 0);
+  if (expires) assert.match(r.review[0], /queue expiry/);
+}
+
+test("decimal first launches that reach queue expiry are too late", () => {
+  // In binary, 1200.3 + 1200.1 + 1199.6 is 3599.9999999999995.
+  for (const [third, latest, expires] of [
+    [1199.6, 3600, true],
+    [1199.5, 3599.9, false],
+    [1199.7, 3600.1, true],
+    [1199.599999999999, 3599.999999999999, false],
+    [1199.600000000001, 3600.000000000001, true],
+  ]) {
+    const groups = [1200.3, 1200.1, third, 1000].map((successSeconds) => ({
+      runs: 1,
+      failedSeconds: [],
+      successSeconds,
+    }));
+    checkQueue(burst(4, 800, groups), latest, expires);
+    // The input order of the groups must not matter.
+    checkQueue(burst(4, 800, groups.toReversed()), latest, expires);
+  }
+});
+
+test("grouped counts and failed first launches use the same exact boundary", () => {
+  // Doubling is exact in binary, so these pairs repeat the shortfall above.
+  // Only the first launch of a recovered run delays the next initial start.
+  for (const [third, latest, expires] of [
+    [599.8, 3600, true],
+    [599.75, 3599.9, false],
+    [599.85, 3600.1, true],
+  ]) {
+    const groups = [
+      { runs: 2, failedSeconds: [], successSeconds: 600.15 },
+      { runs: 2, failedSeconds: [600.05], successSeconds: 500 },
+      { runs: 2, failedSeconds: [], successSeconds: third },
+      { runs: 1, failedSeconds: [], successSeconds: 500 },
+    ];
+    checkQueue(burst(7, 500, groups), latest, expires);
+  }
+});
+
+test("durations in scientific notation count toward queue expiry", () => {
+  for (const [tiny, latest, expires] of [
+    [1e-7, 3600, true],
+    [9e-8, 3599.99999999, false],
+    [1.1e-7, 3600.00000001, true],
+    // Still early, though the reported number has to round to 3600.
+    [9.99999999999999e-8, 3600, false],
+  ]) {
+    const groups = [
+      { runs: 1, failedSeconds: [], successSeconds: 1200.3 },
+      { runs: 1, failedSeconds: [], successSeconds: 1200.1 },
+      { runs: 1, failedSeconds: [], successSeconds: 1199.5999999 },
+      { runs: 1, failedSeconds: [tiny], successSeconds: 1000 },
+      { runs: 1, failedSeconds: [0], successSeconds: 1000 },
+    ];
+    checkQueue(burst(5, 800, groups), latest, expires);
+  }
+});
+
+test("repeated decimal durations fill peak and monthly time exactly", () => {
+  // In binary, 100 * 4.35 is 434.99999999999994. The same shortfall appears
+  // when each run spends 0.35 seconds failing and four seconds succeeding.
+  for (const [firstTry, recovered, successSeconds] of [
+    [100, 0, 4.35],
+    [0, 100, 4],
+  ]) {
+    const s = small();
+    s.month = { days: 30, firstTry, recovered, exhausted: 0 };
+    Object.assign(s.attempt, { successSeconds, failedSeconds: 0.35 });
+    for (const [deadlineSeconds, spacingSeconds, late, repeats] of [
+      [435, 9000, true, false],
+      [436, 9000, false, false],
+      [9000, 435, false, true],
+      [9000, 436, false, false],
+    ]) {
+      s.peak = { runs: 100, workSeconds: 4, deadlineSeconds, spacingSeconds };
+      const r = assess(s);
+      const review = r.review.join(" ");
+      assert.deepEqual(r.blocked, []);
+      assert.equal(review.includes("exceeds the peak deadline"), late);
+      assert.equal(review.includes("exceeds the interval"), repeats);
+    }
+  }
+
+  // One million runs stay one row. Thirty days hold 2,592,000 seconds.
+  const s = small();
+  s.peak.workSeconds = 2;
+  s.month.firstTry = 1_000_000;
+  for (const [seconds, full] of [
+    [2.592, true],
+    [2.591999, false],
+    [2.592001, true],
+  ]) {
+    s.attempt.successSeconds = seconds;
+    const r = assess(s);
+    assert.deepEqual(r.blocked, []);
+    assert.equal(r.review.join(" ").includes("monthly capacity"), full);
+  }
+});
+
 test("one fast failure can free a slot before the successful-work estimate", () => {
   const s = structuredClone(example);
   const r = assess(s);

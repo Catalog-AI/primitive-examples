@@ -195,7 +195,7 @@ node examples/worker-deadlines.mjs 2x90@150 4x90@600
 
 Each group gives a count, seconds per result and seconds from now until due. Use positive whole numbers and count every required result once. The calculator assumes an idle worker, all inputs ready now, one slot per job and no overhead. It sorts the deadlines and accumulates work through each one.
 
-- `one-slot-misses` means shorten the work, change the deadline or measure more parallel capacity. `slotLowerBound` is a necessary minimum. It cannot guarantee a schedule.
+- `one-slot-misses` means shorten the work, change the deadline or measure more parallel capacity. `slotLowerBound` is a necessary minimum. For `3x60@100` it is three, because each slot can finish only one 60-second job in 100 seconds. Dividing 180 seconds of work by 100 would suggest two. Jobs of different lengths may need more slots than the minimum shown. It cannot guarantee a schedule.
 - `shorten-or-split-a-job` means at least one calculation takes longer than its own window, even if it starts immediately.
 - `measure-end-to-end` means the ideal one-slot schedule fits in deadline order. Include queueing, startup, retry delays and delivery through the first authorized download in your next test.
 

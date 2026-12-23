@@ -312,30 +312,58 @@ function charges({ attempt: a, comparison: c, checks }, admitted, groups) {
   };
 }
 
+// Read a validated duration as the decimal JavaScript prints for it, such as
+// 1200.3 or 1e-7. Its value is digits / 10 ** places, with no binary error.
+function decimal(seconds) {
+  const [mantissa, exponent = "0"] = String(seconds).split("e");
+  const [whole, fraction = ""] = mantissa.split(".");
+  return {
+    digits: BigInt(whole + fraction),
+    places: fraction.length - Number(exponent),
+  };
+}
+
+// Binary sums of decimal durations can land just below a limit they reach.
+// Count whole ticks of the finest decimal place in the profile instead.
+// Durations are raw elapsed time, independent of billing.
+function exactClock(groups) {
+  const launches = groups.map((g) =>
+    [...g.failedSeconds, g.successSeconds ?? 0].map(decimal),
+  );
+  const places = Math.max(...launches.flat().map((d) => d.places));
+  const rows = groups.map(({ runs }, i) => {
+    const ticks = launches[i].map(
+      (d) => d.digits * 10n ** BigInt(places - d.places),
+    );
+    return {
+      runs,
+      first: ticks[0],
+      total: ticks.reduce((sum, t) => sum + t, 0n),
+    };
+  });
+  return {
+    rows,
+    ticks: (wholeSeconds) => BigInt(wholeSeconds) * 10n ** BigInt(places),
+    // For the report only. Compare ticks, since this rounds to a number.
+    seconds: (ticks) => Number(`${ticks}e-${places}`),
+  };
+}
+
 // Compute the ends of the possible range without assuming how the jobs
-// were ordered. Duration is raw elapsed time, independent of billing.
-const first = (g) => g.failedSeconds[0] ?? g.successSeconds;
-const total = (g) =>
-  g.failedSeconds.reduce((sum, s) => sum + s, g.successSeconds ?? 0);
-function occupied(groups, runs, duration, order = 1) {
-  let seconds = 0;
-  for (const g of [...groups].sort(
-    (a, b) => order * (duration(a) - duration(b)),
-  )) {
-    const take = Math.min(runs, g.runs);
-    seconds += take * duration(g);
+// were ordered. Multiply by each run count instead of expanding it.
+function occupied(rows, runs, key, longestFirst = false) {
+  const sorted = [...rows].sort((a, b) =>
+    a[key] < b[key] ? -1 : a[key] > b[key] ? 1 : 0,
+  );
+  if (longestFirst) sorted.reverse();
+  let ticks = 0n;
+  for (const row of sorted) {
+    const take = Math.min(runs, row.runs);
+    ticks += BigInt(take) * row[key];
     runs -= take;
     if (!runs) break;
   }
-  return seconds;
-}
-
-function firstStartRange(runs, groups) {
-  if (runs > limits.projectUnfinished) return null;
-  return {
-    earliestSeconds: occupied(groups, runs - 1, first),
-    latestSeconds: occupied(groups, runs - 1, first, -1),
-  };
+  return ticks;
 }
 
 export function assess(profile) {
@@ -354,7 +382,17 @@ export function assess(profile) {
     admitted,
     Math.ceil(limits.queueSeconds / p.workSeconds) * limits.projectSlots,
   );
-  const lastInitialStart = firstStartRange(p.runs, groups);
+  const clock = exactClock(groups);
+  const latestStart = occupied(clock.rows, p.runs - 1, "first", true);
+  const lastInitialStart =
+    p.runs > limits.projectUnfinished
+      ? null
+      : {
+          earliestSeconds: clock.seconds(
+            occupied(clock.rows, p.runs - 1, "first"),
+          ),
+          latestSeconds: clock.seconds(latestStart),
+        };
   const blocked = [],
     review = [];
   for (const [key, reason] of Object.entries(checks)) {
@@ -405,7 +443,7 @@ export function assess(profile) {
     review.push(
       "Stage submissions for a burst of first-try successes to avoid overflow or expiry.",
     );
-  else if (lastInitialStart.latestSeconds >= limits.queueSeconds)
+  else if (latestStart >= clock.ticks(limits.queueSeconds))
     review.push(
       "Stage submissions. The modeled order of first launches can cause queue expiry.",
     );
@@ -436,8 +474,11 @@ export function assess(profile) {
   // Elapsed estimates can flag a bad plan, but are not hard computation bounds.
   // Count occupied time without billing minimums, rounding or reservation caps.
   if (!blocked.length) {
-    const monthBusy = groups.reduce((sum, g) => sum + g.runs * total(g), 0);
-    if (monthBusy >= month.days * 86400 * limits.projectSlots)
+    const monthBusy = clock.rows.reduce(
+      (sum, row) => sum + BigInt(row.runs) * row.total,
+      0n,
+    );
+    if (monthBusy >= clock.ticks(month.days * 86400 * limits.projectSlots))
       review.push(
         "Modeled launch time leaves no monthly capacity for scheduling or other work.",
       );
@@ -447,22 +488,18 @@ export function assess(profile) {
       );
     if (!missingResults) {
       // Shortest observed runs first. A burst containing longer runs may do worse.
-      const peakBusy = occupied(groups, p.runs, total);
-      const budget =
-        Math.min(p.deadlineSeconds, p.spacingSeconds) * limits.projectSlots;
-      if (peakBusy < budget && occupied(groups, p.runs, total, -1) >= budget)
+      const peakBusy = occupied(clock.rows, p.runs, "total");
+      const slowestBusy = occupied(clock.rows, p.runs, "total", true);
+      const deadline = clock.ticks(p.deadlineSeconds * limits.projectSlots);
+      const spacing = clock.ticks(p.spacingSeconds * limits.projectSlots);
+      const budget = deadline < spacing ? deadline : spacing;
+      if (peakBusy < budget && slowestBusy >= budget)
         review.push(
           "Test a peak with the slower runs. They could consume the deadline or the time between peaks.",
         );
-      if (
-        best < p.deadlineSeconds &&
-        peakBusy >= p.deadlineSeconds * limits.projectSlots
-      )
+      if (best < p.deadlineSeconds && peakBusy >= deadline)
         review.push("Modeled launch time fills or exceeds the peak deadline.");
-      if (
-        best < p.spacingSeconds &&
-        peakBusy >= p.spacingSeconds * limits.projectSlots
-      )
+      if (best < p.spacingSeconds && peakBusy >= spacing)
         review.push(
           "Modeled launch time fills or exceeds the interval between peaks.",
         );

@@ -40,6 +40,47 @@ test("one-slot decision matches every execution order on small bursts", () => {
   }
 });
 
+test("indivisible jobs raise the slot bound however they are grouped", () => {
+  assert.deepEqual(checkDeadlines(["3x60@100"]), {
+    checkpoints: [{ deadline: 100, work: 180, slackOnOneSlot: -80 }],
+    firstMissAtSeconds: 100, slotLowerBound: 3, decision: "one-slot-misses",
+  });
+  // Two jobs fit per slot by 170 seconds, so seven jobs need four slots.
+  const merged = checkDeadlines(["1x60@100", "6x60@170"]);
+  assert.equal(merged.slotLowerBound, 4);
+  assert.deepEqual(checkDeadlines(["2x60@170", "1x60@100", "4x60@170"]), merged);
+  // A slightly longer job still cannot share a slot.
+  assert.equal(checkDeadlines(["2x60@100", "1x61@100"]).slotLowerBound, 3);
+  assert.equal(checkDeadlines(["999999x60@100"]).slotLowerBound, 999999);
+  assert.equal(checkDeadlines(Array(64).fill("999999x500000@999999")).slotLowerBound, 63999936);
+});
+
+test("the slot bound is exact for equal runtimes and never too high for mixed ones", () => {
+  // Try every remaining job on every slot in every order.
+  const fits = (jobs, slots) => !jobs.length || jobs.some(([seconds, deadline], i) =>
+    slots.some((busy, k) => busy + seconds <= deadline &&
+      fits(jobs.toSpliced(i, 1), slots.with(k, busy + seconds))));
+  const kinds = [];
+  for (let seconds = 1; seconds <= 3; seconds++)
+    for (let deadline = seconds; deadline <= 6; deadline++) kinds.push([seconds, deadline]);
+
+  // Visit every combination of one to four jobs once.
+  function check(jobs, from) {
+    if (jobs.length) {
+      let needed = 1;
+      while (!fits(jobs, Array(needed).fill(0))) needed++;
+      const groups = jobs.map(([seconds, deadline]) => `1x${seconds}@${deadline}`);
+      const bound = checkDeadlines(groups).slotLowerBound;
+      if (jobs.every(([seconds]) => seconds === jobs[0][0]))
+        assert.equal(bound, needed, groups.join(" "));
+      else assert.ok(bound >= 1 && bound <= needed, groups.join(" "));
+    }
+    if (jobs.length < 4)
+      for (let i = from; i < kinds.length; i++) check([...jobs, kinds[i]], i);
+  }
+  check([], 0);
+});
+
 test("the published invocation selects the bundled planning skill", () => {
   const text = file => readFileSync(new URL("../" + file, import.meta.url), "utf8");
   const { name } = JSON.parse(text("plugins/primitive-systems/.claude-plugin/plugin.json"));
