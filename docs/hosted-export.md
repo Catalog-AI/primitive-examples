@@ -2,7 +2,9 @@
 
 Run a free synthetic export against [Primitive Systems](https://primitivesystems.dev/try). No signup, project key, wallet or package installation is required. The public trial has limited shared capacity. Only run it with permission. For repeated testing, use the [offline example](../examples/check.mjs).
 
-Use Node 24 and inspect [the complete client](../examples/hosted-export.mjs) first. From the repository root, running `node examples/hosted-export.mjs` prints help without a request. The next command starts one hosted run, keeps the file in memory and requests deletion of its disposable trial.
+Choose one client for the hosted run. [Python 3.11 or later](../python/README.md#verify-a-free-hosted-export-from-python) works with the standard library alone. You can first try `python3 -B python/test_free_export.py` from the repository root. Those tests simulate the service offline.
+
+For Node 24, inspect [the JavaScript client](../examples/hosted-export.mjs) first. From the repository root, running `node examples/hosted-export.mjs` prints help without a request. The next command starts one hosted run, keeps the file in memory and requests deletion of its disposable trial.
 
 ```sh
 node examples/hosted-export.mjs --run-free-sample

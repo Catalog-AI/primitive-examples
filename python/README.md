@@ -59,6 +59,23 @@ python3 -m venv .venv
 
 The app reports `pending` until it sees a terminal outcome. Poll every few seconds with a deadline. Stop on `succeeded`, `cancelled`, `failed` or `timed_out`. Only success can include validated output. Avoid sending private responses to a shared cache.
 
+## Verify a free hosted export from Python
+
+[This client](free_export.py) runs the built-in `worker-crash` job with 200 synthetic rows. It leaves your FastAPI app and inventory data local. You only need Python 3.11 or later. No package install, account, project key or payment method is required.
+
+From the repository root, check the simulated responses offline first.
+
+```sh
+python3 -B python/test_free_export.py
+```
+
+Only with permission, start one hosted job. The client repeats the submission with the same key to check that it gets the same receipt. Without the flag it just prints help.
+
+```sh
+python3 -B python/free_export.py --run-free-sample
+```
+
+Compare the JSON with the [recorded JavaScript result](../docs/hosted-export.md#observed-on-december-18-2026). Expect exit codes 42 then 0, one confirmed export write, a 1,593-byte CSV verified in memory and zero cost. `tokenRevoked: true` confirms access was revoked. Deletion is asynchronous. [On HTTP 429](../docs/hosted-export.md#what-if-the-free-trial-returns-http-429), stop and report the hosted check as incomplete.
 
 ## Connect a development project
 

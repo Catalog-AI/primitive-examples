@@ -49,7 +49,7 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 | Run an approved price report from the browser | [Review a standalone job and check its private CSV against the local result](docs/browser-prices.md) |
 | Save a verified price report after a lost reply | [Use the npm SDK without a CLI, check the shop and export receipt, and save once in SQLite](docs/accept-prices.md) |
 | Resume an oversized price report | [Preview the part count locally and recover the next unverified part](docs/price-batch.md) |
-| Verify a real private CSV without a signup | [One hosted trial, including cleanup](docs/hosted-export.md) |
+| Verify a real private CSV without a signup | [One hosted trial with Node](docs/hosted-export.md) · [Run the same check with Python alone](python/README.md#verify-a-free-hosted-export-from-python) |
 | Continue after a free trial returns HTTP 429 | [Verify write counts offline and report the hosted result separately](docs/hosted-export.md#what-if-the-free-trial-returns-http-429) |
 | Recover a Next.js export after a restart | [App Router integration test](nextjs/README.md) |
 | Handle a completion webhook before the API response or after a retry | [Next.js, six concurrent deliveries and one PostgreSQL receipt](docs/completion-webhooks.md) |

@@ -1,0 +1,260 @@
+"""Offline unittest checks for free_export.py against a fake hosted service. No network."""
+
+import contextlib
+import hashlib
+import importlib
+import io
+import json
+import os
+import ssl
+import sys
+import unittest
+from unittest import mock
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import free_export as fe
+
+TRIAL, RUN, FILE = "tr_" + "1" * 32, "run_" + "2" * 32, "art_" + "3" * 32
+SECRET, VERSION = "guest_" + "4" * 32, "ver_" + "5" * 32
+RECEIPT = {"id": RUN, "job": "worker-crash", "versionId": VERSION, "createdAt": "2026-12-01T00:00:00Z"}
+JOB, DOWNLOAD = "/v1/jobs/worker-crash/runs", f"/v1/artifacts/{FILE}/download"
+TRIAL_PATH, RUN_PATH = f"/v1/trials/{TRIAL}", f"/v1/runs/{RUN}"
+CSV = ("id,total\n" + "".join(f"{i},{i * 10}\n" for i in range(1, 201))).encode()
+DIGEST = "276d2b32265d750026b009ccb6ae35e79b2d5d275381799a22b6e488c1182179"  # From the JS fixture
+SWAPS = {"total": (b"200,2000", b"200,2001"), "identifiers": (b"200,2000", b"201,2000"),
+         "order": (b"1,10\n2,20", b"2,20\n1,10")}
+CLEANUP = [f"DELETE {TRIAL_PATH}", f"GET {TRIAL_PATH}"]
+
+
+def reply(value, status=200):
+    return status, json.dumps(value).encode()
+
+
+class FakeService:
+    """An in-memory hosted API that checks every request and can inject named faults."""
+
+    def __init__(self, test, *faults):
+        self.t, self.faults, self.csv = test, set(faults), CSV
+        self.calls, self.events, self.waits = [], [], []
+        self.deleted, self.polls, self.last = False, 0, None
+        for fault, (old, new) in SWAPS.items():
+            if fault in self.faults:
+                self.csv = CSV.replace(old, new)
+
+    def send(self, method, path, headers, body, cap):
+        t, f, auth = self.t, self.faults, headers.get("Authorization")
+        self.calls.append((method, path, dict(headers), body, cap))
+        self.events.append(f"{method} {path}")
+        t.assertTrue(path.startswith("/v1/") and "?" not in path and "#" not in path)
+        others = {k: v for k, v in headers.items() if k != "Authorization"}
+        t.assertNotIn(SECRET, path + repr(body) + repr(others))
+        if path == "/v1/trials":
+            t.assertEqual((method, headers, body), ("POST", {"Content-Type": "application/json"}, b"{}"))
+            if "admission" in f:
+                return reply({"error": SECRET}, 429)
+            token = "bad\r\n" + SECRET if "bad-token" in f else SECRET
+            return reply({"id": TRIAL, "remaining": 1, "token": token,
+                          "chargeMicroUsd": int("price" in f),
+                          "backend": SECRET if "echo" in f else "fixture"}, 201)
+        if path == DOWNLOAD and auth is None:
+            t.assertEqual((method, headers, body), ("GET", {}, None))
+            return (200 if "public" in f else 401), (CSV if "leak" in f else b"")
+        t.assertEqual(auth, "Bearer " + SECRET)
+        if path == TRIAL_PATH:
+            t.assertEqual((set(headers), body), ({"Authorization"}, None))
+            if method == "DELETE":
+                t.assertFalse(self.deleted)
+                if "cleanup-limit" in f:
+                    return reply({}, 429)
+                if "cleanup-error" in f:
+                    raise ConnectionResetError(SECRET)
+                if "wrong-delete" in f:
+                    return reply({"id": RUN, "status": "deleting"})
+                self.deleted = True
+                return reply({"id": TRIAL, "status": "deleting"})
+            t.assertTrue(self.deleted and method == "GET")
+            return reply({}, 200 if "revocation" in f else 401)
+        t.assertFalse(self.deleted)
+        if path == JOB:
+            t.assertEqual((method, set(headers)), ("POST", {"Authorization", "Content-Type", "Idempotency-Key"}))
+            if "reserve" in f:
+                return reply({"error": SECRET}, 429)
+            t.assertEqual(json.loads(body), {"input": {"rows": 200}})
+            t.assertRegex(headers["Idempotency-Key"], r"\A[0-9a-f-]{36}\Z")
+            if self.last:
+                t.assertEqual((body, headers), self.last)
+            run = RUN + "\n" if "bad-id" in f else RUN
+            if self.last and "replay" in f:
+                run = "run_" + "9" * 32
+            version = "ver_" + "9" * 32 if self.last and "version" in f else VERSION
+            self.last = (body, dict(headers))
+            return reply({**RECEIPT, "id": run, "versionId": version, "status": "queued",
+                          "statusUrl": "https://other.invalid/never-follow"}, 202)
+        t.assertEqual((method, set(headers), body), ("GET", {"Authorization"}, None))
+        if path == RUN_PATH:
+            self.polls += 1
+            if self.polls == 1 or "stuck" in f:
+                return reply({**RECEIPT, "status": "retry_wait"})
+            if "redirect" in f:
+                return 302, b""
+            return reply({**RECEIPT, "status": "failed" if "terminal" in f else "succeeded",
+                          "output": {"artifactId": RUN if "mismatch" in f else FILE},
+                          "costMicroUsd": False if "bool-cost" in f else 0, "queueMs": 12, "executionMs": 340,
+                          "artifacts": [{"id": FILE, "name": "report.csv", "size": len(self.csv),
+                                         "contentType": "text/csv",
+                                         "digest": hashlib.sha256(self.csv).hexdigest()}]})
+        if path == RUN_PATH + "/evidence":
+            if "drop" in f:
+                raise TimeoutError(SECRET)
+            if "oversize" in f:
+                return 200, b" " * (fe.JSON_CAP + 1)
+            return reply({"runId": RUN, "status": "succeeded", "costMicroUsd": 0,
+                          "attemptCount": 3 if "extra" in f else 2,
+                          "attempts": [{"exitCode": 42}, {"exitCode": 0}],
+                          "verification": {"verdict": "one_confirmed", "observedCount": 1, "missing": [],
+                                           "effect": "other" if "effect" in f else "fixture.export_committed",
+                                           "coverage": "partial" if "missing" in f else "complete"}})
+        t.assertEqual(path, DOWNLOAD)
+        if "download-limit" in f:
+            return reply({}, 429)
+        if "file-redirect" in f:
+            return 307, b""
+        if "corrupt" in f:
+            return 200, self.csv.replace(b"100", b"101", 1)
+        return 200, self.csv + (b"9" if "long" in f else b"")
+
+
+class FreeExportTest(unittest.TestCase):
+    def fail_with(self, *faults):
+        service = FakeService(self, *faults)
+        with self.assertRaises(fe.TrialError) as caught:
+            fe.run_free_sample(service.send, service.waits.append)
+        message = fe.failure_message(caught.exception)
+        for secret in (TRIAL, RUN, FILE, SECRET, "--run-free-sample"):
+            self.assertNotIn(secret, message)
+        self.assertEqual(service.events.count("POST /v1/trials"), 1)
+        self.assertLessEqual(service.events.count(f"POST {JOB}"), 2)
+        return service, message
+
+    def test_one_logical_run_with_verified_write_and_cleanup(self):
+        service = FakeService(self)
+        result = fe.run_free_sample(service.send, service.waits.append)
+        self.assertEqual((fe.EXPECTED_CSV, len(CSV), hashlib.sha256(CSV).hexdigest()), (CSV, 1593, DIGEST))
+        self.assertIsInstance(result.pop("elapsedMs"), int)
+        self.assertEqual(result, {
+            "backend": "fixture", "rows": 200, "attempts": [42, 0], "replayMatched": True, "writes": 1,
+            "bytes": 1593, "sha256": DIGEST, "anonymousStatus": 401, "costMicroUsd": 0, "queueMs": 12,
+            "executionMs": 340, "deletionRequested": True, "tokenRevoked": True})
+        self.assertEqual(service.events, [
+            "POST /v1/trials", f"POST {JOB}", f"POST {JOB}", f"GET {RUN_PATH}", f"GET {RUN_PATH}",
+            f"GET {RUN_PATH}/evidence", f"GET {DOWNLOAD}", f"GET {DOWNLOAD}", *CLEANUP])
+        self.assertEqual(service.waits, [5])
+        keys = {headers.get("Idempotency-Key") for _, path, headers, _, _ in service.calls if path == JOB}
+        self.assertEqual(len(keys), 1)
+        authorized = {path for _, path, headers, _, _ in service.calls if "Authorization" in headers}
+        self.assertEqual(authorized, {JOB, RUN_PATH, RUN_PATH + "/evidence", DOWNLOAD, TRIAL_PATH})
+        self.assertEqual((service.calls[6][2], service.calls[7][4]), ({}, 1593))
+        for secret in (TRIAL, RUN, FILE, SECRET):
+            self.assertNotIn(secret, json.dumps(result))
+
+    def test_429_stops_and_points_to_offline_checks(self):
+        for fault, cleanup in (("admission", "did not accept a trial token"), ("reserve", "revocation confirmed")):
+            with self.subTest(fault):
+                service, message = self.fail_with(fault)
+                for text in ("HTTP 429", cleanup, "test_free_export.py", "Stop submitting jobs"):
+                    self.assertIn(text, message)
+                tail = [f"POST {JOB}", *CLEANUP] if fault == "reserve" else []
+                self.assertEqual(service.events, ["POST /v1/trials", *tail])
+
+    def test_rejections_still_delete_and_check_revocation(self):
+        for fault in ("price", "public", "leak", "replay", "version", "bad-id", "bool-cost", "missing",
+                      "mismatch", "effect", "extra", "corrupt", "total", "file-redirect",
+                      "identifiers", "order", "long", "oversize", "redirect", "drop", "terminal", "stuck"):
+            with self.subTest(fault):
+                service, message = self.fail_with(fault)
+                self.assertEqual(service.events[-2:], CLEANUP)
+                self.assertIn("revocation confirmed", message)
+                if fault == "price":
+                    self.assertEqual(len(service.events), 3)
+                if fault == "stuck":
+                    self.assertEqual((service.polls, len(service.waits)), (fe.POLLS, fe.POLLS - 1))
+
+    def test_capacity_during_download_and_cleanup(self):
+        service, message = self.fail_with("download-limit")
+        self.assertEqual(service.events[-2:], CLEANUP)
+        self.assertIn("HTTP 429", message)
+        self.assertIn("revocation confirmed", message)
+        for faults in (("terminal", "cleanup-limit"), ("wrong-delete",)):
+            service, message = self.fail_with(*faults)
+            self.assertEqual(service.events[-1], CLEANUP[0])
+            self.assertIn("Cleanup remains unconfirmed", message)
+            self.assertEqual("HTTP 429" in message, "cleanup-limit" in faults)
+
+    def test_untrusted_backend_is_not_printed(self):
+        service = FakeService(self, "echo")
+        result = fe.run_free_sample(service.send, service.waits.append)
+        self.assertNotIn("backend", result)
+        self.assertNotIn(SECRET, json.dumps(result))
+
+    def test_unconfirmed_cleanup_is_reported_honestly(self):
+        for faults in (("cleanup-limit",), ("cleanup-error",), ("revocation",), ("terminal", "cleanup-error")):
+            with self.subTest(faults):
+                service, message = self.fail_with(*faults)
+                self.assertIn("Cleanup remains unconfirmed", message)
+                self.assertNotIn("revocation confirmed", message)
+                self.assertEqual(service.events[-1], CLEANUP[1] if "revocation" in faults else CLEANUP[0])
+                self.assertEqual("HTTP 429" in message, "cleanup-limit" in faults)
+                self.assertEqual("Run ended without success" in message, "terminal" in faults)
+
+    def test_unusable_token_is_never_sent(self):
+        service, message = self.fail_with("bad-token")
+        self.assertEqual(service.events, ["POST /v1/trials"])
+        self.assertIn("did not accept a trial token", message)
+
+    def test_raw_exceptions_are_not_trusted(self):
+        message = fe.failure_message(RuntimeError("HTTP 429. " + SECRET))
+        self.assertNotIn("429", message)
+        self.assertNotIn(SECRET, message)
+
+    def test_import_and_default_invocation_stay_offline(self):
+        with mock.patch("http.client.HTTPSConnection") as connection, \
+                mock.patch("socket.create_connection") as dial:
+            importlib.reload(fe)
+            for argv in ([], ["--run-free-sample", "x"], ["--run-free-sample=1"], ["run-free-sample"]):
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    self.assertEqual(fe.main(argv), 2 if argv else 0)
+                self.assertIn("Offline by default", out.getvalue())
+        connection.assert_not_called()
+        dial.assert_not_called()
+
+    def test_cli_prints_results_and_failures_without_secrets(self):
+        for faults, code in (((), 0), (("reserve",), 1)):
+            service, out, err = FakeService(self, *faults), io.StringIO(), io.StringIO()
+            with mock.patch.object(fe, "https_send", service.send), mock.patch.object(fe.time, "sleep"), \
+                    contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                self.assertEqual(fe.main(["--run-free-sample"]), code)
+            if code == 0:
+                self.assertTrue(json.loads(out.getvalue())["tokenRevoked"])
+            else:
+                self.assertIn("HTTP 429", err.getvalue())
+            for secret in (TRIAL, RUN, FILE, SECRET):
+                self.assertNotIn(secret, out.getvalue() + err.getvalue())
+
+    def test_transport_pins_origin_and_tls_ignores_proxies_and_caps_reads(self):
+        response = mock.Mock(status=302)
+        response.read1.side_effect = [b"abc", b""]
+        with mock.patch.dict(os.environ, {"HTTPS_PROXY": "http://proxy.invalid"}), \
+                mock.patch("http.client.HTTPSConnection") as connection:
+            connection.return_value.getresponse.return_value = response
+            self.assertEqual(fe.https_send("GET", "/v1/x", {"A": "b"}, None, 10), (302, b"abc"))
+        connection.assert_called_once_with("primitivesystems.dev", 443, timeout=15, context=mock.ANY)
+        context = connection.call_args.kwargs["context"]
+        self.assertEqual((context.check_hostname, context.verify_mode), (True, ssl.CERT_REQUIRED))
+        connection.return_value.request.assert_called_once_with("GET", "/v1/x", body=None, headers={"A": "b"})
+        self.assertEqual(response.read1.call_args_list[0], mock.call(11))
+        connection.return_value.close.assert_called_once()
+
+
+if __name__ == "__main__":
+    unittest.main()
