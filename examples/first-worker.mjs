@@ -18,8 +18,9 @@ then repeats the exercise with a changed ID. Needs Node 24.20+ on the 24.x line.
           Print only byte counts or a diagnostic. Never save or submit the sample.
   --init  Create a new first-export directory with the SQLite worker and tests
   --init --from ./src/report.ts#buildReport
-          Create first-job for your trusted .ts or .mjs function.
+          Create first-job for your trusted .ts, .mts or .mjs function.
           Only work-next imports it. Review the code before running it.
+          Request a job from Node with first-job/client.mjs.
   --help  Print this help without running anything
 
   --run-free-sample
@@ -70,6 +71,8 @@ async function installFunction(spec) {
   const files = [
     ["job.json", JSON.stringify(config, null, 2) + "\n"],
     ["worker.mjs", readFileSync(new URL("./function-worker.mjs", import.meta.url))],
+    ["client.mjs", readFileSync(new URL("./function-client.mjs", import.meta.url))],
+    ["client.d.mts", readFileSync(new URL("./function-client.d.mts", import.meta.url))],
     ["check-job-input.mjs", readFileSync(new URL("./check-job-input.mjs", import.meta.url))],
     ["README.md", readFileSync(new URL("./first-job.md", import.meta.url))],
     ["LICENSE", readFileSync(new URL("../LICENSE", import.meta.url))],
@@ -85,7 +88,9 @@ Use a private directory and a small, synthetic input. From this directory, run
   node first-job/worker.mjs request demo-1 < sample.json
   node first-job/worker.mjs work-next
   node first-job/worker.mjs status demo-1
-  node first-job/worker.mjs result demo-1`);
+  node first-job/worker.mjs result demo-1
+
+To request a job from your app, see first-job/client.mjs and first-job/README.md.`);
 }
 
 async function installStarter(spec) {

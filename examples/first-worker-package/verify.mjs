@@ -18,6 +18,7 @@ const starter = [
 ];
 const files = [
   cli, "examples/function-worker.mjs", "examples/first-job.md",
+  "examples/function-client.mjs", "examples/function-client.d.mts",
   "examples/check-job-input.mjs", "examples/worker-crash.mjs", "examples/hosted-export.mjs",
   ...starter.map(name => "examples/first-export/" + name),
 ];
@@ -103,6 +104,21 @@ try {
   assert.deepEqual(JSON.parse(run(process.execPath, job, "work-next", "--id", "sum-1")), done);
   assert.deepEqual(JSON.parse(run(process.execPath, job, "pending")), { ids: [], more: false });
   assert.deepEqual(JSON.parse(run(process.execPath, job, "work-next")), { status: "idle" });
+  for (const ext of ["mjs", "d.mts"]) {
+    assert(readFileSync(join(dir, "first-job/client." + ext)).equals(
+      readFileSync(new URL("examples/function-client." + ext, root))
+    ));
+  }
+  const invoke = (expression) => JSON.parse(run(process.execPath, "--input-type=module", "-e",
+    `import { requestJob, readJobStatus } from "./first-job/client.mjs";
+     console.log(JSON.stringify(await ${expression}));`));
+  const prior = { ok: true, receipt: done };
+  assert.deepEqual(invoke('readJobStatus("sum-1")'), prior);
+  assert.deepEqual(invoke(`requestJob("sum-1", Buffer.from('{"a":2,"b":3}'))`), prior);
+  const pending = { id: "sum-2", status: "pending" };
+  assert.deepEqual(invoke(`requestJob("sum-2", Buffer.from('{"a":1,"b":4}'))`), { ok: true, receipt: pending });
+  assert.deepEqual(JSON.parse(run(process.execPath, job, "pending", "--after", "sum-1")), { ids: ["sum-2"], more: false });
+  assert.deepEqual(JSON.parse(run(process.execPath, job, "work-next")), { ...done, id: "sum-2" });
   console.log(pkg.name, pkg.version, digest, "offline checks passed");
 } finally {
   rmSync(dir, { recursive: true, force: true });

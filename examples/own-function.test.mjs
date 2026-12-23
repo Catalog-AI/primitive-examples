@@ -20,7 +20,7 @@ const env = { [windows ? "TEMP" : "TMPDIR"]: tmpdir() };
 // The only side effect is one line in the marker file on each import.
 // The input alone decides whether the function returns, throws or waits.
 function source(marker, extension) {
-  const typed = extension === "ts";
+  const typed = extension !== "mjs";
   return `import { appendFileSync } from "node:fs";
 appendFileSync(${JSON.stringify(marker)}, "imported\\n");
 ${typed ? "type Input = { mode?: string; note?: string; values: number[] };\n" : ""}
@@ -32,14 +32,14 @@ export ${typed ? "" : "async "}function buildReport(input${typed ? ": Input" : "
 `;
 }
 
-function makeApp(t, extension = "ts") {
+function makeApp(t, extension = "ts", type = "module") {
   const root = realpathSync(mkdtempSync(join(tmpdir(), "own function ")));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const app = join(root, "my app");
   const marker = join(root, "imports.log");
   const entry = join(app, "src", `report.${extension}`);
   mkdirSync(join(app, "src"), { recursive: true });
-  writeFileSync(join(app, "package.json"), JSON.stringify({ private: true, type: "module" }));
+  writeFileSync(join(app, "package.json"), JSON.stringify({ private: true, type }));
   writeFileSync(entry, source(marker, extension));
   return { root, app, marker, entry };
 }
@@ -84,9 +84,10 @@ function assertPending(app) {
   assert.equal(result.stdout, "");
 }
 
-for (const extension of ["ts", "mjs"]) {
-  test(`a .${extension} function is imported only by work-next and its output is saved`, (t) => {
-    const { root, app, marker, entry } = makeApp(t, extension);
+// Each command is a new process, so work-next always resumes a saved request.
+for (const [extension, type] of [["ts", "module"], ["mjs", "module"], ["mts", "commonjs"]]) {
+  test(`a .${extension} function in a ${type} app is imported only by work-next and its output is saved`, (t) => {
+    const { root, app, marker, entry } = makeApp(t, extension, type);
     const files = () => readdirSync(root, { recursive: true })
       .filter((name) => !(name + sep).startsWith(join("my app", "first-job") + sep)).sort();
     const before = files();
@@ -124,11 +125,28 @@ for (const extension of ["ts", "mjs"]) {
   });
 }
 
+// The control for .mts. Node reads the same source as CommonJS when it is .ts.
+test("a .ts ES module in a commonjs app does not load and stays pending", (t) => {
+  const { app, marker } = makeApp(t, "ts", "commonjs");
+  passed(init(app));
+  passed(job(app, ["request", "demo-1"], '{"values":[2,3]}'));
+  const result = job(app, ["work-next"]);
+  failed(result);
+  assert.match(result.stderr, /Node could not load the job module/);
+  assert.equal(existsSync(marker), false);
+  assertPending(app);
+});
+
 test("init rejects unsafe or unusable entries without importing or creating anything", (t) => {
   const { root, app, marker, entry } = makeApp(t);
   const outside = join(root, "outside.mjs");
   writeFileSync(outside, source(marker, "mjs"));
   writeFileSync(join(app, "src", "report.js"), source(marker, "mjs"));
+  // These files exist, so only their extensions can cause the refusal.
+  const refused = ["d.ts", "d.mts", "cts", "d.cts"];
+  for (const extension of refused) {
+    writeFileSync(join(app, "src", `report.${extension}`), source(marker, extension));
+  }
   if (!windows) symlinkSync(outside, join(app, "src", "linked.mjs"));
 
   const rejects = (from, label = from) => {
@@ -142,6 +160,7 @@ test("init rejects unsafe or unusable entries without importing or creating anyt
     "../outside.mjs#buildReport",
     "./src/../../outside.mjs#buildReport",
     "./src/report.js#buildReport",
+    ...refused.map((extension) => `./src/report.${extension}#buildReport`),
     "./src/report.ts",
     "./src/report.ts#",
     "./src/report.ts#build-report",
@@ -304,6 +323,67 @@ test("work-next --id finishes one later request without changing the blocking on
   assert.deepEqual(printed(next("--id", "good-3"), {}), saved);
   assert.deepEqual(waiting(), { ids: ["bad-1", "bad-2", "good-4"], more: false });
   assert.equal(existsSync(marker), false);
+});
+
+test("pending --after pages through a blocked backlog without running or changing anything", (t) => {
+  const { app, marker } = makeApp(t);
+  passed(init(app));
+  const folder = join(app, "first-job");
+  const database = join(folder, "requests.sqlite");
+  const page = (ids, more, ...args) => {
+    const result = passed(job(app, ["pending", ...args]));
+    // Exact output also proves that no input or result is printed.
+    assert.equal(result.stdout, JSON.stringify({ ids, more }) + "\n");
+    assert.equal(result.stderr, "");
+  };
+  const rejects = (args, message) => {
+    const result = job(app, ["pending", ...args]);
+    failed(result, JSON.stringify(args));
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, message);
+  };
+
+  const empty = readdirSync(folder).sort();
+  page([], false);
+  rejects(["--after", "report-1"], /No saved request has this ID/);
+  assert.deepEqual(readdirSync(folder).sort(), empty);
+
+  // Saved from report-45 down to report-1, so queue order is not name order.
+  const names = Array.from({ length: 45 }, (_, index) => `report-${45 - index}`);
+  for (const id of names) {
+    const mode = id === names[0] ? "throw" : "add";
+    passed(job(app, ["request", id], JSON.stringify({ mode, note: canary, values: [2, 3] })));
+  }
+  failed(job(app, ["work-next"]));
+  page(names.slice(0, 20), true);
+
+  // The last ID on the first page completes in another process before it is used.
+  const boundary = names[19];
+  printed(job(app, ["work-next", "--id", boundary]), { id: boundary, status: "succeeded" });
+  rmSync(marker);
+  const files = readdirSync(folder).sort();
+  const bytes = readFileSync(database);
+
+  page(names.slice(20, 40), true, "--after", boundary);
+  page(names.slice(40), false, "--after", names[39]);
+  page([], false, "--after", names[44]);
+  page([...names.slice(0, 19), names[20]], true);
+
+  rejects(["--after", "missing-9"], /No saved request has this ID/);
+  for (const args of [
+    ["--after"],
+    ["--after", ""],
+    ["--after", "../escape"],
+    ["--after", `${canary}/`],
+    ["--after", "x".repeat(65)],
+    ["--after", boundary, "extra"],
+    [`--after=${boundary}`],
+    ["--id", boundary],
+  ]) rejects(args, /pending \[--after ID\]/);
+
+  assert.equal(existsSync(marker), false);
+  assert.deepEqual(readdirSync(folder).sort(), files);
+  assert.ok(readFileSync(database).equals(bytes));
 });
 
 test("a killed worker leaves the request pending and available to the next worker", async (t) => {
