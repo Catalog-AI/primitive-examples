@@ -4,7 +4,7 @@ A shop has 300 units in stock. How often would it run out over 100,000 simulated
 
 This runs on one machine with Python 3.11+ and SQLite. No account, hosted job or queue service is needed.
 
-[Build a first FastAPI worker](../../skills/first-fastapi-worker/SKILL.md) with your coding agent, or use the steps below. Both uvx commands below are pinned to one commit. [Review that exact Python source on GitHub](https://github.com/primitivesystemsdev/examples/tree/413bce5ad749ee6f9542f24f99edb1efc0f61e5d/python) before running either one, then choose a starting point.
+[Build a first FastAPI worker](../../skills/first-fastapi-worker/SKILL.md) with your coding agent, or use the steps below. Both uvx commands below are pinned to one commit. [Review that exact Python source on GitHub](https://github.com/primitivesystemsdev/examples/tree/7b440f1308a63e83b9cc0827a0f6bf059b5d2f0c/python) before running either one, then choose a starting point.
 
 - **Already have a Python app?** [Run the worker without an HTTP server](PROJECT.md#run-the-worker-without-http) using just Python and SQLite from this checkout.
 - **[Try the CLI](#try-it-from-github-with-uv)** to run the forecast now. It keeps the local database in your working directory.
@@ -18,7 +18,7 @@ Use [uvx](https://docs.astral.sh/uv/guides/tools/) and Git to run the demo separ
 
 ```sh
 run_local_forecast() {
-  uvx --isolated --from 'git+https://github.com/primitivesystemsdev/examples.git@413bce5ad749ee6f9542f24f99edb1efc0f61e5d#subdirectory=python' primitive-forecast "$@"
+  uvx --isolated --from 'git+https://github.com/primitivesystemsdev/examples.git@7b440f1308a63e83b9cc0827a0f6bf059b5d2f0c#subdirectory=python' primitive-forecast "$@"
 }
 ```
 
@@ -34,7 +34,7 @@ The tool can fetch source and dependencies each time. The commit pins the exampl
 To keep and change the code, choose a **new** folder name outside existing workspaces. With uv and Git, run these commands from its parent.
 
 ```sh
-uvx --isolated --from 'git+https://github.com/primitivesystemsdev/examples.git@413bce5ad749ee6f9542f24f99edb1efc0f61e5d#subdirectory=python' primitive-forecast-init my-worker
+uvx --isolated --from 'git+https://github.com/primitivesystemsdev/examples.git@7b440f1308a63e83b9cc0827a0f6bf059b5d2f0c#subdirectory=python' primitive-forecast-init my-worker
 cd my-worker
 ```
 
@@ -50,12 +50,21 @@ uv run python -m first_worker serve
 
 In another terminal in `my-worker`, run `uv run python -m first_worker status`. Follow the generated README to approve one forecast and finish it after shutdown. Edit `first_worker/app.py` to add your own routes.
 
+### Include the PDF script
+
+For a downloadable report, add `--with-pdf` before the new directory name in the pinned command above. See the [complete command for a fresh project](../forecast_pdf/README.md#include-the-script-when-creating-a-project).
+This adds `forecast_pdf.py` and ignores the generated `stock-risk.pdf` in Git.
+Follow the generated README to [start the worker before approval](PROJECT.md#start-the-worker-before-approval)
+or [export a finished report](PROJECT.md#save-a-pdf-with-the-api-stopped).
+The app still has the same dependencies. For an older project,
+[add the script separately](../forecast_pdf/README.md#add-one-file).
+
 ### Keep local edits with Copier
 
-Use [Copier](https://copier.readthedocs.io/en/stable/) with pip if you want to merge later template changes into your own Git project. Review [copier.yml](../../copier.yml) and the [tested template](https://github.com/primitivesystemsdev/examples/tree/413bce5ad749ee6f9542f24f99edb1efc0f61e5d/python). In Bash or Zsh, start outside existing workspaces.
+Use [Copier](https://copier.readthedocs.io/en/stable/) with pip if you want to merge later template changes into your own Git project. Review [copier.yml](../../copier.yml) and the [tested template](https://github.com/primitivesystemsdev/examples/tree/7b440f1308a63e83b9cc0827a0f6bf059b5d2f0c/python). In Bash or Zsh, start outside existing workspaces.
 
 ```sh
-STARTER_SHA=413bce5ad749ee6f9542f24f99edb1efc0f61e5d
+STARTER_SHA=7b440f1308a63e83b9cc0827a0f6bf059b5d2f0c
 if [[ ${STARTER_SHA:-} =~ ^[a-f0-9]{40}$ ]]; then
   mkdir -m 700 my-worker &&
     copier copy --vcs-ref="$STARTER_SHA" gh:primitivesystemsdev/examples my-worker
@@ -117,6 +126,29 @@ Restart `.venv/bin/python -m first_worker serve` in terminal 1. In terminal 2, u
 ```
 
 The path stays the same even though the server picks a new loopback port. Expect `succeeded` with 49,415 stockout months and 1,319,085 units of total unmet demand. If you lose the POST response, check status first. An `unconfirmed` request needs review before any explicit retry.
+
+## Start the worker before approval
+
+From a checkout where `python3 -m first_worker work --help` lists
+`--wait-for-approval`, start the API as above and check that the forecast
+is `ready`. In a separate terminal in the same `python` directory, run
+
+```sh
+python3 -m first_worker work --wait-for-approval 60
+```
+
+Leave it open. When ready, approve once from terminal 2. The worker reads
+SQLite locally, so the API can stop after the 202.
+It prints the result JSON and exits after this one revision. A completed
+revision returns its saved result. Keep `--background-tasks` off and run
+only one worker.
+
+Choose 1 to 3,600 seconds to observe approval. The calculation can finish later.
+Exit 3 means this worker started nothing before the deadline. Check status
+before deciding whether to run `work` again. Ctrl+C or SIGTERM stops the
+worker. It never approves or retries. Older pinned projects still support
+the original `work` step. The separate `status --wait` command only reads
+HTTP status.
 
 ## Can FastAPI BackgroundTasks pick up the job?
 

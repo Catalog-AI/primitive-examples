@@ -5,7 +5,9 @@ Already have a Python app? [Run the worker without HTTP](#run-the-worker-without
 For the FastAPI walkthrough, open the folder created by `primitive-forecast-init` in two terminals.
 Use Python 3.11+ with SQLite and uv. The first run installs dependencies.
 Keep `first-worker.sqlite` private. It stores the request, result and
-both local grants.
+both local grants. To have a worker waiting when you approve, choose
+[start the worker before approval](#start-the-worker-before-approval)
+instead of starting one manually in step 3.
 
 1. Start the API with `uv run python -m first_worker serve`.
 2. In the other terminal, run `uv run python -m first_worker status`.
@@ -25,6 +27,48 @@ approving another request.
 The default 300 units give 49,415 stockouts. To change the starting count,
 edit `300` in `init` in `first_worker/local.py` before the first start.
 Existing databases keep their saved count.
+
+## Start the worker before approval
+
+To start work as soon as approval arrives, run step 1 in a fresh project.
+Check that the forecast is `ready`. Before approving, open another terminal
+in the same project and run
+
+```sh
+python3 -m first_worker work --wait-for-approval 60
+```
+
+Leave it open. When ready, run `uv run python -m first_worker approve-local`
+once in the original client terminal. Keep the 202 status path. You can
+stop the API now. Skip the manual `work` command in step 3. This worker
+already watches the revision in SQLite and exits after printing its result.
+Restart the API and check the original path as in step 4.
+Keep `--background-tasks` off and run one worker.
+
+The limit is 1 to 3,600 seconds to observe approval. The calculation can
+finish later. Exit 3 means the wait expired. Ctrl+C or SIGTERM stops the
+worker. Check status before restarting. If `pending`, use `work` once.
+Review `unconfirmed` before taking any further action. The separate
+`shop.py` example below uses its own revision and command sequence.
+
+## Save a PDF with the API stopped
+
+For the stock example generated with `--with-pdf`, wait for `succeeded`
+and the worker to exit. Stop the API. For the FastAPI walkthrough, run
+
+```sh
+uv run --script forecast_pdf.py build
+python3 forecast_pdf.py save
+```
+
+The build stores the report in SQLite. It can also finish pending work
+if you run it early. For `shop.py`, append `--revision "$revision"` to
+both commands after checking status. With that option only a finished
+forecast can be exported.
+
+The first build installs ReportLab separately. Keep `stock-risk.pdf`
+private. If the build reply is lost, try `save` first. It only reads
+SQLite and refuses to overwrite an existing download.
 
 ## Run the worker without HTTP
 

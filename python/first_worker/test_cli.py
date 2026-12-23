@@ -49,9 +49,11 @@ class LocalCallerTest(unittest.TestCase):
         self.assertEqual(local.approve(*args)["state"], "pending")
         self.assertEqual(local.approve(*args)["state"], "pending")
         bad = {**EXPECTED, "totalShortfall": 0}
-        with patch.object(local, "calculate", return_value=bad):
-            with self.assertRaises(Stopped):
-                local.work(*args)
+        with (
+            patch.object(local, "calculate", return_value=bad),
+            self.assertRaises(Stopped),
+        ):
+            local.work(*args)
         self.assertEqual(local.status(*args)["state"], "pending")
 
         with patch.object(local, "calculate", return_value=EXPECTED) as calculate:
@@ -81,6 +83,29 @@ class LocalCallerTest(unittest.TestCase):
             local.approve(*args)
 
 
+class ScaffoldTest(unittest.TestCase):
+    def test_pdf_is_opt_in_and_keeps_the_same_app_dependencies(self):
+        from . import scaffold
+
+        root = Path(__file__).resolve().parents[1]
+        package = Mock()
+        package.locate_file.side_effect = lambda name: root / name
+        package.read_text.return_value = (root / "LICENSE").read_text()
+        package.metadata = {"Requires-Python": ">=3.11"}
+        package.requires = ["fastapi", "uvicorn"]
+        with patch.object(scaffold, "distribution", return_value=package):
+            plain = scaffold.project_files()
+            report = scaffold.project_files(with_pdf=True)
+
+        self.assertEqual(len(plain), 11)
+        script = root / "forecast_pdf" / "forecast_pdf.py"
+        self.assertEqual(report.pop("forecast_pdf.py"), script.read_bytes())
+        self.assertEqual(
+            report.pop(".gitignore"), plain.pop(".gitignore") + b"stock-risk.pdf\n"
+        )
+        self.assertEqual(plain, report)
+
+
 class WorkCommandTest(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -91,26 +116,92 @@ class WorkCommandTest(unittest.TestCase):
         self.addCleanup(self.db.close)
         # The server pins the first revision and keeps it across restarts.
         self.db.execute("CREATE TABLE demo_session AS SELECT revision FROM stock")
-        self.revision = self.db.execute("SELECT revision FROM demo_session").fetchone()[0]
+        self.revision = self.db.execute("SELECT revision FROM demo_session").fetchone()[
+            0
+        ]
         self.api = local.LocalJob(self.path)
 
-    def work(self, *, error=None):
+    def command(self, *args):
+        return {
+            "args": [sys.executable, "-BS", "-m", "first_worker", "work", *args],
+            "cwd": self.path.parent,
+            "env": {
+                **os.environ,
+                "PYTHONPATH": str(Path(__file__).resolve().parents[1]),
+            },
+            "text": True,
+        }
+
+    def work(self, *args, error=None, code=1):
         process = subprocess.run(
-            [sys.executable, "-BS", "-m", "first_worker", "work"],
-            cwd=self.path.parent,
-            env={**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[1])},
-            text=True,
-            capture_output=True,
-            timeout=15,
+            **self.command(*args), capture_output=True, timeout=15, check=False
         )
         if error:
-            self.assertEqual(process.returncode, 1)
+            self.assertEqual(process.returncode, code)
             self.assertEqual(process.stdout, "")
             self.assertIn(error, process.stderr)
             self.assertNotIn("Traceback", process.stderr)
             return
         self.assertEqual(process.returncode, 0, process.stderr)
         return json.loads(process.stdout)
+
+    def test_wait_for_one_explicit_approval(self):
+        other = record_stock(self.db, 2, 2, 50, local.TARGET)
+        start(self.db, self.api, 2, other)
+        with subprocess.Popen(
+            **self.command("--wait-for-approval", "5"),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        ) as worker:
+            self.assertIn("Waiting for local approval", worker.stderr.readline())
+            self.assertEqual(local.status(self.path, self.revision)["state"], "ready")
+            self.assertEqual(
+                local.approve(self.path, self.revision)["state"], "pending"
+            )
+            out, err = worker.communicate(timeout=15)
+        self.assertEqual((worker.returncode, err), (0, ""))
+        self.assertEqual(json.loads(out), EXPECTED)
+        self.assertEqual(self.work("--wait-for-approval", "1"), EXPECTED)
+        waiting = self.db.execute("SELECT stock FROM demo WHERE answer IS NULL")
+        self.assertEqual([row["stock"] for row in waiting], [50])
+
+    def test_wait_expires_without_a_request(self):
+        self.work("--wait-for-approval", "1", error="wait expired", code=3)
+        self.assertEqual(local.status(self.path, self.revision)["state"], "ready")
+        self.assertEqual(self.db.execute("SELECT count(*) FROM demo").fetchone()[0], 0)
+        for seconds in ("0", "3601"):
+            self.work("--wait-for-approval", seconds, error="1 to 3600", code=2)
+
+    def test_watch_an_approval_between_intent_and_receipt(self):
+        # The local submitter records intent before it has a receipt.
+        states = [{"state": state} for state in ("ready", "unconfirmed", "pending")]
+        with (
+            patch.object(cli, "current", side_effect=states),
+            patch.object(cli, "time") as clock,
+            redirect_stderr(StringIO()),
+        ):
+            clock.monotonic.return_value = 0
+            cli._wait_for_approval(self.db, self.revision, 5)
+            self.assertEqual(clock.sleep.call_count, 2)
+        self.assertEqual(local.status(self.path, self.revision)["state"], "ready")
+
+    def test_late_approval_stays_pending(self):
+        with (
+            patch.object(cli, "DATABASE", self.path),
+            patch.object(cli, "time") as clock,
+            redirect_stderr(StringIO()),
+        ):
+            clock.monotonic.return_value = 0
+
+            def late_approval(seconds):
+                clock.monotonic.return_value = 1
+                local.approve(self.path, self.revision)
+
+            clock.sleep.side_effect = late_approval
+            with self.assertRaises(SystemExit) as expired:
+                cli.work_approved(wait_for_approval=1)
+        self.assertEqual(expired.exception.code, 3)
+        self.assertEqual(local.status(self.path, self.revision)["state"], "pending")
 
     def test_work_and_replay_skip_an_older_forecast(self):
         other = record_stock(self.db, 2, 2, 50, local.TARGET)
@@ -135,6 +226,7 @@ class WorkCommandTest(unittest.TestCase):
         with self.assertRaises(Stopped):
             start(self.db, local.LocalJob(self.path, lose_reply=True), 1, self.revision)
         self.work(error="unconfirmed")
+        self.work("--wait-for-approval", "5", error="unconfirmed")
         self.assertIsNone(self.db.execute("SELECT answer FROM demo").fetchone()[0])
         self.assertIsNone(self.db.execute("SELECT run FROM forecasts").fetchone()[0])
 
@@ -142,6 +234,7 @@ class WorkCommandTest(unittest.TestCase):
         start(self.db, self.api, 1, self.revision)
         record_stock(self.db, 2, 1, 300, local.TARGET)
         self.work(error="current forecast")
+        self.work("--wait-for-approval", "5", error="current forecast")
         self.assertIsNone(self.db.execute("SELECT answer FROM demo").fetchone()[0])
 
 
@@ -257,6 +350,9 @@ class WaitTest(unittest.TestCase):
         for action in ("approve-local", "work", "serve"):
             with self.subTest(action=action):
                 self.assertEqual(self.run_cli(action, "--wait")[0], 2)
+        for action in ("approve-local", "status", "serve"):
+            with self.subTest(action=action):
+                self.assertEqual(self.run_cli(action, "--wait-for-approval", "5")[0], 2)
         self.assert_only_reads(1)
 
     def test_wait_stops_on_the_first_unusable_reply(self):
@@ -270,7 +366,11 @@ class WaitTest(unittest.TestCase):
             "negative": reply("pending", headers={"Retry-After": "-1"}),
             "fractional": reply("pending", headers={"Retry-After": "1.5"}),
             "other stock": reply("succeeded", stock=301, result=EXPECTED),
-            "overlong": (200, again, reply("succeeded", result=EXPECTED)[2] + " " * 4096),
+            "overlong": (
+                200,
+                again,
+                reply("succeeded", result=EXPECTED)[2] + " " * 4096,
+            ),
             "invalid result": reply("succeeded", result=invalid),
             "missing result": reply("succeeded"),
             "not JSON": (200, again, "secret"),

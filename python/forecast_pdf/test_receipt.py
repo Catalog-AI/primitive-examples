@@ -33,6 +33,7 @@ class ReceiptTest(unittest.TestCase):
             capture_output=True,
             text=True,
             timeout=15,
+            check=False,
         )
         self.assertEqual(process.returncode, code, process.stderr)
         return process.stderr if code else process.stdout
@@ -46,12 +47,12 @@ class ReceiptTest(unittest.TestCase):
             "pdf.document(build=True); os._exit(73)",
             code=73,
         )
-        row, = self.db.execute("SELECT sha256, pdf FROM forecast_pdf")
+        (row,) = self.db.execute("SELECT sha256, pdf FROM forecast_pdf")
         self.assertIn(row["sha256"], self.invoke("-S", SCRIPT, "save"))
         file = self.folder / "stock-risk.pdf"
         self.assertEqual(file.read_bytes(), row["pdf"])
         self.assertEqual(hashlib.sha256(file.read_bytes()).hexdigest(), row["sha256"])
-        page, = PdfReader(file).pages
+        (page,) = PdfReader(file).pages
         text = page.extract_text()
         for field in ("300 units", "49.415%", "100,000", "49,415", "1,319,085"):
             self.assertIn(field, text)
@@ -69,6 +70,45 @@ class ReceiptTest(unittest.TestCase):
             [row], list(self.db.execute("SELECT sha256, pdf FROM forecast_pdf"))
         )
         self.assertEqual(self.db.execute("SELECT count(*) FROM demo").fetchone()[0], 1)
+
+    def test_shop_py_exports_only_the_finished_revision(self):
+        self.db.execute("DROP TABLE demo_session")
+        path = self.folder / "first-worker.sqlite"
+        revision = self.db.execute("SELECT revision FROM stock").fetchone()[0]
+        args = ("--revision", revision)
+        self.assertIn("--revision", self.invoke("-S", SCRIPT, "build", code=1))
+        self.assertIn("status", self.invoke("-S", SCRIPT, "build", *args, code=1))
+        self.assertIsNone(self.db.execute("SELECT answer FROM demo").fetchone()[0])
+
+        local.work(path, revision)
+        local.status(path, revision)
+        stored = self.invoke(SCRIPT, "build", *args)
+        saved = self.invoke("-S", SCRIPT, "save", *args)
+        file = self.folder / "stock-risk.pdf"
+        digest = hashlib.sha256(file.read_bytes()).hexdigest()
+        self.assertIn(digest, stored)
+        self.assertIn(digest, saved)
+
+        replacement = record_stock(self.db, 1, 1, 350, local.TARGET)
+        local.approve(path, replacement)
+        for action in ("build", "save"):
+            error = self.invoke("-S", SCRIPT, action, *args, code=1)
+            self.assertIn("current shop", error)
+        self.assertEqual(local.status(path, replacement)["state"], "pending")
+        self.assertEqual(hashlib.sha256(file.read_bytes()).hexdigest(), digest)
+
+    def test_revision_must_match_session_and_local_receipt(self):
+        self.invoke(SCRIPT, "build")
+        revision = self.db.execute("SELECT revision FROM stock").fetchone()[0]
+        args = ("--revision", revision)
+        self.db.execute("UPDATE demo_session SET revision='other'")
+        self.assertIn("session", self.invoke("-S", SCRIPT, "save", *args, code=1))
+        self.db.execute("DROP TABLE demo_session")
+        self.db.execute("UPDATE demo SET run='other'")
+        for action in ("build", "save"):
+            error = self.invoke("-S", SCRIPT, action, *args, code=1)
+            self.assertIn("receipt", error)
+        self.assertFalse((self.folder / "stock-risk.pdf").exists())
 
     def test_changed_bytes_or_transferred_stock_cannot_be_saved(self):
         self.invoke(SCRIPT, "build")

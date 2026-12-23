@@ -31,29 +31,40 @@ const forecast = "first-fastapi-worker";
 const previousForecastRef = "50db53f8d287480c61f5c3dd571ea19a34c8548e";
 const releaseForecastRef = "fd1b56840aad172ef34a35e027b53aaaa49294f1";
 const waitForecastRef = "6a5f6e8ae0cab8fb157c0d2899f8afd0b7b78ff3";
-const forecastRef = "6c2f9ded1c57ded2e94e6a9c85f4452219f444d8";
+const standaloneForecastRef = "6c2f9ded1c57ded2e94e6a9c85f4452219f444d8";
+const forecastRef = "148c67ddc86b4c6aad49a8094ce1ce98913b7b82";
 const pinnedForecast = forecast + "@" + forecastRef;
 const githubCopies = new Map([
   [pinnedForecast, {
     ref: forecastRef,
+    source: "7b586542b53da1f5a7b73a982fba3f0ff5399c6f30baaa90997ec2bfefb374fb",
+    installed: "0016cd29af3b0c3d56ad1743163a7d50bca79837bf61a433266aa8e3d6a1448b",
+    size: 8317,
+  }],
+  [forecast + "@" + standaloneForecastRef, {
+    ref: standaloneForecastRef,
+    fixture: "1.5.0",
     source: "d8b11d83a59197c6c9e616bce264c0559c434603e38fa7a194796af0910b945d",
     installed: "6722e109481fc0417894083a26edbd2368904ceacc6c49fe843d5ea495062824",
     size: 6684,
   }],
   [forecast + "@" + waitForecastRef, {
     ref: waitForecastRef,
+    fixture: "1.4.0",
     source: "ac5ac0e2e0b9064c38414028957b4720719c9674494026ed904fe054cb863287",
     installed: "1684cc655a1e6a0e89bed389b41b06daeb9cf14fa7f2b99ba7753188c4fc3073",
     size: 6257,
   }],
   [forecast + "@" + releaseForecastRef, {
     ref: releaseForecastRef,
+    fixture: "1.3.0",
     source: "e1838bb9684014f369c1bb20d2a7e3190cf1ce073d3477901f6578e184cb2f4b",
     installed: "289249257439408a77ab0a87c1d7d94727e11a0b813f5281a3f772a00a6265a5",
     size: 4920,
   }],
   [forecast + "@" + previousForecastRef, {
     ref: previousForecastRef,
+    fixture: "1.3.0",
     source: "e1838bb9684014f369c1bb20d2a7e3190cf1ce073d3477901f6578e184cb2f4b",
     installed: "6ad849660e30fef3a9c5164689c431fef5636e73d7b28bfd52b8bf0002aaf6e5",
     size: 4920,
@@ -131,10 +142,9 @@ async function read(path) {
 if (selection?.startsWith(forecast + "@")) {
   const dir = new URL("../skills/" + forecast + "/", import.meta.url);
   assert.deepEqual(await readdir(dir), ["SKILL.md"]);
-  const fixture = copy.ref === waitForecastRef ? "1.4.0" : "1.3.0";
   const bytes = await readFile(selection === pinnedForecast
     ? new URL("SKILL.md", dir)
-    : new URL("./fixtures/first-fastapi-worker-" + fixture + ".txt", import.meta.url));
+    : new URL("./fixtures/first-fastapi-worker-" + copy.fixture + ".txt", import.meta.url));
   await checkCopies(forecast, bytes, "sha256:" + hash("sha256", bytes));
 }
 if ([implementation, legacyTag, previousWorker, releaseWorker, worker140, pinnedWorker].includes(selection)) {
