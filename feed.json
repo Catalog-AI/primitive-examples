@@ -13,6 +13,162 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/de4078e1823e2624322a10f493e94342027293ef",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/de4078e1823e2624322a10f493e94342027293ef/examples/first-worker-package/README.md",
+      "title": "Will JavaScript round this order ID before my worker sees it?",
+      "content_text": "Pipe a synthetic JSON value into --check-input with @primitivesystemsdev/first-worker@0.1.1. Compare 9007199254740993 with the same digits in quotes. The offline check flags the number and reports byte counts for the string.",
+      "date_published": "2026-12-23T04:17:14Z",
+      "tags": [
+        "nodejs",
+        "npm",
+        "json"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/75eb757507f2aad85357a82524a64d02b4d514be",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/75eb757507f2aad85357a82524a64d02b4d514be/examples/first-worker-package/README.md",
+      "title": "Can I try a SQLite worker without Git?",
+      "content_text": "Use the standalone npm package with Node 24.20+ on 24.x and npm 11. Run --json to compare two retries in a temporary directory. Use --init only when you want to keep the worker and its tests.",
+      "date_published": "2026-12-23T04:00:45Z",
+      "tags": [
+        "npm",
+        "nodejs",
+        "sqlite"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/499ead2d02912da2bd534894ba4310bece03ecb7",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/499ead2d02912da2bd534894ba4310bece03ecb7/examples/first-export/README.md",
+      "title": "Does the export count the rows I actually wrote?",
+      "content_text": "Change the local CSV worker to emit two records. Request February 2027 with a fresh ID and check for two rows and 67 bytes. Reusing a completed ID still returns the original export.",
+      "date_published": "2026-12-23T03:52:53Z",
+      "tags": [
+        "csv",
+        "sqlite",
+        "nodejs"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/34bd4ae2531c08bc4abf2dabfe111e7baf62ba95",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/34bd4ae2531c08bc4abf2dabfe111e7baf62ba95/examples/langflow/README.md",
+      "title": "How can a later Langflow conversation check the same job?",
+      "content_text": "Load two components in a self-hosted Langflow environment. Save a simulated submission receipt and read it with the status component. Check for running, then succeeded, with the output withheld.",
+      "date_published": "2026-12-23T03:49:36Z",
+      "tags": [
+        "langflow",
+        "python",
+        "receipts"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/21c9ecfeb66c8630cabe1bbcc8c16e479ff7d42e",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/21c9ecfeb66c8630cabe1bbcc8c16e479ff7d42e/examples/cloudflare-queues/README.md",
+      "title": "What if a Cloudflare Queues consumer saves a checkpoint but cannot send the next message?",
+      "content_text": "Run the inventory simulation locally with Miniflare and D1. Interrupt the handoff after 25,000 trials. The retry resumes at trial 25,001 and a duplicate delivery leaves one result.",
+      "date_published": "2026-12-23T03:47:01Z",
+      "tags": [
+        "cloudflare-queues",
+        "d1",
+        "retries"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/a35a1ebf99c1a8bf18f97427d488762a43d0b79e",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/a35a1ebf99c1a8bf18f97427d488762a43d0b79e/n8n/README.md",
+      "title": "Can I try an inventory CSV in n8n without a key?",
+      "content_text": "Import the manual workflow in self-hosted n8n after installing the private node. Leave Read saved run disabled and download the sample row. Check that demand exceeded stock in 49.415% of the simulated months.",
+      "date_published": "2026-12-23T03:44:05Z",
+      "tags": [
+        "n8n",
+        "inventory",
+        "csv"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/1376c5cce87cd697e71bd8bc2d8b29701bf037c3",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/1376c5cce87cd697e71bd8bc2d8b29701bf037c3/examples/first-export/README.md",
+      "title": "Does my saved run match the local CSV?",
+      "content_text": "With read permission for an existing run of the TypeScript export, compare the downloaded bytes with the local result for the original month. Exit 3 means the run is pending. Check the same ID later.",
+      "date_published": "2026-12-23T03:40:21Z",
+      "tags": [
+        "typescript",
+        "csv",
+        "artifacts"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/5a9572991fe3c727ab123593cda1c174cee1b924",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/5a9572991fe3c727ab123593cda1c174cee1b924/docs/first-worker.md",
+      "title": "Where will npm create the worker in a monorepo?",
+      "content_text": "Choose a directory where first-export falls outside the workspace patterns. Pass --workspaces=false to npm exec and --init to the worker. Use Node directly to test the worker without changing the parent lockfile.",
+      "date_published": "2026-12-23T03:34:41Z",
+      "tags": [
+        "npm",
+        "workspaces",
+        "nodejs"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/2d18791180cc68e2c2fb494e2b1e071dd786de85",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/2d18791180cc68e2c2fb494e2b1e071dd786de85/n8n/README.md",
+      "title": "How can another n8n execution collect a forecast?",
+      "content_text": "Test the private node for self-hosted n8n with simulated responses. Recover a lost reply, save the receipt and use Get Run in a later execution of the same workflow. A changed request key stops the read.",
+      "date_published": "2026-12-23T03:31:24Z",
+      "tags": [
+        "n8n",
+        "receipts",
+        "retries"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/5d941f626c04210a7763f01ed37c4e0341d9cd99",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/5d941f626c04210a7763f01ed37c4e0341d9cd99/python/stock_reports/README.md",
+      "title": "What if a Django admin action rolls back?",
+      "content_text": "Run the stock forecast tests with a local fixture. Check that a rollback prevents submission, then try adding a second buyer’s row to a completed CSV. The export must belong to one signed-in user.",
+      "date_published": "2026-12-23T03:27:15Z",
+      "tags": [
+        "django",
+        "python",
+        "csv"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/9a89f9d641865b5da1093494c83aa31bf0d767ac",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/9a89f9d641865b5da1093494c83aa31bf0d767ac/examples/first-export/README.md",
+      "title": "Can a worker find a pending export after the app stops?",
+      "content_text": "Save December and January requests in SQLite. Run node worker.mjs work-next three times. The first two calls finish one export each in order. The third reports idle.",
+      "date_published": "2026-12-23T03:23:27Z",
+      "tags": [
+        "sqlite",
+        "nodejs",
+        "csv"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/bd5d41572ffe6155828c6ec6e436741d95ff30f6",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/bd5d41572ffe6155828c6ec6e436741d95ff30f6/docs/hosted-export.md",
+      "title": "Can I try the hosted CSV without cloning the repository?",
+      "content_text": "The optional --run-free-sample flag starts a real job with 200 synthetic rows. Get approval to use shared capacity first. After one run, check for a successful exit, a deletion request and token revocation.",
+      "date_published": "2026-12-23T03:19:37Z",
+      "tags": [
+        "nodejs",
+        "csv",
+        "cleanup"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/59a3d6674945484f258692d3c283a6780569455d",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/59a3d6674945484f258692d3c283a6780569455d/skills/first-node-csv-worker/SKILL.md",
+      "title": "How can a coding assistant build a local CSV worker?",
+      "content_text": "Use the first-node-csv-worker skill to compare a retry with the same request ID and one with a changed ID. With permission, create the SQLite starter and check that replay returns the same saved export.",
+      "date_published": "2026-12-23T03:08:49Z",
+      "tags": [
+        "agent-skills",
+        "nodejs",
+        "sqlite"
+      ]
+    },
+    {
       "id": "https://github.com/primitivesystemsdev/examples/commit/2efd2b171a179429b335c384891e65ee20b9030e",
       "url": "https://github.com/primitivesystemsdev/examples/blob/2efd2b171a179429b335c384891e65ee20b9030e/examples/first-export/README.md",
       "title": "Can I start a CSV export in one process and finish it in another?",
