@@ -1,5 +1,5 @@
 import { hash } from 'node:crypto'
-import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
+import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import { readJobStatus, requestJob } from '../../first-job/client.mjs'
 import { parseJobInput } from '../../first-job/check-job-input.mjs'
 import { readResult } from '../../result.mts'
@@ -13,8 +13,8 @@ declare module 'fastify' {
 const path = '/bundle-reports/:digest'
 type Route = { Params: { digest: string } }
 
-function jobId (request: FastifyRequest<Route>) {
-  return hash('sha256', JSON.stringify(['bundle-v1', request.reportOwner, request.params.digest]))
+function jobId (request: FastifyRequest, digest: string) {
+  return hash('sha256', JSON.stringify(['bundle-v1', request.reportOwner, digest]))
 }
 
 function isManifest (value: unknown) {
@@ -26,16 +26,36 @@ function isManifest (value: unknown) {
   )
 }
 
+export async function requireOwner (request: FastifyRequest, reply: FastifyReply) {
+  reply.header('Cache-Control', 'private, no-store')
+  // An earlier authentication hook must set this from the server session.
+  if (typeof request.reportOwner !== 'string' || !request.reportOwner.trim()) return reply.code(401).send()
+}
+
+// Use the original file digest for retries and validate the actual worker input.
+export async function saveManifest (request: FastifyRequest, reply: FastifyReply, digest: string, body: Buffer) {
+  if (body.length > 65_536) return reply.code(413).send()
+  try {
+    if (!isManifest(parseJobInput(body))) return reply.code(400).send()
+  } catch {
+    return reply.code(400).send()
+  }
+
+  const saved = await requestJob(jobId(request, digest), body)
+  if (!saved.ok) return reply.code(503).send({ error: 'retry_same_file' })
+  const { status } = saved.receipt
+  reply.header('Location', `${request.server.prefix}/bundle-reports/${digest}`)
+  return reply.code(status === 'pending' ? 202 : 200).send({ status })
+}
+
 const bundles: FastifyPluginAsync = async (app) => {
   // Keep the original JSON bytes for retries. This parser is local to this plugin.
   app.removeAllContentTypeParsers()
   app.addContentTypeParser<Buffer>('application/json', { parseAs: 'buffer', bodyLimit: 65_536 },
     (_request, bytes, done) => done(null, bytes))
 
+  app.addHook('onRequest', requireOwner)
   app.addHook<Route>('onRequest', async (request, reply) => {
-    reply.header('Cache-Control', 'private, no-store')
-    // An earlier authentication hook must set this from the server session.
-    if (typeof request.reportOwner !== 'string' || !request.reportOwner.trim()) return reply.code(401).send()
     if (!/^[a-f0-9]{64}$/.test(request.params.digest)) return reply.code(400).send()
   })
 
@@ -43,21 +63,11 @@ const bundles: FastifyPluginAsync = async (app) => {
     const { body, params: { digest } } = request
     if (!Buffer.isBuffer(body)) return reply.code(400).send()
     if (hash('sha256', body) !== digest) return reply.code(409).send({ error: 'file_changed' })
-    try {
-      if (!isManifest(parseJobInput(body))) return reply.code(400).send()
-    } catch {
-      return reply.code(400).send()
-    }
-
-    const saved = await requestJob(jobId(request), body)
-    if (!saved.ok) return reply.code(503).send({ error: 'retry_same_file' })
-    const { status } = saved.receipt
-    reply.header('Location', `${app.prefix}/bundle-reports/${digest}`)
-    return reply.code(status === 'pending' ? 202 : 200).send({ status })
+    return saveManifest(request, reply, digest, body)
   })
 
   app.get<Route>(path, async (request, reply) => {
-    const saved = await readJobStatus(jobId(request))
+    const saved = await readJobStatus(jobId(request, request.params.digest))
     // The client cannot distinguish a missing job from an interrupted lookup.
     if (!saved.ok) return reply.code(503).send({ error: 'status_unavailable' })
     if (saved.receipt.status === 'pending') return reply.code(202).send({ status: 'pending' })

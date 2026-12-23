@@ -148,6 +148,15 @@ Run `node first-export/app.mjs work weekly` in a second terminal. Repeat the fir
 
 In a trusted local Node.js or Next.js app, import `requestCsv` and `csvStatus` from [the helper](https://github.com/primitivesystemsdev/node-background-worker/blob/2359c1d48204250d4141705fb67a5c6d4002a7b4/first-export/app.mjs). Return HTTP 202 for a pending receipt. Keep the worker in a separate process on the same persistent disk. For multiple users, [check who owns the request before serving it](https://github.com/primitivesystemsdev/nextjs-background-jobs).
 
+## What if the request is a file upload or a webhook?
+
+Pick an ID that survives the next attempt. Keep it separate from the check that a caller can see the result.
+
+- **A CSV upload** can arrive with a different filename or multipart boundary. The [Fastify route](../examples/fastify-report/README.md#upload-a-csv-from-a-form) hashes the file bytes and scopes the job to the signed-in owner. Try a second upload with a new filename. You should get the same report.
+- **A completed GitHub Actions job** already has a delivery ID. The [webhook receiver](../examples/workflow-job-report/README.md) saves the step timings and exits. Drop its reply, run the worker and read the slowest step before redelivering the event.
+
+Both examples use a local queue. To pick up later requests automatically while a terminal stays open, run the [foreground worker](../examples/own-function/README.md#keep-a-worker-running-in-a-terminal) beside the generated directory.
+
 ## Queue a report from a React Router action
 
 [Create a React Router 8 app](../examples/react-router-worker/README.md) that suggests text colors for a palette. A single contrast check fits a normal request. Finding the nearest replacement across many pairs takes more work.
