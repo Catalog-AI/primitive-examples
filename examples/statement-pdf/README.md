@@ -4,6 +4,32 @@ A report worker can finish writing a PDF and stop before it gets the receipt. Th
 
 Use one immutable snapshot, keep the page order fixed and leave automatic creation and modification dates out of the document. If the report needs a date, use the approved date from the snapshot.
 
+## Get just the statement example
+
+Already have this checkout? Skip to [the local demo](#run-the-interrupted-worker). Otherwise, start in an empty folder or beside your app. Use Bash or Zsh and Git with sparse checkout support (tested with Git 2.50.1 and 2.54.0). This downloads [one reviewed revision](https://github.com/primitivesystemsdev/examples/tree/479762b3d345107b92522ab3c782da20aa823495/examples/statement-pdf) into a new private folder and verifies each file without running the project.
+
+```sh
+(
+  set -o pipefail
+  umask 077
+  pin=479762b3d345107b92522ab3c782da20aa823495
+  mkdir statement-demo &&
+  cd ./statement-demo &&
+  git init -q &&
+  git remote add origin https://github.com/primitivesystemsdev/examples.git &&
+  git fetch --depth=1 --no-tags --filter=blob:none origin "$pin" &&
+  git sparse-checkout set --no-cone '/LICENSE' '/examples/statement-pdf/' &&
+  git -c core.autocrlf=false checkout --detach "$pin" &&
+  test -f examples/statement-pdf/local.mts &&
+  git ls-tree -r "$pin" -- LICENSE examples/statement-pdf |
+  while read -r mode kind oid file; do
+    test "$(git hash-object --no-filters "$file")" = "$oid" || exit 1
+  done
+) && cd ./statement-demo
+```
+
+On success you're at the new repository root. Review the source before installing anything. If a step fails, stop and inspect the directory. Retry in a fresh location. After the demo, [run the worker across restarts](#return-the-pdf-after-the-app-exits).
+
 ## Run the interrupted worker
 
 From the repository root, use Node 24.20 and npm. Installation downloads the locked dependencies. The example then runs locally without a browser, account, queue or network.
@@ -36,7 +62,7 @@ If a buyer can wait for one render, call `render` directly. To let them close th
 Use Node 24.20+ on 24.x. After the locked install above, review [the worker entry](local.mts) and its imports. They run with your normal Node permissions. Start in a fresh copy of `examples/statement-pdf`. The first command downloads the pinned CLI if needed. Stop if the installer fails.
 
 ```sh
-npx --ignore-scripts @primitivesystemsdev/first-worker@0.6.0 --init --from './local.mts#renderStatement' --name statements &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.6.1 --init --from './local.mts#renderStatement' --name statements &&
 node visit.mjs request &&
 node visit.mjs download
 ```
@@ -81,6 +107,23 @@ app.all("/statements/:revision", async (req, res) => {
 ```
 
 POST once, then GET the same revision. Expect `202` until the separate worker finishes, then `200` with `application/pdf` and `Cache-Control: private, no-store`. Buffering here relies on the worker's 256 KiB JSON limit.
+
+### Load an approved statement from SQLite
+
+An index can change the order of a [query without `ORDER BY`](https://www.sqlite.org/lang_select.html#orderby). That can change the request ID even when the rows are identical. A later GET can miss the saved PDF.
+
+If your app uses `node:sqlite`, adapt the [loader](sqlite-loader.mjs) to its tables. The [test](sqlite-loader.test.mjs) shows the schema. At approval, freeze the revision, its page count and the page numbers starting at 1. Keep earlier revisions readable in their original order.
+
+```js
+import { statementResponse } from "./local.mts";
+import { sqliteStatementLoader } from "./sqlite-loader.mjs";
+
+// Inside the authenticated route. Use the app's database and session.
+const load = sqliteStatementLoader(db, { viewerId: viewer.id, account, revision });
+return statementResponse(request.method, load);
+```
+
+Use string IDs. Let each call read current permissions. A transaction spanning both reads could hide a revocation. The loader returns no statement if any page is missing or off limits. Two authorized viewers can share one render of the same snapshot. Run `node --test sqlite-loader.test.mjs` for an in-memory check of ordering and access revocation.
 
 ## Why can the same report have a different digest?
 
