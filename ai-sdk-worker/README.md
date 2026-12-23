@@ -10,9 +10,19 @@ Use Node 24.20+ on the 24.x line. From this directory run
 
 ```sh
 npm ci --ignore-scripts
+node receipt-demo.ts
 npm run check
 npm test
 ```
+
+The [demo](receipt-demo.ts) shows two ways an approved request can end. It closes and reopens SQLite between submission and recovery. Both cases stay in one Node process.
+
+| What reached the app | What the owner can do next | Total submissions |
+| --- | --- | --- |
+| A run ID | Read the finished forecast without calling a model | 1 |
+| No reply | Replay the approval and see `submission_unknown`. Check with the provider before taking further action | 1 |
+
+Another user cannot open either request. Use the [approval skill](../skills/approved-job-receipt/SKILL.md) to adapt these checks to your app.
 
 The test uses scripted tool calls and replaces HTTP in memory. The AI SDK dispatches the tools and the Primitive SDK builds requests. No model inference, credentials, deployment or compute credit is needed. Two approved continuations compete for one submission. The test closes and reopens SQLite, checks ownership and reads a synthetic result matching the [local simulation](../docs/inventory.md). It also drops a submission reply and checks that a duplicate continuation sends nothing. A separate fixture deliberately enables one internal HTTP retry. It loses the first reply and rejects the second attempt. SDK 0.2.1 keeps the outcome unknown because the first attempt might have succeeded.
 
