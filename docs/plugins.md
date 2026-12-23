@@ -44,7 +44,7 @@ Try asking “Start the worker before I approve the forecast. Can I stop FastAPI
 
 ## Build a first CSV export worker
 
-Use [this skill](../skills/first-node-csv-worker/SKILL.md) for a CSV export or an [existing TypeScript or JavaScript calculation](../examples/own-function/README.md). Save a SQLite request, close the caller and check the stored result before retrying. Installing the skill copies one guide. You decide when to [create the worker](first-worker.md#keep-a-worker-you-can-edit).
+Use [this skill](../skills/first-node-csv-worker/SKILL.md) for [a first worker in an empty folder](first-worker.md#start-without-a-function), a CSV export or an [existing TypeScript or JavaScript calculation](../examples/own-function/README.md). Save a SQLite request, close the caller and check the stored result before retrying. Installing the skill copies one guide. You decide when to [create the worker](first-worker.md#keep-a-worker-you-can-edit).
 
 From a trusted project, preview the guide with [GitHub CLI](https://cli.github.com/manual/gh_skill_preview). Use version 2.94.0 for the metadata check. Set `client` to match your editor.
 
@@ -52,7 +52,7 @@ From a trusted project, preview the guide with [GitHub CLI](https://cli.github.c
 - Claude Code (`claude-code`) uses `.claude/skills/first-node-csv-worker/`.
 
 ```sh
-rev=b96c2c8d94c9c7cdaf73ae0279e6864da6e80b3a
+rev=6f426ade07cccdab13e992e48a5dd99c4f54a741
 skill=first-node-csv-worker
 client=codex
 gh skill preview primitivesystemsdev/examples "skills/$skill@$rev"
@@ -66,7 +66,7 @@ gh skill install primitivesystemsdev/examples "skills/$skill" --pin "$rev" --sco
 
 Run `gh skill list --scope project --agent "$client"` to check placement. If your editor shows a different guide, check for another `first-node-csv-worker` in `.cursor/skills`, `.opencode/skills` or `.claude/skills`.
 
-Try the TypeScript example in an empty project. The guide covers one job, a worker that keeps running while the app restarts and reading the result from a later request. With `--pin`, `gh skill update` skips this skill. In a new session, try “Show how to pick up my report after the caller exits. Use synthetic data and compare the saved result with the expected answer.”
+Try the TypeScript example in an empty project. The guide covers one job, a worker that keeps running while the app restarts and reading the result from a later request. With `--pin`, `gh skill update` skips this skill. In a new session, try “I have an empty folder and Node.js. Build a first TypeScript worker. Use the invoice example, show me the preview and check the same answer after restarting. Ask before downloading or running code.”
 
 To check the installed guide and GitHub metadata, run this from an up-to-date checkout of the examples, replacing `../my-app` with your project. Keep the same shell for the variables above. To remove a fresh install, undo just the directory it created.
 
@@ -78,6 +78,7 @@ For an earlier GitHub CLI install, check its original selector in place of `"$sk
 
 | Installed from | Selector |
 | --- | --- |
+| The Node guide in `skills-v1.5.0` | `"$skill@b96c2c8d94c9c7cdaf73ae0279e6864da6e80b3a"` |
 | The Node guide in `skills-v1.4.0` | `"$skill@3ef71ca704c01729cf5f52e17029252ef7c1c2fc"` |
 | The Node guide in `skills-v1.2.0` and `skills-v1.3.0` | `"$skill@264ef394656c39d15d70ad373f37b7743a7a31be"` |
 | The commit in the `skills-v1.1.0` guide | `"$skill@8f6e0a1c22a05813a5874589dac04fca12fd3eb0"` |
