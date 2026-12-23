@@ -15,7 +15,17 @@ assert.equal(cfg.name, "primitive-systems");
 assert.equal(c.name, "primitive-tools");
 assert.equal(o.name, c.name);
 assert.equal(o.plugins.length, 1);
-assert.equal(c.plugins.length, 1);
+assert.equal(c.plugins.length, 2);
+const worker = c.plugins[1];
+const workerSkills = ["first-node-csv-worker", "approved-job-receipt"];
+assert.deepEqual(worker, {
+  name: "first-worker",
+  source: "./skills",
+  description: worker.description,
+  skills: workerSkills.map(name => "./" + name),
+  license: "MIT",
+});
+assert.match(worker.description, /CSV.*AI SDK/);
 for (const plugin of [cc, o.plugins[0], c.plugins[0]]) assert.equal(plugin.name, cfg.name);
 for (const item of [cc, c.plugins[0]]) {
   assert.equal(item.version, cfg.version);
@@ -47,6 +57,16 @@ const release = "https://github.com/primitivesystemsdev/examples/releases/tag/pl
 assert.ok(readme.includes("](" + release + ")"), "README.md: review the plugin ZIP link for " + cfg.version);
 const guide = await readFile(new URL("docs/plugins.md", repo), "utf8");
 assert.ok(guide.includes("](" + release + ")"), "docs/plugins.md: review the plugin ZIP link for " + cfg.version);
+const skills = new URL(worker.source + "/", repo);
+assert.ok(guide.includes("claude plugin install --scope local " + worker.name + "@" + c.name));
+for (const name of workerSkills) {
+  const text = await readFile(new URL(name + "/SKILL.md", skills), "utf8");
+  assert.ok(text.startsWith("---\nname: " + name + "\n"));
+  assert.match(text, /^---\nname: [\w-]+\n(?:license: MIT\n)?description: .+\n---\n/);
+  assert.doesNotMatch(text, /!\x60/);
+  assert.ok(guide.includes("/" + worker.name + ":" + name));
+}
+assert.deepEqual(await readFile(new URL("LICENSE", skills)), await readFile(new URL("LICENSE", repo)));
 assert.ok(guide.includes("worker-delay@" + github.name + " (v" + diagnostic.version + ")"));
 assert.ok(guide.includes(diagnostic.repository + "/blob/" + diagnostic.source.sha + "/skills/node-worker-stalls/SKILL.md"));
 assert.ok(guide.includes(diagnostic.repository + "/tree/" + diagnostic.source.sha));
@@ -135,12 +155,16 @@ for (const name of ["primitive-background-jobs", "diagnose-job-retries"]) {
     assert.equal(new URL(match[1]).origin, "https://primitivesystems.dev");
   }
 }
-for (const entry of await readdir(root, { recursive: true, withFileTypes: true })) {
-  assert.ok(!entry.isSymbolicLink());
-  if (!entry.isDirectory()) {
-    const relative = relativePath(fileURLToPath(root), entry.parentPath + "/" + entry.name).split(sep).join("/");
-    assert.ok(allowed.delete(relative), relative);
+// Claude caches the whole source directory, including the two unselected checklists.
+const cached = new Set(["LICENSE", "approved-job-receipt/references/acceptance.md"]);
+for (const name of [...workerSkills, ...Object.keys(reviewed)]) cached.add(name + "/SKILL.md");
+for (const [dir, files] of [[root, allowed], [skills, cached]]) {
+  for (const entry of await readdir(dir, { recursive: true, withFileTypes: true })) {
+    if (entry.isDirectory()) continue;
+    const relative = relativePath(fileURLToPath(dir), entry.parentPath + "/" + entry.name).split(sep).join("/");
+    assert.ok(entry.isFile() && files.delete(relative), relative);
   }
+  assert.equal(files.size, 0);
 }
-assert.equal(allowed.size, 0);
+console.log(worker.name, "2 Claude Code implementation skills, no hooks or servers");
 console.log(cfg.name, cfg.version, "2 verified documentation skills, 1 public MCP server, no executables or hooks");

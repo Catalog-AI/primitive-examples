@@ -192,7 +192,9 @@ For a pinned copy, review the [1.0.4 plugin ZIP and SHA-256 checksum](https://gi
 
 [Review the standalone skill](skills/first-node-csv-worker/SKILL.md). It walks through a local retry, a SQLite export in a new directory and an optional comparison with a TypeScript job. It gives you the checks to run before adapting the calculation. It needs no hosted service.
 
-From a trusted project, choose a client below. The installer copies the guide into your project and may update the skill lockfile. The worker CLI is a separate npm download. Review the starter separately before creating any files.
+In Claude Code, [install both implementation skills for this checkout](docs/plugins.md#build-a-worker-in-claude-code) to build a CSV export or save a receipt for an approved tool call.
+
+For the CSV skill alone, choose a client below and run the command in a trusted project. The installer copies the guide into your project and may update the skill lockfile. The worker CLI is a separate npm download. Review the starter separately before creating any files.
 
 ```sh
 npx --ignore-scripts skills@1.11.0 add primitivesystemsdev/examples --skill first-node-csv-worker --agent claude-code --copy

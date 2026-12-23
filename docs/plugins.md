@@ -2,17 +2,40 @@
 
 [Connect just the public documentation server to one project](mcp-clients.md#connect-one-project) in Codex or Claude Code to compare a slow TypeScript job with your current worker. No Primitive account or plugin is required. If you prefer to stay offline, [add the two checklists](#compare-workers-inside-a-project) instead.
 
-The optional plugin bundles [two read-only skills](../plugins/primitive-systems/skills/) and [the same documentation server](https://primitivesystems.dev/agents#documentation-mcp). Its five read-only tools can search and fetch public guides, check limits, retrieve examples and estimate compute. The server cannot read a project, submit work or buy credit. A client can still have its own shell and network permissions. Review the [plugin files](../plugins/primitive-systems/) before installing. Keep private data, credentials, source code and actual job inputs out of documentation queries.
+The optional `primitive-systems` plugin bundles [two read-only skills](../plugins/primitive-systems/skills/) and [the same documentation server](https://primitivesystems.dev/agents#documentation-mcp). Its five read-only tools can search and fetch public guides, check limits, retrieve examples and estimate compute. The server cannot read a project, submit work or buy credit. A client can still have its own shell and network permissions. Review the [plugin files](../plugins/primitive-systems/) before installing. Keep private data, credentials, source code and actual job inputs out of documentation queries.
 
 See [what your client sends and how long data is kept](documentation-privacy.md).
 
 [Try the public tools in a terminal](mcp.md) to check an estimate or watch eight example conversations before installing.
 
-The bundled skills help with workload selection and retry analysis using public tools or sanitized evidence. They contain no installation commands, hooks or executable downloads. The standalone versions of those two checklists work from the conversation alone, including a small synthetic ledger for manual review. Run `node examples/verify-skills.mjs --offline` to check the guidance or omit the flag to compare both live aliases and public digests. The two distributions have different contents and digests.
+The two checklists help with workload selection and retry analysis using public tools or sanitized evidence. They contain no installation commands, hooks or executable downloads. The standalone versions of those two checklists work from the conversation alone, including a small synthetic ledger for manual review. Run `node examples/verify-skills.mjs --offline` to check the guidance or omit the flag to compare both live aliases and public digests. The two distributions have different contents and digests.
 
 ## Build a first CSV export worker
 
-For Claude Code or GitHub Copilot, [review the implementation skill](../skills/first-node-csv-worker/SKILL.md) and [install it in one project](../README.md#build-a-first-csv-worker-with-claude-code-or-github-copilot). It guides you through saving a request in SQLite and finishing the export after a restart. The plugin and checklist verifier cover only the two guidance skills. Installing `first-node-csv-worker` adds the guide. You choose when to [create the worker](first-worker.md#keep-a-worker-you-can-edit).
+For Claude Code or GitHub Copilot, [review the implementation skill](../skills/first-node-csv-worker/SKILL.md) and [install it in one project](../README.md#build-a-first-csv-worker-with-claude-code-or-github-copilot). It guides you through saving a request in SQLite and finishing the export after a restart. The `primitive-systems` plugin and checklist verifier cover only the two guidance skills. Installing `first-node-csv-worker` adds the guide. You choose when to [create the worker](first-worker.md#keep-a-worker-you-can-edit).
+
+## Build a worker in Claude Code
+
+Use `first-worker` for the [SQLite export](../skills/first-node-csv-worker/SKILL.md) and an [approved AI SDK tool call](../skills/approved-job-receipt/SKILL.md) whose result the owner can read after closing the chat. If you already installed an individual skill, check for duplicates before adding the pair.
+
+From a trusted project, add the catalog for this checkout. If you already use `primitive-tools`, replace the first command with `claude plugin marketplace update primitive-tools`.
+
+```sh
+claude plugin marketplace add --scope local https://github.com/primitivesystemsdev/examples.git
+claude plugin install --scope local first-worker@primitive-tools
+claude plugin details first-worker@primitive-tools
+```
+
+Expect two skills, no hooks and no servers. Claude Code saves the selection in `.claude/settings.local.json` and caches the [skills directory](../skills/). This plugin loads only the two implementation skills. The install runs no worker and needs no Primitive key.
+
+In a new session, choose one.
+
+```text
+/first-worker:first-node-csv-worker Show me how to test a lost reply with synthetic data. Ask before downloading anything or writing files.
+/first-worker:approved-job-receipt How can the same user reopen a receipt without launching the tool a second time? Start with a local test.
+```
+
+Remove just this plugin with `claude plugin uninstall --scope local first-worker@primitive-tools`.
 
 ## Preview one checklist with GitHub CLI
 
