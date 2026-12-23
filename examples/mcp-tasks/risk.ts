@@ -35,3 +35,8 @@ export default defineJob({
     return simulate(stock, ctx.signal);
   },
 });
+
+// The local worker calls a single-argument function with the saved JSON.
+export function runRisk(value: unknown) {
+  return simulate(input.parse(value).stock, new AbortController().signal);
+}
