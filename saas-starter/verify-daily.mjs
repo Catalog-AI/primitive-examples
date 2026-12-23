@@ -8,6 +8,7 @@ import postgres from "postgres";
 import spec from "../jobs/inventory.json" with { type: "json" };
 import { startPostgres } from "./proof-postgres.mjs";
 import { listen } from "./fixture.mjs";
+import { cronTick } from "./cron.mjs";
 import {
   approveDay,
   advanceDay,
@@ -573,6 +574,117 @@ try {
   assert.equal((await checkDailyDeadline(sql, who, due, due)).rangeReady, true);
   assert.equal(requests.length, afterSave);
   console.log("June 6 saved. Five older dates open. Full export withheld.");
+
+  // Call the cron helper as a route would, against the same database.
+  const cronDay = "2024-07-01";
+  const cronSecret = "fixture-cron-secret";
+  let loads = 0;
+  const invoke = async (options) => {
+    const o = {
+      method: "GET",
+      query: "",
+      token: cronSecret,
+      secret: cronSecret,
+      day: cronDay,
+      actor: who,
+      ...options,
+    };
+    const response = await cronTick(
+      new Request("https://app.example.invalid/api/cron" + o.query, {
+        method: o.method,
+        headers: o.token === null ? {} : { authorization: "Bearer " + o.token },
+      }),
+      o.secret,
+      async () => {
+        loads++;
+        if (o.failure) throw o.failure;
+        return { sql, jobs, who: o.actor, from: o.day, through: o.day };
+      },
+    );
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    return [response.status, await response.text()];
+  };
+  const says = (status, state) => [status, JSON.stringify({ state })];
+  const cronRow = async () => [
+    ...(await sql`SELECT * FROM daily_inventory WHERE day=${cronDay}`),
+  ];
+  await approveDay(sql, prepared(cronDay, 300));
+  const untouched = await cronRow();
+  const cronRequests = requests.length;
+  for (const [status, options] of [
+    [405, { method: "HEAD" }],
+    [405, { method: "POST" }],
+    [400, { query: "?through=2024-07-02" }],
+    [400, { query: "?" }],
+    [401, { token: null }],
+    [401, { token: "another-cron-secret" }],
+    [401, { secret: undefined }],
+    [401, { secret: undefined, token: "undefined" }],
+    [401, { secret: "short", token: "short" }],
+    [401, { secret: " ".repeat(16), token: " ".repeat(16) }],
+  ])
+    assert.deepEqual(await invoke(options), says(status, "rejected"));
+  assert.equal(loads, 0);
+  assert.equal(requests.length, cronRequests);
+  assert.deepEqual(await cronRow(), untouched);
+
+  // Vercel can deliver one tick twice. Both calls share a single run.
+  const cronRuns = accepted.size;
+  const cronPosts = state.creates;
+  assert.deepEqual(await Promise.all([invoke(), invoke()]), [
+    says(202, "pending"),
+    says(202, "pending"),
+  ]);
+  assert.equal(loads, 2);
+  assert.deepEqual(await invoke(), says(202, "pending"));
+  await finish([...accepted.values()].at(-1));
+  assert.deepEqual(await invoke(), says(200, "ready"));
+  const collected = requests.length;
+  assert.deepEqual(await invoke(), says(200, "ready"));
+  assert.equal(requests.length, collected);
+  assert.equal(accepted.size, cronRuns + 1);
+  assert.equal(state.creates, cronPosts + 1);
+
+  // A failed run stays failed, and later ticks never replace it.
+  const cronFailed = { day: "2024-07-02" };
+  await approveDay(sql, prepared(cronFailed.day, 301));
+  assert.deepEqual(await invoke(cronFailed), says(202, "pending"));
+  mode.response = {
+    status: "failed",
+    finishedAt: new Date().toISOString(),
+    costMicroUsd: 6000,
+    usage: settlement,
+  };
+  assert.deepEqual(await invoke(cronFailed), says(409, "review"));
+  mode.response = undefined;
+  const reviewed = requests.length;
+  assert.deepEqual(await invoke(cronFailed), says(409, "review"));
+  assert.deepEqual(
+    await invoke({ day: "2024-07-03" }),
+    says(409, "missing"),
+  );
+  assert.deepEqual(
+    await invoke({ actor: { ...who, user: 8 } }),
+    says(409, "unavailable"),
+  );
+  assert.deepEqual(
+    await invoke({ failure: Error("private connection detail") }),
+    says(503, "unconfirmed"),
+  );
+  assert.equal(requests.length, reviewed);
+  assert.equal(accepted.size, cronRuns + 2);
+
+  // The reply is lost after acceptance. A tick after the lease reuses the run.
+  const cronLost = { day: "2024-07-04" };
+  await approveDay(sql, prepared(cronLost.day, 302));
+  state.drop = true;
+  assert.deepEqual(await invoke(cronLost), says(503, "unconfirmed"));
+  assert.deepEqual(await invoke(cronLost), says(202, "pending"));
+  await expire(cronLost.day);
+  assert.deepEqual(await invoke(cronLost), says(202, "pending"));
+  assert.equal(accepted.size, cronRuns + 3);
+  assert.equal(state.creates, cronPosts + 4);
+  console.log("Cron denied before any effect. A duplicate tick shared one run.");
 
   // Opt in to a virtual clock. Each trial owns a separate team in the
   // disposable database so only the arrival times can affect the comparison.
