@@ -1,0 +1,336 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Capacity report API",
+    "version": "1.0.0",
+    "description": "Submit one number, get an immediate answer, and collect a simulated capacity report later.\n\n**You own the request ID.** Generate a UUID once per intended report and save it, with its input, before the first POST. Reuse that exact UUID, including letter case, for every retry and every GET. Repeating a POST with the same UUID and input refers to the same request. A new UUID asks for a new job, so never create one just because a reply was lost.\n\n**Flow.** Submit once. After a 202 or 200 receipt, GET the same path with a deadline and a finite read budget. Stop on `succeeded`, `failed`, `cancelled` or `timed_out`. Stop on an unknown status or an error and check what happened before trying again.\n\n**When the outcome is unclear.** After a 429, 502 or 503 on POST, keep the UUID. The job may or may not have started. On 429 stop and respect Retry-After. Only repeat the original POST after checking the deduplication window and confirming that a new launch is acceptable.\n\n**Authorization.** The host application identifies the signed-in account on every request, and each UUID belongs to the account that first submitted it. This contract declares no security scheme because the host chooses it. Add yours when you mount these routes.\n\nBranch on the HTTP status and JSON fields. Error messages are for people."
+  },
+  "paths": {
+    "/capacity/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "The UUID you generated and saved for this report.",
+          "schema": { "type": "string", "format": "uuid" },
+          "example": "7b1f0c52-6d0e-4a57-9a3c-2f4e8d61b9a7"
+        }
+      ],
+      "post": {
+        "operationId": "submitCapacity",
+        "summary": "Submit a report request with a saved UUID",
+        "requestBody": {
+          "required": true,
+          "description": "At most 1024 bytes. Send the same input whenever you reuse a UUID.",
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CapacityInput" },
+              "example": { "perMinute": 70 }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Already confirmed. This is the saved receipt and nothing new was submitted. There is no Location header. GET this same path.",
+            "headers": { "Cache-Control": { "$ref": "#/components/headers/CacheControl" } },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Receipt" },
+                "examples": {
+                  "reused": {
+                    "value": {
+                      "id": "7b1f0c52-6d0e-4a57-9a3c-2f4e8d61b9a7",
+                      "run": "run_4c1e9b7a2d5f4836a0e7c3b8f1d26a95"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "The job is confirmed and its receipt is saved. GET the Location to check progress.",
+            "headers": {
+              "Cache-Control": { "$ref": "#/components/headers/CacheControl" },
+              "Location": {
+                "description": "Path of this request, relative to the API origin.",
+                "required": true,
+                "schema": { "type": "string", "format": "uri-reference" },
+                "example": "/capacity/7b1f0c52-6d0e-4a57-9a3c-2f4e8d61b9a7"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Receipt" },
+                "examples": {
+                  "accepted": {
+                    "value": {
+                      "id": "7b1f0c52-6d0e-4a57-9a3c-2f4e8d61b9a7",
+                      "run": "run_4c1e9b7a2d5f4836a0e7c3b8f1d26a95"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The ID is not a UUID or the body is invalid. Nothing was saved or submitted.",
+            "headers": { "Cache-Control": { "$ref": "#/components/headers/CacheControl" } },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "examples": {
+                  "invalid": {
+                    "value": { "error": "Expected a UUID and integer perMinute from 1 to 100" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignedOut" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": {
+            "description": "This UUID was saved with a different input, or the server now points at a different target. Repeating the same call will not help. Check the input you saved with the UUID.",
+            "headers": { "Cache-Control": { "$ref": "#/components/headers/CacheControl" } },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "examples": {
+                  "changed": { "value": { "error": "Changed input or target" } }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body exceeds 1024 bytes. Nothing was saved or submitted.",
+            "headers": { "Cache-Control": { "$ref": "#/components/headers/CacheControl" } },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "examples": {
+                  "tooLarge": { "value": { "error": "Input too large" } }
+                }
+              }
+            }
+          },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "502": { "$ref": "#/components/responses/BadReply" },
+          "503": { "$ref": "#/components/responses/NoReply" }
+        }
+      },
+      "get": {
+        "operationId": "getCapacity",
+        "summary": "Read the job status and, once it succeeds, the report",
+        "description": "Never submits work.",
+        "responses": {
+          "200": {
+            "description": "The current job status. HTTP 200 confirms a successful lookup. Only `succeeded` carries a result.",
+            "headers": { "Cache-Control": { "$ref": "#/components/headers/CacheControl" } },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/WithoutResult" },
+                    { "$ref": "#/components/schemas/Succeeded" }
+                  ]
+                },
+                "examples": {
+                  "queued": { "value": { "status": "queued" } },
+                  "succeeded": {
+                    "value": {
+                      "status": "succeeded",
+                      "result": {
+                        "perMinute": 70,
+                        "days": 10000,
+                        "overloadedDays": 1036,
+                        "peakBacklog": 281
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignedOut" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": {
+            "description": "Two cases, told apart by field. `status: unconfirmed` means your request is saved but has no receipt. More GETs will not resolve it. Repeat the original POST with the same UUID and input if starting the work now is still acceptable. `error` means the server now points at a different target, and repeating the POST will not help.",
+            "headers": { "Cache-Control": { "$ref": "#/components/headers/CacheControl" } },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/Unconfirmed" },
+                    { "$ref": "#/components/schemas/Error" }
+                  ]
+                },
+                "examples": {
+                  "unconfirmed": { "value": { "status": "unconfirmed" } },
+                  "changedTarget": { "value": { "error": "Changed target" } }
+                }
+              }
+            }
+          },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "502": { "$ref": "#/components/responses/BadReply" },
+          "503": { "$ref": "#/components/responses/NoReply" }
+        }
+      }
+    }
+  },
+  "components": {
+    "headers": {
+      "CacheControl": {
+        "description": "Responses are private to the account and must not be stored.",
+        "required": true,
+        "schema": { "type": "string", "const": "private, no-store" },
+        "example": "private, no-store"
+      }
+    },
+    "responses": {
+      "SignedOut": {
+        "description": "The host application did not recognize a signed-in account.",
+        "headers": { "Cache-Control": { "$ref": "#/components/headers/CacheControl" } },
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" },
+            "examples": { "signedOut": { "value": { "error": "Sign in" } } }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "This account has no request with this UUID. A UUID owned by another account gets the same answer, on POST as well as GET.",
+        "headers": { "Cache-Control": { "$ref": "#/components/headers/CacheControl" } },
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" },
+            "examples": { "notFound": { "value": { "error": "Not found" } } }
+          }
+        }
+      },
+      "RateLimited": {
+        "description": "The job service is limiting requests. Stop, keep the UUID and wait at least Retry-After seconds when present. The API does not retry for you.",
+        "headers": {
+          "Cache-Control": { "$ref": "#/components/headers/CacheControl" },
+          "Retry-After": {
+            "description": "Seconds to wait. Absent when the job service gave no usable delay.",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1 },
+            "example": 30
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" },
+            "examples": {
+              "limited": { "value": { "error": "Rate limited. Stop and keep the request ID." } }
+            }
+          }
+        }
+      },
+      "BadReply": {
+        "description": "The request could not be completed or the job service's answer did not match it. Other messages are possible. On POST, the job may have started, so keep the UUID.",
+        "headers": { "Cache-Control": { "$ref": "#/components/headers/CacheControl" } },
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" },
+            "examples": { "badReply": { "value": { "error": "Could not confirm the request" } } }
+          }
+        }
+      },
+      "NoReply": {
+        "description": "The job service did not answer. On POST, the job may have started, so keep the UUID. On GET, try the read again later.",
+        "headers": { "Cache-Control": { "$ref": "#/components/headers/CacheControl" } },
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" },
+            "examples": {
+              "noReply": { "value": { "error": "No reply. Keep the original request ID." } }
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "PerMinute": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 100,
+        "description": "Requests the simulated service can handle each minute."
+      },
+      "CapacityInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["perMinute"],
+        "properties": { "perMinute": { "$ref": "#/components/schemas/PerMinute" } }
+      },
+      "Receipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "run"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid", "description": "Your UUID. Use this one in URLs." },
+          "run": {
+            "type": "string",
+            "pattern": "^run_[a-f0-9]{32}$",
+            "description": "The job service's ID, useful for support and logs."
+          }
+        }
+      },
+      "WithoutResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status"],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["queued", "starting", "running", "retry_wait", "cancel_requested", "failed", "cancelled", "timed_out"],
+            "description": "Stop on failed, cancelled or timed_out. A cancellation request can still be in progress."
+          }
+        }
+      },
+      "Succeeded": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "result"],
+        "properties": {
+          "status": { "type": "string", "const": "succeeded" },
+          "result": { "$ref": "#/components/schemas/CapacityResult" }
+        }
+      },
+      "CapacityResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["perMinute", "days", "overloadedDays", "peakBacklog"],
+        "properties": {
+          "perMinute": { "$ref": "#/components/schemas/PerMinute" },
+          "days": { "type": "integer", "const": 10000, "description": "Synthetic days simulated." },
+          "overloadedDays": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000,
+            "description": "Days when the backlog exceeded two minutes of capacity."
+          },
+          "peakBacklog": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 144000,
+            "description": "Largest number of waiting requests on any day."
+          }
+        }
+      },
+      "Unconfirmed": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status"],
+        "properties": { "status": { "type": "string", "const": "unconfirmed" } }
+      },
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["error"],
+        "properties": { "error": { "type": "string" } }
+      }
+    }
+  }
+}

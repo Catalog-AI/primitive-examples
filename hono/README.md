@@ -30,6 +30,31 @@ Generate a UUID once in the caller. Persist it before sending the request. The d
 
 A GET can also return 409 while a request is unconfirmed. Repeat the original POST only if starting the work now is still acceptable. A lost reply could also mean the original request never arrived. A fresh UUID can incur another charge. On 429, stop, respect any Retry-After value and check capacity before deciding to try again. The example forwards a positive retry delay supplied in the provider's error body.
 
+## Pick up the report after a refresh
+
+[The OpenAPI 3.1 contract](openapi.json) covers the two application routes. Add your app’s session scheme before generating a client. [The TypeScript reader](receipt.ts) works without a generator or SDK in the browser. Give it the UUID and input you saved before submitting.
+
+```ts
+import { waitForCapacity } from "./receipt.ts";
+
+// The caller owns the POST. Resuming an existing request only needs GET.
+const outcome = await waitForCapacity({
+  endpoint: new URL("/capacity", location.origin).href,
+  id: saved.id,
+  perMinute: saved.perMinute,
+  fetch: window.fetch.bind(window),
+});
+if (outcome.kind === "succeeded") console.log(outcome.result);
+```
+
+For a same-origin cookie session, the browser includes the session on each read. Right after a POST, you can also pass its unread response as `submission` to check the receipt and Location. The reader always uses the original path. It makes at most 20 reads in 60 seconds by default. It never sends a POST.
+
+* On `pending`, keep the UUID and wait at least `retryAfterMs` before resuming. Aborting the read leaves the job alone.
+* On `failed`, the job failed, timed out or was cancelled. On `stopped`, inspect the reason. A rate limit stops the reader even if a retry delay was supplied.
+* On `unresolved`, check the original request and the service’s deduplication window before deciding whether to submit again.
+
+Run `npm test` to replay the documented responses through Hono and check the reader against a local server and synthetic responses.
+
 ## Connect an existing server
 
 [app.ts](app.ts) is the service adapter. Mount it in a Node Hono application with a trusted session lookup. The identity must come from your authentication system. Keep the project key on the server. The demo's simulated identity and loopback provider belong only in tests.
@@ -51,6 +76,6 @@ app.route("/capacity", capacityApi({
 export default app;
 ```
 
-For hosted execution, [install the signed CLI separately](../docs/validate-typescript.md) and install its pinned bundler in this app. From this directory, run `"$CLI" validate jobs/capacity.ts --json` with the absolute CLI path. Review [the manifest](jobs/capacity.json), [pricing](https://primitivesystems.dev/pricing), deployment plan and active job version before submitting work. Use a dedicated project key with only read and run permissions. Set a stable target for one project, environment and calculation revision. Reconcile unfinished requests before switching any of them.
+For hosted execution, [install the signed CLI separately](../docs/validate-typescript.md). The lockfile includes the pinned bundler. Keep development and platform-specific optional dependencies installed. From this directory, run `"$CLI" validate jobs/capacity.ts --json` with the absolute CLI path. Review [the manifest](jobs/capacity.json), [pricing](https://primitivesystems.dev/pricing), deployment plan and active job version before submitting work. Use a dedicated project key with only read and run permissions. Set a stable target for one project, environment and calculation revision. Reconcile unfinished requests before switching any of them.
 
 Keep SQLite on durable local storage for a single server. For replicas, use a shared database with equivalent uniqueness and conditional writes. Recheck membership on every request, protect cookie-based POSTs against CSRF, enforce quotas and set retention for saved requests. The input is one integer from 1 to 100. The job receives no user ID, credentials or traffic history.
