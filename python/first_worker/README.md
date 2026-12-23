@@ -4,14 +4,50 @@ A shop has 300 units in stock. How often would it run out over 100,000 simulated
 
 This runs on one machine with Python 3.11+ and SQLite. No account, hosted job or queue service is needed.
 
-[Build a first FastAPI worker](../../skills/first-fastapi-worker/SKILL.md) with your coding agent, or use the steps below. Both uvx commands below are pinned to one commit. [Review that exact Python source on GitHub](https://github.com/primitivesystemsdev/examples/tree/835102e4cc923c1a227e8373bdd17cffe2340f5c/python) before running either one, then choose a starting point.
+[Build a first FastAPI worker](../../skills/first-fastapi-worker/SKILL.md) with your coding agent, or use the steps below. The two Git-based uvx commands use one pinned commit. [Review that exact Python source on GitHub](https://github.com/primitivesystemsdev/examples/tree/835102e4cc923c1a227e8373bdd17cffe2340f5c/python) before running either one, then choose a starting point.
 
 - **Already have a Python app?** [Run the worker without an HTTP server](PROJECT.md#run-the-worker-without-http) using just Python and SQLite from this checkout.
+- **[Download one wheel](#start-from-one-verified-wheel)** to create the project offline without Git or uv.
 - **[Try the CLI](#try-it-from-github-with-uv)** to run the forecast now. It keeps the local database in your working directory.
 - **[Share a trial in a uv project](uv-project.md)** with a locked dependency group and a private SQLite file outside the app.
 - **[Create an editable project](#create-an-editable-project)** to get a new folder with 11 files, including the FastAPI app and worker.
 - **Using Shiny for Python?** [Run the same forecast in a second process](../shiny_stock/README.md) when the result only needs to last for the current session.
 - **Already have a Django admin app?** [Add stock reports to it](../stock_reports/README.md#use-it-in-a-development-app) and try a single local job.
+
+## Start from one verified wheel
+
+To create the editable project without Git or a package install, download
+[the Python wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-c1ec99da/primitive_fastapi_forecast_demo-0.0.0-py3-none-any.whl)
+to an empty private directory outside other projects. Open that directory in Bash
+or Zsh with `shasum` and CPython 3.11+ with SQLite. Review the
+[pinned source](https://github.com/primitivesystemsdev/examples/tree/c1ec99da0d883ec3ce7ecaab2c431cf63a4a36ea/python)
+before running it. Use a trusted copy of these instructions. SHA-256
+detects a damaged download. It cannot establish who published it.
+
+```sh
+wheel=primitive_fastapi_forecast_demo-0.0.0-py3-none-any.whl
+check_forecast_wheel() {
+  printf '%s  %s\n' '00358ed3420eab492c4c9426ca729d3f9b2cb6158b3b03f7204c4a166bdfc2ef' "$wheel" | shasum -a 256 -c -
+}
+check_forecast_wheel &&
+  PYTHONPATH="./$wheel" python3 -BPS -c 'from first_worker.scaffold import main; main()' my-worker
+```
+
+The temporary `PYTHONPATH` lets Python read this generator from the wheel.
+It uses only the standard library. Setup refuses an existing destination
+and starts no job. After success, open `my-worker/README.md`. Follow
+**Run the worker without HTTP** for an offline trial, or use the FastAPI
+steps to install dependencies. Both paths save private data in
+`first-worker.sqlite`. Use a separate project for each.
+
+If you prefer uvx, keep the variable and function above and replace the
+last two lines with this command. uvx can download the API dependencies
+even for project creation.
+
+```sh
+check_forecast_wheel &&
+  uvx --isolated --from "./$wheel" primitive-forecast-init my-worker
+```
 
 ## Try it from GitHub with uv
 
