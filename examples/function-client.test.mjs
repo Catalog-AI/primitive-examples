@@ -14,24 +14,31 @@ const unknown = { ok: false, outcome: "unknown" };
 const invalid = { ok: false, outcome: "not_started" };
 const input = Buffer.from('  {"values":[2, 3], "note":"São Paulo"}\n');
 
-async function fixture(t) {
+const succeeded = (id, json) =>
+  ({ id, status: "succeeded", bytes: Buffer.byteLength(json), sha256: hash("sha256", json) });
+
+async function fixture(t, body = "return values.reduce((a, b) => a + b, 0);") {
   const root = mkdtempSync(join(tmpdir(), "job app-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const dir = join(root, "first-job");
   const run = (...args) => execFileSync(process.execPath, args, { cwd: root, timeout: 15_000, env: {} });
   writeFileSync(join(root, "package.json"), '{"type":"commonjs"}');
   writeFileSync(join(root, "sum.mts"), `
     import { appendFileSync } from "node:fs";
     appendFileSync(new URL("./imports", import.meta.url), "1");
     export function sum({ values }: { values: number[] }) {
-      return values.reduce((a, b) => a + b, 0);
+      ${body}
     }`);
-  run(cli, "--init", "--from", "./sum.mts#sum");
-  const client = await import(pathToFileURL(join(dir, "client.mjs")).href);
-  return {
-    ...client, dir, db: join(dir, "requests.sqlite"), worker: join(dir, "worker.mjs"),
-    imports: join(root, "imports"), command: (...args) => JSON.parse(run("first-job/worker.mjs", ...args)),
-  };
+  async function install(name) {
+    const dir = join(root, name ? `first-job-${name}` : "first-job");
+    run(cli, "--init", "--from", "./sum.mts#sum", ...(name ? ["--name", name] : []));
+    const client = await import(pathToFileURL(join(dir, "client.mjs")).href);
+    const worker = join(dir, "worker.mjs");
+    return {
+      ...client, dir, worker, db: join(dir, "requests.sqlite"), imports: join(root, "imports"),
+      command: (...args) => JSON.parse(run(worker, ...args)),
+    };
+  }
+  return { ...await install(), install };
 }
 
 test("a request stores the original slice, a separate worker finishes it and a replay reuses the receipt", async t => {
@@ -110,4 +117,102 @@ test("timeouts, errors and malformed output never reach the caller as receipts",
   assert.deepEqual(await app.requestJob("demo", input, { timeoutMs: 300 }), unknown);
   writeFileSync(app.worker, 'console.log(JSON.stringify({id:"demo",status:"pending",extra:"private"}))');
   assert.deepEqual(await app.readJobStatus("demo"), { ok: true, receipt: { id: "demo", status: "pending" } });
+});
+
+test("a saved result keeps its exact JSON value without running the job again", async t => {
+  const largest = "é".repeat(131071); // 262144 bytes with its quotes.
+  const values = [false, null, 0, "", "São Paulo 東京 🎉\n", { b: [1, { "é": null }], a: "x" }, largest];
+  const app = await fixture(t, `return ${JSON.stringify(values)}[values[0]];`);
+  for (const [i, value] of values.entries()) {
+    const id = `value-${i}`;
+    await app.requestJob(id, Buffer.from(JSON.stringify({ values: [i] })));
+    const receipt = app.command("work-next", "--id", id);
+    assert.deepEqual(receipt, succeeded(id, JSON.stringify(value)));
+    const reply = app.readJobResult(receipt);
+    Object.assign(receipt, { id: "other", status: "pending", bytes: 1, sha256: "" });
+    assert.deepEqual(await reply, { ok: true, value });
+  }
+  assert.equal(readFileSync(app.imports, "utf8"), "1".repeat(values.length));
+});
+
+test("a result must exist and match the original receipt", async t => {
+  const app = await fixture(t);
+  const receipt = succeeded("sample-1", "5");
+  assert.deepEqual(await app.readJobResult(receipt), unknown);
+  assert(!existsSync(app.db));
+  await app.requestJob("sample-1", input);
+  assert.deepEqual(await app.readJobResult(receipt), unknown);
+  assert(!existsSync(app.imports));
+  assert.deepEqual(app.command("work-next"), receipt);
+  for (const change of [{ id: "missing" }, { bytes: 2 }, { sha256: hash("sha256", "6") }]) {
+    assert.deepEqual(await app.readJobResult({ ...receipt, ...change }), unknown);
+  }
+  assert.deepEqual(await app.readJobResult(receipt), { ok: true, value: 5 });
+  // The worker accepts a changed row with a matching digest. The original receipt doesn't.
+  const db = new DatabaseSync(app.db);
+  try {
+    db.prepare("UPDATE requests SET result = ?, sha256 = ?").run("6", hash("sha256", "6"));
+  } finally {
+    db.close();
+  }
+  assert.equal(app.command("result", "sample-1"), 6);
+  assert.deepEqual(await app.readJobResult(receipt), unknown);
+});
+
+test("a named queue reads its own result when another queue has the same ID", async t => {
+  const app = await fixture(t);
+  const other = await app.install("archive");
+  await app.requestJob("daily", input);
+  await other.requestJob("daily", Buffer.from('{"values":[3,3]}'));
+  const first = app.command("work-next");
+  const second = other.command("work-next");
+  assert.deepEqual(await app.readJobResult(second), unknown);
+  assert.deepEqual(await other.readJobResult(first), unknown);
+  assert.deepEqual(await app.readJobResult(first), { ok: true, value: 5 });
+  assert.deepEqual(await other.readJobResult(second), { ok: true, value: 6 });
+  assert.equal(readFileSync(app.imports, "utf8"), "11");
+});
+
+test("an invalid receipt or option never starts a child", async t => {
+  const app = await fixture(t);
+  writeFileSync(app.worker, `import { writeFileSync } from "node:fs";
+    writeFileSync(new URL("./started", import.meta.url), "yes");`);
+  const receipt = succeeded("demo", "5");
+  const throws = (key) => ({ get [key]() { throw Error("private detail"); } });
+  for (const value of [
+    undefined, null, "demo", {}, throws("id"), { id: "demo", status: "pending" },
+    { ...receipt, id: "bad id" }, { ...receipt, status: "failed" },
+    ...[0, 1.5, "1", 262145].map(bytes => ({ ...receipt, bytes })),
+    ...[undefined, "bad", receipt.sha256.toUpperCase()].map(sha256 => ({ ...receipt, sha256 })),
+  ]) {
+    assert.deepEqual(await app.readJobResult(value), invalid);
+  }
+  for (const options of [{ timeoutMs: 0 }, { timeoutMs: 60001 }, { timeoutMs: "300" }, throws("timeoutMs")]) {
+    assert.deepEqual(await app.requestJob("demo", input, options), invalid);
+    assert.deepEqual(await app.readJobStatus("demo", options), invalid);
+    assert.deepEqual(await app.readJobResult(receipt, options), invalid);
+  }
+  assert(!existsSync(join(app.dir, "started")));
+});
+
+test("forged, malformed, oversized or late results never reach the caller", async t => {
+  const app = await fixture(t);
+  const receipt = succeeded("demo", "5");
+  const print = (output, after = "") => writeFileSync(app.worker,
+    `process.stdout.write(Buffer.from("${Buffer.from(output).toString("base64")}", "base64"));${after}`);
+  print("5\n");
+  assert.deepEqual(await app.readJobResult(receipt), { ok: true, value: 5 });
+  for (const output of ["", "5", "6\n", " 5\n", "5\r\n", "5\n\n", "log\n5\n", "x".repeat(262146)]) {
+    print(output);
+    assert.deepEqual(await app.readJobResult(receipt), unknown);
+  }
+  // These bytes match their receipt but aren't the compact UTF-8 JSON the worker prints.
+  for (const json of ['{"a":', "undefined", "5 ", "\ufeff5", Buffer.from([0x22, 0xff, 0x22])]) {
+    print(Buffer.concat([Buffer.from(json), Buffer.from("\n")]));
+    assert.deepEqual(await app.readJobResult(succeeded("demo", json)), unknown);
+  }
+  print("5\n", 'console.error("private detail"); process.exitCode = 1;');
+  assert.deepEqual(await app.readJobResult(receipt), unknown);
+  print("5\n", "setInterval(() => {}, 10000);");
+  assert.deepEqual(await app.readJobResult(receipt, { timeoutMs: 300 }), unknown);
 });

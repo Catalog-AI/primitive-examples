@@ -93,9 +93,9 @@ function project(t) {
       result: n => JSON.parse(run([worker, "result", `private-${n}`])),
     };
   }
-  function start(...args) {
-    const child = spawn(process.execPath, [join(root, "serve.mjs"), ...args], {
-      env: { SERVE_TEST_MARKER: "private-env" }, stdio: ["ignore", "pipe", "pipe"],
+  function launch(cwd, file, ...args) {
+    const child = spawn(process.execPath, [join(root, file), ...args], {
+      cwd, env: { SERVE_TEST_MARKER: "private-env" }, stdio: ["ignore", "pipe", "pipe"],
     });
     const closed = once(child, "close");
     const loop = {
@@ -112,9 +112,11 @@ function project(t) {
     runs.push(loop);
     return loop;
   }
+  const start = (...args) => launch(undefined, "serve.mjs", ...args);
+  const serve = (cwd, dir, ...args) => launch(cwd, join(dir, "worker.mjs"), "serve", ...args);
   const trace = join(root, "trace");
   return {
-    root, install, queue, start, release, ...queue("first-job"),
+    root, install, queue, launch, start, serve, release, ...queue("first-job"),
     trace: () => existsSync(trace) ? readFileSync(trace, "utf8") : "",
   };
 }
@@ -223,4 +225,74 @@ test("bad options or a missing named worker never start the default queue", posi
   ]) await app.start(...args).exit(2);
   await app.start("--name", "missing").exit(1);
   assert.deepEqual(app.pending(), ["private-1"]);
+});
+
+test("a generated worker idles from an unrelated directory and stops cleanly", posix, async t => {
+  const app = project(t);
+  rmSync(join(app.root, "serve.mjs")); // The generated directory is enough.
+  const loop = app.serve(tmpdir(), "first-job");
+  await until(() => existsSync(join(app.root, "first-job/requests.sqlite")));
+  loop.child.kill("SIGTERM");
+  await loop.exit(0);
+  assert.match(loop.out, /^Ready\./);
+  assert.match(loop.out, /Stopped after 0 completed\.\n$/);
+  assert.equal(app.trace(), "");
+});
+
+test("a generated named worker completes only its own queue", posix, async t => {
+  const app = project(t);
+  const other = project(t); // Its matching directory names must not matter.
+  for (const each of [app, other]) each.install("--name", "v2");
+  rmSync(join(app.root, "serve.mjs"));
+  const named = app.queue("first-job-v2");
+  const decoy = other.queue("first-job-v2");
+  for (const queue of [app, named, decoy]) queue.save(1);
+  assert.equal(app.trace(), ""); // Neither --init nor request runs the function.
+  const loop = app.serve(other.root, "first-job-v2", "--timeout-ms", "20000");
+  await until(() => loop.out.includes("Completed 1."));
+  loop.child.kill("SIGINT");
+  await loop.exit(0);
+  assert.deepEqual(named.result(1), { n: 1, marker: "absent", note: "private-result" });
+  assert.equal(app.trace(), "1\n");
+  assert.equal(other.trace(), "");
+  assert.deepEqual(app.pending(), ["private-1"]);
+  assert.deepEqual(decoy.pending(), ["private-1"]);
+});
+
+test("a generated worker keeps its timeout after a stop", posix, async t => {
+  const app = project(t);
+  app.install("--name", "v2");
+  const named = app.queue("first-job-v2");
+  named.save(1, "wait");
+  const loop = app.serve(tmpdir(), "first-job-v2", "--timeout-ms", "2000");
+  await until(() => app.trace() === "1\n");
+  loop.child.kill("SIGTERM");
+  await loop.exit(1);
+  assert.match(loop.err, /within 2000 ms/);
+  assert.ok(loop.err.endsWith("node first-job-v2/worker.mjs pending\n"));
+  assert.ok(loop.err.includes("Run this from the app directory."));
+  assert.deepEqual(named.pending(), ["private-1"]);
+});
+
+test("a generated worker rejects --name and malformed options without running code", posix, async t => {
+  const app = project(t);
+  app.install("--name", "v2");
+  const named = app.queue("first-job-v2");
+  app.save(1);
+  named.save(1);
+  for (const args of [
+    ["--name", "v2"], ["--name=v2"], ["--timeout-ms"], ["--timeout-ms", "0"], ["--timeout-ms", "3600001"],
+    ["--timeout-ms", "1", "--timeout-ms", "2"], ["--private-option"], ["../private-positional"],
+  ]) {
+    const loop = app.serve(app.root, "first-job", ...args);
+    await loop.exit(2);
+    assert.equal(loop.out, "");
+    assert.match(loop.err, /Usage: node first-job\/worker\.mjs serve \[--timeout-ms/);
+    assert.ok(!loop.err.includes("--name"));
+  }
+  // Running the private helper directly does nothing.
+  await app.launch(app.root, "first-job/_serve.mjs", "--name", "v2").exit(0);
+  assert.equal(app.trace(), "");
+  assert.deepEqual(app.pending(), ["private-1"]);
+  assert.deepEqual(named.pending(), ["private-1"]);
 });

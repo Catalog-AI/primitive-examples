@@ -9,7 +9,7 @@ the package on first use. The local exercise runs offline without an account,
 an API key or the SDK.
 
 ```sh
-npm exec --ignore-scripts --package=@primitivesystemsdev/first-worker@0.4.0 -- primitive-first-worker --json
+npm exec --ignore-scripts --package=@primitivesystemsdev/first-worker@0.5.0 -- primitive-first-worker --json
 ```
 
 Check that the command exits successfully. Both retries produce the same
@@ -32,7 +32,7 @@ runs top-level code. Review the module and its dependencies first.
 Choose a small synthetic `sample.json` that your calculation understands.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.4.0 --init --from ./src/report.ts#buildReport
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.5.0 --init --from ./src/report.ts#buildReport
 node first-job/worker.mjs request report-1 < sample.json
 ```
 
@@ -53,6 +53,30 @@ Repeat the first request with identical bytes. You should get the saved
 receipt. A further `work-next` reports `idle` if no other request is waiting.
 Keep inputs and results within 256 KiB each. Keep the SQLite directory
 private. This local starter provides no accounts, scheduling or isolation.
+
+### Leave the worker running
+
+On a laptop or VPS with persistent disk, start a single foreground worker
+for this directory. Use macOS or Linux. The same command works for a
+named worker if you replace `first-job` with its directory name.
+
+```sh
+node first-job/worker.mjs serve --timeout-ms 120000
+```
+
+Submit another request from your app or a second terminal. The loop
+runs one `work-next` at a time. When idle it waits up to ten seconds.
+Each call gets an empty environment and the same local permissions.
+Use a quiet function that starts no other processes.
+
+The time limit includes startup. It defaults to 30 seconds per call.
+Here it's two minutes. Press Ctrl-C or send SIGTERM to finish the
+current call within its limit and stop. A timeout kills the direct child.
+An error or timeout stops the loop. Check status and pending IDs
+before restarting. On a VPS, supervise it separately from the web app.
+Both processes need the same private directory.
+
+For the next example, stop the loop before picking up work by hand.
 
 ### Queue a request from Node.js
 
@@ -80,6 +104,28 @@ outcome can mean the request was saved before the reply was lost or that
 another request already uses this ID. Repeating the same request checks the
 bytes. A status lookup alone cannot do that. `not_started` means the helper
 rejected the arguments before starting Node.
+
+A receipt from `requestJob` confirms that the request was saved. An HTTP
+handler can reply then without waiting for the result. Store the ID and its
+owner in your app before queueing. On a later GET, authorize the caller and
+look up that ID. A receipt does not grant access. Save this as
+`read-result.mjs` and run `node read-result.mjs` after `work-next` finishes.
+
+```js
+import { readJobStatus, readJobResult } from "./first-job/client.mjs";
+
+// In a GET handler, use the ID your app stored for the authorized caller.
+const status = await readJobStatus("report-2");
+const reply = status.ok && status.receipt.status === "succeeded"
+  ? await readJobResult(status.receipt)
+  : status;
+console.log(JSON.stringify(reply));
+if (!reply.ok) process.exitCode = 1;
+```
+
+`readJobResult` checks the saved JSON against a succeeded receipt's byte count
+and SHA-256. Check the shape of `value` before using it. Only newly generated
+workers include this helper.
 
 ### If a report keeps failing
 
@@ -111,7 +157,7 @@ For a second function or a revised report, review the code and use an
 unused name. This example creates `first-job-v2` beside `first-job`.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.4.0 --init --from ./src/report.ts#buildReport --name v2
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.5.0 --init --from ./src/report.ts#buildReport --name v2
 node first-job-v2/worker.mjs request report-3 < sample.json
 node first-job-v2/worker.mjs work-next --id report-3
 node first-job-v2/worker.mjs result report-3
@@ -129,8 +175,8 @@ numbers or merge fields. Use synthetic data. To reuse the pinned package,
 run these commands in a Bash or Zsh terminal.
 
 ```sh
-printf '%s' '{"orderId":9007199254740993}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.4.0 -- primitive-first-worker --check-input
-printf '%s' '{"orderId":"9007199254740993"}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.4.0 -- primitive-first-worker --check-input
+printf '%s' '{"orderId":9007199254740993}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.5.0 -- primitive-first-worker --check-input
+printf '%s' '{"orderId":"9007199254740993"}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.5.0 -- primitive-first-worker --check-input
 ```
 
 The first exits 1 with a `number` error. The second exits 0 with byte
@@ -148,7 +194,7 @@ path and never saves or submits the data. Check your job schema separately.
 From the directory where you want to create a new `first-export` folder, run
 
 ```sh
-npm exec --workspaces=false --ignore-scripts --package=@primitivesystemsdev/first-worker@0.4.0 -- primitive-first-worker --init
+npm exec --workspaces=false --ignore-scripts --package=@primitivesystemsdev/first-worker@0.5.0 -- primitive-first-worker --init
 cd first-export
 node --test worker.test.mjs
 node worker.mjs request november 2026-11
