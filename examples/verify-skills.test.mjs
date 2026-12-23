@@ -127,9 +127,12 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
   const from161 = installed(guide161, ref161, "a11129137db4ff0e8e84553c3ce23b20880106d2", true);
   const guide170 = new URL("./fixtures/first-node-csv-worker-1.7.0.txt", import.meta.url);
   const tree170 = "8f6786ca34f44d93efc0f5d28a2f237bdbf827d3";
-  const current = installed(guide170, rev, tree170, true);
-  writeFileSync(file, installed(file, rev, tree170, true));
-  assert.notEqual(run(selected).status, 0, "The invoice guide cannot stand in for 1.7.0");
+  const ref170 = "dc3d891089a99230e4cf12d26c458ae566381e9a";
+  assert.ok(guide.includes(ref170));
+  const from170 = installed(guide170, ref170, tree170, true);
+  const current = installed(file, rev, "20ab9ca14921ef894c9544de1e97b4e09fc3d788", true);
+  writeFileSync(file, installed(file, ref170, tree170, true));
+  assert.notEqual(run(name + "@" + ref170).status, 0, "The invoice guide cannot stand in for 1.7.0");
   writeFileSync(file, from161.replace("first-worker@0.6.1", "first-worker@0.7.0"));
   assert.match(run(name + "@" + ref161).stderr, /differs from/);
   writeFileSync(file, from160.replace("first-worker@0.6.0", "first-worker@0.6.1"));
@@ -140,7 +143,9 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
   assert.match(run(name + "@" + ref140).stderr, /differs from/);
   writeFileSync(file, installed(file, releasedRef, releasedTree, true));
   assert.notEqual(run(name + "@" + releasedRef).status, 0);
-  writeFileSync(file, current.replace("first-worker@0.7.0", "first-worker@0.6.1"));
+  writeFileSync(file, from170.replace("first-worker@0.7.0", "first-worker@0.6.1"));
+  assert.match(run(name + "@" + ref170).stderr, /differs from/);
+  writeFileSync(file, current.replace("first-worker@0.8.0", "first-worker@0.7.0"));
   assert.match(run(selected).stderr, /differs from/);
   // New contents with the old pin and tree must still be rejected.
   writeFileSync(file, installed(guide140, previousRef, pinnedTree, true));
@@ -155,6 +160,7 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
     [name + "@" + ref150, from150],
     [name + "@" + ref160, from160],
     [name + "@" + ref161, from161],
+    [name + "@" + ref170, from170],
     [selected, current],
   ]) {
     writeFileSync(file, text);

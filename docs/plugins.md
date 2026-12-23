@@ -56,7 +56,7 @@ Try asking “Start the worker before I approve the forecast. Can I stop FastAPI
 
 ## Build a first CSV export worker
 
-Use [this skill](../skills/first-node-csv-worker/SKILL.md) for [a first worker in an empty folder](first-worker.md#start-without-a-function), a CSV export or an [existing TypeScript or JavaScript calculation](../examples/own-function/README.md). Save a SQLite request, close the caller and check the stored result before retrying. If a request fails, stop. An older result can still exist under that ID. Retry with the same input bytes or choose a fresh ID for different input. For a new worker, the 0.7.0 CLI supports Node 24.20+ on 24.x or 26.3+ on 26.x. Keep 0.6.x queues on Node 24. Installing the skill copies one guide. You decide when to [create the worker](first-worker.md#keep-a-worker-you-can-edit).
+Use [this skill](../skills/first-node-csv-worker/SKILL.md) for [a first worker in an empty folder](first-worker.md#start-without-a-function), a CSV export or an [existing TypeScript or JavaScript calculation](../examples/own-function/README.md). Save a SQLite request, close the caller and check the stored result before retrying. If a request fails, stop. An older result can still exist under that ID. Retry with the same input bytes or choose a fresh ID for different input. In a new project, you can [test an invoice API](first-worker.md#recover-a-lost-http-reply) by dropping a reply, then reading the completed result. The 0.8.0 CLI supports Node 24.20+ on 24.x or 26.3+ on 26.x. Keep 0.6.x queues on Node 24. Installing the skill copies one guide. You decide when to [create the worker](first-worker.md#keep-a-worker-you-can-edit).
 
 From a trusted project, preview the guide with [GitHub CLI](https://cli.github.com/manual/gh_skill_preview). Use version 2.94.0 for the metadata check. Set `client` to match your editor.
 
@@ -65,7 +65,7 @@ From a trusted project, preview the guide with [GitHub CLI](https://cli.github.c
 - [Kiro CLI](#use-a-worker-in-kiro-cli) (`kiro-cli`) uses `.kiro/skills/first-node-csv-worker/`.
 
 ```sh
-rev=dc3d891089a99230e4cf12d26c458ae566381e9a
+rev=3a580cbc86d1ae1593cc221f2b6396f962a45d27
 skill=first-node-csv-worker
 client=codex
 gh skill preview primitivesystemsdev/examples "skills/$skill@$rev"
@@ -91,6 +91,7 @@ For an earlier GitHub CLI install, check its original selector in place of `"$sk
 
 | Installed from | Selector |
 | --- | --- |
+| The Node guide in `skills-v1.7.0` | `"$skill@dc3d891089a99230e4cf12d26c458ae566381e9a"` |
 | The Node guide in `skills-v1.6.1` | `"$skill@d92ffdf158c1d4b8489da6ce2666380d10ac131e"` |
 | The Node guide in `skills-v1.6.0` | `"$skill@6f426ade07cccdab13e992e48a5dd99c4f54a741"` |
 | The Node guide in `skills-v1.5.0` | `"$skill@b96c2c8d94c9c7cdaf73ae0279e6864da6e80b3a"` |
