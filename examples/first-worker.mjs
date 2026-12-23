@@ -55,6 +55,14 @@ function runCase(requestId, flags, records) {
 // Use a fixed new directory. A second call, including one against a symlink,
 // must fail before we open anything in it.
 function installStarter() {
+  // npm exec can move from a subdirectory to the containing workspace root.
+  // Use INIT_CWD only to detect that change, never as a destination.
+  const { npm_lifecycle_event, INIT_CWD } = process.env;
+  if (npm_lifecycle_event === "npx" && INIT_CWD && INIT_CWD !== process.cwd()) {
+    console.error("npm changed directories. Retry from the intended directory with npm exec --workspaces=false.");
+    process.exitCode = 1;
+    return;
+  }
   const files = [
     "worker.mjs", "worker.test.mjs", "README.md",
     "verify-job.mjs", "jobs/csv-export.ts", "jobs/csv-export.json",
