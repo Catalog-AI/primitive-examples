@@ -13,6 +13,18 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/3a580cbc86d1ae1593cc221f2b6396f962a45d27",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/3a580cbc86d1ae1593cc221f2b6396f962a45d27/docs/first-worker.md",
+      "title": "What if a Node.js API saves an invoice job but the HTTP 202 reply is lost?",
+      "content_text": "With npm 11 and Node 24.20+ on 24.x or 26.3+ on 26.x, run npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.0 --init --example in a fresh private folder. From invoice-worker/ run node --test route.test.mjs to repeat the POST after the worker exits and check each owner’s total.",
+      "date_published": "2026-12-23T20:56:24Z",
+      "tags": [
+        "nodejs",
+        "http",
+        "idempotency"
+      ]
+    },
+    {
       "id": "https://github.com/primitivesystemsdev/examples/commit/12bdbc0a99f0342bbcc62c8108ff7438d001f32f",
       "url": "https://github.com/primitivesystemsdev/examples/blob/12bdbc0a99f0342bbcc62c8108ff7438d001f32f/examples/stock-report/README.md",
       "title": "Can two shops use the same report URL in Hono?",

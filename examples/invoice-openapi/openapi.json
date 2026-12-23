@@ -1,0 +1,279 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Invoice worker for a Node API",
+    "version": "0.8.0",
+    "description": "Local example for the unmodified first-worker 0.8.0 invoice route. Your server must authenticate both operations and supply the verified account ID to handleInvoiceRequest. Add your own security scheme before exposing this API. The API and worker share a private, persistent disk on one machine."
+  },
+  "paths": {
+    "/invoices": {
+      "post": {
+        "operationId": "submitInvoice",
+        "summary": "Save an invoice job",
+        "description": "For a lost reply, repeat the same POST under the same account with the same ID and amounts in order. Only poll after a 202 confirms your input.",
+        "requestBody": {
+          "required": true,
+          "description": "Up to 16,384 bytes of UTF-8 JSON. Send cents as plain integers without decimal points or exponents.",
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/InvoiceRequest"},
+              "example": {"id": "november", "cents": [50, 75, 125]}
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The invoice is saved. A replay returns the same reply even after completion. Follow statusUrl.",
+            "headers": {
+              "Cache-Control": {"$ref": "#/components/headers/NoStore"},
+              "Location": {
+                "description": "Same value as statusUrl.",
+                "required": true,
+                "schema": {"$ref": "#/components/schemas/StatusUrl"}
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/InvoiceAccepted"},
+                "example": {"statusUrl": "/invoices/november"}
+              }
+            },
+            "links": {
+              "ReadInvoice": {"operationId": "getInvoice", "parameters": {"id": "$request.body#/id"}}
+            }
+          },
+          "400": {
+            "description": "Malformed JSON, invalid fields or amounts outside the accepted number syntax. Nothing was saved.",
+            "headers": {"Cache-Control": {"$ref": "#/components/headers/NoStore"}},
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/InvalidInvoice"},
+                "example": {"error": "invalid_invoice"}
+              }
+            }
+          },
+          "401": {"$ref": "#/components/responses/Unauthenticated"},
+          "409": {
+            "description": "The ID already has different amounts, ordering or a different job definition. Stop. The saved job is unchanged. Choose a new ID only for a new invoice.",
+            "headers": {"Cache-Control": {"$ref": "#/components/headers/NoStore"}},
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/InvoiceConflict"},
+                "example": {"error": "id_conflict"}
+              }
+            }
+          },
+          "413": {
+            "description": "The body is over 16,384 bytes. This request saved nothing.",
+            "headers": {"Cache-Control": {"$ref": "#/components/headers/NoStore"}},
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/InvoiceTooLarge"},
+                "example": {"error": "too_large"}
+              }
+            }
+          },
+          "415": {
+            "description": "Content-Type is not application/json. This request saved nothing.",
+            "headers": {"Cache-Control": {"$ref": "#/components/headers/NoStore"}},
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/InvoiceJsonRequired"},
+                "example": {"error": "json_required"}
+              }
+            }
+          },
+          "503": {
+            "description": "The save is unconfirmed. Retry the identical POST as the same account. A 202 confirms it. Stop on 409. A GET cannot confirm the input.",
+            "headers": {"Cache-Control": {"$ref": "#/components/headers/NoStore"}},
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/InvoiceSaveUnknown"},
+                "example": {"error": "save_unknown"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/{id}": {
+      "get": {
+        "operationId": "getInvoice",
+        "summary": "Read an invoice job",
+        "description": "Use the ID from a confirmed POST under the same account. A GET does not tell you which amounts were saved.",
+        "parameters": [{"name": "id", "in": "path", "required": true, "schema": {"$ref": "#/components/schemas/InvoiceId"}, "example": "november"}],
+        "responses": {
+          "200": {
+            "description": "The job finished.",
+            "headers": {"Cache-Control": {"$ref": "#/components/headers/NoStore"}},
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/InvoiceSucceeded"},
+                "example": {"status": "succeeded", "result": {"count": 3, "total": 250}}
+              }
+            }
+          },
+          "202": {
+            "description": "Still pending. Wait before polling again. If this persists, check the worker. Jobs that throw also stay pending.",
+            "headers": {"Cache-Control": {"$ref": "#/components/headers/NoStore"}},
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/InvoicePending"},
+                "example": {"status": "pending"}
+              }
+            }
+          },
+          "401": {"$ref": "#/components/responses/Unauthenticated"},
+          "404": {
+            "description": "The id is malformed. A well-formed id with no job returns 503.",
+            "headers": {"Cache-Control": {"$ref": "#/components/headers/NoStore"}},
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/InvoiceNotFound"},
+                "example": {"error": "not_found"}
+              }
+            }
+          },
+          "503": {
+            "description": "The job is missing, belongs to someone else or cannot be read. If the POST was confirmed, wait and GET again. Otherwise, repeat the POST first.",
+            "headers": {"Cache-Control": {"$ref": "#/components/headers/NoStore"}},
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/InvoiceUnknown"},
+                "example": {"status": "unknown"}
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "headers": {"NoStore": {"required": true, "schema": {"type": "string", "enum": ["no-store"]}}},
+    "responses": {
+      "Unauthenticated": {
+        "description": "No verified account. Sign in and repeat the request as the same account.",
+        "headers": {"Cache-Control": {"$ref": "#/components/headers/NoStore"}},
+        "content": {
+          "application/json": {
+            "schema": {"$ref": "#/components/schemas/InvoiceUnauthenticated"},
+            "example": {"error": "unauthenticated"}
+          }
+        }
+      }
+    },
+    "schemas": {
+      "InvoiceId": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+        "description": "Chosen by the caller. Unique per account. Keep personal data out of IDs that appear in URLs."
+      },
+      "StatusUrl": {"type": "string", "pattern": "^/invoices/[a-z0-9][a-z0-9-]{0,63}$"},
+      "InvoiceRequest": {
+        "type": "object",
+        "required": ["id", "cents"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"$ref": "#/components/schemas/InvoiceId"},
+          "cents": {
+            "type": "array",
+            "description": "Amounts in cents. Order matters on a retry. Write plain integers. The server rejects 1.0 and 1e2, which JSON Schema allows.",
+            "minItems": 1,
+            "maxItems": 1000,
+            "items": {"type": "integer", "minimum": 0, "maximum": 100000000, "format": "int32"}
+          }
+        }
+      },
+      "InvoiceAccepted": {
+        "type": "object",
+        "required": ["statusUrl"],
+        "properties": {"statusUrl": {"$ref": "#/components/schemas/StatusUrl"}},
+        "additionalProperties": false
+      },
+      "InvoicePending": {
+        "type": "object",
+        "required": ["status"],
+        "properties": {"status": {"type": "string", "enum": ["pending"]}},
+        "additionalProperties": false
+      },
+      "InvoiceSucceeded": {
+        "type": "object",
+        "required": ["status", "result"],
+        "properties": {
+          "status": {"type": "string", "enum": ["succeeded"]},
+          "result": {"$ref": "#/components/schemas/InvoiceResult"}
+        },
+        "additionalProperties": false
+      },
+      "InvoiceUnknown": {
+        "type": "object",
+        "required": ["status"],
+        "properties": {"status": {"type": "string", "enum": ["unknown"]}},
+        "additionalProperties": false
+      },
+      "InvoiceResult": {
+        "type": "object",
+        "required": ["count", "total"],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 1000,
+            "description": "Number of amounts."
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "maximum": 100000000000,
+            "description": "Sum in cents."
+          }
+        },
+        "additionalProperties": false
+      },
+      "InvalidInvoice": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {"error": {"type": "string", "enum": ["invalid_invoice"]}},
+        "additionalProperties": false
+      },
+      "InvoiceUnauthenticated": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {"error": {"type": "string", "enum": ["unauthenticated"]}},
+        "additionalProperties": false
+      },
+      "InvoiceConflict": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {"error": {"type": "string", "enum": ["id_conflict"]}},
+        "additionalProperties": false
+      },
+      "InvoiceTooLarge": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {"error": {"type": "string", "enum": ["too_large"]}},
+        "additionalProperties": false
+      },
+      "InvoiceJsonRequired": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {"error": {"type": "string", "enum": ["json_required"]}},
+        "additionalProperties": false
+      },
+      "InvoiceSaveUnknown": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {"error": {"type": "string", "enum": ["save_unknown"]}},
+        "additionalProperties": false
+      },
+      "InvoiceNotFound": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {"error": {"type": "string", "enum": ["not_found"]}},
+        "additionalProperties": false
+      }
+    }
+  }
+}
