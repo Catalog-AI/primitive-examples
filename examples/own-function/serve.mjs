@@ -1,7 +1,8 @@
 // Run beside first-job/ or first-job-NAME/. Each call owns one direct child.
 // Only run trusted, pure functions that do not start other processes.
+// --init --from also copies this file to _serve.mjs for worker.mjs serve.
 import { spawn } from "node:child_process";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { parseArgs } from "node:util";
 
@@ -14,10 +15,10 @@ export function classify(reply) {
   return match && Number(match[1]) <= 262_144 ? "succeeded" : "malformed";
 }
 
-function workNext(directory, timeoutMs) {
+function workNext(root, directory, timeoutMs) {
   return new Promise((resolve) => {
-    const child = spawn(process.execPath, [join(directory, "worker.mjs"), "work-next"], {
-      cwd: import.meta.dirname,
+    const child = spawn(process.execPath, [join(root, directory, "worker.mjs"), "work-next"], {
+      cwd: root,
       env: {},
       stdio: ["ignore", "pipe", "ignore"],
       // Ctrl-C goes to the foreground loop. Keep the child referenced and
@@ -73,21 +74,32 @@ export async function poll({ signal, next, wait, onCompleted }) {
   return { outcome: "stopped", completed };
 }
 
-function readOptions() {
-  const { values } = parseArgs({ options: {
-    name: { type: "string", multiple: true, default: [] },
+// An installed copy has a fixed directory, so --name is an unknown option there.
+function readOptions(args, installed) {
+  const { values } = parseArgs({ args, options: {
+    ...(installed ? {} : { name: { type: "string", multiple: true, default: [] } }),
     "timeout-ms": { type: "string", multiple: true, default: [] },
   } });
-  const names = values.name;
+  const names = values.name ?? [];
   const limits = values["timeout-ms"];
   if (names.length > 1 || limits.length > 1) return;
   if (names.length && !/^[a-z0-9][a-z0-9-]{0,31}$/.test(names[0])) return;
   const ms = limits[0] ?? "30000";
   if (!/^[1-9]\d{0,6}$/.test(ms) || Number(ms) > 3_600_000) return;
-  return { directory: names.length ? `first-job-${names[0]}` : "first-job", timeoutMs: Number(ms) };
+  const directory = installed ?? (names.length ? `first-job-${names[0]}` : "first-job");
+  return { directory, timeoutMs: Number(ms) };
 }
 
-async function main() {
+// Show the path relative to the app without printing a user-supplied path
+// if someone has renamed the generated folder.
+function command(directory) {
+  return /^first-job(?:-[a-z0-9][a-z0-9-]{0,31})?$/.test(directory)
+    ? `node ${directory}/worker.mjs`
+    : "node worker.mjs";
+}
+
+async function main(args, installed) {
+  const root = installed ? dirname(import.meta.dirname) : import.meta.dirname;
   const stop = new AbortController();
   // A closed output pipe requests a stop, without abandoning a running child.
   for (const stream of [process.stdout, process.stderr]) stream.on("error", () => stop.abort());
@@ -99,12 +111,15 @@ async function main() {
   }).catch(() => stop.abort());
 
   let options;
-  try { options = readOptions(); } catch { /* Never echo invalid arguments. */ }
+  try { options = readOptions(args, installed); } catch { /* Never echo invalid arguments. */ }
   const [major, minor] = process.versions.node.split(".").map(Number);
   if (!options || !["darwin", "linux"].includes(process.platform) || major !== 24 || minor < 20) {
     process.exitCode = 2;
-    return say(process.stderr, `Usage: node serve.mjs [--name LABEL] [--timeout-ms 1-3600000]
-Use the label from --init --from FILE#EXPORT --name LABEL.
+    const usage = installed
+      ? `Usage: ${command(installed)} serve [--timeout-ms 1-3600000]`
+      : `Usage: node serve.mjs [--name LABEL] [--timeout-ms 1-3600000]
+Use the label from --init --from FILE#EXPORT --name LABEL.`;
+    return say(process.stderr, `${usage}
 Needs macOS or Linux and Node 24.20+ on the 24.x line.`);
   }
   const { directory, timeoutMs } = options;
@@ -120,7 +135,7 @@ Needs macOS or Linux and Node 24.20+ on the 24.x line.`);
   await say(process.stdout, "Ready. Press Ctrl-C to stop.");
   const { outcome, completed } = await poll({
     signal,
-    next: () => workNext(directory, timeoutMs),
+    next: () => workNext(root, directory, timeoutMs),
     wait: ms => sleep(ms, undefined, { signal }).catch(() => {}), // Aborted while idle.
     onCompleted: n => say(process.stdout, `Completed ${n}.`),
   });
@@ -134,7 +149,13 @@ Needs macOS or Linux and Node 24.20+ on the 24.x line.`);
   }[outcome];
   await say(process.stderr, `${reason} A result might already be saved.
 Check the pending IDs before restarting. The oldest one runs first.
-node ${directory}/worker.mjs pending`);
+Run this from ${command(directory) === "node worker.mjs" ? "the worker directory" : "the app directory"}.
+${command(directory)} pending`);
 }
 
-if (import.meta.main) await main();
+// Only the generated worker.mjs calls this. It always runs the worker.mjs beside
+// this copy, whatever the caller's working directory.
+export const serveInstalled = args => main(args, basename(import.meta.dirname));
+
+// The installed copy is import-only, so it offers no way to select a queue.
+if (import.meta.main && basename(import.meta.filename) !== "_serve.mjs") await main(process.argv.slice(2));

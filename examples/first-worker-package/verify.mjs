@@ -17,7 +17,7 @@ const starter = [
   "check-result-sdk.mjs", "jobs/csv-export.ts", "jobs/csv-export.json",
 ];
 const files = [
-  cli, "examples/function-worker.mjs", "examples/first-job.md",
+  cli, "examples/function-worker.mjs", "examples/own-function/serve.mjs", "examples/first-job.md",
   "examples/function-client.mjs", "examples/function-client.d.mts",
   "examples/check-job-input.mjs", "examples/worker-crash.mjs", "examples/hosted-export.mjs",
   ...starter.map(name => "examples/first-export/" + name),
@@ -110,10 +110,14 @@ try {
     ));
   }
   const invoke = (expression) => JSON.parse(run(process.execPath, "--input-type=module", "-e",
-    `import { requestJob, readJobStatus } from "./first-job/client.mjs";
+    `import { requestJob, readJobStatus, readJobResult } from "./first-job/client.mjs";
      console.log(JSON.stringify(await ${expression}));`));
   const prior = { ok: true, receipt: done };
   assert.deepEqual(invoke('readJobStatus("sum-1")'), prior);
+  assert.deepEqual(invoke('readJobResult((await readJobStatus("sum-1")).receipt)'), { ok: true, value: 5 });
+  assert(readFileSync(join(dir, "first-job/_serve.mjs")).equals(
+    readFileSync(new URL("examples/own-function/serve.mjs", root))
+  ));
   assert.deepEqual(invoke(`requestJob("sum-1", Buffer.from('{"a":2,"b":3}'))`), prior);
   const pending = { id: "sum-2", status: "pending" };
   assert.deepEqual(invoke(`requestJob("sum-2", Buffer.from('{"a":1,"b":4}'))`), { ok: true, receipt: pending });

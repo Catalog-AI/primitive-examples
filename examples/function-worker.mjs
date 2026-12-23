@@ -36,6 +36,14 @@ export function describeJob(root, spec) {
   return { spec, sha256: locate(root, spec).sha256 };
 }
 
+// Only work-next loads the entry. A .ts file can also be valid CommonJS.
+export function moduleHint(spec) {
+  if (!spec.includes(".ts#")) return "";
+  return '\nIf your .ts file uses ESM exports and its nearest package.json sets "type": "commonjs",\n' +
+    "use .mts and rerun --init --from with the new path and an unused --name.\n" +
+    "Saved requests stay in their original queue.";
+}
+
 async function readInput() {
   if (process.stdin.isTTY) throw new Problem("Pipe one JSON input into request.");
   const chunks = [];
@@ -92,7 +100,8 @@ async function calculate(config, row) {
   } catch {
     throw new Problem(
       "Node could not load the job module. Check ESM, dependencies and explicit file extensions. " +
-      "Node ignores tsconfig paths and bundler aliases. Check the saved status before retrying.",
+      "Node ignores tsconfig paths and bundler aliases. Check the saved status before retrying." +
+      moduleHint(config.spec),
     );
   }
   const fn = module[entry.name];
@@ -124,7 +133,7 @@ async function run(args) {
   const withId = next || pending ? args.length === 3 && args[1] === (next ? "--id" : "--after") :
     args.length === 2 && ["request", "status", "result"].includes(action);
   if (!withoutId && !(withId && safeId.test(id))) {
-    throw new Problem("Use work-next [--id ID], pending [--after ID], request ID < sample.json, status ID or result ID.");
+    throw new Problem("Use work-next [--id ID], pending [--after ID], request ID < sample.json, status ID, result ID or serve [--timeout-ms N].");
   }
   const config = JSON.parse(readFileSync(new URL("./job.json", import.meta.url), "utf8"));
   const binding = JSON.stringify(config);
@@ -199,7 +208,14 @@ async function run(args) {
 
 if (import.meta.main) {
   try {
-    console.log(JSON.stringify(await run(process.argv.slice(2))));
+    const args = process.argv.slice(2);
+    if (args[0] === "serve") {
+      // The loop starts this file again with work-next, one child at a time.
+      const { serveInstalled } = await import("./_serve.mjs");
+      await serveInstalled(args.slice(1));
+    } else {
+      console.log(JSON.stringify(await run(args)));
+    }
   } catch (error) {
     console.error(error instanceof Problem ? error.message :
       "Could not complete the command. Check the local files, function and saved status before retrying.");

@@ -114,6 +114,11 @@
           "target": "~/report-worker/first-job/worker.mjs"
         },
         {
+          "path": "examples/own-function/serve.mjs",
+          "type": "registry:file",
+          "target": "~/report-worker/first-job/_serve.mjs"
+        },
+        {
           "path": "examples/check-job-input.mjs",
           "type": "registry:file",
           "target": "~/report-worker/first-job/check-job-input.mjs"

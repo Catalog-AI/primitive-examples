@@ -92,7 +92,8 @@ for (const [extension, type] of [["ts", "module"], ["mjs", "module"], ["mts", "c
       .filter((name) => !(name + sep).startsWith(join("my app", "first-job") + sep)).sort();
     const before = files();
     const original = readFileSync(entry);
-    passed(init(app, `./src/report.${extension}#buildReport`));
+    const setup = passed(init(app, `./src/report.${extension}#buildReport`));
+    if (extension !== "ts") assert.doesNotMatch(setup.stdout, /nearest package\.json/);
     assert.ok(existsSync(join(app, worker)));
     assert.deepEqual(files(), before);
     assert.deepEqual(readFileSync(entry), original);
@@ -128,13 +129,27 @@ for (const [extension, type] of [["ts", "module"], ["mjs", "module"], ["mts", "c
 // The control for .mts. Node reads the same source as CommonJS when it is .ts.
 test("a .ts ES module in a commonjs app does not load and stays pending", (t) => {
   const { app, marker } = makeApp(t, "ts", "commonjs");
-  passed(init(app));
+  const hint = /If .*ESM exports.*nearest package\.json.*"commonjs".*\.mts.*--init --from.*--name/s;
+  const setup = passed(init(app));
+  assert.match(setup.stdout, hint);
+  assert.ok(setup.stdout.indexOf("--name") < setup.stdout.indexOf("node first-job/worker.mjs request"));
   passed(job(app, ["request", "demo-1"], '{"values":[2,3]}'));
   const result = job(app, ["work-next"]);
   failed(result);
   assert.match(result.stderr, /Node could not load the job module/);
+  assert.match(result.stderr, hint);
   assert.equal(existsSync(marker), false);
   assertPending(app);
+});
+
+test("a .ts entry can export a CommonJS function in a nested package", (t) => {
+  const { app, entry } = makeApp(t);
+  writeFileSync(join(app, "src", "package.json"), '{"type":"commonjs"}');
+  writeFileSync(entry, "exports.buildReport = (n: number) => n * 2;");
+  passed(init(app));
+  printed(job(app, ["request", "demo-1"], "3"), { status: "pending" });
+  printed(job(app, ["work-next"]), { status: "succeeded" });
+  assert.equal(passed(job(app, ["result", "demo-1"])).stdout, "6\n");
 });
 
 test("init rejects unsafe or unusable entries without importing or creating anything", (t) => {
@@ -183,6 +198,7 @@ test("the app resolves its own imports only when work starts", (t) => {
   failed(missing);
   assert.match(missing.stderr, /Node could not load the job module/);
   assert.match(missing.stderr, /explicit file extensions/);
+  assert.doesNotMatch(missing.stderr, /nearest package\.json/);
   assert.match(missing.stderr, /tsconfig paths and bundler aliases/);
   assert.doesNotMatch(missing.stderr, /dependency\.mjs/);
   assertPending(app);

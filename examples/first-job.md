@@ -48,7 +48,7 @@ Repeat the request with the same ID and identical input bytes, including whitesp
 
 ## Queue work from Node
 
-From the app root, you can use the generated client in place of the terminal request. The client reads and writes the same local queue. Each call starts one short Node process and leaves the calculation for a separate `work-next` command.
+From the app root, you can use the generated client in place of the terminal request. The client reads and writes the same local queue. Each call starts one short Node process and leaves the calculation for a separate `work-next` command. Save this as `queue.mjs` beside `sample.json`.
 
 ```js
 import { readFile } from "node:fs/promises";
@@ -64,10 +64,52 @@ if (reply.ok) {
 }
 ```
 
+The receipt from `requestJob` confirms that the request was saved. An HTTP handler can reply then without waiting for the result. Store the ID and its owner in your app before queueing. On a later GET, authorize the caller and look up that ID. A receipt does not grant access. Save the later read as `read-result.mjs` beside `queue.mjs`.
+
+```js
+import { readJobStatus, readJobResult } from "./first-job/client.mjs";
+
+// In a GET handler, use the ID your app stored for the authorized caller.
+const status = await readJobStatus("demo-1");
+const reply = status.ok && status.receipt.status === "succeeded"
+  ? await readJobResult(status.receipt)
+  : status;
+console.log(JSON.stringify(reply));
+if (!reply.ok) process.exitCode = 1;
+```
+
+```sh
+node queue.mjs
+node first-job/worker.mjs work-next --id demo-1
+node read-result.mjs
+```
+
 - Use a private local Node project with persistent disk. In a server, authorize the caller and retain the original bytes before using the helper. A pending receipt lets a handler return HTTP 202.
-- A successful call returns `{ ok: true, receipt }`. A failed call returns `{ ok: false, outcome }`. The helper rejects invalid arguments with `not_started`. Use `unknown` as a reason to investigate. A deadline, missing record, changed entry or conflicting input can all lead to that outcome.
+- A successful request or status call returns `{ ok: true, receipt }`. A failed call returns `{ ok: false, outcome }`. The helper rejects invalid arguments with `not_started`. Use `unknown` as a reason to investigate. A deadline, missing record, changed entry or conflicting input can all lead to that outcome.
+- `readJobResult` accepts only a succeeded receipt and checks the saved JSON against its byte count and SHA-256. Success returns `{ ok: true, value }`. Check the shape of `value` before using it. Only newly generated workers include this helper.
 - If a request reply was lost, check by repeating the same ID and bytes. Status alone does not establish what input was saved. The helper never retries for you.
-- Both calls take an optional final argument such as `{ timeoutMs: 5000 }`. The limit applies to the short helper process. It defaults to 10 seconds and does not limit calculation time.
+- All three calls take an optional final argument such as `{ timeoutMs: 5000 }`. The limit applies to the short helper process. It defaults to 10 seconds and does not limit calculation time.
+
+## Keep a worker running
+
+For a laptop or VPS with a persistent local disk, start **one** foreground worker from the app root. Use macOS or Linux and Node 24.20+ on 24.x. Review the function first.
+
+```sh
+node first-job/worker.mjs serve --timeout-ms 120000
+```
+
+While it runs, send a new request from another terminal.
+
+```sh
+node first-job/worker.mjs request demo-2 < sample.json
+```
+
+After the worker prints `Completed 1.`, check `node first-job/worker.mjs result demo-2`. Leave the worker running for the next request. Don't also run `work-next` against that queue.
+
+- Each pickup runs `work-next` in one child process with an empty environment. It uses the same local permissions as the worker. Use a quiet function that doesn't spawn other processes.
+- An idle worker checks again after 1, 2, 4, 8 and then 10 seconds. A completion resets the delay. On a VPS, supervise the app and the worker separately. Both need the same private directory. The command doesn't install a service.
+- Ctrl-C or SIGTERM stops new pickups and lets the active call finish within its original limit. The limit includes startup and defaults to 30 seconds. This example allows two minutes. The maximum is one hour. At the limit the loop kills its direct child and waits for it to close. Forcibly killing the loop can leave that child running.
+- An error, timeout or unexpected output stops the loop with exit code 1. Check the saved status and pending IDs before restarting. The result might already be saved. If the oldest request keeps failing, restarting blindly will repeat it.
 
 ## If the process stops
 

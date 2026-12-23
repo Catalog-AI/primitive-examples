@@ -2,6 +2,7 @@
 // Authorize the caller first. Supply the original JSON bytes and a stable ID.
 // Only a separate work-next process imports or calls the calculation.
 import { execFile } from "node:child_process";
+import { hash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const worker = fileURLToPath(new URL("./worker.mjs", import.meta.url));
@@ -23,8 +24,27 @@ export async function readJobStatus(id, options) {
   return runWorker("status", id, undefined, options);
 }
 
-function runWorker(action, id, input, options) {
-  const timeoutMs = options?.timeoutMs ?? 10_000;
+// Read the saved value for a succeeded receipt. This never runs the calculation.
+// Authorize the caller and choose the correct queue before passing its receipt.
+export async function readJobResult(receipt, options) {
+  let saved;
+  try {
+    // Keep the original fields even if the caller changes the receipt while waiting.
+    saved = copyReceipt(receipt);
+  } catch {
+    return failed("not_started");
+  }
+  if (saved?.status !== "succeeded") return failed("not_started");
+  return runWorker("result", saved.id, undefined, options, saved);
+}
+
+function runWorker(action, id, input, options, saved) {
+  let timeoutMs;
+  try {
+    timeoutMs = options?.timeoutMs ?? 10_000;
+  } catch {
+    return failed("not_started");
+  }
   if (typeof id !== "string" || !safeId.test(id) ||
       !Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 60_000) {
     return failed("not_started");
@@ -34,12 +54,17 @@ function runWorker(action, id, input, options) {
       const child = execFile(process.execPath, [worker, action, id], {
         cwd: import.meta.dirname,
         env: {},
-        maxBuffer: 16_384,
+        encoding: "buffer",
+        // execFile limits each stream. Allow the JSON plus one newline and room for stderr.
+        maxBuffer: saved ? Math.max(16_384, saved.bytes + 1) : 16_384,
         timeout: timeoutMs,
         killSignal: "SIGKILL",
         windowsHide: true,
-      }, (error, stdout) => resolve(error ? failed("unknown") : readReceipt(stdout, id)));
-      // A worker can reject the request before reading stdin. Trust only a successful receipt.
+      }, (error, stdout) => {
+        if (error) return resolve(failed("unknown"));
+        resolve(saved ? readValue(stdout, saved) : readReceipt(stdout, id));
+      });
+      // A worker can reject the request before reading stdin. Trust only a successful reply.
       child.stdin?.on("error", () => resolve(failed("unknown")));
       child.stdin?.end(input);
     } catch {
@@ -48,20 +73,39 @@ function runWorker(action, id, input, options) {
   });
 }
 
-// Copy only known receipt fields so unexpected output never reaches the caller.
 function readReceipt(stdout, id) {
-  let value;
   try {
-    value = JSON.parse(stdout);
+    const receipt = copyReceipt(JSON.parse(stdout.toString()));
+    if (receipt?.id === id) return { ok: true, receipt };
   } catch {
-    return failed("unknown");
+    // Report malformed output as unknown without exposing it.
   }
-  if (value?.id !== id) return failed("unknown");
-  const { status, bytes, sha256 } = value;
-  if (status === "pending") return { ok: true, receipt: { id, status } };
+  return failed("unknown");
+}
+
+// Copy only known receipt fields so unexpected output never reaches the caller.
+// Return undefined for an invalid receipt. Reading a missing value or a getter can throw.
+function copyReceipt(value) {
+  const { id, status, bytes, sha256 } = value;
+  if (typeof id !== "string" || !safeId.test(id)) return;
+  if (status === "pending") return { id, status };
   if (status === "succeeded" && Number.isInteger(bytes) && bytes > 0 && bytes <= maxBytes &&
       typeof sha256 === "string" && /^[0-9a-f]{64}$/.test(sha256)) {
-    return { ok: true, receipt: { id, status, bytes, sha256 } };
+    return { id, status, bytes, sha256 };
+  }
+}
+
+// The worker prints compact JSON and one newline. The receipt covers only the JSON.
+function readValue(stdout, { bytes, sha256 }) {
+  try {
+    const json = stdout.subarray(0, bytes);
+    if (stdout.length === bytes + 1 && stdout[bytes] === 0x0a && hash("sha256", json) === sha256) {
+      const value = JSON.parse(json.toString());
+      // Invalid UTF-8 or extra whitespace can't survive this round trip.
+      if (Buffer.from(JSON.stringify(value)).equals(json)) return { ok: true, value };
+    }
+  } catch {
+    // Report malformed output as unknown without exposing it.
   }
   return failed("unknown");
 }

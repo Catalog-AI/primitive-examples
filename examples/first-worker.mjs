@@ -21,6 +21,8 @@ then repeats the exercise with a changed ID. Needs Node 24.20+ on the 24.x line.
           Create first-job for your trusted .ts, .mts or .mjs function.
           Only work-next imports it. Review the code before running it.
           Request a job from Node with first-job/client.mjs.
+          On macOS or Linux, keep picking up requests in the foreground
+          with node first-job/worker.mjs serve after reviewing your code.
           Append --name v2 to create a separate first-job-v2 directory.
           Use 1-32 lowercase letters, digits or hyphens. Start with a letter or digit.
   --help  Print this help without running anything
@@ -68,11 +70,12 @@ function runCase(requestId, flags, records) {
 // a symlink, must fail before we open anything in it.
 // Write the adapter without loading app code, opening a database or reading a sample.
 async function installFunction(spec, directory) {
-  const { describeJob } = await import("./function-worker.mjs");
+  const { describeJob, moduleHint } = await import("./function-worker.mjs");
   const config = describeJob(process.cwd(), spec);
   const files = [
     ["job.json", JSON.stringify(config, null, 2) + "\n"],
     ["worker.mjs", readFileSync(new URL("./function-worker.mjs", import.meta.url))],
+    ["_serve.mjs", readFileSync(new URL("./own-function/serve.mjs", import.meta.url))],
     ["client.mjs", readFileSync(new URL("./function-client.mjs", import.meta.url))],
     ["client.d.mts", readFileSync(new URL("./function-client.d.mts", import.meta.url))],
     ["check-job-input.mjs", readFileSync(new URL("./check-job-input.mjs", import.meta.url))],
@@ -84,7 +87,7 @@ async function installFunction(spec, directory) {
   for (const [name, data] of files) {
     writeFileSync(directory + "/" + name, data, { flag: "wx", mode: 0o600 });
   }
-  console.log(`Created ${directory}. Review job.json and your code before running work-next.
+  console.log(`Created ${directory}. Review job.json and your code before running work-next.${moduleHint(spec)}
 Use a private directory and a small, synthetic input. From this directory, run
 
   node ${directory}/worker.mjs request demo-1 < sample.json
@@ -92,7 +95,9 @@ Use a private directory and a small, synthetic input. From this directory, run
   node ${directory}/worker.mjs status demo-1
   node ${directory}/worker.mjs result demo-1
 
-To request a job from your app, see ${directory}/client.mjs and ${directory}/README.md.`);
+To queue a request and read its result from Node, see ${directory}/README.md.
+To keep working on macOS or Linux, run node ${directory}/worker.mjs serve
+from this directory. The default time limit is 30 seconds per call.`);
 }
 
 async function installStarter(spec, directory) {
