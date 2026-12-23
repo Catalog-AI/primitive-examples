@@ -17,6 +17,7 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 | Goal | Start here |
 | --- | --- |
 | Add a first background worker to a Next.js app | [Start with a private CSV, a retry and a download after restart](https://github.com/primitivesystemsdev/nextjs-background-jobs) |
+| Add a long-running tool to Vercel AI SDK 7 | [Approve a simulation and recover its status across chat sessions](ai-sdk-worker/README.md) |
 | Check an existing background job in a Dify workflow | [Branch on the run status and opt in to JSON results](dify/README.md) |
 | Why does Postgres stay awake when my BullMQ queue is idle? | [Measure idle queries, scheduled starts and abandoned job recovery](examples/bullmq-postgres-idle/README.md) |
 | A Payload job waits after another handler finishes | [Compare shared and dedicated runners with a fixed batch](examples/payload-batches/README.md) |
@@ -125,6 +126,8 @@ node examples/check-inventory.mjs
 ```
 
 A seed of 41, 300 units of stock and 100,000 simulated months give 49,415 stockouts and a total shortfall of 1,319,085 units. These are synthetic draws from a uniform distribution. A real forecast needs a model fitted to your demand. The local test spends no credit. [See the expected output and estimate the cost of a 25-minute version](docs/inventory.md).
+
+[Give an AI SDK tool a background worker](ai-sdk-worker/README.md) to request human approval, submit the simulation once and check its result after a server restart. The offline test needs no model or account.
 
 ## Check a payment request without paying
 
