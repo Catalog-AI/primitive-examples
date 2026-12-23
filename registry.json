@@ -51,6 +51,80 @@
         }
       ],
       "docs": "Use Node 24.20+ on 24.x. Run node inventory-chat/demo.mjs ask, inspect the input, then choose approve or deny instead of ask. Use work to finish an approved calculation and read to reopen it. See inventory-chat/README.md to wire the React panel."
+    },
+    {
+      "name": "report-worker",
+      "type": "registry:item",
+      "title": "Queue a TypeScript report from a Node route",
+      "description": "Add a local background worker to a Node.js app. Save a report in SQLite, finish it after the caller exits and download the result for one user. Requires Node 24.20+ on 24.x and an empty report-worker directory.",
+      "files": [
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/report-worker/LICENSE"
+        },
+        {
+          "path": "examples/own-function/.gitignore",
+          "type": "registry:file",
+          "target": "~/report-worker/.gitignore"
+        },
+        {
+          "path": "examples/own-function/INSTALL.md",
+          "type": "registry:file",
+          "target": "~/report-worker/README.md"
+        },
+        {
+          "path": "examples/own-function/src/report.ts",
+          "type": "registry:file",
+          "target": "~/report-worker/report.mts"
+        },
+        {
+          "path": "examples/own-function/sample.json",
+          "type": "registry:file",
+          "target": "~/report-worker/sample.json"
+        },
+        {
+          "path": "examples/own-function/report-demo.mjs",
+          "type": "registry:file",
+          "target": "~/report-worker/report-demo.mjs"
+        },
+        {
+          "path": "examples/own-function/requests.mts",
+          "type": "registry:file",
+          "target": "~/report-worker/requests.mts"
+        },
+        {
+          "path": "examples/own-function/result.mts",
+          "type": "registry:file",
+          "target": "~/report-worker/result.mts"
+        },
+        {
+          "path": "examples/function-client.mjs",
+          "type": "registry:file",
+          "target": "~/report-worker/first-job/client.mjs"
+        },
+        {
+          "path": "examples/function-client.d.mts",
+          "type": "registry:file",
+          "target": "~/report-worker/first-job/client.d.mts"
+        },
+        {
+          "path": "examples/function-worker.mjs",
+          "type": "registry:file",
+          "target": "~/report-worker/first-job/worker.mjs"
+        },
+        {
+          "path": "examples/check-job-input.mjs",
+          "type": "registry:file",
+          "target": "~/report-worker/first-job/check-job-input.mjs"
+        },
+        {
+          "path": "examples/own-function/report-job.json",
+          "type": "registry:file",
+          "target": "~/report-worker/first-job/job.json"
+        }
+      ],
+      "docs": "Read report-worker/README.md. Run node report-worker/report-demo.mjs request, then repeat with work and download. The worker is included. Keep the local SQLite database private."
     }
   ]
 }

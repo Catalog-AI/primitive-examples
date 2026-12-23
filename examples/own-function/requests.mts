@@ -1,6 +1,5 @@
 // POST /reports/:id saves a job and returns 202. GET the same path for its status.
 // GET /reports/:id/result returns the owner's verified JSON once the worker finishes.
-import { readResult } from "./result.mts";
 import { Buffer } from "node:buffer";
 import { createHash } from "node:crypto";
 import { readJobStatus, requestJob } from "./first-job/client.mjs";
@@ -70,7 +69,9 @@ export async function handleReportRequest(request: Request, userId: string): Pro
     if (!read.ok) return reply(503, { error: "status_unavailable" });
     if (!download || read.receipt.status === "pending") return progress(read.receipt.status);
 
-    const result = await readResult(read.receipt);
+    // Load the native TypeScript file only for a finished download.
+    const reader: typeof import("./result.mts") = await import(new URL("./result.mts", import.meta.url).href);
+    const result = await reader.readResult(read.receipt);
     if (!result.ok) return reply(503, { error: "result_unavailable" });
     return new Response(result.bytes, {
       headers: {

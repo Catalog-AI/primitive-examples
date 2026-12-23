@@ -14,6 +14,36 @@ node app.mjs < sample.json
 node --test worker.test.mjs
 ```
 
+## Install the report in an existing app
+
+If your app already uses shadcn, you can add the worker, typed HTTP handler
+and result reader together. From the app root, review the
+[13 files](../../registry.json) and [instructions](INSTALL.md) first.
+Use Node 24.20+ on 24.x, npm 11 and Bash or Zsh. Keep the directory private.
+
+```sh
+mkdir -m 700 report-worker &&
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add primitivesystemsdev/examples/report-worker --yes
+```
+
+The [GitHub installer](https://ui.shadcn.com/docs/registry/github) reads
+the default branch. To install a reviewed revision, append `#` and its full
+commit ID to the item address. If the directory exists or setup stops partway
+through, inspect it before continuing. Keep any saved requests.
+
+Review the installed code, then run these commands separately.
+
+```sh
+node report-worker/report-demo.mjs request
+node report-worker/report-demo.mjs work
+node report-worker/report-demo.mjs download
+```
+
+Expect a 64-byte JSON report with a p95 of 260 ms. The demo runs the
+request handler in process. It starts no server and targets only the sample
+ID. You can stop between steps or repeat `request` after losing a reply.
+Keep the SQLite file on this machine and out of source control.
+
 ## Keep a local worker
 
 Start in the same directory with no `first-job/`. Initialization creates that
