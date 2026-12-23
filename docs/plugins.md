@@ -63,6 +63,8 @@ Check the app and worker runtimes before following a pinned guide. Use Node 24.2
 
 Use [this skill](../skills/first-node-csv-worker/SKILL.md) for [a first worker in an empty folder](first-worker.md#start-without-a-function), a CSV export or an [existing TypeScript or JavaScript calculation](../examples/own-function/README.md). Save a SQLite request, close the caller and check the stored result before retrying. If a request fails, stop. An older result can still exist under that ID. Retry with the same input bytes or choose a fresh ID for different input. In a new project, you can [test an invoice API](first-worker.md#recover-a-lost-http-reply) by dropping a reply, then reading the completed result. Keep 0.6.x queues on Node 24. Installing the skill copies one guide. You decide when to [create the worker](first-worker.md#keep-a-worker-you-can-edit).
 
+Using Factory Droid? [Pin the guide in your project manifest](#pin-the-node-guide-in-packagejson).
+
 Using Copilot CLI? [Install the Node guide from a checkout or verify the copy Copilot sees](#check-the-node-guide-in-copilot-cli).
 
 From a trusted project, preview the guide with [GitHub CLI](https://cli.github.com/manual/gh_skill_preview). Use version 2.94.0 for the metadata check. Set `client` to match your editor.
@@ -120,6 +122,41 @@ node examples/verify-skills.mjs --offline --gh-installed "$stage" "$skill@$rev" 
 Review the staged `$stage/.agents/skills/first-node-csv-worker/SKILL.md`. Back up the old file outside the project, replace only that file in the chosen client's folder and repeat the project check. If verification fails, restore the backup. Leave other skills alone.
 
 For a plain copy instead, see the [skills CLI commands](../README.md#install-the-first-nodejs-worker-skill-in-your-project).
+
+## Pin the Node guide in package.json
+
+If your team uses [`skills sync`](https://github.com/vercel-labs/skills/blob/248fea646fa7fdc2ebee05b7c083550047bc884b/docs/commands.md#skills-sync), you can share a reviewed worker guide without a GitHub login. SDK 0.2.2 and first-worker 0.8.1 ship without it. Neither package is needed to install the guide.
+
+Review [the pinned file](https://github.com/primitivesystemsdev/examples/blob/534e444b6ec5ee6e6693484d974293cac0628af3/skills/first-node-csv-worker/SKILL.md). In a trusted project without an existing copy, merge this field into `package.json`. Keep other entries.
+
+```json
+{
+  "skills": [{
+    "source": "primitivesystemsdev/examples",
+    "ref": "534e444b6ec5ee6e6693484d974293cac0628af3",
+    "skills": ["first-node-csv-worker"]
+  }]
+}
+```
+
+For [Factory Droid](https://docs.factory.com/harness/skills#where-skills-live), run this from the project root with Git, Node 24.24+ on 24.x and npm 11. It downloads the installer and fetches the public Git source. Preview the change first.
+
+```sh
+npx --workspaces=false --ignore-scripts skills@1.12.2 sync --agent droid --copy \
+  --include '.#first-node-csv-worker' --no-cleanup --no-gitignore --no-config --no-telemetry --dry-run
+```
+
+Look for `primitivesystemsdev/examples` under **Sync Summary**. The initial `No skills found` can refer only to installed packages. If the plan matches, repeat without `--dry-run`. Review `skills-lock.json` and `.agents/skills/first-node-csv-worker/SKILL.md`.
+
+In a fresh checkout with `package.json` and `skills-lock.json`, replace `--dry-run` with `--frozen-lockfile` to restore the guide. Version 1.12.2 can warn that the file is missing before installing it. Look for `Installed first-node-csv-worker` on a fresh restore. A frozen sync can still leave an edited local copy in place.
+
+From the project root, run the [standalone verifier](../examples/verify-skills.mjs) saved in the parent folder. It checks the declaration, lock entry and file bytes offline.
+
+```sh
+node ../verify-skills.mjs --offline --synced-worker
+```
+
+Stop on a mismatch. Open `/skills` in Droid and check that **Effective** shows this copy as **Enabled**. Ask to preview the invoice total and compare it with the saved result after the caller exits. Confirm any downloads or execution separately.
 
 ## Check the Node guide in Copilot CLI
 

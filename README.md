@@ -271,6 +271,8 @@ For a pinned copy, review the [1.0.4 plugin ZIP and SHA-256 checksum](https://gi
 
 **For a specific version**, [preview and install the pinned Node guide](docs/plugins.md#build-a-first-csv-export-worker) with GitHub CLI. Without a GitHub login on the project machine, [transfer one reviewed guide offline](docs/offline-skills.md).
 
+Using Factory Droid or sharing a skill across checkouts? [Pin the worker guide in `package.json`](docs/plugins.md#pin-the-node-guide-in-packagejson), restore it with `skills sync` and verify the installed file.
+
 **For a project copy with the skills CLI**, select the repository and skill by name. This gets the current guide from GitHub. Check for an existing copy first. Run this from a trusted project, changing `codex` to your client.
 
 ```sh

@@ -79,6 +79,49 @@ function checkKiroCopy(project, run, name, selected) {
   assert.match(run(undefined, ["kiro-cli"]).stderr, /Use --offline/);
 }
 
+test("check the declared source, sync lock and actual worker copy independently", t => {
+  const { project } = check(t);
+  const name = "first-node-csv-worker";
+  const docs = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
+  const section = docs.split("## Pin the Node guide in package.json\n")[1].split("\n## ")[0];
+  const pkg = JSON.parse(section.match(/^\x60{3}json\n([\s\S]+?)\n\x60{3}/m)[1]);
+  const [{ source, ref }] = pkg.skills;
+  const row = {
+    source, ref, sourceType: "github", commit: ref, via: ".", skillPath: "skills/" + name + "/SKILL.md",
+    computedHash: "fbfc984e58170346efd7d62efd7cdc44f462fa93563cc01b13772624d686a7b2",
+  };
+  const writeLock = () => writeFileSync(join(project, "skills-lock.json"),
+    JSON.stringify({ version: 2, skills: { [name]: row } }));
+  const verifyCopy = () => spawnSync(process.execPath, [verify, "--offline", "--synced-worker"],
+    { cwd: project, encoding: "utf8" });
+  writeFileSync(join(project, "package.json"), JSON.stringify(pkg));
+  writeLock();
+  const result = verifyCopy();
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /Verified the synced worker guide/);
+  const dir = join(project, ".agents", "skills", name);
+  const file = join(dir, "SKILL.md");
+  const original = readFileSync(file, "utf8");
+  writeFileSync(file, original.replace("Node.js", "Node.JS"));
+  assert.match(verifyCopy().stderr, /differs from the reviewed file/);
+  writeFileSync(file, original);
+  writeFileSync(join(dir, "extra.md"), "Unexpected");
+  assert.match(verifyCopy().stderr, /one regular SKILL.md/);
+  rmSync(join(dir, "extra.md"));
+  row.computedHash = "0".repeat(64);
+  writeLock();
+  assert.match(verifyCopy().stderr, /differs from skills-lock/);
+  row.commit = "0".repeat(40);
+  writeLock();
+  assert.match(verifyCopy().stderr, /pinned worker source/);
+  writeFileSync(join(project, "package.json"), '{"skills":[]}');
+  assert.match(verifyCopy().stderr, /pinned worker declaration/);
+  writeFileSync(join(project, "package.json"), '{"not-public"');
+  const invalid = verifyCopy();
+  assert.match(invalid.stderr, /Invalid JSON in package.json/);
+  assert.doesNotMatch(invalid.stderr, /not-public/);
+});
+
 function copilotList(project, input) {
   return spawnSync(process.execPath, [verify, "--offline", "--copilot-worker"], {
     cwd: project, encoding: "utf8", input: typeof input === "string" ? input : JSON.stringify(input),
