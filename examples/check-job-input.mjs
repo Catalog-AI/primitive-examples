@@ -210,10 +210,14 @@ async function main() {
   return { ...result, saved: true };
 }
 
-if (import.meta.main) {
+// Keep top-level await out of the module graph. CommonJS apps can require the
+// generated route, which imports the runtime check through its server client.
+async function printResult() {
   const result = await main().catch(() =>
     fail("read", "Could not read the input. Check the file and try again."),
   );
   console.log(JSON.stringify(result));
   if (!result.ok) process.exitCode = 1;
 }
+
+if (import.meta.main) void printResult();
