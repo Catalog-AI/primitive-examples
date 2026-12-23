@@ -13,6 +13,30 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/16c6ca61db5150af430022f6fed0b6e0b88f2d07",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/16c6ca61db5150af430022f6fed0b6e0b88f2d07/docs/plugins.md",
+      "title": "How do I pin a worker skill in GitHub Copilot, Claude Code or Codex?",
+      "content_text": "Preview one guide and install it with an explicit --pin. Verify its exact source and the metadata installed by GitHub CLI 2.94.0 before running any worker. Existing CSV-only installs have a separate check.",
+      "date_published": "2026-12-23T09:10:44Z",
+      "tags": [
+        "github-cli",
+        "agent-skills",
+        "background-jobs"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/43535574de297380b40c4467b97c542262b58beb",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/43535574de297380b40c4467b97c542262b58beb/examples/own-function/README.md",
+      "title": "Can I turn my existing TypeScript function into a background worker?",
+      "content_text": "Run node --test examples/own-function/worker.test.mjs on Node 24.20+ within 24.x. A fresh process finds one request without its ID. The stored JSON matches the direct call in all 64 bytes. Use --init --from with a trusted named export to try the same pattern in your app.",
+      "date_published": "2026-12-23T08:51:27Z",
+      "tags": [
+        "typescript",
+        "nodejs",
+        "sqlite"
+      ]
+    },
+    {
       "id": "https://github.com/primitivesystemsdev/examples/commit/89f44d5f38ff411d6e1ad1da7ac93cb97468f814",
       "url": "https://github.com/primitivesystemsdev/examples/blob/89f44d5f38ff411d6e1ad1da7ac93cb97468f814/python/first_worker/README.md",
       "title": "How can a FastAPI background task finish if the API stops after HTTP 202?",
