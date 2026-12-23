@@ -203,7 +203,11 @@ Check [actual capacity and scheduling limits](mcp.md#can-300-exports-finish-over
 
 ## Inspect a pinned version
 
-The [1.0.3 plugin release](https://github.com/primitivesystemsdev/examples/releases/tag/plugin-v1.0.3) includes a ZIP of the plugin directory and a SHA-256 checksum. Use the [tagged source](https://github.com/primitivesystemsdev/examples/tree/6960952f00e4d438c78540b95afecbccb2ffbec5/plugins/primitive-systems) to inspect the exact files. The marketplace commands above follow the public repository. The deadline example in the bundled skill was added after 1.0.3. The release ZIP and the signed SDK and CLI have separate versions.
+Use the [1.0.4 plugin release](https://github.com/primitivesystemsdev/examples/releases/tag/plugin-v1.0.4) to compare the files with the [exact source](https://github.com/primitivesystemsdev/examples/tree/91a1f7907bea9e182c8734cfe6f4ed111687cf36/plugins/primitive-systems). Download both assets into the same directory. Run `shasum -a 256 -c SHA256SUMS` there. The ZIP should report `OK`.
+
+For a marketplace install, use the repository URL above. The ZIP contains the plugin folder alone. Codex and Claude Code look for a marketplace manifest at the root of the repository. The command for checking deadlines also runs from the repository.
+
+If a catalog points to [1.0.3](https://github.com/primitivesystemsdev/examples/releases/tag/plugin-v1.0.3), use its own checksum and [source](https://github.com/primitivesystemsdev/examples/tree/6960952f00e4d438c78540b95afecbccb2ffbec5/plugins/primitive-systems). That version predates the first-worker deadline example. The plugin ZIP is unsigned. The signed SDK and CLI follow a separate release.
 
 ## Check the result
 
