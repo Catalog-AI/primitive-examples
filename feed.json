@@ -13,6 +13,66 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/50db53f8d287480c61f5c3dd571ea19a34c8548e",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/50db53f8d287480c61f5c3dd571ea19a34c8548e/skills/first-fastapi-worker/SKILL.md",
+      "title": "Does FastAPI need a separate worker for my calculation?",
+      "content_text": "Compare a response callback with a saved job. Stop FastAPI after HTTP 202 and check a separately computed forecast against the answer from a direct call.",
+      "date_published": "2026-12-23T12:06:21Z",
+      "tags": [
+        "agent-skills",
+        "python",
+        "fastapi"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/e8174130ed67786c3062d71510b5d6e0795ed7e9",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/e8174130ed67786c3062d71510b5d6e0795ed7e9/python/first_worker/README.md",
+      "title": "How do I keep my FastAPI changes as the starter evolves?",
+      "content_text": "Copy a local worker with Copier and track the source revision in Git. Change the simulation without editing the routes. A completed request keeps its original answer.",
+      "date_published": "2026-12-23T11:56:47Z",
+      "tags": [
+        "copier",
+        "python",
+        "fastapi"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/06023893f88fe9d0e4d2338b01a4d9b38863d5e5",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/06023893f88fe9d0e4d2338b01a4d9b38863d5e5/docs/shadcn.md",
+      "title": "How can I find a report worker from shadcn MCP?",
+      "content_text": "Configure one project to search for a report worker and an AI SDK approval panel by description. To install once without editing the registry settings, use the direct GitHub command.",
+      "date_published": "2026-12-23T11:51:45Z",
+      "tags": [
+        "shadcn",
+        "mcp",
+        "typescript"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/c31cb0210b67c2500e6a71ce2573a148209163d5",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/c31cb0210b67c2500e6a71ce2573a148209163d5/python/shiny_stock/README.md",
+      "title": "How can a Shiny app stay responsive during a forecast?",
+      "content_text": "Run a simulation in another process. Change the next order while it runs and reprice the first result without rerunning the forecast.",
+      "date_published": "2026-12-23T11:47:41Z",
+      "tags": [
+        "python",
+        "shiny",
+        "background-jobs"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/33197e9c244973015afb09c83bb62ffbd14cab69",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/33197e9c244973015afb09c83bb62ffbd14cab69/examples/fastify-report/README.md",
+      "title": "How can I keep a bundle size report after Fastify stops?",
+      "content_text": "Queue a build comparison, stop the API and finish the job in a terminal. Pick up the report at the original URL after restarting Fastify.",
+      "date_published": "2026-12-23T11:39:08Z",
+      "tags": [
+        "fastify",
+        "typescript",
+        "background-jobs"
+      ]
+    },
+    {
       "id": "https://github.com/primitivesystemsdev/examples/commit/6c707067531dfcb5cb460b541d7c6bc80eafab07",
       "url": "https://github.com/primitivesystemsdev/examples/blob/6c707067531dfcb5cb460b541d7c6bc80eafab07/examples/own-function/README.md",
       "title": "How can I add a background worker to an app with shadcn?",
