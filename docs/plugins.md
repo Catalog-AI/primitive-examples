@@ -12,7 +12,32 @@ The two checklists help with workload selection and retry analysis using public 
 
 ## Build a first CSV export worker
 
-For Claude Code or GitHub Copilot, [review the implementation skill](../skills/first-node-csv-worker/SKILL.md) and [install it in one project](../README.md#build-a-first-csv-worker-with-claude-code-or-github-copilot). It guides you through saving a request in SQLite and finishing the export after a restart. The `primitive-systems` plugin and checklist verifier cover only the two guidance skills. Installing `first-node-csv-worker` adds the guide. You choose when to [create the worker](first-worker.md#keep-a-worker-you-can-edit).
+A customer starts a report and closes the tab. Can the worker finish after your server restarts? [This skill](../skills/first-node-csv-worker/SKILL.md) walks through a saved SQLite request, a separate worker and a retry with the same ID. Installing the skill copies one guide. You decide when to [create the worker](first-worker.md#keep-a-worker-you-can-edit).
+
+From a trusted project, preview the guide with [GitHub CLI](https://cli.github.com/manual/gh_skill_preview). These commands were tested with version 2.94.0.
+
+```sh
+rev=fec546c12838c6d315748eb86bcc35762f2ba2db
+skill=first-node-csv-worker
+gh skill preview primitivesystemsdev/examples "skills/$skill@$rev"
+```
+
+Look for **Build a CSV export that survives a restart**. To [install that revision](https://cli.github.com/manual/gh_skill_install), choose one client in the same shell. Codex and GitHub Copilot share `.agents/skills/first-node-csv-worker/`. Install once for that folder. Claude Code uses `.claude/skills/first-node-csv-worker/`. If the destination exists, inspect it before making changes.
+
+```sh
+client=codex  # or github-copilot or claude-code
+gh skill install primitivesystemsdev/examples "skills/$skill@$rev" --scope project --agent "$client"
+```
+
+In a new session, try “Show me a CSV export I can finish after a restart. Use synthetic rows and ask before installing packages or creating files.”
+
+To check the installed guide and GitHub metadata, run this from an up-to-date checkout of the examples, replacing `../my-app` with your project. To remove the guide, undo just the directory the install created.
+
+```sh
+node examples/verify-skills.mjs --offline --gh-installed ../my-app "$skill" "$client"
+```
+
+For a plain copy instead, see the [skills CLI commands](../README.md#build-a-first-csv-worker-with-claude-code-or-github-copilot).
 
 ## Build a worker in Claude Code
 

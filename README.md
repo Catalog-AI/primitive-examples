@@ -12,6 +12,8 @@ npm downloads the package on first use. The exercise runs offline without an acc
 
 **[Start a new Node.js project](https://github.com/primitivesystemsdev/node-background-worker)** with the GitHub template. Save a request, close the terminal and let a new process find the export. The tests run without an npm install. For this examples checkout, run `node examples/check.mjs` instead.
 
+**Already have an app?** [Install the worker with shadcn](docs/first-worker.md#add-a-local-worker-to-an-existing-app-with-shadcn) or [preview the implementation skill in GitHub CLI](docs/plugins.md#build-a-first-csv-export-worker) for Codex, Claude Code or GitHub Copilot.
+
 **[Use the Next.js starter](https://github.com/primitivesystemsdev/nextjs-background-jobs)** for a private CSV export that survives a lost reply and a worker restart. Run the full recovery test locally without an account. If you already have a backend, [see the TypeScript SDK](https://github.com/primitivesystemsdev/typescript-sdk).
 
 Already have a Python server? [Start a TypeScript calculation from FastAPI](python/README.md) and recover its result after a lost reply. You can test the Python integration offline without Node.

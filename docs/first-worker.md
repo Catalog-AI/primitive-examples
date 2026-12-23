@@ -38,6 +38,20 @@ node worker.mjs work-next
 
 The first pickup saves 100,000 rows. The second prints `{"status":"idle"}` on a fresh project. For a replay in VS Code, use **Tasks: Run Task → Worker: Run November and check replay**. It targets November by ID and leaves other requests alone.
 
+## Add a local worker to an existing app with shadcn
+
+Review the [registry item](https://github.com/primitivesystemsdev/node-background-worker/blob/186cd37fdf892ecee94bae0e5cdef62b880b323b/registry.json) and [demo](https://github.com/primitivesystemsdev/node-background-worker/blob/186cd37fdf892ecee94bae0e5cdef62b880b323b/first-export/demo.mjs). From an npm app root with `tsconfig.json` or `jsconfig.json`, use Bash or Zsh with Node 24.20+ on 24.x and npm 11.
+
+```sh
+mkdir -m 700 first-export &&
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add primitivesystemsdev/node-background-worker/first-export#186cd37fdf892ecee94bae0e5cdef62b880b323b --yes &&
+node first-export/demo.mjs
+```
+
+Keep `mkdir` so the command stops before touching an existing directory. Shadcn copies five files without adding dependencies, app scripts or a nested package. The demo checks a 100,000-row CSV offline. Keep `first-export/first-export.sqlite` private.
+
+For a restart, replace the last line with `node first-export/demo.mjs --request-only`. After `pending`, run `node first-export/demo.mjs --finish` from a new terminal in the app root. Expect `succeeded` and 2,377,880 bytes. A retry returns the same receipt.
+
 ## Keep a worker you can edit
 
 Creating a TanStack Start app? [Include the SQLite worker and a read-only status page](../examples/tanstack-worker/README.md). You can test the export before installing app dependencies.

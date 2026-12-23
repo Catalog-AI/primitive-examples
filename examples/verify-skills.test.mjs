@@ -64,3 +64,26 @@ test("reject linked directories and invalid client names", (t) => {
   assert.match(run().stderr, /copied directories/);
   assert.match(check(t, "unknown").run().stderr, /Use --offline/);
 });
+
+test("verify the worker guide separately from the two read-only checklists", (t) => {
+  const { dir, run } = check(t, "github-copilot");
+  const name = "first-node-csv-worker";
+  const file = join(dir, "..", name, "SKILL.md");
+  assert.notEqual(run(name).status, 0);
+  const [, title, description, , , ...body] = readFileSync(file, "utf8").split("\n");
+  const installed = [
+    "---", description, "metadata:",
+    "    github-path: skills/first-node-csv-worker",
+    "    github-ref: fec546c12838c6d315748eb86bcc35762f2ba2db",
+    "    github-repo: https://github.com/primitivesystemsdev/examples",
+    "    github-tree-sha: cdd892107764604ecbd5835b84d93f368ba1a4f0",
+    title, "---", ...body,
+  ].join("\n");
+  writeFileSync(file, installed);
+  const result = run(name);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /github-copilot first-node-csv-worker matches/);
+  writeFileSync(file, installed.replace("github-ref: f", "github-ref: e"));
+  assert.match(run(name).stderr, /differs from/);
+  assert.match(check(t, "github-copilot", "codex").run(name).stderr, /one client per directory/);
+});
