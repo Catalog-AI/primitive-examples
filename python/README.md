@@ -144,6 +144,63 @@ request. A fresh chat gets only the saved selection and read access to SQLite.
 Neither chat submits another forecast. The second case needs reconciliation
 outside the chat. The last line of output gives both observations as JSON.
 
+## How can Flask return 202 before the worker starts?
+
+A shop wants a forecast CSV. The request should finish even when the worker is
+offline. The [Flask blueprint](flask_exports.py) commits a request to SQLite.
+A separate [Flask CLI command](https://flask.palletsprojects.com/en/stable/cli/#registering-commands-with-blueprints)
+can submit the simulation later. The web process needs no project key. This
+avoids spawning [a task that can be cancelled when the view finishes](https://flask.palletsprojects.com/en/stable/async-await/#background-tasks).
+
+From the repository root, try the [offline tests](flask_exports_test.py) in a
+Python 3.11+ environment with SQLite.
+
+```sh
+python -m pip install --only-binary=:all: Flask==3.1.3
+python -B python/flask_exports_test.py -v
+```
+
+The tests rebuild the app between steps and simulate the Jobs API. The owner
+receives a CSV row of `300,100000,49415,1319085` for stock, trials, stockouts
+and total missing units. Another owner receives 404. No server or key is needed.
+
+To use this in your app, put the example's `python/` directory on the import
+path. Call `initialize_exports(database)` once during setup. Use the same
+persistent SQLite file for the web and CLI processes. Save each stock revision
+as described [below](#attach-the-router-to-an-existing-app).
+
+```python
+from flask_exports import forecast_exports, initialize_exports
+
+app.register_blueprint(forecast_exports(
+    database,
+    reader=signed_in_owner,
+    approver=approve_revision,
+    still_approved=check_grant,
+    make_client=inventory_client,
+))
+```
+
+1. Supply `signed_in_owner()` and `approve_revision(revision)` from the app.
+   Both return the signed-in owner's integer ID or abort. The latter must also
+   check CSRF, the exact revision and spending approval. POST to
+   `/exports/<revision>`. A 202 means the request was saved locally. If the
+   reply is lost, the same revision still points to the same export.
+2. Only after [development setup](#connect-a-development-project) and explicit
+   cost approval, run `flask --app shop exports step REVISION --submit`.
+   Replace `shop` with your app and `REVISION` with the saved stock revision.
+   The command requires `check_grant(owner, revision)` to return `True` for a
+   current, unexpired approval. `inventory_client()` builds the development
+   `Inventory` client in the CLI process. An accepted run can spend credit.
+   Revoking access cannot recall a submission already in flight.
+3. Run `flask --app shop exports step REVISION` without the flag for one
+   read of a pending run. Repeat with a deadline if needed. The command
+   processes one revision and exits. Nothing schedules these commands for you.
+4. GET the returned `Location` for the private CSV. This reads SQLite only.
+   While queued or pending, observe `Retry-After` and your own deadline. Stop
+   on 409. A lost submission reply leaves `unconfirmed` even with `--submit`.
+   Reconcile in Runs. Stock edits and transfers invalidate the old download.
+
 ## Verify a free hosted export from Python
 
 [This client](free_export.py) runs the built-in `worker-crash` job with 200 synthetic rows. It leaves your FastAPI app and inventory data local. You only need Python 3.11 or later. No package install, account, project key or payment method is required.
