@@ -1,6 +1,6 @@
 {
   "name": "@primitivesystemsdev/first-worker",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Create a SQLite background worker for your TypeScript or JavaScript function. Queue JSON, stop the caller and pick up the saved request in another process.",
   "license": "MIT",
   "type": "module",

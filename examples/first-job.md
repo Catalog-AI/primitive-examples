@@ -42,6 +42,19 @@ Repeat the request with the same ID and identical input bytes, including whitesp
 
 ## If the process stops
 
-Use `status` with the original ID first. A crash before saving the result leaves the request pending. A new worker can repeat that calculation. Competing workers can compute the same request and only the first result is saved. A repeatable failure blocks later requests. Restore the reviewed function and fix the failure before proceeding.
+Use `status` with the original ID first. A crash before saving the result leaves the request pending. A new worker can repeat that calculation. Competing workers can compute the same request and only the first result is saved. If the entry file changed, restore the reviewed version before retrying.
+
+Valid JSON with the wrong fields can block later requests. If a calculation throws, check the ID in the error. Use `pending` to see the first 20 waiting IDs in order, with `more` true if others are waiting. This reads only IDs and leaves the input private. Use opaque IDs without personal data.
+
+If `bad-1` keeps failing and you know `good-2` is ready, select that request explicitly.
+
+```sh
+node first-job/worker.mjs pending
+node first-job/worker.mjs status bad-1
+node first-job/worker.mjs work-next --id good-2
+node first-job/worker.mjs result good-2
+```
+
+`bad-1` stays pending and plain `work-next` still tries it first. Its saved input cannot be changed, so save corrected input under a new ID and run that ID the same way. Repeating `--id` for a completed request returns its receipt without loading the module. An unknown ID is an error.
 
 Keep `requests.sqlite` in a private, persistent local directory. Anyone with access can read all inputs and results. This is a single-user demonstration. It has no authentication, automatic scheduling or job time limit. For an app, [check the owner and save the request before replying](https://github.com/primitivesystemsdev/examples/blob/main/docs/first-worker.md). Review database backups and retention before using real data.

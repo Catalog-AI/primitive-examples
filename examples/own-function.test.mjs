@@ -247,6 +247,65 @@ test("a throw leaves the request pending and available to the next worker", (t) 
   }
 });
 
+test("work-next --id finishes one later request without changing the blocking one", (t) => {
+  const { app, marker } = makeApp(t);
+  passed(init(app));
+  const next = (...args) => job(app, ["work-next", ...args]);
+  const missing = (label) => {
+    const result = next("--id", "missing-9");
+    failed(result, label);
+    assert.match(result.stderr, /No saved request has this ID/, label);
+  };
+  const waiting = () => JSON.parse(passed(job(app, ["pending"])).stdout);
+  assert.deepEqual(waiting(), { ids: [], more: false });
+  assert.equal(existsSync(join(app, "first-job", "requests.sqlite")), false);
+  failed(job(app, ["pending", "extra"]));
+  missing("empty queue");
+
+  const wrongFields = JSON.stringify({ note: canary, values: canary });
+  for (const [id, input] of [
+    ["bad-1", wrongFields],
+    ["bad-2", JSON.stringify({ mode: "throw", note: canary, values: [] })],
+    ["good-3", '{"values":[2,3]}'],
+    ["good-4", '{"values":[4]}'],
+  ]) passed(job(app, ["request", id], input));
+
+  missing("waiting queue");
+  assert.deepEqual(waiting(), { ids: ["bad-1", "bad-2", "good-3", "good-4"], more: false });
+  for (const args of [
+    ["--id"],
+    ["--id", ""],
+    ["--id", "../escape"],
+    ["--id", `${canary}/`],
+    ["--id", "x".repeat(65)],
+    ["--id", "good-3", "good-4"],
+    ["--id=good-3"],
+    ["good-3"],
+  ]) failed(next(...args), JSON.stringify(args));
+  assert.equal(existsSync(marker), false);
+
+  const blocked = (id, ...args) => {
+    const result = next(...args);
+    failed(result, id);
+    assert.equal(result.stdout, "");
+    assert.ok(result.stderr.includes(`node first-job/worker.mjs status ${id}\n`), id);
+    printed(job(app, ["status", id]), { id, status: "pending" });
+  };
+  blocked("bad-1");
+  const saved = printed(next("--id", "good-3"), { id: "good-3", status: "succeeded" });
+  assert.equal(JSON.parse(passed(job(app, ["result", "good-3"])).stdout).total, 5);
+  printed(job(app, ["status", "good-4"]), { status: "pending" });
+  blocked("bad-2", "--id", "bad-2");
+  // Plain work-next still starts with the oldest request, whose input is unchanged.
+  blocked("bad-1");
+  printed(job(app, ["request", "bad-1"], wrongFields), { id: "bad-1", status: "pending" });
+
+  rmSync(marker);
+  assert.deepEqual(printed(next("--id", "good-3"), {}), saved);
+  assert.deepEqual(waiting(), { ids: ["bad-1", "bad-2", "good-4"], more: false });
+  assert.equal(existsSync(marker), false);
+});
+
 test("a killed worker leaves the request pending and available to the next worker", async (t) => {
   const { app, marker } = makeApp(t);
   passed(init(app));
