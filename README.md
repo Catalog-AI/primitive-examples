@@ -11,7 +11,7 @@ node --test examples/own-function/worker.test.mjs
 To use your own code, choose a trusted, pure ESM export. Replace the path and name below with yours. Run this with npm 11 from the package that owns the file. npm downloads the CLI on first use.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.2.0 --init --from ./src/report.ts#buildReport
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.2.1 --init --from ./src/report.ts#buildReport
 ```
 
 This creates `first-job/` without importing your function or editing your caller. [Save the input and run the worker in another terminal](docs/first-worker.md#move-a-typescript-function-out-of-the-request). The sample uses local SQLite and needs no Primitive account. The [agent guide](docs/plugins.md#build-a-first-csv-export-worker) covers the same steps in Copilot, Claude Code and Codex.
@@ -99,7 +99,7 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 | Check a long-running report from GitHub Actions | [Preview an inventory CSV offline, hand off the run ID and verify the result in a later job](examples/inventory-action/README.md) |
 | Run a Monte Carlo inventory simulation | [Check 100,000 synthetic months and estimate a longer run](docs/inventory.md) |
 | Compare staffing limits in a ProjectForecaster export | [Resume a schedule simulation from the last completed scenario](examples/project-forecast/README.md) |
-| Compare a 20-minute job with an existing worker | [Connect the public docs to one Codex or Claude Code project](docs/mcp-clients.md#connect-one-project) and check `job_limits` and `estimate_job` |
+| Compare a 20-minute job with an existing worker | [Connect one Codex, Claude Code or Cursor project](docs/mcp-clients.md#connect-one-project) or [review personal access for Replit Agent](docs/mcp-clients.md#replit-agent) and check `job_limits` and `estimate_job` |
 | Check card prepayment for TypeScript background jobs over MPP | [Verify the offer without a wallet](docs/machine-payments.md) |
 
 The docs MCP is read-only. For a 600-second timeout and two possible attempts, the maximum hold is **$0.132**. A batch of 300 attempts billed at 600 seconds and 30 additional 20-second retries costs **$18.18** before credits and tax. The 60-second minimum applies to each launch. [Reproduce the numbers](docs/field-guide.md#how-much-does-a-retry-cost). [Can all 300 finish overnight?](docs/mcp.md#can-300-exports-finish-overnight) One project needs at least 50 hours and 10 minutes under these assumptions.
