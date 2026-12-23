@@ -4,7 +4,7 @@ A shop has 300 units in stock. How often would it run out over 100,000 simulated
 
 This runs on one machine with Python 3.11+ and SQLite. No account, hosted job or queue service is needed.
 
-[Build a first FastAPI worker](../../skills/first-fastapi-worker/SKILL.md) with your coding agent, or use the steps below. Both uvx commands below are pinned to one commit. [Review that exact Python source on GitHub](https://github.com/primitivesystemsdev/examples/tree/e8174130ed67786c3062d71510b5d6e0795ed7e9/python) before running either one, then choose a starting point.
+[Build a first FastAPI worker](../../skills/first-fastapi-worker/SKILL.md) with your coding agent, or use the steps below. Both uvx commands below are pinned to one commit. [Review that exact Python source on GitHub](https://github.com/primitivesystemsdev/examples/tree/58414af0cbdff5052be1cd451eabc2e4305dbdd4/python) before running either one, then choose a starting point.
 
 - **[Try the CLI](#try-it-from-github-with-uv)** to run the forecast now. It keeps the local database in your working directory.
 - **[Create an editable project](#create-an-editable-project)** to get a new folder with 11 files, including the FastAPI app and worker.
@@ -17,7 +17,7 @@ Use [uvx](https://docs.astral.sh/uv/guides/tools/) and Git to run the demo separ
 
 ```sh
 run_local_forecast() {
-  uvx --isolated --from 'git+https://github.com/primitivesystemsdev/examples.git@e8174130ed67786c3062d71510b5d6e0795ed7e9#subdirectory=python' primitive-forecast "$@"
+  uvx --isolated --from 'git+https://github.com/primitivesystemsdev/examples.git@58414af0cbdff5052be1cd451eabc2e4305dbdd4#subdirectory=python' primitive-forecast "$@"
 }
 ```
 
@@ -33,7 +33,7 @@ The tool can fetch source and dependencies each time. The commit pins the exampl
 To keep and change the code, choose a **new** folder name outside existing workspaces. With uv and Git, run these commands from its parent.
 
 ```sh
-uvx --isolated --from 'git+https://github.com/primitivesystemsdev/examples.git@e8174130ed67786c3062d71510b5d6e0795ed7e9#subdirectory=python' primitive-forecast-init my-worker
+uvx --isolated --from 'git+https://github.com/primitivesystemsdev/examples.git@58414af0cbdff5052be1cd451eabc2e4305dbdd4#subdirectory=python' primitive-forecast-init my-worker
 cd my-worker
 uv run python -m first_worker serve
 ```
@@ -42,10 +42,10 @@ The first command writes [the project](PROJECT.md) without starting a job. It re
 
 ### Keep local edits with Copier
 
-Use [Copier](https://copier.readthedocs.io/en/stable/) with pip if you want to merge later template changes into your own Git project. Review [copier.yml](../../copier.yml) and the [tested template](https://github.com/primitivesystemsdev/examples/tree/e8174130ed67786c3062d71510b5d6e0795ed7e9/python). In Bash or Zsh, start outside existing workspaces.
+Use [Copier](https://copier.readthedocs.io/en/stable/) with pip if you want to merge later template changes into your own Git project. Review [copier.yml](../../copier.yml) and the [tested template](https://github.com/primitivesystemsdev/examples/tree/58414af0cbdff5052be1cd451eabc2e4305dbdd4/python). In Bash or Zsh, start outside existing workspaces.
 
 ```sh
-STARTER_SHA=e8174130ed67786c3062d71510b5d6e0795ed7e9
+STARTER_SHA=58414af0cbdff5052be1cd451eabc2e4305dbdd4
 if [[ ${STARTER_SHA:-} =~ ^[a-f0-9]{40}$ ]]; then
   mkdir -m 700 my-worker &&
     copier copy --vcs-ref="$STARTER_SHA" gh:primitivesystemsdev/examples my-worker
@@ -124,13 +124,14 @@ use `status` to check the original URL. Normally you can see `succeeded`
 without running a separate worker.
 
 To wait from a script, let the first `Retry-After` interval pass after approval.
-Run this in a checkout with the server running. The older uvx and Copier pins
-above don't include `--wait`.
+Run this in a checkout or Copier project with the server running.
 
 ```sh
 .venv/bin/python -m first_worker status --wait 60
 ```
 
+For an editable uv project, use `uv run python -m first_worker status --wait 60`.
+The direct CLI accepts `run_local_forecast status --wait 60`.
 The first GET runs immediately. Later checks follow `Retry-After`. Stdout has JSON on
 success and is otherwise empty. Exit 0 means succeeded and 3 means no final state
 before the deadline, so you can wait again. Exit 1 means stop and check `status`,

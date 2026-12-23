@@ -131,16 +131,26 @@ test("verify the FastAPI guide and its pinned GitHub metadata", (t) => {
   const [, rev] = guide.match(/rev=([a-f0-9]{40})\nskill=first-fastapi-worker/);
   const selected = name + "@" + rev;
   assert.notEqual(run(selected).status, 0, "An unpinned copy must not pass");
-  const [, title, description, , , ...body] = readFileSync(file, "utf8").split("\n");
-  const installed = [
-    "---", description, "metadata:",
-    "    github-path: skills/first-fastapi-worker",
-    "    github-pinned: " + rev,
-    "    github-ref: " + rev,
-    "    github-repo: https://github.com/primitivesystemsdev/examples",
-    "    github-tree-sha: be6190cc8e673dd48fa73b319e5187cfb8991e65",
-    title, "---", ...body,
-  ].join("\n");
+  function render(path, rev, tree) {
+    const [, title, description, , , ...body] = readFileSync(path, "utf8").split("\n");
+    return [
+      "---", description, "metadata:",
+      "    github-path: skills/first-fastapi-worker",
+      "    github-pinned: " + rev,
+      "    github-ref: " + rev,
+      "    github-repo: https://github.com/primitivesystemsdev/examples",
+      "    github-tree-sha: " + tree,
+      title, "---", ...body,
+    ].join("\n");
+  }
+  const previous = new URL("./fixtures/first-fastapi-worker-1.3.0.txt", import.meta.url);
+  const installed = render(file, rev, "82d2662d35f3321ffb36dd73153da7bdfe163e6d");
+  for (const pin of ["50db53f8d287480c61f5c3dd571ea19a34c8548e", "fd1b56840aad172ef34a35e027b53aaaa49294f1"]) {
+    writeFileSync(file, render(previous, pin, "be6190cc8e673dd48fa73b319e5187cfb8991e65"));
+    const earlier = run(name + "@" + pin);
+    assert.equal(earlier.status, 0, earlier.stderr);
+    assert.notEqual(run(selected).status, 0, "A previous install cannot stand in for the current pin");
+  }
   writeFileSync(file, installed);
   const result = run(selected);
   assert.equal(result.status, 0, result.stderr);
