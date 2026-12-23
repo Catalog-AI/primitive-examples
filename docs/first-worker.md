@@ -53,6 +53,8 @@ node first-job/worker.mjs result demo-1
 
 Look for `succeeded`, 23 bytes and the same JSON as the preview. The receipt excludes the final newline. Finish pending work before editing the function. Follow `first-job/README.md` to call it from Node or set up a separate queue after an edit.
 
+[Compare the saved `demo-1` result with a TypeScript SDK job](../examples/invoice-job/README.md) before deciding whether a longer calculation needs hosting.
+
 ### Run it from your development tools
 
 You can also [run the invoice example from an editor or task runner](../examples/own-function/README.md#choose-how-to-run-the-worker). If you already created `invoice-worker/`, keep that directory and skip the generator. Use a fresh demo ID if the instructions would reuse one of your own.
