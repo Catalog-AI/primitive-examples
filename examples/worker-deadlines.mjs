@@ -4,6 +4,7 @@ export function checkDeadlines(groups) {
   if (!Array.isArray(groups) || !groups.length || groups.length > 64)
     throw new Error("Expected 1 to 64 groups");
   const due = new Map();
+  const parsed = [];
   let tooLong = false;
   for (const group of groups) {
     // Up to 64 * 999999 * 999999 seconds, still an exact JavaScript integer.
@@ -12,6 +13,7 @@ export function checkDeadlines(groups) {
     if (!match) throw new Error("Expected count x seconds @ deadline with no spaces");
     const [count, seconds, deadline] = match.slice(1).map(Number);
     due.set(deadline, (due.get(deadline) ?? 0) + count * seconds);
+    parsed.push({ count, seconds, deadline });
     if (seconds > deadline) tooLong = true;
   }
 
@@ -22,6 +24,14 @@ export function checkDeadlines(groups) {
     work += due.get(deadline);
     // Every schedule must finish at least this much work by this deadline.
     slotFloor = Math.max(slotFloor, Math.ceil(work / deadline));
+    // Jobs cannot be split, so count how many this long or longer fit in one slot.
+    const dueByNow = parsed.filter(group => group.deadline <= deadline);
+    for (const { seconds } of dueByNow) {
+      if (seconds > deadline) continue; // This case already yields a null bound.
+      const jobs = dueByNow.reduce((sum, group) =>
+        sum + (group.seconds >= seconds ? group.count : 0), 0);
+      slotFloor = Math.max(slotFloor, Math.ceil(jobs / Math.floor(deadline / seconds)));
+    }
     checkpoints.push({ deadline, work, slackOnOneSlot: deadline - work });
   }
   const firstMiss = checkpoints.find(c => c.slackOnOneSlot < 0);
