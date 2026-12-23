@@ -6,7 +6,7 @@ Save the stock revision and a private request key in the app database **before**
 
 Use this pattern when a Python server calls an existing TypeScript calculation. For small models, run them locally. For work that needs Python libraries, a GPU or live database access, use a worker with those capabilities. [FastAPI's background tasks](https://fastapi.tiangolo.com/tutorial/background-tasks/#caveat) work well for small tasks in the serving process. Primitive runs isolated JavaScript and TypeScript with [bounded JSON and no outbound network](https://primitivesystems.dev/limits).
 
-Using Django admin? [Wait for commit before submitting and export selected reports as CSV](stock_reports/README.md).
+Using Django admin? [Wait for commit before submitting and export selected reports as CSV](stock_reports/README.md). [Download one saved report with Django Ninja](stock_reports/README.md#download-one-report-with-django-ninja).
 
 ## Reproduce the lost reply offline
 
