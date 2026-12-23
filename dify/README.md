@@ -1,5 +1,9 @@
 # Collect a Primitive job in Dify
 
+**Start with the [importable workflow](workflows/README.md)** if you want to check one receipt without a custom plugin. It uses Dify’s built-in nodes. Keep the workflow private and use a dedicated synthetic project. Its traces may contain the full response even if you only return the status.
+
+## Reuse a tool across workflows
+
 [Primitive Runs](primitive_runs/README.md) adds a tool node that checks a saved receipt once and exposes a status variable for branching. JSON output is opt-in. The plugin requires no model, storage or write permissions.
 
 This is a source example from Primitive Systems. It has been tested with the Dify plugin SDK and CLI. It has not been verified in a running Dify workspace or listed on the Marketplace. Keep your installation’s signature checks in place.
