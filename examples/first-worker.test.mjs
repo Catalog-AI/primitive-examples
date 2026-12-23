@@ -79,8 +79,8 @@ export async function runFreeSample(...options) {
   if (${fault === "run"}) throw failure;
   return ${JSON.stringify(sample)};
 }
-export const failureMessage = (error) =>
-  error === failure ? ${JSON.stringify(sanitized)} : "failureMessage received another error";
+export const failureMessage = (error, options) =>
+  error === failure && options?.workerCli === true ? ${JSON.stringify(sanitized)} : "unexpected failureMessage arguments";
 `,
   );
   return { script, marker, log };

@@ -162,6 +162,11 @@ for (const fault of ["admission", "reserve"]) {
       assert.match(message, /node examples\/check\.mjs/);
       assert.match(message, /node --test examples\/hosted-export\.test\.mjs/);
       assert.doesNotMatch(message, /sample-secret|--run-free-sample/);
+      const cli = failureMessage(error, { workerCli: true });
+      assert.match(cli, /HTTP 429/);
+      assert.match(cli, /Stop submitting jobs/);
+      assert.match(cli, /Replace the hosted flag with --json/);
+      assert.doesNotMatch(cli, /examples\/|sample-secret|--run-free-sample/);
       return true;
     });
     const expected = ["POST /v1/trials"];

@@ -171,7 +171,7 @@ if ((!custom && args.length > 1) || (args.length === 1 && !["--json", "--check-i
     console.log(JSON.stringify(await hosted.runFreeSample(), null, 2));
   } catch (error) {
     console.error(hosted
-      ? hosted.failureMessage(error)
+      ? hosted.failureMessage(error, { workerCli: true })
       : "Could not load the hosted sample. No request was sent.");
     process.exitCode = 1;
   }
