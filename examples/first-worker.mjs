@@ -1,18 +1,20 @@
 #!/usr/bin/env node
 // Node 24.20+. Runs the two local cases in worker-crash.mjs and reports what
-// they show. Needs no account or network and writes nothing in your directory.
+// they show. Only --init writes files in your directory.
 import { spawnSync } from "node:child_process";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const usage = `Usage: primitive-first-worker [--json | --help]
+const usage = `Usage: primitive-first-worker [--json | --init | --help]
 
 Stops a local worker after it saves a CSV, retries it with the same request ID,
 then repeats the exercise with a changed ID. Needs Node 24.20+ on the 24.x line.
 
   --json  Print one JSON observation for CI
+  --init  Create a new first-export directory with the SQLite worker and tests
   --help  Print this help without running anything
 
-Exit codes: 0 finding reported, 1 exercise failed, 2 bad arguments`;
+Exit codes: 0 success, 1 exercise failed, 2 bad arguments`;
 
 const script = fileURLToPath(new URL("./worker-crash.mjs", import.meta.url));
 const guide = "https://github.com/primitivesystemsdev/examples/blob/main/docs/first-worker.md";
@@ -43,10 +45,46 @@ function runCase(requestId, flags, records) {
   return { requestId, exits, records, rows, sha256 };
 }
 
+// Use a fixed new directory. A second call, including one against a symlink,
+// must fail before we open anything in it.
+function installStarter() {
+  const files = [
+    "worker.mjs", "worker.test.mjs", "README.md",
+    "verify-job.mjs", "jobs/csv-export.ts", "jobs/csv-export.json",
+  ].map((name) =>
+    [name, readFileSync(new URL("./first-export/" + name, import.meta.url))],
+  );
+  const starter = { private: true, type: "module", scripts: { test: "node --test worker.test.mjs" } };
+  files.push(["package.json", JSON.stringify(starter, null, 2) + "\n"]);
+  files.push(["LICENSE", readFileSync(new URL("../LICENSE", import.meta.url))]);
+  files.push([".gitignore", "first-export.sqlite*\n*.csv\nnode_modules/\n.env*\n.primitivectl/\n"]);
+  mkdirSync("first-export", { mode: 0o700 });
+  mkdirSync("first-export/jobs", { mode: 0o700 });
+  for (const [name, data] of files) {
+    writeFileSync("first-export/" + name, data, { flag: "wx", mode: 0o600 });
+  }
+  console.log(`Created first-export. From this directory, run
+
+  cd first-export
+  node --test worker.test.mjs
+  node worker.mjs request november 2026-11
+  node worker.mjs work november
+  node worker.mjs status november`);
+}
+
 const args = process.argv.slice(2);
-if (args.length > 1 || (args.length === 1 && !["--json", "--help"].includes(args[0]))) {
+if (args.length > 1 || (args.length === 1 && !["--json", "--init", "--help"].includes(args[0]))) {
   console.error(`Unexpected arguments.\n\n${usage}`);
   process.exitCode = 2;
+} else if (args[0] === "--init") {
+  try {
+    installStarter();
+  } catch (error) {
+    console.error(error.code === "EEXIST"
+      ? "The destination already exists. Choose another working directory."
+      : "Could not create the starter. Check the package and directory for missing or partial files.");
+    process.exitCode = 1;
+  }
 } else if (args[0] === "--help") {
   console.log(usage);
 } else {
@@ -64,6 +102,7 @@ The worker stopped after saving and before acknowledging, so it was retried.
 Reusing the original request ID let the database reject a second write.
 
 Keep a workload local if a worker you already run meets its deadline.
+To keep a runnable SQLite worker, run this command again with --init.
 See ${guide}`);
     }
   } catch (error) {

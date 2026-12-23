@@ -16,6 +16,12 @@ test("the Git package exposes the same tool and includes its shared checker", ()
     "examples/check-job-input.d.mts",
     "examples/first-worker.mjs",
     "examples/worker-crash.mjs",
+    "examples/first-export/worker.mjs",
+    "examples/first-export/worker.test.mjs",
+    "examples/first-export/README.md",
+    "examples/first-export/verify-job.mjs",
+    "examples/first-export/jobs/csv-export.ts",
+    "examples/first-export/jobs/csv-export.json",
   ]);
 });
 

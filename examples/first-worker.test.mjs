@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -120,4 +120,35 @@ test("a failed exercise reports no finding", (t) => {
       assert.match(result.stderr, reason);
     }
   }
+});
+
+test("--init installs a standalone worker once, leaving existing files alone", (t) => {
+  const cwd = tempDir(t);
+  const path = join(cwd, "first-export");
+  const install = (...args) => spawnSync(process.execPath, [command, "--init", ...args], {
+    cwd, env: {}, encoding: "utf8", timeout: 10_000,
+  });
+  assert.equal(install("other").status, 2);
+  assert.deepEqual(readdirSync(cwd), []);
+  const first = install();
+  assert.equal(first.status, 0, first.stderr);
+  assert.deepEqual(readdirSync(path).sort(), [".gitignore", "LICENSE", "README.md", "jobs", "package.json", "verify-job.mjs", "worker.mjs", "worker.test.mjs"]);
+  for (const file of ["README.md", "worker.mjs", "worker.test.mjs", "verify-job.mjs", "jobs/csv-export.ts", "jobs/csv-export.json"]) {
+    assert.deepEqual(readFileSync(join(path, file)), readFileSync(new URL("./first-export/" + file, import.meta.url)));
+  }
+  const manifest = JSON.parse(readFileSync(join(path, "package.json"), "utf8"));
+  assert.deepEqual(manifest, { private: true, type: "module", scripts: { test: "node --test worker.test.mjs" } });
+  const worker = join(path, "worker.mjs");
+  writeFileSync(worker, "my changes");
+  assert.equal(install().status, 1);
+  assert.equal(readFileSync(worker, "utf8"), "my changes");
+});
+
+test("--init refuses to write through an existing directory link", { skip: process.platform === "win32" }, (t) => {
+  const cwd = tempDir(t);
+  const outside = tempDir(t);
+  symlinkSync(outside, join(cwd, "first-export"));
+  const result = spawnSync(process.execPath, [command, "--init"], { cwd, env: {}, timeout: 10_000 });
+  assert.equal(result.status, 1);
+  assert.deepEqual(readdirSync(outside), []);
 });

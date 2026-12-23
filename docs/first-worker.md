@@ -16,6 +16,23 @@ npm fetches the GitHub package into its cache. Replace `main` with the full comm
 
 For a script, append `--json`. Check for a zero exit code, `schemaVersion` 1 and two cases. Each should show the first attempt exiting with 42 and its retry exiting with 0. The two record counts should be 1 and 2. Treat a failed check as inconclusive.
 
+## Keep a worker you can edit
+
+To add a local starter, use a private working directory that has no `first-export` entry. Read the [worker](../examples/first-export/worker.mjs) and [tests](../examples/first-export/worker.test.mjs) before running it. Use the full commit ID in place of `main` to pin the version you reviewed.
+
+```sh
+npm exec --ignore-scripts --yes --package=github:primitivesystemsdev/examples#main -- primitive-first-worker --init
+cd first-export
+node --test worker.test.mjs
+node worker.mjs request november 2026-11
+node worker.mjs work november
+node worker.mjs status november
+```
+
+Only `--init` creates a starter. It creates a new directory with the worker, tests, optional TypeScript job, private package manifest, README, license and Git ignore file. It refuses an existing destination. The SQLite worker uses Node alone. The optional [TypeScript version](../examples/first-export/README.md#try-the-same-export-as-a-typescript-job) uses the public SDK.
+
+Each command runs in a separate process. Try running `work` again. The same saved export comes back with 100,000 rows. [Save a copy and adapt the calculation](../examples/first-export/README.md) before wiring it into your app.
+
 ## See what happens when the worker stops
 
 With Node 24.20+ on the 24.x line, run this from the examples checkout. It needs no packages, network or account.

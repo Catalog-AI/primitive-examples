@@ -17,6 +17,7 @@ Use Node 24.20 or later on the 24.x line. Run these commands from the repository
 | Question | Command | What counts as evidence |
 | --- | --- | --- |
 | Would a thread protect the queue event loop? | `node queue-bridge/demo.mjs` | Compare result equality and timer delay. The [lost-response example](queue-bridge/README.md) is simulated. See the separate Docker test for an interrupted worker. |
+| Can a second process resume the same export? | `node --test examples/first-export/worker.test.mjs` | Concurrent workers leave one result. [Create a local starter](docs/first-worker.md#keep-a-worker-you-can-edit) only when a new directory is wanted. |
 | Did the retry write twice? | `node examples/check.mjs` | The offline SQLite test reports one write with a stable key and two with changed keys. The SHA-256 values match in both cases. |
 | What would retries cost and can the batch finish overnight? | `node examples/estimate-job.mjs` | Compare the hold, usage and [minimum time in one project](docs/mcp.md#can-300-exports-finish-overnight). Verify concurrency with `fetch` on `/limits` before promising a deadline. |
 | Can I inspect a card-funded compute offer? | `node mpp/check-compute.ts` | Two public GETs compare the [MPP offer](https://primitivesystems.dev/mpp/credits) with its [OpenAPI contract](https://primitivesystems.dev/openapi.json). An advertised offer establishes neither eligibility nor payment. |
