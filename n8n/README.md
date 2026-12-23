@@ -1,0 +1,72 @@
+# Primitive jobs in self-hosted n8n
+
+Start a deployed JavaScript or TypeScript calculation and keep its receipt. A later execution of the same workflow can fetch the result without starting the job again.
+
+This is a private node example for self-hosted n8n. It has no runtime dependencies beyond the host's `n8n-workflow` package. It has not been submitted for n8n Cloud verification.
+
+## Build and test without a key
+
+From this directory, use Node 24.20 or later on the 24.x line and npm. The install downloads development tools. The build, tests and packaging work offline.
+
+```sh
+npm ci --ignore-scripts
+npm run build
+npm run lint
+npm test
+npm pack --ignore-scripts
+```
+
+The tests use n8n's Workflow and expression engine with a simulated HTTP helper. They exercise a lost reply, a new execution reading the saved receipt and bounded polling. The tarball is `n8n-nodes-primitive-0.1.0.tgz`.
+
+## Check the tarball with a self-hosted n8n installation
+
+On macOS or Linux with a global npm installation of n8n, run this from the same source directory after packing. For a local installation, pass the absolute path to the host's `node_modules` directory instead. Use the same Node 24 runtime as the host.
+
+```sh
+modules="$(npm root -g)"
+node test/check-native.cjs "$modules/n8n/node_modules:$modules"
+```
+
+The check extracts the tarball into a temporary profile. It uses n8n's custom node loader, execution context, expressions and authenticated HTTP helper. A synthetic credential provider directs the requests to a loopback server. The test refuses an unapproved submission, submits one example, saves the receipt as JSON and reads it in a fresh execution. It also checks that a changed request key fails before any further HTTP call. Expect `PASS CUSTOM.primitive primitiveApi`. The check removes its temporary profile.
+
+This uses internal n8n modules. It was tested with the versions used by n8n 2.50.18 (`n8n-core` 2.50.17 and `n8n-workflow` 2.50.14). Other releases may change those imports. The source unit tests use `n8n-workflow` 3.7.2.
+
+## Install privately
+
+For a first install, run the following as the same OS user that runs n8n. It creates a dedicated folder and stops if that folder already exists. No npm publication is required.
+
+```sh
+(
+  set -eu
+  archive="$PWD/n8n-nodes-primitive-0.1.0.tgz"
+  test -f "$archive"
+  custom="$HOME/.n8n/custom"
+  mkdir -p "$custom"
+  mkdir "$custom/primitive"
+  tar -xzf "$archive" -C "$custom/primitive" --strip-components=2 package/dist
+)
+```
+
+If the host uses a [different custom extension directory](https://docs.n8n.io/hosting/configuration/configuration-examples/custom-nodes-location/), set `custom` to that directory. Keep `nodes/`, `credentials/` and `icons/` together. Install on each worker that runs the workflow. Restart n8n and those workers when safe, then look for **Primitive** and **Primitive API**. The private loader registers the node as `CUSTOM.primitive` for workflow JSON. See [n8n's private node guide](https://docs.n8n.io/connect/create-nodes/deploy-your-node/install-private-nodes/).
+
+## Connect one reviewed job
+
+Create a **Primitive API** credential in n8n. Set the project ID, job name, reviewed version ID and project key. For **Get Run**, use a key with `read` scope and leave **Allow Submission** off. **Submit Job** requires `read` and `run` plus explicit approval in the credential. It can spend project credit. Check the [job limits](https://primitivesystems.dev/limits), timeout, retries and budget first. Coordinate deployments with submissions. A version change after preflight can still incur a charge.
+
+Keep the key in the credential. Use a normal workflow node for submissions. Send one item at a time and keep **Retry On Fail** off. If you need to process a list, use **Loop Over Items** with batch size 1.
+
+## Example workflow for an inventory forecast
+
+Save the workflow first. Suppose your deployed `inventory` job accepts a starting stock and simulation settings.
+
+1. **Load an approved revision.** In a protected table save the owner, input and an opaque key unique to this revision, such as `inventory/revision-42`. Keep the owner in the table. Use a trusted lookup and check authorization before each access.
+2. **Submit Job.** Set **Request Key** to the table's key. For this example use `{"stock":300,"seed":41,"trials":100000}` as **Input**. The worker cannot make outbound requests. Send only non-sensitive JSON objects up to 256 KiB. The node prefixes the key with `n8n/<workflow ID>/`. The complete key must fit 128 characters.
+3. **Persist the receipt.** Save `{{ JSON.stringify($json.receipt) }}` to that revision's row. Keep the original key and input unchanged. If another receipt already exists, compare its ID before proceeding. The node does not manage your table.
+4. **Get Run.** In the same saved workflow, route existing receipts directly here. Load the saved row. Use `{{ $json.requestKey }}` and `{{ $json.receipt }}`. Never use a receipt supplied by an untrusted caller. The node checks workflow ID, request key, project, job, version and returned run ID. These checks depend on a trusted row.
+5. **Route by status.** Only `succeeded` returns `output`. Stop on `failed`, `timed_out` or `cancelled`. For pending runs, use a Wait node and reload the row before reading again. Put a deadline on that loop. **Maximum Checks** limits a single invocation to 1–5 reads two seconds apart. The default is one. Responses are limited to 2 MiB.
+
+If the submission reply is lost, check the project's runs. Only retry with the same workflow, original input and original key after approval. The retry can start work if the first request never arrived. Copying the workflow changes its ID and request key. Recheck the owner's access before delivering the output. n8n may retain workflow input and output in execution history.
+
+## License
+
+The [MIT license](LICENSE) covers this example's code and documentation. Branding, trademarks and the hosted service are excluded. Dependencies retain their own licenses.
