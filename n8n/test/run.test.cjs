@@ -44,7 +44,7 @@ function fixture(parameters, overrides = {}) {
 		nodeTypes: { getByNameAndVersion: () => type },
 	});
 	const active = workflow.getNode(node.name);
-	const data = [{ json: { receipt: overrides.receipt ?? receipt } }];
+	const data = [{ json: { requestKey, receipt: overrides.receipt ?? receipt } }];
 	const config = {
 		projectId,
 		versionId,
@@ -238,4 +238,71 @@ test('installation as a private node uses a workflow-specific submission key', a
 	const invalid = fixture({ ...submit, requestKey: 'x'.repeat(128) }, { credentials: enabled });
 	await rejects(invalid.execute(), /workflow prefix/);
 	equal(invalid.requests, []);
+});
+
+test('the manual inventory template calculates one CSV row and reads a saved result', async () => {
+	const { INodesSchema, FilterValueSchema, AssignmentCollectionValueSchema, executeFilter } =
+		require('n8n-workflow');
+	const template = require('../inventory-summary.json');
+	equal(template.active, false);
+	const nodes = INodesSchema.parse(template.nodes);
+	equal(nodes.map((n) => n.type), [
+		'n8n-nodes-base.manualTrigger',
+		'n8n-nodes-base.set',
+		'CUSTOM.primitive',
+		'n8n-nodes-base.if',
+		'n8n-nodes-base.set',
+		'n8n-nodes-base.convertToFile',
+	]);
+	const [, sample, reader, gate, summary, file] = nodes;
+	ok(nodes.every((n) => !n.credentials));
+	equal(nodes.filter((n) => n.disabled), [reader]);
+	equal(reader.parameters.operation, 'get');
+	equal(reader.parameters.maxChecks, 1);
+	equal(file.parameters.operation, 'csv');
+	equal(summary.parameters.includeOtherFields, false);
+	const workflow = new Workflow({
+		...template,
+		id: workflowId,
+		nodes,
+		nodeTypes: { getByNameAndVersion: (name) => name === reader.type ? type : undefined },
+	});
+	for (const [i, node] of nodes.slice(0, -1).entries()) {
+		equal(workflow.getChildNodes(node.name, 'main', 1), [nodes[i + 1].name]);
+	}
+	equal(template.connections[gate.name].main[1], []);
+	const row = (json) => {
+		const resolve = (node, value) => workflow.expression.resolveSimpleParameterValue(
+			value, node.parameters, null, 0, 0, node.name, [{ json }], 'manual', {},
+		);
+		const filter = FilterValueSchema.parse(gate.parameters.conditions);
+		for (const condition of filter.conditions)
+			condition.leftValue = resolve(gate, condition.leftValue);
+		if (!executeFilter(filter)) return null;
+		const { assignments } = AssignmentCollectionValueSchema.parse(summary.parameters.assignments);
+		return Object.fromEntries(assignments.map((a) => [a.name, resolve(summary, a.value)]));
+	};
+	const demo = JSON.parse(sample.parameters.jsonOutput);
+	const expected = {
+		source: 'sample',
+		simulatedMonths: 100000,
+		monthsOutOfStock: 49415,
+		totalMissingUnits: 1319085,
+		stockoutPercent: 49.415,
+		meanMissingUnitsPerMonth: 13.19085,
+	};
+	equal(row(demo), expected);
+	for (const status of ['running', 'failed', 'timed_out', 'cancelled'])
+		equal(row({ ...demo, status }), null);
+	for (const output of [null, { trials: 0 }, { trials: 1, stockouts: 2, totalShortfall: 3 }])
+		equal(row({ ...demo, output }), null);
+	const zero = row({ ...demo, output: { trials: 1, stockouts: 0, totalShortfall: 0 } });
+	equal([zero.stockoutPercent, zero.meanMissingUnitsPerMonth], [0, 0]);
+
+	const later = fixture(reader.parameters, {
+		type: reader.type,
+		responses: [response({ ...done, output: demo.output })],
+	});
+	equal(row(await later.execute()), { ...expected, source: 'saved run' });
+	equal(later.requests, [['GET', '/me'], ['GET', '/runs/' + id]]);
 });
