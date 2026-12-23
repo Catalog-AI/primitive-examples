@@ -55,12 +55,24 @@ class LocalJob:
         return {"status": "succeeded", "output": json.loads(answer)}
 
 
-def work(database):
-    """Run the seeded demand model from jobs/inventory.ts in another process."""
+def work(database, revision=None):
+    """Run the seeded demand model on one eligible request."""
     with closing(connect(database)) as db:
-        job = db.execute("SELECT * FROM demo WHERE answer IS NULL").fetchone()
-        if job is None:
-            raise SystemExit("No waiting forecast")
+        if revision is None:
+            job = db.execute("SELECT * FROM demo WHERE answer IS NULL").fetchone()
+            if job is None:
+                raise SystemExit("No waiting forecast")
+        else:
+            # A response callback can only pick up its own current, confirmed job.
+            job = db.execute(
+                """SELECT d.* FROM demo d
+                   JOIN forecasts f ON d.run=f.run AND d.key=f.request_key
+                   JOIN stock USING (owner,item,revision)
+                   WHERE f.revision=? AND d.answer IS NULL""",
+                (revision,),
+            ).fetchone()
+            if job is None:
+                return
         seed = 41
         count = shortfall = 0
         for _ in range(100_000):
@@ -77,5 +89,7 @@ def work(database):
             (json.dumps(result), job["run"]),
         )
         if not saved.rowcount:
+            if revision is not None:
+                return
             raise SystemExit("Another worker already saved this result")
         return result

@@ -3,7 +3,7 @@
 from contextlib import closing
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Request
 from fastapi.responses import JSONResponse
 from forecasts import MissingForecast, connect, refresh, start
 from inventory_api import Inventory, Stopped
@@ -34,7 +34,7 @@ def _public_path(scope):
     return quote("/" + path.lstrip("/"))
 
 
-def forecast_routes(database, api: Inventory, *, reader, approver):
+def forecast_routes(database, api: Inventory, *, reader, approver, on_accepted=None):
     routes = APIRouter(prefix="/forecasts")
     headers = {"Cache-Control": "private, no-store"}
 
@@ -57,11 +57,19 @@ def forecast_routes(database, api: Inventory, *, reader, approver):
 
     # Synchronous routes keep blocking SQLite and HTTP calls off the event loop.
     @routes.post("/{revision}", responses={202: ACCEPTED})
-    def submit(request: Request, revision: str, owner: int = Depends(approver)):
+    def submit(
+        request: Request,
+        revision: str,
+        tasks: BackgroundTasks,
+        owner: int = Depends(approver),
+    ):
         response = respond(start, owner, revision)
         if response.status_code == 202:
             # The status route below is GET on this same path.
             response.headers["Location"] = _public_path(request.scope)
+            # A repeated POST can also return 202. The callback must tolerate repeats.
+            if on_accepted is not None:
+                tasks.add_task(on_accepted, revision)
         return response
 
     @routes.get("/{revision}")

@@ -16,7 +16,7 @@ DATABASE = Path("first-worker.sqlite")
 HOST = "127.0.0.1"
 
 
-def serve():
+def serve(*, background=False):
     import uvicorn
 
     from .app import create_app
@@ -46,7 +46,9 @@ def serve():
                 "SELECT revision FROM demo_session"
             ).fetchone()[0]
 
-        app = create_app(DATABASE, approved_revision, read, approve)
+        app = create_app(
+            DATABASE, approved_revision, read, approve, background=background
+        )
         config = uvicorn.Config(app, ws="none", access_log=False, proxy_headers=False)
         print(
             "Local simulation. In the other terminal run python -m first_worker status.",
@@ -77,11 +79,19 @@ def request(action):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("action", choices=("serve", "approve-local", "work", "status"))
-    action = parser.parse_args().action
+    parser.add_argument(
+        "--background-tasks",
+        action="store_true",
+        help="With serve, try local pickup after sending HTTP 202.",
+    )
+    args = parser.parse_args()
+    action = args.action
+    if args.background_tasks and action != "serve":
+        parser.error("--background-tasks requires serve")
     if action == "serve":
-        serve()
+        serve(background=args.background_tasks)
     elif not DATABASE.is_file():
         raise SystemExit("Start python -m first_worker serve first")
     elif action == "work":
