@@ -16,6 +16,12 @@ test("the 19th of 20 sorted durations is the nearest-rank p95", () => {
   assert.deepEqual(output, { region: "São Paulo", requests: 20, p95Ms: 260, overBudget: 2 });
 });
 
+test("the registry pins the same report source under its installed filename", () => {
+  const manifest = JSON.parse(readFileSync(new URL("./report-job.json", import.meta.url), "utf8"));
+  const file = readFileSync(new URL("./src/report.ts", import.meta.url));
+  assert.deepEqual(manifest, { spec: "./report.mts#buildReport", sha256: hash("sha256", file) });
+});
+
 test("the worker picks up a request after the caller exits and keeps the original result", t => {
   const cwd = mkdtempSync(join(tmpdir(), "own function "));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));

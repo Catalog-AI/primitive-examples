@@ -28,7 +28,7 @@ export async function readResult(
     const { stdout } = await runFile(process.execPath, [worker, "result", id], {
       cwd: import.meta.dirname,
       encoding: "buffer",
-      env: {},
+      env: Object.create(null), // Pass no app settings to the reader.
       killSignal: "SIGKILL",
       maxBuffer: maxBytes + 1,
       timeout: timeoutMs,
