@@ -167,6 +167,8 @@ Look for `https://primitivesystems.dev/mcp`. The public connection needs no logi
 
 ## Claude Code
 
+[Check one worker against your deadlines](#can-one-worker-finish-in-time) before installing. The local example requires neither Claude nor a service account.
+
 ```sh
 claude plugin marketplace add https://github.com/primitivesystemsdev/examples.git
 claude plugin install primitive-systems@primitive-tools
@@ -175,9 +177,33 @@ claude mcp list
 
 Look for `plugin:primitive-systems:docs`. Start a new session after installation.
 
+To load the bundled skill directly, use its [plugin-qualified name](https://code.claude.com/docs/en/skills) in Claude Code. The standalone checklist and the public documentation connector are separate installations. For an older plugin, review the [update instructions](https://code.claude.com/docs/en/discover-plugins) first.
+
+```text
+/primitive-systems:primitive-background-jobs We have no worker. Six independent reports arrive together. Each needs 90 seconds of calculation. We can acknowledge immediately. Two files must be ready in 150 seconds and the other four in 600 seconds. Can one slot meet both promises? Use only these assumptions, without tools.
+```
+
+## Can one worker finish in time?
+
+**One slot misses the first deadline by 30 seconds.** It needs 180 seconds for the first two files. All six need 540 seconds, so checking only the ten-minute deadline hides the miss. Returning HTTP 202 acknowledges a request. It does not deliver a file.
+
+Check those numbers from the repository root with Node 24.20+ on the 24.x line. This [standalone calculator](../examples/worker-deadlines.mjs) stays outside the plugin. It needs no packages, network or credentials.
+
+```sh
+node examples/worker-deadlines.mjs 2x90@150 4x90@600
+```
+
+Each group gives a count, seconds per result and seconds from now until due. Use positive whole numbers and count every required result once. The calculator assumes an idle worker, all inputs ready now, one slot per job and no overhead. It sorts the deadlines and accumulates work through each one.
+
+- `one-slot-misses` means shorten the work, change the deadline or measure more parallel capacity. `slotLowerBound` is a necessary minimum. It cannot guarantee a schedule.
+- `shorten-or-split-a-job` means at least one calculation takes longer than its own window, even if it starts immediately.
+- `measure-end-to-end` means the ideal one-slot schedule fits in deadline order. Include queueing, startup, retry delays and delivery through the first authorized download in your next test.
+
+Check [actual capacity and scheduling limits](mcp.md#can-300-exports-finish-overnight) before choosing a service. A shared queue or jobs arriving later can change the outcome. Billed seconds and reserved credit are separate from execution time.
+
 ## Inspect a pinned version
 
-The [1.0.3 plugin release](https://github.com/primitivesystemsdev/examples/releases/tag/plugin-v1.0.3) includes a ZIP of the plugin directory and a SHA-256 checksum. Use the [tagged source](https://github.com/primitivesystemsdev/examples/tree/6960952f00e4d438c78540b95afecbccb2ffbec5/plugins/primitive-systems) to inspect the exact files. The marketplace commands above follow the public repository. The release ZIP and the signed SDK and CLI have separate versions.
+The [1.0.3 plugin release](https://github.com/primitivesystemsdev/examples/releases/tag/plugin-v1.0.3) includes a ZIP of the plugin directory and a SHA-256 checksum. Use the [tagged source](https://github.com/primitivesystemsdev/examples/tree/6960952f00e4d438c78540b95afecbccb2ffbec5/plugins/primitive-systems) to inspect the exact files. The marketplace commands above follow the public repository. The deadline example in the bundled skill was added after 1.0.3. The release ZIP and the signed SDK and CLI have separate versions.
 
 ## Check the result
 

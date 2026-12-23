@@ -17,7 +17,10 @@ assert.equal(o.name, c.name);
 assert.equal(o.plugins.length, 1);
 assert.equal(c.plugins.length, 1);
 for (const plugin of [cc, o.plugins[0], c.plugins[0]]) assert.equal(plugin.name, cfg.name);
-for (const item of [cc, c.plugins[0]]) assert.equal(item.version, cfg.version);
+for (const item of [cc, c.plugins[0]]) {
+  assert.equal(item.version, cfg.version);
+  assert.equal(item.description, cfg.description);
+}
 for (const source of [c.plugins[0].source, o.plugins[0].source.path]) {
   assert.equal(new URL(source + "/", repo).href, root.href);
 }
@@ -114,7 +117,7 @@ assert.equal(ui.supportURL, "https://primitivesystems.dev/support");
 // checksums verified against the publisher's index by verify-skills.mjs.
 const reviewed = {
   "diagnose-job-retries": "ba987f294624472acc0a5e7bf8e8504f9b9ed3a5b51d9112cfd1d380405a7c7c",
-  "primitive-background-jobs": "133cf5b8580cb3f7390bace3389ed9313412c33e1d1349cd6c3eb65a324de2ca",
+  "primitive-background-jobs": "c744cc3be2de32c8d1579cb9426cb19d7781c018274902bfcbae45c91e9d8f94",
 };
 for (const name of ["primitive-background-jobs", "diagnose-job-retries"]) {
   const skill = "skills/" + name + "/SKILL.md";

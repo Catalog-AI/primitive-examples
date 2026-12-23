@@ -18,7 +18,7 @@ Expect exit 0 and byte counts. Keys, input values, source snippets and filenames
 
 ## Check a sample in OpenCode
 
-Before wiring a first worker into your app, try a synthetic request with a large order ID. The optional [OpenCode V2 plugin](../opencode/job-input/index.js) reads one fixed file and passes the original bytes to the same checker. It has no package dependencies. Test the tool locally from the examples root without starting OpenCode or a model.
+Before wiring a first worker into your app, try a synthetic request with a large order ID. The optional [OpenCode V2 plugin](../opencode/job-input/index.js) reads one fixed file and passes the original bytes to the same checker. OpenCode supplies the host API. The check needs no separate dependencies. Test the tool locally from the examples root without starting OpenCode or a model.
 
 ```sh
 node --test opencode/job-input/index.test.js
@@ -31,6 +31,10 @@ For a local macOS or Linux project, review the plugin and checker in a trusted c
   "plugins": ["/absolute/path/to/examples/opencode/job-input"]
 }
 ```
+
+To use a [pinned Git source](https://opencode.ai/docs/plugins/) instead of an absolute path, review the [root package](../package.json) and both files in its `files` list at the same commit. Use `github:primitivesystemsdev/examples#<commit>` as the plugin entry, replacing `<commit>` with that full 40-character revision. OpenCode downloads the package. Keep the repository root as the target. Selecting only `opencode/job-input` leaves out the shared checker.
+
+If you use [Extension Manager](https://github.com/PixelQubed/opencode-extension-manager/blob/main/docs/sources.md#git-sources), the same repository and revision work as a custom Git source. Check the pinned commit in the install dialog. The examples package version does not identify the revision.
 
 Save `{"orderId":9007199254740993}` as `primitive-input.example.json` in the OpenCode project directory. The tool `primitive_check_job_input` takes no arguments. Expect `number` at line 1, column 12. If the job accepts string IDs, change the sample to `{"orderId":"9007199254740993"}` and check again. Expect `ok: true` and byte counts.
 
