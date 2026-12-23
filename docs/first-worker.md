@@ -12,7 +12,7 @@ Use Node 24.20+ on 24.x, npm 11 and Git. Review the [command](../examples/first-
 npm exec --ignore-scripts --yes --package=github:primitivesystemsdev/examples#main -- primitive-first-worker
 ```
 
-npm fetches the GitHub package into its cache. Replace `main` with the full commit you reviewed to pin the code. No account or API key is needed. The command runs locally with temporary SQLite files. It never submits a job or changes the app.
+npm fetches the GitHub package into its cache. Replace `main` with the full commit you reviewed to pin the code. No account or API key is needed. The command runs locally with temporary SQLite files. On a restricted runner, set `TMPDIR` (`TEMP` on Windows) to a writable local directory before starting npm. It never submits a job or changes the app.
 
 For a script, append `--json`. Check for a zero exit code, `schemaVersion` 1 and two cases. Each should show the first attempt exiting with 42 and its retry exiting with 0. The two record counts should be 1 and 2. Treat a failed check as inconclusive.
 

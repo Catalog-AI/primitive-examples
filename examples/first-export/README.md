@@ -50,7 +50,19 @@ Two workers can select the same pending row. The first to save wins. If a worker
 
 ## Change the calculation
 
-Start with `buildCsv` in [worker.mjs](worker.mjs). Keep it deterministic. Two workers can compute the same result at the same time. The conditional update lets only one save it. A charge or an email would need its own duplicate protection.
+Start with `buildExport` in [worker.mjs](worker.mjs). Push one entry per data record after the header. SQLite and the saved-run reader use the count of records you emit, even when you filter rows. Keep the calculation deterministic. Two workers can compute the same result at the same time. The conditional update lets only one save it. A charge or an email would need its own duplicate protection.
+
+Run the original tests before editing. If you plan to compare the TypeScript version, [set up the SDK and run its tests](#try-the-same-export-as-a-typescript-job) first too. Those tests pin the original sample. Check your new expected results independently before updating them.
+
+For a two-row export, set `rowCount` to `2` in `worker.mjs` and use a fresh ID. A completed ID still returns its saved result after a code change.
+
+```sh
+node worker.mjs request small 2027-02
+node worker.mjs work small
+node worker.mjs csv small
+```
+
+Expect two records and 67 bytes. The last line is `alice,2027-02,1,17`. For the TypeScript version, set `ROWS` to `2` in [the job](jobs/csv-export.ts) and run `node --test check-result-sdk.mjs` to compare both implementations offline.
 
 This is a single-user exercise. You start each worker yourself. The database stores the full CSV on disk and the worker builds it in memory. Keep the database, any sidecar files and the export private. Remove your test data when you're finished.
 

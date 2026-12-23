@@ -11,7 +11,7 @@ import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import { buildCsv } from "./worker.mjs";
+import { buildCsv, buildExport } from "./worker.mjs";
 
 const worker = fileURLToPath(new URL("./worker.mjs", import.meta.url));
 const database = "first-export.sqlite";
@@ -73,11 +73,12 @@ function countExports() {
   }
 }
 
-test("the calculation is a plain function", () => {
-  assert.equal(
-    buildCsv("2026-11", 2),
-    "account,month,row,total_cents\nalice,2026-11,0,0\nalice,2026-11,1,17\n",
-  );
+test("the calculation counts data records without the header", () => {
+  const header = "account,month,row,total_cents\n";
+  const csv = header + "alice,2026-11,0,0\nalice,2026-11,1,17\n";
+  assert.deepEqual(buildExport("2026-11", 0), { csv: header, rows: 0 });
+  assert.deepEqual(buildExport("2026-11", 2), { csv, rows: 2 });
+  assert.equal(buildCsv("2026-11", 2), csv);
 });
 
 test("two requests with one ID save one export and changed input is rejected", async () => {

@@ -1,5 +1,6 @@
 // Optional integration test with @primitivesystemsdev/sdk 0.2.0. All HTTP stays in memory.
 import assert from "node:assert/strict";
+import { hash } from "node:crypto";
 import { buffer } from "node:stream/consumers";
 import test from "node:test";
 import { Jobs } from "@primitivesystemsdev/sdk";
@@ -12,14 +13,13 @@ test("the SDK reads only the selected export, after completion and a matching mo
     versionId: "ver_" + "c".repeat(32), runId: "run_" + "d".repeat(32),
   };
   const origin = "https://primitivesystems.dev";
-  const sha256 = "0521686ea4ff8ff6890666933705c377ba11b5cbc4a9bc39f91a015d6b43b10e";
-  const file = { id: "art_" + "f".repeat(32), size: 2377880, digest: sha256 };
+  const file = { id: "art_" + "f".repeat(32) };
   let csv;
   const output = await job.run({ month: "2026-11" }, {
     signal: new AbortController().signal,
     artifacts: { async put(name, body, contentType) {
       csv = await buffer(body);
-      return Object.assign(file, { name, contentType });
+      return Object.assign(file, { name, contentType, size: csv.length, digest: hash("sha256", csv) });
     } },
   });
   const run = {
@@ -44,7 +44,11 @@ test("the SDK reads only the selected export, after completion and a matching mo
   run.output = output;
   run.artifacts = [{ ...file, id: "art_" + "e".repeat(32), name: "other.csv" }, file];
   await assert.rejects(read("2026-12"), /does not match/);
-  assert.deepEqual(await read("2026-11"), { status: "succeeded", rows: 100000, bytes: file.size, sha256 });
+  // This fixture has a header, one line per record and a final newline.
+  const rows = csv.toString().split("\n").length - 2;
+  assert.deepEqual(await read("2026-11"), {
+    status: "succeeded", rows, bytes: file.size, sha256: file.digest,
+  });
   const pair = [["GET", origin + "/v1/me"], ["GET", origin + "/v1/runs/" + run.id]];
   assert.deepEqual(reads, [...pair, ...pair, ...pair, ["GET", origin + "/v1/artifacts/" + file.id + "/download"]]);
 });
