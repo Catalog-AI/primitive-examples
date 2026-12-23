@@ -86,6 +86,43 @@ From the repository root, run the client tests on Node 24. They simulate the clo
 node --test python/wait-for-forecast.test.mjs
 ```
 
+## How can a Pydantic AI tool request a forecast and check it in another chat?
+
+Run the [offline walkthrough](test_forecast_tools.py) from the repository root.
+Use a separate Python 3.12 environment with SQLite. Only package installation
+needs a network connection.
+
+```sh
+python -m pip install --only-binary=:all: pydantic-ai-slim==2.84.0
+python -B python/test_forecast_tools.py
+```
+
+The five tests use Pydantic AI's [TestModel](https://pydantic.dev/docs/ai/testing/)
+and the existing in-memory HTTP fixture. No inference, account or job is needed.
+The forecast numbers are a fixture. [Run the calculation locally](../docs/inventory.md#run-the-local-example)
+to check them independently.
+
+[The tools](forecast_tools.py) keep approval and status separate.
+
+1. Build a frozen `Selection` in your app from the signed-in owner, saved stock
+   revision and database path. Neither tool takes model-supplied arguments.
+2. `request_forecast` raises [CallDeferred](https://pydantic.dev/docs/ai/deferred-tools/)
+   for a new revision. Keep the pending call on the server. Show the owner
+   the saved input, job version and maximum cost. Only your app calls
+   `resolve_request`, with `None` to decline or the exact approved revision.
+   A real approval can spend credits. Pass the deferred result and original
+   message history back to the requester to finish that turn.
+3. The app saves the receipt in SQLite and calls `refresh` separately to check
+   the saved run. A fresh `reader` turn needs no previous messages or API key.
+   It opens SQLite read-only and reports the last observed state. Without an
+   app refresh, a finished run can still appear pending. Set `share_counts`
+   only when the agent may see the validated stockout and trial counts.
+4. If the submission reply is lost, the reader reports `unconfirmed`. Check
+   Runs and reconcile the original request outside chat. Replaying the
+   approval cannot recover the missing receipt. If two approvals overlap,
+   the second checks the saved submission inside the SQLite transaction
+   before it can send anything to the worker.
+
 ## Verify a free hosted export from Python
 
 [This client](free_export.py) runs the built-in `worker-crash` job with 200 synthetic rows. It leaves your FastAPI app and inventory data local. You only need Python 3.11 or later. No package install, account, project key or payment method is required.

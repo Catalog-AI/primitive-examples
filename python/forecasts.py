@@ -117,14 +117,18 @@ def current(db, owner: int, revision: str) -> dict:
     return result
 
 
-def start(db, api: Inventory, owner: int, revision: str) -> dict:
+def start(
+    db, api: Inventory, owner: int, revision: str, *, retry_unconfirmed: bool = True
+) -> dict:
     """Explicit, cost-authorized start or retry. No database lock over the network."""
     if _bound(db, api, owner, revision)["run"]:
         return current(db, owner, revision)
     quote = api.estimate()
     with _write(db):
         row = _bound(db, api, owner, revision)
-        if row["run"]:
+        # Another approval can send while this one checks its quote.
+        # Only a caller authorized to reconcile may repeat that request.
+        if row["run"] or (row["sent"] is not None and not retry_unconfirmed):
             return current(db, owner, revision)
         now = int(time.time())
         if row["sent"] is None:
