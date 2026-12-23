@@ -131,7 +131,7 @@ A busy worker finishes its current call before checking again.
   your ID and run the `pending` command it prints before restarting.
   A persistently failing first request blocks later work.
 - **To resume**, start the same command again. The oldest pending request
-  goes first. For a Linux VPS, [start the worker with systemd](systemd/README.md).
+  goes first. On a Linux VPS, choose [systemd](systemd/README.md) or, if you already use it, [PM2](pm2/README.md).
 
 Use a trusted, quiet function that starts no other processes. At the limit
 the loop sends SIGKILL to its direct child and waits for it to close. Forcibly
