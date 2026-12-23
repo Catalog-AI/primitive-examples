@@ -18,12 +18,20 @@ const [mode, project, ...targets] = args;
 // This includes all generated metadata. Do not ignore or strip unknown fields.
 const githubRef = "1c8d8c0fa3f0806a2dc78775eea4d6eb149e726a";
 const implementation = "first-node-csv-worker";
-const workerRef = "8f6e0a1c22a05813a5874589dac04fca12fd3eb0";
+const previousRef = "8f6e0a1c22a05813a5874589dac04fca12fd3eb0";
+const previousWorker = implementation + "@" + previousRef;
+const workerRef = "264ef394656c39d15d70ad373f37b7743a7a31be";
 const pinnedWorker = implementation + "@" + workerRef;
 const legacyTag = implementation + "@skills-v1.0.1";
 const githubCopies = new Map([
   [pinnedWorker, {
     ref: workerRef,
+    source: "f08d9d8779168847a24447b7fd4bc0d72927d4adde137a99c683e6057b519d8f",
+    installed: "f0671079a95feb42addaa474e68a19eda9837b5f32458e815bdd8d897e78f25e",
+    size: 8076,
+  }],
+  [previousWorker, {
+    ref: previousRef,
     source: "1f1ef83d3c79c844c87ee434db8f48b6a8afcf127ccc4e2a5e59633d5d62c84d",
     installed: "cdeac8a5545da0d9d55c0cebd660ec74b522b1e3f83935148bd8bf27d45c2f9b",
     size: 6963,
@@ -74,12 +82,14 @@ async function read(path) {
 }
 // The implementation skill contains commands. It has its own reviewed pin and
 // is intentionally absent from the two read-only aliases on the public site.
-if ([implementation, legacyTag, pinnedWorker].includes(selection)) {
+if ([implementation, legacyTag, previousWorker, pinnedWorker].includes(selection)) {
   const dir = new URL("../skills/" + implementation + "/", import.meta.url);
   assert.deepEqual(await readdir(dir), ["SKILL.md"]);
-  // The 1.1.0 guide matches workerRef. Keep verifying released bytes as the skill evolves.
-  const version = selection === pinnedWorker ? "1.1.0" : "1.0.1";
-  const bytes = await readFile(new URL(`./fixtures/${implementation}-${version}.txt`, import.meta.url));
+  // Keep verifying earlier installs against their released source.
+  const version = selection === previousWorker ? "1.1.0" : "1.0.1";
+  const bytes = await readFile(selection === pinnedWorker
+    ? new URL("SKILL.md", dir)
+    : new URL(`./fixtures/${implementation}-${version}.txt`, import.meta.url));
   await checkCopies(implementation, bytes, "sha256:" + hash("sha256", bytes));
 }
 const skills = offline ? [] : JSON.parse(await read(index + "/index.json")).skills;
