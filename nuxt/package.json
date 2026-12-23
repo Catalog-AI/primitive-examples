@@ -1,0 +1,14 @@
+{
+  "name": "nuxt-feed-audit",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24.20.0 <25" },
+  "scripts": {
+    "build": "nuxt build",
+    "test": "node --test audit.test.mjs"
+  },
+  "dependencies": {
+    "@primitivesystemsdev/sdk": "0.2.0",
+    "nuxt": "4.7.1"
+  }
+}
