@@ -1,0 +1,8 @@
+{
+  "name": "@primitivesystemsdev/sv-first-worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./index.mjs" },
+  "peerDependencies": { "sv": "^1.12.1" }
+}

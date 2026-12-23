@@ -20,6 +20,7 @@ For a first run, [try the three-invoice example](../../docs/first-worker.md#star
 
 | What you need | How to run it |
 | --- | --- |
+| Save a report and stop the dev server | [Svelte CLI add-on](sv/README.md) adds a page to a new SvelteKit app so you can check the result after restarting. |
 | Finish the request you saved before closing the editor | [VS Code tasks or Neovim with Overseer](editor/README.md) run one ID at a time. |
 | Choose between apps with the same request ID | [Zed tasks](zed/README.md) select the invoice project by its open report file. |
 | Check a retry after the report code is gone | [IntelliJ IDEA or a connected coding agent](jetbrains/README.md) runs the invoice in a temporary queue. |
