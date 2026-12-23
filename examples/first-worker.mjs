@@ -7,7 +7,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 
-const usage = `Usage: primitive-first-worker [--json | --check-input | --init [--from ./file.ts#exportName] | --run-free-sample | --help]
+const usage = `Usage: primitive-first-worker [--json | --check-input | --init [--from ./file.ts#exportName [--name LABEL]] | --run-free-sample | --help]
 
 Stops a local worker after it saves a CSV, retries it with the same request ID,
 then repeats the exercise with a changed ID. Needs Node 24.20+ on the 24.x line.
@@ -21,6 +21,8 @@ then repeats the exercise with a changed ID. Needs Node 24.20+ on the 24.x line.
           Create first-job for your trusted .ts, .mts or .mjs function.
           Only work-next imports it. Review the code before running it.
           Request a job from Node with first-job/client.mjs.
+          Append --name v2 to create a separate first-job-v2 directory.
+          Use 1-32 lowercase letters, digits or hyphens. Start with a letter or digit.
   --help  Print this help without running anything
 
   --run-free-sample
@@ -62,10 +64,10 @@ function runCase(requestId, flags, records) {
   return { requestId, exits, records, rows, sha256 };
 }
 
-// Use a fixed new directory. A second call, including one against a symlink,
-// must fail before we open anything in it.
+// Create one directory directly under the app. An occupied name, including
+// a symlink, must fail before we open anything in it.
 // Write the adapter without loading app code, opening a database or reading a sample.
-async function installFunction(spec) {
+async function installFunction(spec, directory) {
   const { describeJob } = await import("./function-worker.mjs");
   const config = describeJob(process.cwd(), spec);
   const files = [
@@ -74,26 +76,26 @@ async function installFunction(spec) {
     ["client.mjs", readFileSync(new URL("./function-client.mjs", import.meta.url))],
     ["client.d.mts", readFileSync(new URL("./function-client.d.mts", import.meta.url))],
     ["check-job-input.mjs", readFileSync(new URL("./check-job-input.mjs", import.meta.url))],
-    ["README.md", readFileSync(new URL("./first-job.md", import.meta.url))],
+    ["README.md", readFileSync(new URL("./first-job.md", import.meta.url), "utf8").replaceAll("first-job/", directory + "/")],
     ["LICENSE", readFileSync(new URL("../LICENSE", import.meta.url))],
     [".gitignore", "*.sqlite*\n*.jsonl\n.env*\nnode_modules/\n"],
   ];
-  mkdirSync("first-job", { mode: 0o700 });
+  mkdirSync(directory, { mode: 0o700 });
   for (const [name, data] of files) {
-    writeFileSync("first-job/" + name, data, { flag: "wx", mode: 0o600 });
+    writeFileSync(directory + "/" + name, data, { flag: "wx", mode: 0o600 });
   }
-  console.log(`Created first-job. Review job.json and your code before running work-next.
+  console.log(`Created ${directory}. Review job.json and your code before running work-next.
 Use a private directory and a small, synthetic input. From this directory, run
 
-  node first-job/worker.mjs request demo-1 < sample.json
-  node first-job/worker.mjs work-next
-  node first-job/worker.mjs status demo-1
-  node first-job/worker.mjs result demo-1
+  node ${directory}/worker.mjs request demo-1 < sample.json
+  node ${directory}/worker.mjs work-next
+  node ${directory}/worker.mjs status demo-1
+  node ${directory}/worker.mjs result demo-1
 
-To request a job from your app, see first-job/client.mjs and first-job/README.md.`);
+To request a job from your app, see ${directory}/client.mjs and ${directory}/README.md.`);
 }
 
-async function installStarter(spec) {
+async function installStarter(spec, directory) {
   // npm exec can move from a subdirectory to the containing workspace root.
   // Use INIT_CWD only to detect that change, never as a destination.
   const { npm_lifecycle_event, INIT_CWD } = process.env;
@@ -102,7 +104,7 @@ async function installStarter(spec) {
     process.exitCode = 1;
     return;
   }
-  if (spec !== undefined) return installFunction(spec);
+  if (spec !== undefined) return installFunction(spec, directory);
   const files = [
     "worker.mjs", "worker.test.mjs", "README.md",
     "verify-job.mjs", "check-result.mjs", "check-result-sdk.mjs", "jobs/csv-export.ts", "jobs/csv-export.json",
@@ -128,7 +130,8 @@ async function installStarter(spec) {
 }
 
 const args = process.argv.slice(2);
-const custom = args.length === 3 && args[0] === "--init" && args[1] === "--from";
+const named = args.length === 5 && args[3] === "--name" && /^[a-z0-9][a-z0-9-]{0,31}$/.test(args[4]);
+const custom = args[0] === "--init" && args[1] === "--from" && (args.length === 3 || named);
 if ((!custom && args.length > 1) || (args.length === 1 && !["--json", "--check-input", "--init", "--run-free-sample", "--help"].includes(args[0]))) {
   console.error(`Unexpected arguments.\n\n${usage}`);
   process.exitCode = 2;
@@ -143,14 +146,19 @@ if ((!custom && args.length > 1) || (args.length === 1 && !["--json", "--check-i
     process.exitCode = 1;
   }
 } else if (args[0] === "--init") {
+  const directory = named ? `first-job-${args[4]}` : "first-job";
   try {
-    await installStarter(args[2]);
+    await installStarter(args[2], directory);
   } catch (error) {
-    console.error(error.code === "EEXIST"
-      ? "The destination already exists. Choose another working directory."
-      : custom
-      ? "Could not create first-job. Check the relative path, file and export name, then inspect any partial files."
-      : "Could not create the starter. Check the package and directory for missing or partial files.");
+    if (error.code === "EEXIST") {
+      console.error(custom
+        ? `${directory} already exists. Choose an unused --name for a separate queue.`
+        : "The destination already exists. Choose another working directory.");
+    } else {
+      console.error(custom
+        ? `Could not create ${directory}. Check the relative path, file and export name, then inspect any partial files.`
+        : "Could not create the starter. Check the package and directory for missing or partial files.");
+    }
     process.exitCode = 1;
   }
 } else if (args[0] === "--help") {

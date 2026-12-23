@@ -119,6 +119,23 @@ try {
   assert.deepEqual(invoke(`requestJob("sum-2", Buffer.from('{"a":1,"b":4}'))`), { ok: true, receipt: pending });
   assert.deepEqual(JSON.parse(run(process.execPath, job, "pending", "--after", "sum-1")), { ids: ["sum-2"], more: false });
   assert.deepEqual(JSON.parse(run(process.execPath, job, "work-next")), { ...done, id: "sum-2" });
+  // A source edit must leave old receipts readable without accepting new work.
+  writeFileSync(join(dir, "report.mjs"), "export function sum({ a, b }) { return a + b + 1; }");
+  assert.deepEqual(request(), done);
+  const queue = (worker) => execFileSync(process.execPath, [worker, "request", "sum-3"], {
+    cwd: dir, env, timeout: 10000, input: '{"a":2,"b":3}', stdio: "pipe",
+  });
+  assert.throws(() => queue(job), (error) =>
+    error.status === 1 && error.stderr.toString().includes("No new request saved"));
+  assert.deepEqual(JSON.parse(run(process.execPath, job, "pending")), { ids: [], more: false });
+  run(bin, "--init", "--from", "./report.mjs#sum", "--name", "v2");
+  const revised = "first-job-v2/worker.mjs";
+  assert.deepEqual(JSON.parse(queue(revised)), { id: "sum-3", status: "pending" });
+  assert.deepEqual(JSON.parse(run(process.execPath, revised, "work-next")), {
+    ...done, id: "sum-3", sha256: hash("sha256", "6"),
+  });
+  assert.equal(run(process.execPath, revised, "result", "sum-3").toString(), "6\n");
+  assert.equal(run(process.execPath, job, "result", "sum-1").toString(), "5\n");
   console.log(pkg.name, pkg.version, digest, "offline checks passed");
 } finally {
   rmSync(dir, { recursive: true, force: true });

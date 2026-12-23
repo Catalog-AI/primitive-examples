@@ -2,7 +2,7 @@
 // Use one trusted local project and a pure function. See the generated README.
 import { hash } from "node:crypto";
 import { lstatSync, readFileSync, statSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
@@ -62,12 +62,28 @@ function receipt(row) {
   return { id, status: "succeeded", bytes: Buffer.byteLength(result), sha256 };
 }
 
-async function calculate(config, row) {
-  if (row.binding !== JSON.stringify(config)) throw new Problem("The saved job definition changed.");
+function reviewedEntry(config) {
   const entry = locate(dirname(import.meta.dirname), config.spec);
   if (entry.sha256 !== config.sha256) {
     throw new Problem("The entry file changed. Restore the reviewed version to finish this request.");
   }
+  return entry;
+}
+
+function checkNewRequest(config) {
+  try {
+    reviewedEntry(config);
+  } catch {
+    throw new Problem(
+      "No new request saved. The reviewed entry changed or is unavailable. " +
+      "Restore it or initialize a separate worker with --init --from FILE#EXPORT --name LABEL.",
+    );
+  }
+}
+
+async function calculate(config, row) {
+  if (row.binding !== JSON.stringify(config)) throw new Problem("The saved job definition changed.");
+  const entry = reviewedEntry(config);
   // The caller explicitly runs work-next. This is normal Node execution with
   // the caller's permissions. Never run a module you don't trust.
   let module;
@@ -95,7 +111,7 @@ function explain(error, id) {
   const reason = error instanceof Problem ? error.message :
     "Could not calculate the request. Check the entry file, function and input fields.";
   return new Problem(safeId.test(id)
-    ? `${reason}\nRequest ${id} did not finish. Check the saved status.\nnode first-job/worker.mjs status ${id}`
+    ? `${reason}\nRequest ${id} did not finish. Check the saved status.\nnode ${basename(import.meta.dirname)}/worker.mjs status ${id}`
     : reason);
 }
 
@@ -119,6 +135,9 @@ async function run(args) {
     if (id) throw new Problem("No saved request has this ID.");
     return { ids: [], more: false };
   }
+  // Avoid creating even an empty queue when the very first request is stale.
+  const newDatabase = action === "request" && !statSync(path, { throwIfNoEntry: false });
+  if (newDatabase) checkNewRequest(config);
   const db = new DatabaseSync(path, { readOnly, timeout: 5000 });
   try {
     if (!readOnly) db.exec(`CREATE TABLE IF NOT EXISTS requests (
@@ -135,9 +154,14 @@ async function run(args) {
     }
     const get = db.prepare("SELECT * FROM requests WHERE id = ?");
     if (action === "request") {
-      db.prepare("INSERT INTO requests(id,binding,input) VALUES (?,?,?) ON CONFLICT(id) DO NOTHING")
-        .run(id, binding, input);
-      const saved = get.get(id);
+      // A replay must still recover its receipt when the source has moved.
+      let saved = get.get(id);
+      if (!saved) {
+        if (!newDatabase) checkNewRequest(config);
+        db.prepare("INSERT INTO requests(id,binding,input) VALUES (?,?,?) ON CONFLICT(id) DO NOTHING")
+          .run(id, binding, input);
+        saved = get.get(id);
+      }
       if (saved.input !== input || saved.binding !== binding) {
         throw new Problem("This ID already belongs to another request. Check the saved result first.");
       }
