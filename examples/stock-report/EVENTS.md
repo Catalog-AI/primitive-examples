@@ -6,7 +6,9 @@ pending, the browser reconnects and Hono checks the current session and stock co
 
 ## Try it locally
 
-Follow the [stock report setup](README.md). Put [events.mts](events.mts) and
+Follow the [stock report setup](README.md), which pins `@primitivesystemsdev/first-worker@0.8.0`.
+For an older queue, use the [upgrade steps](README.md#upgrade-an-existing-setup).
+Put [events.mts](events.mts) and
 [visit-events.mts](visit-events.mts) beside `reports.mts`. Use the demo queue with no other
 pending requests and no worker running. From `stock-report/`, run
 
@@ -14,7 +16,8 @@ pending requests and no worker running. From `stock-report/`, run
 node visit-events.mts before
 ```
 
-The caller discards the POST reply, recovers with GET and prints `data: pending`. In another
+The caller discards the POST reply, repeats the same POST to confirm the count,
+then reads the event and prints `data: pending`. In another
 terminal in the same directory, run
 
 ```sh
@@ -39,9 +42,13 @@ const report = stockReport({ authenticate: activeShopId, readCount: closedCountF
 app.on(["POST", "GET"], "/stock/:revision", stockReportEvents(report));
 ```
 
-After requesting revision 41, open a same-origin page with this markup. If the POST reply
-was lost, check `GET /stock/41` first. A 202 or 200 confirms the request. A 503 is inconclusive.
-Keep the [same revision on retry](README.md#mount-the-handler) and keep POST out of the page listener.
+After a 202 or 303 from the POST for revision 41, open a same-origin page with this markup. If the
+reply was lost, repeat the [same POST](README.md#mount-the-handler). A pending GET cannot
+confirm which count was saved. A 503 is inconclusive. Keep POST out of the page listener.
+
+On a 409, don't open the page or retry. The revision was saved with a different count or job
+definition. The stream doesn't report conflicts. It can show `pending` for the earlier request, then
+fail with 503 when that report doesn't match the current count.
 
 ```html
 <p id="status">Checking the report</p>
