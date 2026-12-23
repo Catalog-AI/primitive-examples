@@ -223,27 +223,31 @@ For a pinned copy, review the [1.0.4 plugin ZIP and SHA-256 checksum](https://gi
 
 [Install the plugin from this repository](docs/plugins.md) for the two checklists and the [read-only MCP server](https://primitivesystems.dev/agents#documentation-mcp). Ask about a workload, estimate a retry, or diagnose duplicate writes using a local synthetic example. [Try all five tools](docs/mcp.md) with `node examples/estimate-job.mjs` and check a 300-job cost estimate. You can also install just one skill.
 
-### Build a first CSV worker with Claude Code or GitHub Copilot
+<a name="build-a-first-csv-worker-with-claude-code-or-github-copilot"></a>
 
-Using Cursor, OpenCode, Codex or Copilot? [Install the pinned guide once for all four](docs/plugins.md#build-a-first-csv-export-worker). In OpenCode you can also [check a sample and run the function in a fresh terminal](docs/check-job-input.md#run-the-checked-sample-as-a-first-background-job).
+### Install the first Node.js worker skill in your project
 
-[Review the standalone skill](skills/first-node-csv-worker/SKILL.md). Start with a function from your app or a CSV export. Check the saved result before repeating the request. The [versioned release](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.2.0) includes checksums and a pinned GitHub CLI install.
+[Review the Node skill](skills/first-node-csv-worker/SKILL.md). Start with the editable TypeScript example, your own function or a CSV export. For Python, [install the FastAPI skill](docs/plugins.md#try-a-first-fastapi-worker).
 
-Using FastAPI? [Install the Python skill](docs/plugins.md#try-a-first-fastapi-worker) or [follow the guide](skills/first-fastapi-worker/SKILL.md). Stop the API and check the saved result against a direct call.
+**For a specific version**, [preview and install the pinned Node guide](docs/plugins.md#build-a-first-csv-export-worker) with GitHub CLI. Without a GitHub login on the project machine, [copy one guide from the 1.6.1 release](docs/offline-skills.md).
 
-In Claude Code, [install the worker plugin for this checkout](docs/plugins.md#build-a-worker-in-claude-code) for the CSV export, FastAPI forecast and approved tool call.
-
-For the Node.js worker skill alone, choose a client below and run the command in a trusted project. The installer copies the guide into your project and may update the skill lockfile. The worker CLI is a separate npm download. Review the starter separately before creating any files.
+**For a project copy with the skills CLI**, select the repository and skill by name. This gets the current guide from GitHub. Check for an existing copy first. Run this from a trusted project, changing `codex` to your client.
 
 ```sh
-npx --ignore-scripts skills@1.11.0 add primitivesystemsdev/examples --skill first-node-csv-worker --agent claude-code --copy
+npx --ignore-scripts skills@1.11.0 add primitivesystemsdev/examples --skill first-node-csv-worker --agent codex --copy
 ```
 
-```sh
-npx --ignore-scripts skills@1.11.0 add primitivesystemsdev/examples --skill first-node-csv-worker --agent github-copilot --copy
-```
+| Client for `--agent` | File to review |
+| --- | --- |
+| `codex`, `cursor`, `opencode` or `github-copilot` | `.agents/skills/first-node-csv-worker/SKILL.md` |
+| `claude-code` | `.claude/skills/first-node-csv-worker/SKILL.md` |
+| `windsurf` | `.windsurf/skills/first-node-csv-worker/SKILL.md` |
 
-Try asking “Can my report finish after I close the terminal? Use a synthetic sample and compare the saved result with a direct call. Leave the route unchanged.”
+The installer can also change `skills-lock.json`. Review the diff before using the skill. Installing the worker itself requires a separate npm download.
+
+Try asking “Can my report finish after I close the terminal? Use a synthetic sample, save one request and compare the result with a direct call. Leave the route unchanged.”
+
+In OpenCode, [check a sample and run it in a fresh terminal](docs/check-job-input.md#run-the-checked-sample-as-a-first-background-job). For all three implementation guides in Claude Code, [install the worker plugin](docs/plugins.md#build-a-worker-in-claude-code).
 
 ### Let someone close the chat while a tool runs
 

@@ -1,5 +1,7 @@
 # Use Primitive Systems from a coding agent
 
+**Building your first worker?** Install the [Node](#build-a-first-csv-export-worker) or [FastAPI](#try-a-first-fastapi-worker) guide in a trusted project. If the project machine has no GitHub login, [transfer one reviewed skill offline](offline-skills.md).
+
 [Connect just the public documentation server to one project](mcp-clients.md#connect-one-project) in Codex or Claude Code to compare a slow TypeScript job with your current worker. No Primitive account or plugin is required. If you prefer to stay offline, [add the two checklists](#compare-workers-inside-a-project) instead.
 
 The optional `primitive-systems` plugin bundles [two read-only skills](../plugins/primitive-systems/skills/) and [the same documentation server](https://primitivesystems.dev/agents#documentation-mcp). Its five read-only tools can search and fetch public guides, check limits, retrieve examples and estimate compute. The server cannot read a project, submit work or buy credit. A client can still have its own shell and network permissions. Review the [plugin files](../plugins/primitive-systems/) before installing. Keep private data, credentials, source code and actual job inputs out of documentation queries.
@@ -106,7 +108,7 @@ node examples/verify-skills.mjs --offline --gh-installed "$stage" "$skill@$rev" 
 
 Review the staged `$stage/.agents/skills/first-node-csv-worker/SKILL.md`. Back up the old file outside the project, replace only that file in the chosen client's folder and repeat the project check. If verification fails, restore the backup. Leave other skills alone.
 
-For a plain copy instead, see the [skills CLI commands](../README.md#build-a-first-csv-worker-with-claude-code-or-github-copilot).
+For a plain copy instead, see the [skills CLI commands](../README.md#install-the-first-nodejs-worker-skill-in-your-project).
 
 ## Build a worker in Claude Code
 
