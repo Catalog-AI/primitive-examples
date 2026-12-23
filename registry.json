@@ -7,7 +7,7 @@
       "name": "ai-sdk-chat",
       "type": "registry:item",
       "title": "Approve an inventory simulation in AI SDK Chat",
-      "description": "Ask once, run a local SQLite worker and reopen the result. Requires an AI SDK 7 React app. Reserve an empty inventory-chat/ directory first.",
+      "description": "Approve a background job. Run the local SQLite background worker and reopen the result. Requires an AI SDK 7 React app. Reserve an empty inventory-chat/ directory first.",
       "files": [
         {
           "path": "examples/ai-sdk-chat/.gitignore",
