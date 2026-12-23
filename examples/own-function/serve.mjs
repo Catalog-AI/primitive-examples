@@ -98,6 +98,11 @@ function command(directory) {
     : "node worker.mjs";
 }
 
+export function supportsNode(version) {
+  const [major, minor] = version.split(".").map(Number);
+  return (major === 24 && minor >= 20) || (major === 26 && minor >= 3);
+}
+
 async function main(args, installed) {
   const root = installed ? dirname(import.meta.dirname) : import.meta.dirname;
   const stop = new AbortController();
@@ -112,15 +117,14 @@ async function main(args, installed) {
 
   let options;
   try { options = readOptions(args, installed); } catch { /* Never echo invalid arguments. */ }
-  const [major, minor] = process.versions.node.split(".").map(Number);
-  if (!options || !["darwin", "linux"].includes(process.platform) || major !== 24 || minor < 20) {
+  if (!options || !["darwin", "linux"].includes(process.platform) || !supportsNode(process.versions.node)) {
     process.exitCode = 2;
     const usage = installed
       ? `Usage: ${command(installed)} serve [--timeout-ms 1-3600000]`
       : `Usage: node serve.mjs [--name LABEL] [--timeout-ms 1-3600000]
 Use the label from --init --from FILE#EXPORT --name LABEL.`;
     return say(process.stderr, `${usage}
-Needs macOS or Linux and Node 24.20+ on the 24.x line.`);
+Needs macOS or Linux and Node 24.20+ on 24.x or 26.3+ on 26.x.`);
   }
   const { directory, timeoutMs } = options;
   const { signal } = stop;

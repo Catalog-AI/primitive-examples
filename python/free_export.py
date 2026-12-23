@@ -20,7 +20,7 @@ OFFLINE_NOTE = (
 )
 
 
-# Messages are fixed strings plus an HTTP status. Paths, IDs, the token,
+# Messages are fixed strings plus an HTTP status or poll count. Paths, IDs, the token,
 # upstream bodies and raw exceptions never reach CLI output.
 class TrialError(Exception):
     def __init__(self, reason, status=None, stage="trial"):
@@ -105,10 +105,24 @@ def parse(data):
     return value
 
 
-def run_free_sample(send=None, wait=None, clock=time.monotonic):
+def progress(text):
+    """Print one progress line when stderr is a terminal."""
+    if sys.stderr.isatty():
+        print(text, file=sys.stderr, flush=True)
+
+
+def run_free_sample(send=None, wait=None, clock=time.monotonic, show=None):
     """Run one hosted sample and return checks that contain no IDs and no token."""
     send, wait = send or https_send, wait or time.sleep
     token, routes = None, {JOB}
+
+    def note(text):
+        # A broken display must never interrupt the run or its cleanup.
+        try:
+            if show:
+                show(text)
+        except Exception:
+            pass
 
     def call(method, path, body=None, key=None, anonymous=False, cap=JSON_CAP):
         headers = {}
@@ -134,6 +148,7 @@ def run_free_sample(send=None, wait=None, clock=time.monotonic):
             raise TrialError("Unexpected HTTP status", status)
         return parse(data)
 
+    note("Starting the hosted sample. This can take a few minutes.")
     try:
         trial = fetch("POST", "/v1/trials", 201, body=b"{}")
         check(is_id(trial.get("id"), "tr") and type(trial.get("token")) is str
@@ -158,6 +173,7 @@ def run_free_sample(send=None, wait=None, clock=time.monotonic):
         # The second POST is a deliberate replay with the same key and body, never a second job.
         replay = fetch("POST", JOB, 202, **submission)
         check(same_run(replay), "Replay changed the run")
+        note("Replay returned the same run. Waiting for it to finish.")
         run_path = "/v1/runs/" + first["id"]
         routes.update({run_path, run_path + "/evidence"})
         for poll in range(POLLS):
@@ -167,9 +183,12 @@ def run_free_sample(send=None, wait=None, clock=time.monotonic):
                 break
             check(run.get("status") in ACTIVE, "Run ended without success")
             if poll + 1 < POLLS:
+                if (poll + 1) % 10 == 0:
+                    note(f"Still active after {poll + 1} checks.")
                 wait(PAUSE)
         check(exact(run.get("status"), "succeeded") and exact(run.get("costMicroUsd"), 0),
               "A free result was not confirmed")
+        note("Verifying the run evidence and file.")
         proof = fetch("GET", run_path + "/evidence")
         check(exact(proof.get("runId"), first["id"]) and exact(proof.get("status"), "succeeded")
               and exact(proof.get("costMicroUsd"), 0), "Evidence mismatch")
@@ -212,6 +231,7 @@ def run_free_sample(send=None, wait=None, clock=time.monotonic):
     except TrialError as caught:
         error = caught
     finally:
+        note("Requesting trial deletion.")
         try:
             removed = fetch("DELETE", trial_path)
             check(exact(removed.get("status"), "deleting") and exact(removed.get("id"), trial["id"]),
@@ -235,7 +255,7 @@ def main(argv=None):
         print(OFFLINE_NOTE)
         return 0 if args in ([], ["-h"], ["--help"]) else 2
     try:
-        print(json.dumps(run_free_sample(), indent=2))
+        print(json.dumps(run_free_sample(show=progress), indent=2))
         return 0
     except Exception as error:
         print(failure_message(error), file=sys.stderr)

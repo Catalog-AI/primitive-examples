@@ -1,6 +1,6 @@
 # Run your function after the caller exits
 
-Use a trusted local project and Node 24.20+ on the 24.x line. Check the relative entry path, export name and entry file digest in `job.json`. Keep the function and its dependencies unchanged until the work finishes. The digest covers the entry file only. Use an ESM `.mjs`, `.mts` or `.ts` file Node can load without a build. In a CommonJS package, use `.mts` for ESM TypeScript. The worker calls the export with one JSON value and awaits the return value.
+Use a trusted local project and Node 24.20+ on 24.x or 26.3+ on 26.x. Check the relative entry path, export name and entry file digest in `job.json`. Keep the function and its dependencies unchanged until the work finishes. The digest covers the entry file only. Use an ESM `.mjs`, `.mts` or `.ts` file Node can load without a build. In a CommonJS package, use `.mts` for ESM TypeScript. The worker calls the export with one JSON value and awaits the return value.
 
 ## Check the module before saving a request
 
@@ -107,7 +107,7 @@ node queue.mjs "$request_id" &&
 
 ## Keep a worker running
 
-For a laptop or VPS with a persistent local disk, start **one** foreground worker from the app root. Use macOS or Linux and Node 24.20+ on 24.x. Review the function first.
+For a laptop or VPS with a persistent local disk, start **one** foreground worker from the app root. Use macOS or Linux and Node 24.20+ on 24.x or 26.3+ on 26.x. Review the function first.
 
 ```sh
 node first-job/worker.mjs serve --timeout-ms 120000

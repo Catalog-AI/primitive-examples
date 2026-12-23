@@ -24,6 +24,19 @@ DIGEST = "276d2b32265d750026b009ccb6ae35e79b2d5d275381799a22b6e488c1182179"  # F
 SWAPS = {"total": (b"200,2000", b"200,2001"), "identifiers": (b"200,2000", b"201,2000"),
          "order": (b"1,10\n2,20", b"2,20\n1,10")}
 CLEANUP = [f"DELETE {TRIAL_PATH}", f"GET {TRIAL_PATH}"]
+STARTED = "Starting the hosted sample. This can take a few minutes."
+REPLAYED = "Replay returned the same run. Waiting for it to finish."
+VERIFYING, DELETING = "Verifying the run evidence and file.", "Requesting trial deletion."
+
+
+class Terminal(io.StringIO):
+    def isatty(self):
+        return True
+
+
+class BrokenTerminal(Terminal):
+    def write(self, text):
+        raise OSError(SECRET)
 
 
 def reply(value, status=200):
@@ -37,6 +50,7 @@ class FakeService:
         self.t, self.faults, self.csv = test, set(faults), CSV
         self.calls, self.events, self.waits = [], [], []
         self.deleted, self.polls, self.last = False, 0, None
+        self.active_polls = 1
         for fault, (old, new) in SWAPS.items():
             if fault in self.faults:
                 self.csv = CSV.replace(old, new)
@@ -93,7 +107,7 @@ class FakeService:
         t.assertEqual((method, set(headers), body), ("GET", {"Authorization"}, None))
         if path == RUN_PATH:
             self.polls += 1
-            if self.polls == 1 or "stuck" in f:
+            if self.polls <= self.active_polls or "stuck" in f:
                 return reply({**RECEIPT, "status": "retry_wait"})
             if "redirect" in f:
                 return 302, b""
@@ -240,6 +254,63 @@ class FreeExportTest(unittest.TestCase):
                 self.assertIn("HTTP 429", err.getvalue())
             for secret in (TRIAL, RUN, FILE, SECRET):
                 self.assertNotIn(secret, out.getvalue() + err.getvalue())
+
+    def run_cli(self, err, *faults):
+        service, out = FakeService(self, *faults), io.StringIO()
+        with mock.patch.object(fe, "https_send", service.send), \
+                mock.patch.object(fe.time, "sleep", service.waits.append), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = fe.main(["--run-free-sample"])
+        return service, code, out.getvalue()
+
+    def test_progress_order_during_delayed_success(self):
+        service = FakeService(self)
+        service.active_polls = 20
+        fe.run_free_sample(service.send, service.waits.append, show=service.events.append)
+        polls = [f"GET {RUN_PATH}"] * 10
+        self.assertEqual(service.events, [
+            STARTED, "POST /v1/trials", f"POST {JOB}", f"POST {JOB}", REPLAYED,
+            *polls, "Still active after 10 checks.", *polls, "Still active after 20 checks.",
+            f"GET {RUN_PATH}", VERIFYING, f"GET {RUN_PATH}/evidence", f"GET {DOWNLOAD}", f"GET {DOWNLOAD}",
+            DELETING, *CLEANUP])
+        self.assertEqual(service.waits, [5] * 20)
+
+    def test_progress_needs_a_terminal_and_leaves_stdout_alone(self):
+        results = []
+        for err, lines in ((io.StringIO(), []), (Terminal(), [STARTED, REPLAYED, VERIFYING, DELETING])):
+            service, code, out = self.run_cli(err)
+            self.assertEqual((code, err.getvalue().splitlines()), (0, lines))
+            result = json.loads(out)
+            result.pop("elapsedMs")
+            results.append((result, service.events, service.waits))
+        self.assertEqual(*results)
+
+    def test_progress_on_failure_makes_no_early_claims(self):
+        checks = [f"Still active after {n} checks." for n in range(10, fe.POLLS, 10)]
+        for fault, lines in (("replay", []), ("terminal", [REPLAYED]), ("stuck", [REPLAYED, *checks])):
+            with self.subTest(fault):
+                err = Terminal()
+                service, code, out = self.run_cli(err, fault)
+                self.assertEqual((code, out, service.events[-2:]), (1, "", CLEANUP))
+                shown = err.getvalue().splitlines()
+                self.assertEqual(shown[:-1], [STARTED, *lines, DELETING])
+                self.assertIn("revocation confirmed", shown[-1])
+                for secret in (TRIAL, RUN, FILE, SECRET):
+                    self.assertNotIn(secret, err.getvalue())
+
+    def test_broken_progress_never_interrupts_requests_or_cleanup(self):
+        expected = self.run_cli(io.StringIO())[0].events
+        for err in (BrokenTerminal(), None):
+            with self.subTest(err):
+                service, code, out = self.run_cli(err)
+                self.assertEqual((code, service.events), (0, expected))
+                self.assertTrue(json.loads(out)["tokenRevoked"])
+        service, show = FakeService(self, "terminal"), mock.Mock(side_effect=OSError(SECRET))
+        with self.assertRaisesRegex(fe.TrialError, "Run ended without success") as caught:
+            fe.run_free_sample(service.send, service.waits.append, show=show)
+        show.assert_called_with(DELETING)
+        self.assertTrue(caught.exception.revoked)
+        self.assertEqual(service.events[-2:], CLEANUP)
 
     def test_transport_pins_origin_and_tls_ignores_proxies_and_caps_reads(self):
         response = mock.Mock(status=302)

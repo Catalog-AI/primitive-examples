@@ -74,8 +74,10 @@ const log = (event) => appendFileSync(${JSON.stringify(log)}, event + "\\n");
 log("import");
 const failure = new Error("HTTP 429. ${canary}");
 if (${fault === "load"}) throw failure;
-export async function runFreeSample(...options) {
-  log("run with " + options.length + " arguments");
+export function terminalProgress() {}
+export async function runFreeSample(options) {
+  if (Object.keys(options).join() !== "progress" || options.progress !== terminalProgress) throw failure;
+  log("run with terminal progress");
   if (${fault === "run"}) throw failure;
   return ${JSON.stringify(sample)};
 }
@@ -380,7 +382,7 @@ test("--run-free-sample runs the hosted client exactly once", (t) => {
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stderr, "");
   assert.equal(result.stdout, JSON.stringify(sample, null, 2) + "\n");
-  assert.equal(readFileSync(log, "utf8"), "import\nrun with 0 arguments\n");
+  assert.equal(readFileSync(log, "utf8"), "import\nrun with terminal progress\n");
   assert.equal(existsSync(marker), false);
 });
 
@@ -391,7 +393,7 @@ test("a failed hosted sample prints only the sanitized message and is not retrie
   assert.equal(result.status, 1);
   assert.equal(result.stdout, "");
   assert.equal(result.stderr, sanitized + "\n");
-  assert.equal(readFileSync(log, "utf8"), "import\nrun with 0 arguments\n");
+  assert.equal(readFileSync(log, "utf8"), "import\nrun with terminal progress\n");
 });
 
 test("a hosted client that cannot load fails without details", (t) => {

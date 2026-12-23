@@ -26,7 +26,7 @@ assert.equal(process.version, "v24.20.0");
 assert.equal(pkg.name, "@primitivesystemsdev/first-worker");
 assert.equal(pkg.license, "MIT");
 assert.notEqual(pkg.private, true);
-assert.equal(pkg.engines.node, ">=24.20.0 <25");
+assert.equal(pkg.engines.node, ">=24.20.0 <25 || >=26.3.0 <27");
 assert.equal(pkg.publishConfig.access, "public");
 assert.deepEqual(pkg.bin, { "primitive-first-worker": cli });
 assert.deepEqual(pkg.files.toSorted(), files.toSorted());

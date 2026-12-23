@@ -38,6 +38,7 @@ function service(fault) {
   return {
     events,
     wait: async () => {},
+    progress: null,
     request: async (
       url,
       { method, headers, body, redirect, credentials, signal },
@@ -378,6 +379,50 @@ test("hide unexpected exceptions and still clean up", async () => {
   mock.wait = async () => drop();
   await rejectsWith(mock, "Unexpected client failure", "revocation confirmed");
 });
+test("report a delayed success with fixed text in order", async () => {
+  const mock = altered({
+    [poll]: edit((v, call) => (v.status = call <= 20 ? "running" : "succeeded")),
+  });
+  mock.progress = (text) => mock.events.push(text);
+  await runFreeSample(mock);
+  assert.equal(mock.events.filter((e) => e === poll).length, 21);
+  assert.deepEqual(
+    mock.events.filter((e) => e !== poll),
+    [
+      "Starting the hosted sample. This can take a few minutes.",
+      admit,
+      submit,
+      submit,
+      "The retry found the same run. Waiting for it to finish.",
+      "Still waiting after 10 of up to 100 checks.",
+      "Still waiting after 20 of up to 100 checks.",
+      "The run finished. Checking the write count and file.",
+      evidence,
+      download,
+      download,
+      "Requesting trial cleanup.",
+      remove,
+      recheck,
+    ],
+  );
+});
+for (const [name, progress] of [
+  ["throws", drop],
+  ["rejects", async () => drop()],
+  ["returns a broken thenable", () => ({ then: drop })],
+]) {
+  test("keep requests and cleanup unchanged when progress " + name, async () => {
+    const quiet = service();
+    await runFreeSample(quiet);
+    const mock = Object.assign(service(), { progress });
+    assert.equal((await runFreeSample(mock)).tokenRevoked, true);
+    assert.deepEqual(mock.events, quiet.events);
+
+    const failed = Object.assign(altered({ [submit]: drop }), { progress });
+    await rejectsWith(failed, "Network or TLS failure", "revocation confirmed");
+    assert.deepEqual(failed.events, [admit, submit, remove, recheck]);
+  });
+}
 test("leave unchecked backend and timing fields out of the result", async () => {
   const result = await runFreeSample(
     altered({

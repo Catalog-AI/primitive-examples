@@ -2,7 +2,7 @@
 
 An export request should survive the process that received it. Here the request and the finished CSV live in the same SQLite row. You can stop between commands, switch terminals and keep going from the same directory.
 
-Use Node 24.20+ on the 24.x line in a private local directory. The worker uses synthetic data. The SQLite worker runs locally with no external packages, credentials or network access.
+Use Node 24.20+ on 24.x or 26.3+ on 26.x in a private local directory. The worker uses synthetic data. The SQLite worker runs locally with no external packages, credentials or network access.
 
 ## Request a report and close the terminal
 
@@ -74,7 +74,7 @@ If a calculation needs to outlive the machine that received the request, [compar
 
 The [optional job](jobs/csv-export.ts) runs the same calculation and streams the CSV to an artifact. SQLite stays in the app. The job receives only the month, uses a fixed synthetic account and returns the artifact ID. The hosted runtime has no internet access.
 
-Use a **fresh generated starter** with its own private `package.json`. Review the code, then run the following inside `first-export`. The install downloads the public SDK. The comparison runs offline.
+For this SDK walkthrough use Node 24.20+ on 24.x. Use a **fresh generated starter** with its own private `package.json`. Review the code, then run the following inside `first-export`. The install downloads the public SDK. The comparison runs offline.
 
 ```sh
 npm install --workspaces=false --ignore-scripts --save-exact @primitivesystemsdev/sdk@0.2.0 &&
