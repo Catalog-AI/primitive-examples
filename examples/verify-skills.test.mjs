@@ -91,7 +91,14 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
   assert.ok(guide.includes(previousRef));
   const pinned = new URL("./fixtures/first-node-csv-worker-1.1.0.txt", import.meta.url);
   const pinnedTree = "5a30a269b0165c245e6418b22733c451701bf05e";
-  const current = installed(file, rev, "4294cc09b3fb22b03e71eba5890e4b330e912ef3", true);
+  const released = new URL("./fixtures/first-node-csv-worker-1.3.0.txt", import.meta.url);
+  const releasedRef = "264ef394656c39d15d70ad373f37b7743a7a31be";
+  const releasedTree = "4294cc09b3fb22b03e71eba5890e4b330e912ef3";
+  assert.ok(guide.includes(releasedRef));
+  const current = installed(file, rev, "ce0a4a839e56888114d9c560313fcd58211ee9f5", true);
+  writeFileSync(file, installed(file, releasedRef, releasedTree, true));
+  assert.notEqual(run(name + "@" + releasedRef).status, 0);
+  writeFileSync(file, current);
   // New contents with the old pin and tree must still be rejected.
   writeFileSync(file, installed(file, previousRef, pinnedTree, true));
   assert.notEqual(run(name + "@" + previousRef).status, 0);
@@ -100,6 +107,7 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
     [name, installed(previous, "fec546c12838c6d315748eb86bcc35762f2ba2db", tree)],
     [name + "@skills-v1.0.1", installed(previous, "refs/tags/skills-v1.0.1", tree)],
     [name + "@" + previousRef, installed(pinned, previousRef, pinnedTree, true)],
+    [name + "@" + releasedRef, installed(released, releasedRef, releasedTree, true)],
     [selected, current],
   ]) {
     writeFileSync(file, text);
