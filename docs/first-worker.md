@@ -241,10 +241,11 @@ In a trusted local Node.js or Next.js app, import `requestCsv` and `csvStatus` f
 
 Pick an ID that survives the next attempt. Keep it separate from the check that a caller can see the result.
 
+- **A CSV import into SQLite** needs a separate receipt for the database write. [Stop after validation](../examples/csv-import-worker/README.md) or [resume a large file after 500 records](../examples/csv-import-worker/stream/README.md). A worker can finish while the app still has rows to save.
 - **A CSV upload** can arrive with a different filename or multipart boundary. The [Fastify route](../examples/fastify-report/README.md#upload-a-csv-from-a-form) hashes the file bytes and scopes the job to the signed-in owner. Try a second upload with a new filename. You should get the same report.
 - **A completed GitHub Actions job** already has a delivery ID. The [webhook receiver](../examples/workflow-job-report/README.md) saves the step timings and exits. Drop its reply, run the worker and read the slowest step before redelivering the event.
 
-Both examples use a local queue. To pick up later requests automatically while a terminal stays open, run the [foreground worker](../examples/own-function/README.md#keep-a-worker-running-in-a-terminal) beside the generated directory.
+The upload and webhook examples use a local queue. To pick up their later requests automatically while a terminal stays open, run the [foreground worker](../examples/own-function/README.md#keep-a-worker-running-in-a-terminal) beside the generated directory.
 
 ## Queue a report from a React Router action
 
