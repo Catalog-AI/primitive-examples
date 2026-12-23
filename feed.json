@@ -13,6 +13,54 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/89f44d5f38ff411d6e1ad1da7ac93cb97468f814",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/89f44d5f38ff411d6e1ad1da7ac93cb97468f814/python/first_worker/README.md",
+      "title": "How can a FastAPI background task finish if the API stops after HTTP 202?",
+      "content_text": "Use a separate worker. Approve the local SQLite forecast and stop FastAPI. Run python -m first_worker work in a second terminal, restart the API and GET the same status path. Expect 49,415 stockout months in 100,000 simulations.",
+      "date_published": "2026-12-23T08:12:33Z",
+      "tags": [
+        "fastapi",
+        "python",
+        "sqlite"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/cbeaec7ae900c1950598c52dd3ed1a9d241e6f7e",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/cbeaec7ae900c1950598c52dd3ed1a9d241e6f7e/docs/first-worker.md",
+      "title": "Will a background worker find the request if the client never retries?",
+      "content_text": "Run node --test examples/verify-pickup.test.mjs from the repository root with Node 24.20+ on 24.x. A new worker finds the saved SQLite export without being given a request ID. The tests check the saved bytes before a retry can hide a lost request.",
+      "date_published": "2026-12-23T08:08:32Z",
+      "tags": [
+        "nodejs",
+        "sqlite",
+        "job-recovery"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/c0e89d6debb136a380a82ba27b8db35e1aa56114",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/c0e89d6debb136a380a82ba27b8db35e1aa56114/examples/express-export/README.md",
+      "title": "How can Express recover a CSV export after a lost 202 response?",
+      "content_text": "In examples/express-export with dependencies installed, run node restart.mjs to finish 100,000 rows while Express is stopped. After restart, GET recovers the export by key. Run npm test for a dropped reply and two owners using the same key.",
+      "date_published": "2026-12-23T07:59:50Z",
+      "tags": [
+        "express",
+        "csv",
+        "sqlite"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/4231ab529d2577644e3e1b666378566d5a95c131",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/4231ab529d2577644e3e1b666378566d5a95c131/examples/tanstack-worker/README.md",
+      "title": "Can I create a TanStack Start app with a SQLite worker?",
+      "content_text": "Review the pinned add-on and generate a blank app in a new directory. Save a November CSV request, close the terminal and run node --run worker -- work-next in a fresh one. The worker tests run before installing app dependencies.",
+      "date_published": "2026-12-23T06:52:02Z",
+      "tags": [
+        "tanstack-start",
+        "nodejs",
+        "sqlite"
+      ]
+    },
+    {
       "id": "https://github.com/primitivesystemsdev/examples/commit/de4078e1823e2624322a10f493e94342027293ef",
       "url": "https://github.com/primitivesystemsdev/examples/blob/de4078e1823e2624322a10f493e94342027293ef/examples/first-worker-package/README.md",
       "title": "Will JavaScript round this order ID before my worker sees it?",
