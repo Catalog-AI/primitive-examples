@@ -1,0 +1,51 @@
+set positional-arguments
+
+# List commands without starting a job.
+@help:
+    just --list
+
+# Save one request from stdin.
+@request id:
+    node first-job/worker.mjs request "$1"
+
+# Check whether a request is pending or succeeded.
+@status id:
+    node first-job/worker.mjs status "$1"
+
+# Print the saved JSON after success.
+@result id:
+    node first-job/worker.mjs result "$1"
+
+# Stop at the first idle worker, the call limit or the total time budget.
+[script("node")]
+work max_calls seconds:
+    const { execFileSync } = process.getBuiltinModule("child_process");
+    const args = process.argv.slice(2);
+    if (!args.every(n => /^[1-9]\d{0,3}$/.test(n))) {
+      console.error("Use whole numbers from 1 to 9999 for both arguments.");
+      process.exit(2);
+    }
+
+    const [limit, seconds] = args.map(Number);
+    const deadline = performance.now() + seconds * 1000;
+    let succeeded = 0;
+    try {
+      while (succeeded < limit) {
+        const timeout = Math.floor(deadline - performance.now());
+        if (timeout <= 0) throw Error();
+        const reply = JSON.parse(execFileSync(process.execPath, ["first-job/worker.mjs", "work-next"], {
+          timeout, killSignal: "SIGKILL", encoding: "utf8", maxBuffer: 4096,
+          env: {}, stdio: ["ignore", "pipe", "inherit"],
+        }));
+        if (reply.status === "idle") break;
+        if (reply.status !== "succeeded" || typeof reply.id !== "string" ||
+            !Number.isSafeInteger(reply.bytes) || !/^[0-9a-f]{64}$/.test(reply.sha256)) throw Error();
+        succeeded++;
+      }
+      console.log(JSON.stringify({ succeeded, stopped: succeeded === limit ? "limit" : "idle" }));
+    } catch {
+      const reason = performance.now() >= deadline ? "Time budget reached" : "Pickup failed";
+      console.error(`${reason} after ${succeeded} confirmed pickup${succeeded === 1 ? "" : "s"}.`);
+      console.error("Run just status ID for each request before retrying.");
+      process.exitCode = 1;
+    }
