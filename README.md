@@ -20,7 +20,7 @@ This creates `first-job/` without importing your function or editing your caller
 
 **Need a private download?** [Use the Next.js starter](https://github.com/primitivesystemsdev/nextjs-background-jobs). Start a CSV export, restart the worker and retrieve the file from the original session. For another backend, see the [TypeScript SDK](https://github.com/primitivesystemsdev/typescript-sdk) or [editable FastAPI project](python/first_worker/README.md#create-an-editable-project).
 
-**Considering a hosted worker?** The hosted job has no outbound network access. Read from your database or external API in your app. Send at most 256 KiB of non-sensitive JSON. Use pure JavaScript dependencies and allow up to one hour per attempt. See [current limits](https://primitivesystems.dev/limits).
+**Considering a hosted worker?** [Verify one free export after a crash](docs/hosted-export.md#try-the-export-without-cloning-the-repo) with 200 synthetic rows. The hosted job has no outbound network access. Read from your database or external API in your app. Send at most 256 KiB of non-sensitive JSON. Use pure JavaScript dependencies and allow up to one hour per attempt. See [current limits](https://primitivesystems.dev/limits).
 
 Choose a job for a calculation with a fixed input and a result you can check. If an agent needs an interactive shell, compare [sandbox options](https://primitivesystems.dev/blog/primitive-vs-agent-sandboxes). If the worker needs a live database connection or a native binary, [compare runtimes](docs/compare.md) before moving it.
 
@@ -94,7 +94,7 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 | Save a verified price report after a lost reply | [Use the npm SDK without a CLI, check the shop and export receipt, and save once in SQLite](docs/accept-prices.md) |
 | Resume an oversized price report | [Preview the part count locally and recover the next unverified part](docs/price-batch.md) |
 | Did the customer get the CSV in time? | [Compare execution and delivery time in Jupyter](python/first_run.ipynb) · [Check an existing run from the terminal](python/README.md#did-my-first-export-meet-its-deadline) |
-| Verify a real private CSV without a signup | [One hosted trial with npm and Git](docs/hosted-export.md#try-the-export-without-cloning-the-repo) · [Run the same check with Python alone](python/README.md#verify-a-free-hosted-export-from-python) |
+| Verify a real private CSV without a signup | [Check one free export with npm 11](docs/hosted-export.md#try-the-export-without-cloning-the-repo) · [Run the same check with Python alone](python/README.md#verify-a-free-hosted-export-from-python) |
 | Continue after a free trial returns HTTP 429 | [Verify write counts offline and report the hosted result separately](docs/hosted-export.md#what-if-the-free-trial-returns-http-429) |
 | Recover a Next.js export after a restart | [App Router integration test](nextjs/README.md) |
 | Handle a completion webhook before the API response or after a retry | [Next.js, six concurrent deliveries and one PostgreSQL receipt](docs/completion-webhooks.md) |

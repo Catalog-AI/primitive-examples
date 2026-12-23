@@ -1,22 +1,44 @@
 # Verify a hosted CSV after a worker crash
 
-Run a free synthetic export against [Primitive Systems](https://primitivesystems.dev/try). No signup, project key, wallet or package installation is required. The public trial has limited shared capacity. Only run it with permission. For repeated testing, use the [offline example](../examples/check.mjs).
+The worker saves an export and crashes before it can acknowledge the request. Did the retry write a second copy?
 
-Choose one client for the hosted run. [Python 3.11 or later](../python/README.md#verify-a-free-hosted-export-from-python) works with the standard library alone. You can first try `python3 -B python/test_free_export.py` from the repository root. Those tests simulate the service offline.
+- **Check locally.** [Try the same crash with two different retry policies](first-worker.md#try-a-worker-without-cloning-this-repository). With a stable request ID the retry leaves one record. A new ID leaves two. The exercise runs offline after npm downloads the package.
+- **Check on [Primitive Systems](https://primitivesystems.dev/try).** One free job uses 200 synthetic rows. The client checks the write count and the private download, then requests deletion of the trial. No signup, wallet or project key is required.
 
 ## Try the export without cloning the repo
 
-On Node 24.20+ on the 24.x line, review [the command](../examples/first-worker.mjs) and [the client](../examples/hosted-export.mjs) first. With npm 11 and Git, use the command below once in an empty directory. Pin the code by replacing `main` with the full commit ID you reviewed.
+**Get permission first.** This command starts a real job on shared capacity without a confirmation prompt. Choose one client and run it once. Turn off automatic retries in any script or agent that launches it.
 
-**This starts a real hosted job.** Get approval before using shared capacity. To stay local, [run the crash exercise](first-worker.md) instead.
+Use Node 24.20+ on 24.x and npm 11 in a new folder. Review [the command](../examples/first-worker.mjs) and [the client](../examples/hosted-export.mjs) before running the [published package](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.3.0).
 
 ```sh
-npm exec --ignore-scripts --yes --package=github:primitivesystemsdev/examples#main -- primitive-first-worker --run-free-sample
+npx --ignore-scripts --yes @primitivesystemsdev/first-worker@0.3.0 --run-free-sample
 ```
 
-If you already have the repo, use `node examples/hosted-export.mjs --run-free-sample` from the root instead. Both commands run the same client once. It keeps the CSV in memory and requests deletion of the disposable trial. Check for exit code 0 and both `deletionRequested` and `tokenRevoked` set to `true`. If it fails, stop and read the message before taking any other action.
+The client waits quietly. The [two recorded runs](#observed-on-december-18-2026) took about 107 and 165 seconds to verify the download. Leave time for cleanup too.
 
-It sends only the fixed sample selection and a count of 200 synthetic rows. There is no user data, payment method or deployment. The code ignores project credentials, rejects redirects and keeps the trial token in memory.
+Check for exit code 0 and these fields in the JSON.
+
+```json
+{
+  "rows": 200,
+  "attempts": [42, 0],
+  "replayMatched": true,
+  "writes": 1,
+  "bytes": 1593,
+  "costMicroUsd": 0,
+  "deletionRequested": true,
+  "tokenRevoked": true
+}
+```
+
+`attempts` lists the exit codes. The client sends the same request twice under one key, and `replayMatched` confirms that both receipts point to one run. A revoked token returns 401. Physical deletion happens later.
+
+**If the command stops without a result**, treat both the run and cleanup as unconfirmed. Don't start another trial to check. The client keeps the file and token in memory. If the process is killed, it may lose the token before requesting deletion. Access expires within one hour.
+
+If you prefer [Python 3.11+](../python/README.md#verify-a-free-hosted-export-from-python), the standard library client can run the same exercise. From a checkout, you can also use `node examples/hosted-export.mjs --run-free-sample`. Each is an alternative to the published command and starts its own trial.
+
+Only the fixed sample and row count go into the request. The client ignores project credentials and rejects redirects. For repeated tests use `node --test examples/hosted-export.test.mjs` or `python3 -B python/test_free_export.py` from the repo root. Both simulate the service offline.
 
 ## What the client checks
 
