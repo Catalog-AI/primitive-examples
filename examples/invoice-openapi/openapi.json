@@ -3,7 +3,7 @@
   "info": {
     "title": "Invoice worker for a Node API",
     "version": "0.8.0",
-    "description": "Local example for the unmodified first-worker 0.8.0 invoice route. Your server must authenticate both operations and supply the verified account ID to handleInvoiceRequest. Add your own security scheme before exposing this API. The API and worker share a private, persistent disk on one machine."
+    "description": "Local example for the unmodified first-worker 0.8.0 and 0.8.1 invoice route. Your server must authenticate both operations and supply the verified account ID to handleInvoiceRequest. Add your own security scheme before exposing this API. The API and worker share a private, persistent disk on one machine."
   },
   "paths": {
     "/invoices": {

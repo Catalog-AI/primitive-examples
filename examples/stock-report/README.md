@@ -18,7 +18,7 @@ If you already have a `first-job-stock/` from an earlier release, follow [the up
 From inside the new `stock-report/`, create the queue once. The generator downloads from npm and creates `first-job-stock/` without running your code. Review the function and `first-job-stock/job.json` before running the worker. It runs with your local permissions.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.0 --init --from './forecast.mts#forecast' --name stock &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.1 --init --from './forecast.mts#forecast' --name stock &&
 node visit.mts request
 ```
 
@@ -46,7 +46,7 @@ mkdir -m 700 ../stock-conflict &&
   cp conflict.mts forecast.mts reports.mts ../stock-conflict/ &&
   cd ../stock-conflict &&
   npm install --prefix . --ignore-scripts --no-save --package-lock=false hono@5.0.5 &&
-  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.0 --init --from './forecast.mts#forecast' --name stock &&
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.1 --init --from './forecast.mts#forecast' --name stock &&
   node conflict.mts
 ```
 
@@ -90,4 +90,4 @@ This handler calls the generated client directly. For routes that accept JSON fr
 
 ## Upgrade an existing setup
 
-The updated `reports.mts` uses `requestJobChecked` from the 0.8.0 client. Leave an older `first-job-stock/`, its queue and its `reports.mts` in place. Set up this version in a new directory and send only new revisions to it. Keep the old handler and worker for revisions already saved there. The queues are separate, so the new one cannot detect conflicts with old requests, and posting an old revision to it starts new work.
+The updated `reports.mts` uses `requestJobChecked`, available since 0.8.0. Leave an older `first-job-stock/`, its queue and its `reports.mts` in place. Set up this version in a new directory and send only new revisions to it. Keep the old handler and worker for revisions already saved there. The queues are separate, so the new one cannot detect conflicts with old requests, and posting an old revision to it starts new work.

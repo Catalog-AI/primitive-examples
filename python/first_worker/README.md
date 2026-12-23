@@ -4,11 +4,10 @@ A shop has 300 units in stock. How often would it run out over 100,000 simulated
 
 This runs on one machine with Python 3.11+ and SQLite. No account, hosted job or queue service is needed.
 
-[Build a first FastAPI worker](../../skills/first-fastapi-worker/SKILL.md) with your coding agent, or use the steps below. The two Git-based uvx commands use one pinned commit. [Review that exact Python source on GitHub](https://github.com/primitivesystemsdev/examples/tree/835102e4cc923c1a227e8373bdd17cffe2340f5c/python) before running either one, then choose a starting point.
+**First FastAPI worker?** [Build an editable project with your coding agent](../../skills/first-fastapi-worker/SKILL.md) or [try the CLI with uvx](#try-it-from-github-with-uv). You can stop the API, inspect the saved request and finish it from a second terminal without cloning this repository.
 
 - **Already have a Python app?** [Run the worker without an HTTP server](PROJECT.md#run-the-worker-without-http) using just Python and SQLite from this checkout.
 - **[Download one wheel](#start-from-one-verified-wheel)** to create the project offline without Git or uv.
-- **[Try the CLI](#try-it-from-github-with-uv)** to run the forecast now. It keeps the local database in your working directory.
 - **[Share a trial in a uv project](uv-project.md)** with a locked dependency group and a private SQLite file outside the app.
 - **[Create an editable project](#create-an-editable-project)** to get a new folder with 11 files, including the FastAPI app and worker.
 - **Using Shiny for Python?** [Run the same forecast in a second process](../shiny_stock/README.md) when the result only needs to last for the current session.
@@ -50,25 +49,37 @@ even for project creation.
 
 ```sh
 check_forecast_wheel &&
-  uvx --isolated --from "./$wheel" primitive-forecast-init my-worker
+  env -u PYTHONPATH -u PYTHONHOME uvx --isolated --from "./$wheel" primitive-forecast-init my-worker
 ```
 
 ## Try it from GitHub with uv
 
-Use [uvx](https://docs.astral.sh/uv/guides/tools/) and Git to run the demo separately from your app's environment. In **both terminals**, open the same empty private directory outside your checkout. It will hold `first-worker.sqlite`, including both local grants. Define this helper in each Bash or Zsh session.
+Review the [source](https://github.com/primitivesystemsdev/examples/tree/db3a27deae01b0d5a84c44f75953ffe00c5deb88/python) and download [this wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-db3a27de/primitive_fastapi_forecast_demo-0.0.0-py3-none-any.whl) to a new private directory outside your app. No project setup is needed. Use Python 3.11+ with SQLite, `shasum` and [uvx](https://docs.astral.sh/uv/guides/tools/). Even `receipt` needs the API dependencies cached or available to download.
+
+In **both terminals**, open that same directory and define this Bash or Zsh helper. Keep the wheel and `first-worker.sqlite` there. The database holds both local grants.
 
 ```sh
 run_local_forecast() {
-  uvx --isolated --from 'git+https://github.com/primitivesystemsdev/examples.git@835102e4cc923c1a227e8373bdd17cffe2340f5c#subdirectory=python' primitive-forecast "$@"
+  local wheel=primitive_fastapi_forecast_demo-0.0.0-py3-none-any.whl
+  printf '%s  %s\n' 'c4546ccfcb13d163fe56141fc0017ef5c3bf761082884775e7db217ca7f622fe' "$wheel" |
+    shasum -a 256 -c - >&2 &&
+    env -u PYTHONPATH -u PYTHONHOME uvx --isolated --from "./$wheel" primitive-forecast "$@"
 }
 ```
 
-The tool can fetch source and dependencies each time. The commit pins the example source only. Keep the demo out of your app's dependencies because it includes top-level modules such as `forecasts`.
+The helper checks the wheel before each run. It writes the check to stderr so you can capture the JSON from `receipt` and `work`. Without clearing `PYTHONPATH`, even `uvx --isolated` can import another project's `first_worker`. The wheel pins the sample code only.
 
 1. In terminal 1, run `run_local_forecast serve`.
-2. In terminal 2, run `run_local_forecast status`. Expect `ready` with 300 units. To approve this synthetic calculation, run `run_local_forecast approve-local`. Check for HTTP 202 and a `Location`.
-3. Stop terminal 1's server with Ctrl+C. Run `run_local_forecast work` in terminal 2 while the API is down.
-4. Restart `run_local_forecast serve`. In terminal 2, at least five seconds after approval, run `run_local_forecast status`. Expect `succeeded` at the original path with 49,415 stockouts. If you lose the approval reply, check status before deciding to retry.
+2. In terminal 2, run `run_local_forecast status`. Expect `ready` with 300 units. Save the GET path and its final segment, the revision. Only with approval, run `run_local_forecast approve-local` once. Expect HTTP 202 with that path in `Location`.
+3. Stop terminal 1's server with Ctrl+C. In terminal 2, run `run_local_forecast receipt`. Check for the same revision and `pending`. Run `run_local_forecast work` while the API is down.
+4. Restart `run_local_forecast serve`. In terminal 2, at least five seconds after approval, run `run_local_forecast status`. Expect `succeeded` at the original path with 49,415 stockouts.
+
+**Lost the approval reply?** Stop the API and worker. Run `run_local_forecast receipt` in the original directory. It reads the last saved state without refreshing it. Match the revision to the one you saved before approval. Never approve again to recover a reply.
+
+- For `succeeded`, restart the API and check status. Stop without another pickup.
+- For `pending`, skip recovery and resume with step 3.
+- Only for `unconfirmed`, confirm you approved this exact revision. Substitute the saved revision in `run_local_forecast receipt --recover REVISION` to link an existing local acceptance. Follow the returned state above. Exit 0 can mean it was already linked.
+- For any other state, a mismatched revision, uncertain approval or failed recovery, stop and review.
 
 ## Keep a pending request with its calculation
 
@@ -78,24 +89,30 @@ If a previous version created your database, use that same version to finish any
 
 ## Create an editable project
 
-To keep and change the code, choose a **new** folder name outside existing workspaces. With uv and Git, run these commands from its parent.
+For an editable project with `receipt`, [use the verified wheel](#start-from-one-verified-wheel). To reproduce the [older Git setup](../../skills/first-fastapi-worker/SKILL.md#reproduce-the-earlier-git-project), review [the older source](https://github.com/primitivesystemsdev/examples/tree/835102e4cc923c1a227e8373bdd17cffe2340f5c/python) first. This version lacks `receipt`. With uv and Git, choose a **new** folder outside existing workspaces and run these commands from its parent.
 
 ```sh
 uvx --isolated --from 'git+https://github.com/primitivesystemsdev/examples.git@835102e4cc923c1a227e8373bdd17cffe2340f5c#subdirectory=python' primitive-forecast-init my-worker
-cd my-worker
 ```
+
+Only after setup succeeds, run `cd my-worker`.
 
 The generator writes [the project](PROJECT.md) without starting a job. It refuses existing destinations. Pick one of the two paths below. To try both, generate a fresh folder for each because they use the same `first-worker.sqlite` file.
 
 **Without a web server**, open the “Run the worker without HTTP” section in the generated `README.md`. Use Python 3.11+ to save, approve and run a forecast in separate processes.
 
-**With FastAPI**, install the app's dependencies and start the server.
+**With FastAPI**, open the new project in two terminals. In the first, install once and use the local environment for this walkthrough. Stop on errors.
 
 ```sh
-uv run python -m first_worker serve
+uv venv .venv &&
+  uv pip install --python .venv/bin/python --only-binary :all: -r pyproject.toml
 ```
 
-In another terminal in `my-worker`, run `uv run python -m first_worker status`. Follow the generated README to approve one forecast and finish it after shutdown. Edit `first_worker/app.py` to add your own routes.
+```sh
+.venv/bin/python -E -m first_worker serve
+```
+
+In the second, run `.venv/bin/python -E -m first_worker status`. Save the GET path before approval. Follow the [FastAPI skill](../../skills/first-fastapi-worker/SKILL.md#run-the-sample) to approve one forecast and finish it after shutdown. For a lost reply in the wheel project, [check the receipt](../../skills/first-fastapi-worker/SKILL.md#recover-without-a-second-request). Edit `first_worker/app.py` to add your own routes.
 
 ### Include the PDF script
 

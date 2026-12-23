@@ -46,6 +46,7 @@ const pinnedForecast = forecast + "@" + forecastRef;
 const githubCopies = new Map([
   [pinnedForecast, {
     ref: forecastRef,
+    fixture: "25fed65",
     source: "468e1dd9288b9682bbe3e09428295424e2b876e4edab85700c4bd442397cf6b3",
     installed: "535c1101124225655abc00231c4dda85107104b3fddbe20c014d4935f5352f32",
     size: 9049,
@@ -87,6 +88,7 @@ const githubCopies = new Map([
   }],
   [pinnedWorker, {
     ref: workerRef,
+    fixture: "1.8.0",
     source: "1bb2031f4ec4594289dd3bd6c14ef9598c8330af5dc06a74a9a6a3ca89410bf0",
     installed: "545254c79e8d25633337d9008f2d80f8bb796279798620cbfd7d8558f224a79e",
     size: 10603,
@@ -196,9 +198,9 @@ async function read(path) {
 if (selection?.startsWith(forecast + "@")) {
   const dir = new URL("../skills/" + forecast + "/", import.meta.url);
   assert.deepEqual(await readdir(dir), ["SKILL.md"]);
-  const bytes = await readFile(selection === pinnedForecast
-    ? new URL("SKILL.md", dir)
-    : new URL("./fixtures/first-fastapi-worker-" + copy.fixture + ".txt", import.meta.url));
+  const bytes = await readFile(copy.fixture
+    ? new URL("./fixtures/first-fastapi-worker-" + copy.fixture + ".txt", import.meta.url)
+    : new URL("SKILL.md", dir));
   await checkCopies(forecast, bytes, "sha256:" + hash("sha256", bytes));
 }
 if ([implementation, legacyTag, previousWorker, releaseWorker, worker140, worker150, worker160, worker161, worker170, pinnedWorker].includes(selection)) {

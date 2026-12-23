@@ -8,10 +8,14 @@ import { fileURLToPath } from "node:url";
 
 const verify = fileURLToPath(new URL("verify-skills.mjs", import.meta.url));
 const source = new URL("../skills", import.meta.url);
+const releasedNode = new URL("./fixtures/first-node-csv-worker-1.8.0.txt", import.meta.url);
 function check(t, ...clients) {
   const project = mkdtempSync(join(tmpdir(), "skill-copies-"));
   t.after(() => rmSync(project, { recursive: true, force: true }));
   for (const dir of [".agents", ".claude"]) cpSync(source, join(project, dir, "skills"), { recursive: true });
+  if (clients.includes("github-copilot")) {
+    cpSync(releasedNode, join(project, ".agents", "skills", "first-node-csv-worker", "SKILL.md"));
+  }
   return {
     project,
     dir: join(project, ".agents", "skills", "primitive-background-jobs"),
@@ -223,7 +227,7 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
   assert.equal(run(selected).status, 0);
   assert.match(listed(native).stderr, /different worker guide/);
   assert.equal(listed(file).status, 0);
-  cpSync(new URL("../skills/first-node-csv-worker/SKILL.md", import.meta.url), native);
+  cpSync(releasedNode, native);
   assert.equal(listed(native).status, 0);
   writeFileSync(native, readFileSync(native, "utf8").replace("first-worker@0.8.0", "first-worker@0.7.0"));
   assert.match(listed(native).stderr, /different worker guide/);
@@ -264,7 +268,10 @@ test("verify the FastAPI guide and its pinned GitHub metadata", (t) => {
   const waitGuide = new URL("./fixtures/first-fastapi-worker-1.4.0.txt", import.meta.url);
   const standalone = new URL("./fixtures/first-fastapi-worker-1.5.0.txt", import.meta.url);
   const approval = new URL("./fixtures/first-fastapi-worker-148c67d.txt", import.meta.url);
-  const installed = render(file, rev, "f513b73173b37370de759fe22c846aeb89eff524");
+  const releasedApi = new URL("./fixtures/first-fastapi-worker-25fed65.txt", import.meta.url);
+  const installed = render(releasedApi, rev, "f513b73173b37370de759fe22c846aeb89eff524");
+  writeFileSync(file, render(file, rev, "f513b73173b37370de759fe22c846aeb89eff524"));
+  assert.notEqual(run(selected).status, 0, "A new guide cannot stand in for the previous install");
   for (const [fixture, pin, tree] of [
     [previous, "50db53f8d287480c61f5c3dd571ea19a34c8548e", "be6190cc8e673dd48fa73b319e5187cfb8991e65"],
     [previous, "fd1b56840aad172ef34a35e027b53aaaa49294f1", "be6190cc8e673dd48fa73b319e5187cfb8991e65"],

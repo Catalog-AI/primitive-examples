@@ -6,7 +6,7 @@ pending, the browser reconnects and Hono checks the current session and stock co
 
 ## Try it locally
 
-Follow the [stock report setup](README.md), which pins `@primitivesystemsdev/first-worker@0.8.0`.
+Follow the [stock report setup](README.md), which pins `@primitivesystemsdev/first-worker@0.8.1`.
 For an older queue, use the [upgrade steps](README.md#upgrade-an-existing-setup).
 Put [events.mts](events.mts) and
 [visit-events.mts](visit-events.mts) beside `reports.mts`. Use the demo queue with no other
