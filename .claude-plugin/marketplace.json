@@ -14,15 +14,16 @@
     {
       "name": "first-worker",
       "source": "./skills",
-      "description": "Build a Node.js CSV export that survives a restart or save a receipt for an approved Vercel AI SDK tool call.",
+      "description": "Run a Node.js CSV export or a FastAPI forecast after a restart, or track an approved AI SDK tool call.",
       "skills": [
         "./first-node-csv-worker",
+        "./first-fastapi-worker",
         "./approved-job-receipt"
       ],
       "license": "MIT"
     }
   ],
   "metadata": {
-    "description": "Plan TypeScript jobs, diagnose retries, build Node.js CSV workers and track approved AI SDK tool calls."
+    "description": "Plan TypeScript jobs, diagnose retries, build Node.js and FastAPI workers and track approved AI SDK tool calls."
   }
 }

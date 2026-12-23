@@ -214,9 +214,11 @@ Using Cursor, OpenCode, Codex or Copilot? [Install the pinned guide once for all
 
 [Review the standalone skill](skills/first-node-csv-worker/SKILL.md). Start with a function from your app or a CSV export. Check the saved result before repeating the request. The [versioned release](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.2.0) includes checksums and a pinned GitHub CLI install.
 
-In Claude Code, [install both implementation skills for this checkout](docs/plugins.md#build-a-worker-in-claude-code) to build a CSV export or save a receipt for an approved tool call.
+Using FastAPI? [Check a Python worker after stopping the API](skills/first-fastapi-worker/SKILL.md). The result should match a direct call.
 
-For the worker skill alone, choose a client below and run the command in a trusted project. The installer copies the guide into your project and may update the skill lockfile. The worker CLI is a separate npm download. Review the starter separately before creating any files.
+In Claude Code, [install the worker plugin for this checkout](docs/plugins.md#build-a-worker-in-claude-code) for the CSV export, FastAPI forecast and approved tool call.
+
+For the Node.js worker skill alone, choose a client below and run the command in a trusted project. The installer copies the guide into your project and may update the skill lockfile. The worker CLI is a separate npm download. Review the starter separately before creating any files.
 
 ```sh
 npx --ignore-scripts skills@1.11.0 add primitivesystemsdev/examples --skill first-node-csv-worker --agent claude-code --copy
@@ -242,7 +244,7 @@ Try asking “Our chatbot runs a forecast. Add approval and a status page. Show 
 
 ### Standalone skills
 
-The two guidance skills below are also available in the documentation plugin. The two implementation guides above are distributed separately.
+The two guidance skills below are also available in the documentation plugin. The three implementation guides above are distributed separately.
 
 - [Primitive background jobs](skills/primitive-background-jobs/SKILL.md) covers evaluation, integration and private downloads.
 - [Diagnose job retries](skills/diagnose-job-retries/SKILL.md) inspects a sanitized ledger from any worker.

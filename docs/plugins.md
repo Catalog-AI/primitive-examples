@@ -70,7 +70,7 @@ For a plain copy instead, see the [skills CLI commands](../README.md#build-a-fir
 
 ## Build a worker in Claude Code
 
-Use `first-worker` for the [SQLite export](../skills/first-node-csv-worker/SKILL.md) and an [approved AI SDK tool call](../skills/approved-job-receipt/SKILL.md) whose result the owner can read after closing the chat. If you already installed an individual skill, check for duplicates before adding the pair.
+Use `first-worker` for a [SQLite export](../skills/first-node-csv-worker/SKILL.md), a [FastAPI forecast](../skills/first-fastapi-worker/SKILL.md) or an [approved AI SDK tool call](../skills/approved-job-receipt/SKILL.md) whose result the owner can read after closing the chat. If you already installed an individual skill, check for duplicates before adding this plugin.
 
 From a trusted project, add the catalog for this checkout. If you already use `primitive-tools`, replace the first command with `claude plugin marketplace update primitive-tools`.
 
@@ -80,12 +80,13 @@ claude plugin install --scope local first-worker@primitive-tools
 claude plugin details first-worker@primitive-tools
 ```
 
-Expect two skills, no hooks and no servers. Claude Code saves the selection in `.claude/settings.local.json` and caches the [skills directory](../skills/). This plugin loads only the two implementation skills. The install runs no worker and needs no Primitive key.
+Expect three skills, no hooks and no servers. Claude Code saves the selection in `.claude/settings.local.json` and caches the [skills directory](../skills/). This plugin loads only the three implementation skills. The install runs no worker and needs no Primitive key.
 
 In a new session, choose one.
 
 ```text
 /first-worker:first-node-csv-worker Show me how to test a lost reply with synthetic data. Ask before downloading anything or writing files.
+/first-worker:first-fastapi-worker Can I close FastAPI after sending a 202 and finish the forecast in a terminal? Show the steps before installing anything.
 /first-worker:approved-job-receipt How can the same user reopen a receipt without launching the tool a second time? Start with a local test.
 ```
 
