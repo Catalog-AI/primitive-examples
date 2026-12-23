@@ -105,6 +105,24 @@ The script starts its own FastAPI processes on temporary ports at `127.0.0.1`. I
 
 The app uses the [real router](forecast_routes.py) and [SQLite adapter](forecasts.py). The parent process simulates the job service with a fixed answer. This exercise runs no TypeScript job and spends no credit. If your worker needs Python libraries, choose a Python worker.
 
+### Reopen a forecast after losing the status URL
+
+The browser closed after approval. The shop still knows the item number. Can it find the result without submitting again?
+
+Run [reopen_item.py](reopen_item.py) from the repository root with the environment above.
+
+```sh
+.venv/bin/python -B python/reopen_item.py
+```
+
+With a fresh [generated worker project](first_worker/README.md#create-an-editable-project), save the same file beside `pyproject.toml` and run `.venv/bin/python -B reopen_item.py` after installing the FastAPI dependencies. The script uses temporary data and two Uvicorn processes on loopback. It leaves your project's database alone.
+
+Shop 1 approves a forecast. The API stops, the local worker finishes and the API restarts. Shop 1 opens `/items/1/forecast` and follows a 303 redirect to the original result with 49,415 stockout months. Shop 2 gets 404. Transferring the item at the same stock count gives shop 2 a fresh revision. Neither shop can read the old result through its old URL.
+
+Already have a FastAPI app? [Mount the worker routes in your app](first_worker/uv-project.md#mount-the-worker-routes-in-your-fastapi-app). To add the item link too, copy just `include_item_link` and its required imports from [the demo](reopen_item.py), using your app’s packaged copy of `forecasts.connect`. Create an unprefixed parent `APIRouter`. Call `include_item_link(parent, database, reader=current_owner)` and `parent.include_router(routes)` where `routes` is the result of `forecast_routes(...)`. Mount the parent once with `app.include_router(parent, prefix="/reports")`. This puts `/items` and `/forecasts` side by side under `/reports`.
+
+Use your app's authenticated owner dependency on both routes. The demo's temporary identities and approval are only for the test. The link looks up the **current** stock revision. The destination checks ownership again in case the item changed hands before the redirect was followed. Keep the original revision when you need to reconcile a particular request.
+
 ### Exercise the FastAPI routes
 
 In a disposable Python environment, install the two optional dependencies and run the [in-process HTTP tests](route_test.py). The commands below use the versions tested on Python 3.14. Package installation uses the network. The tests run offline.
