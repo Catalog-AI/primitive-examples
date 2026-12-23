@@ -73,6 +73,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Queue a TypeScript function from Pi and run it after exit | [Save a request with `/first-job`](examples/pi-first-export/README.md#queue-your-function) |
 | Start a worker in a dev container | [Open the template](https://github.com/primitivesystemsdev/node-background-worker) · [Generate it locally](examples/devcontainers/README.md) |
 | Start a background worker in React Router 8 | [Queue a palette contrast report, stop the server and reopen the finished report](examples/react-router-worker/README.md) |
+| Retry a Meteor Method after a disconnect | [Queue a delivery route, stop Meteor and recover the shortest trip](examples/meteor-routes/README.md) |
 | Finish an export after closing a Solid 2 tab | [Set up the monthly CSV app and run its worker in another terminal](docs/first-worker.md#run-a-monthly-export-in-solid-2) |
 | Run a worker from Nx Console | [Read current SQLite status after each step](docs/first-worker.md#run-the-worker-from-nx-console) |
 | Finish a CSV while Express is stopped | [Save a request, run the SQLite worker, then download after restart](examples/express-export/README.md) |

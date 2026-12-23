@@ -1,0 +1,5 @@
+/first-job*/
+/app/node_modules/
+/app/.meteor/local/
+/app/.meteor/.id
+/app/.meteor/.finished-upgraders
