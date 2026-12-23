@@ -65,6 +65,13 @@ for (const name of workerSkills) {
   assert.match(text, /^---\nname: [\w-]+\n(?:license: MIT\n)?description: .+\n---\n/);
   assert.doesNotMatch(text, /!\x60/);
   assert.ok(guide.includes("/" + worker.name + ":" + name));
+  if (name === "first-node-csv-worker") {
+    const starter = await readFile(new URL("examples/first-export/worker.mjs", repo), "utf8");
+    const edit = text.match(/Change `(\w+)` in `first-export\/worker\.mjs`/);
+    assert.ok(edit, "Point to the calculation in the generated starter");
+    assert.ok(starter.includes("const { csv, rows } = " + edit[1] + "(saved.month)"),
+      "The worker must use the calculation named in the skill");
+  }
 }
 assert.deepEqual(await readFile(new URL("LICENSE", skills)), await readFile(new URL("LICENSE", repo)));
 assert.ok(guide.includes("worker-delay@" + github.name + " (v" + diagnostic.version + ")"));
