@@ -29,6 +29,59 @@ On Node 24.20.0 with pdf-lib 1.17.1 the file was 74,921 bytes. The [demo](demo.m
 
 This is a local simulation. The receipt lives in the parent’s memory and disappears if that process stops. It covers the gap between a write and its acknowledgement. A production application needs durable storage and a unique operation key that binds the account, report revision and input. Before serving a download, check the viewer’s current access to every page. Keep separate recipients in separate documents. Email delivery needs its own receipt.
 
+## Return the PDF after the app exits
+
+If a buyer can wait for one render, call `render` directly. To let them close the page and come back later, save the approved snapshot in a private SQLite queue. This adds process startup and disk I/O.
+
+Use Node 24.20+ on 24.x. After the locked install above, review [the worker entry](local.mts) and its imports. They run with your normal Node permissions. Start in a fresh copy of `examples/statement-pdf`. The first command downloads the pinned CLI if needed. Stop if the installer fails.
+
+```sh
+npx --ignore-scripts @primitivesystemsdev/first-worker@0.6.0 --init --from './local.mts#renderStatement' --name statements &&
+node visit.mjs request &&
+node visit.mjs download
+```
+
+[Each visit](visit.mjs) exits. Both return `202` on a fresh queue. In a new terminal in the same directory, run
+
+```sh
+node first-job-statements/worker.mjs work-next &&
+node visit.mjs download --save
+```
+
+The worker saves the PDF as a base64 JSON string. Its receipt covers the **99,898 JSON bytes**. The download verifies that receipt, decodes the PDF and reports `200` and **74,921 PDF bytes** for this fixture. Compare its SHA-256 with `node demo.mjs`. Omit `--save` if `statements.pdf` already exists. The demo refuses to overwrite it.
+
+### Use an existing Node app
+
+In a private folder in an ESM package with `pdf-lib@1.17.1`, keep [local.mts](local.mts), [jobs/statements.ts](jobs/statements.ts) and [jobs/pdf-lib.d.ts](jobs/pdf-lib.d.ts) in the same layout and run the installer above. Import `statementResponse` from `./local.mts` in your authenticated statement route. The app supplies the loader.
+
+```ts
+return statementResponse(request.method, () => loadApprovedStatement(viewer, revision));
+```
+
+- Load the same immutable snapshot from your server on each call. Return `null` unless the viewer can access the account and every site. The route checks again before releasing bytes. An invalid snapshot returns `409`. Keep your normal POST authorization and CSRF checks.
+- POST after approval. If the reply is lost, repeat with the same snapshot. Its exact JSON bytes, including account, month and field order, determine the job ID. Changed bytes select different work.
+- GET only reads. A pending result returns `202`, a finished one returns a private PDF and denied access returns `404`. A `503` means the receipt or result couldn't be confirmed. Check the same queue before retrying.
+
+Reserve the generated queue for these statements. Keep it on private, persistent local disk shared by the app and worker on one host. Keep the renderer and dependencies fixed while jobs wait. Use this only for repeatable work with results under 256 KiB **after** JSON encoding. Larger documents need file storage and a separate receipt.
+
+### Send the result through Express 5
+
+`statementResponse` returns a Web `Response`. Passing it to `res.send()` can turn both a pending reply and a PDF into `200` with `{}`. In an existing Express app, use the setup above and mount this route after authentication and POST protection. Here the app puts the viewer in `res.locals.viewer`. The loader must recheck access on every call.
+
+```ts
+import { statementResponse } from "./local.mts";
+
+app.all("/statements/:revision", async (req, res) => {
+  const reply = await statementResponse(req.method, () =>
+    loadApprovedStatement(res.locals.viewer, req.params.revision),
+  );
+  const body = Buffer.from(await reply.arrayBuffer());
+  res.status(reply.status).set(Object.fromEntries(reply.headers)).end(body);
+});
+```
+
+POST once, then GET the same revision. Expect `202` until the separate worker finishes, then `200` with `application/pdf` and `Cache-Control: private, no-store`. Buffering here relies on the worker's 256 KiB JSON limit.
+
 ## Why can the same report have a different digest?
 
 [PDFDocument.create](https://pdf-lib.js.org/docs/api/interfaces/createoptions) accepts `updateMetadata: false`. In a one-page control rendered in two different seconds, the default settings produced two files of the same size with different SHA-256 values. Turning off automatic metadata produced matching bytes. Other sources of variation include data ordering, random IDs, locale formatting, font changes and library versions.
