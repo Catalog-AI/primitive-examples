@@ -24,11 +24,25 @@ const workerRef = "264ef394656c39d15d70ad373f37b7743a7a31be";
 const pinnedWorker = implementation + "@" + workerRef;
 const legacyTag = implementation + "@skills-v1.0.1";
 const forecast = "first-fastapi-worker";
-const forecastRef = "50db53f8d287480c61f5c3dd571ea19a34c8548e";
+const previousForecastRef = "50db53f8d287480c61f5c3dd571ea19a34c8548e";
+const releaseForecastRef = "fd1b56840aad172ef34a35e027b53aaaa49294f1";
+const forecastRef = "6a5f6e8ae0cab8fb157c0d2899f8afd0b7b78ff3";
 const pinnedForecast = forecast + "@" + forecastRef;
 const githubCopies = new Map([
   [pinnedForecast, {
     ref: forecastRef,
+    source: "ac5ac0e2e0b9064c38414028957b4720719c9674494026ed904fe054cb863287",
+    installed: "1684cc655a1e6a0e89bed389b41b06daeb9cf14fa7f2b99ba7753188c4fc3073",
+    size: 6257,
+  }],
+  [forecast + "@" + releaseForecastRef, {
+    ref: releaseForecastRef,
+    source: "e1838bb9684014f369c1bb20d2a7e3190cf1ce073d3477901f6578e184cb2f4b",
+    installed: "289249257439408a77ab0a87c1d7d94727e11a0b813f5281a3f772a00a6265a5",
+    size: 4920,
+  }],
+  [forecast + "@" + previousForecastRef, {
+    ref: previousForecastRef,
     source: "e1838bb9684014f369c1bb20d2a7e3190cf1ce073d3477901f6578e184cb2f4b",
     installed: "6ad849660e30fef3a9c5164689c431fef5636e73d7b28bfd52b8bf0002aaf6e5",
     size: 4920,
@@ -91,10 +105,12 @@ async function read(path) {
 }
 // Implementation skills contain commands and use separate pins. The two
 // read-only aliases on the public site do not include them.
-if (selection === pinnedForecast) {
+if (selection?.startsWith(forecast + "@")) {
   const dir = new URL("../skills/" + forecast + "/", import.meta.url);
   assert.deepEqual(await readdir(dir), ["SKILL.md"]);
-  const bytes = await readFile(new URL("SKILL.md", dir));
+  const bytes = await readFile(selection === pinnedForecast
+    ? new URL("SKILL.md", dir)
+    : new URL("./fixtures/first-fastapi-worker-1.3.0.txt", import.meta.url));
   await checkCopies(forecast, bytes, "sha256:" + hash("sha256", bytes));
 }
 if ([implementation, legacyTag, previousWorker, pinnedWorker].includes(selection)) {
