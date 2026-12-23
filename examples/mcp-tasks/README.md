@@ -1,0 +1,85 @@
+# Run a worker behind an MCP task
+
+How do you return a tool response before a calculation finishes? This example
+returns a task ID, lets the client check progress, and then returns the result
+of a stock simulation on a separate Node worker thread.
+
+Use Node 24.20+ on the 24.x line and npm 11. From the repository root run
+
+```sh
+cd examples/mcp-tasks
+npm ci --ignore-scripts
+npm run demo
+npm test
+```
+
+Only installation needs the internet. No model, account, external API key or
+hosted run is involved. This example builds its own server. The public
+[documentation MCP](../../docs/mcp.md) remains read-only.
+
+## Follow one task
+
+1. The [client](demo.ts) negotiates MCP 2026-07-28 and checks for
+   `io.modelcontextprotocol/tasks`. It calls `stock_risk` with 320 units.
+   Both sides use the experimental [Tasks extension](https://modelcontextprotocol.io/extensions/tasks/overview)
+   in the TypeScript SDK 2.6.0. Clients must opt in. Older Tasks APIs differ.
+2. The [server](server.ts) permits one submission for the approved input.
+   It creates a `working` task and returns its handle without waiting for a run.
+   The task ID doubles as the idempotency key on the single Primitive SDK
+   submission. The provider assigns a separate `run_…` ID.
+3. `waitFor` polls `tasks/get` using the 100 ms hint. To make ordering visible,
+   the [fixture](fixture.ts) holds the worker until the first working poll.
+   The SDK client and MCP handler exchange HTTP requests in memory. Only the
+   Primitive SDK uses a socket, to a temporary loopback server.
+4. The [worker](worker.ts) runs the same [calculation](risk.ts) as the typed
+   job. After the worker exits, the server checks the job, run ID, stock and
+   result shape. The completed task carries the tool result inline.
+
+The two printed task IDs should match. The fixed seed gives **26,805 shortages
+in 100,000 months**. Each month has 30 independent daily draws of 0–20 units
+and no restocking. This synthetic workload demonstrates the handoff.
+
+## Teaching checks
+
+- A client without the Tasks extension gets protocol error `-32021` before
+  the server uses the approval or creates a watch.
+- Try a different input in only the client. The server refuses it before
+  submission. A repeat call also needs fresh approval.
+- [Tests](demo.test.ts) distinguish a failed simulation (`completed` with
+  `result.isError`) from a mismatched run (`failed` with a protocol error).
+  Never assume task completion alone means the calculation succeeded.
+- The 60-second TTL starts at task creation. Closing the example discards
+  the in-memory store sooner. Expiry and cancellation stop the observer.
+  They do not prove a provider run stopped. A missing reply might still
+  represent accepted work. Reconcile it before allowing another submission.
+
+This handler belongs to one trusted local session. Do not share it across
+users. A deployed server needs durable task and approval storage, authenticated
+owner checks on every operation, and recovery of the original input, target,
+key and run ID after a restart. Keep execution and billing decisions outside
+the model. The fixture exercises the SDK contract locally and omits hosting,
+pricing and deployment.
+
+## What if the MCP server exits?
+
+For a job your app already submitted, run the [stdio restart check](restart/watch.test.ts)
+from this directory.
+
+```sh
+node --test restart/watch.test.ts
+```
+
+Here the app keeps the receipt. The [stdio server](restart/server.ts) uses the
+SDK's `TaskStore` interface to record a watch in SQLite. Its only tool,
+`watch_stock`, takes no arguments and cannot submit work. Polling a working
+watch reads the saved run. Cancelling the watch leaves the run alone.
+
+The test closes the MCP client and server before releasing the worker.
+A new process retrieves the result using the original task ID. Another
+synthetic owner gets a “task not found” error. A second watch stays cancelled.
+Expect two different process IDs and one provider POST.
+
+The launcher supplies a trusted owner and a single run from the local fixture.
+Treat the launcher and database as private. No user authentication is implemented.
+Each watch expires after 60 seconds. The test removes its temporary directory
+on exit. The app and provider stay alive throughout this check.

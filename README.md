@@ -27,6 +27,7 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 | Recover a price audit after a Nuxt restart | [Save the receipt before HTTP 202 and keep the report private to one session](nuxt/README.md) |
 | Run a background job from an Astro Action | [Find missing article links and recover the report without browser JavaScript](astro/README.md) |
 | Add a first worker to a Hono API | [Return HTTP 202, recover a lost receipt and check who can read the result](hono/README.md) |
+| Return an MCP task while a worker runs | [Use the TypeScript SDK to start, poll and check a local simulation](examples/mcp-tasks/README.md) |
 | Add a long-running tool to Vercel AI SDK 7 | [Approve a simulation and recover its status across chat sessions](ai-sdk-worker/README.md) |
 | Did a retried worker write twice? | [Import a Node-RED flow to test a lost reply and missing write records](node-red/README.md) |
 | Check an existing background job in a Dify workflow | [Branch on the run status and opt in to JSON results](dify/README.md) |
