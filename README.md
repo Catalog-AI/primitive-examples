@@ -18,6 +18,7 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 | --- | --- |
 | Add a first background worker to a Next.js app | [Start with a private CSV, a retry and a download after restart](https://github.com/primitivesystemsdev/nextjs-background-jobs) |
 | Will a FastAPI background task survive a crash? | [Stop a local app after HTTP 202 and recover a forecast across two restarts](python/README.md#do-fastapi-backgroundtasks-survive-a-server-restart) · [Poll after 202](python/README.md#how-do-i-poll-after-fastapi-returns-202) |
+| Start a worker from a SvelteKit form action | [Handle duplicate tabs and recover a saved reorder plan after restart](sveltekit/README.md) |
 | Start a job from a TanStack Start server function | [Recover a dropped reply and reload the forecast in the same session](tanstack-start/README.md) |
 | A Vercel Workflow lost the receipt for a background job | [Retry the submit and wake a sleeping workflow locally](workflow-devkit/README.md) |
 | Recover a price audit after a Nuxt restart | [Save the receipt before HTTP 202 and keep the report private to one session](nuxt/README.md) |
