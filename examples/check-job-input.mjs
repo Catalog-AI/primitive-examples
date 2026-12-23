@@ -1,7 +1,18 @@
-// Node 24.20+, no packages or credentials. Check the original bytes before
+// Node 24.24+, no packages or credentials. Check the original bytes before
 // any code has turned a repeated name or a rounded number into a JS value.
 import { isUtf8 } from "node:buffer";
 import { writeFileSync } from "node:fs";
+
+// The generator copies this module beside both the server client and worker.
+// Check before taking input. Existing generated directories keep their original files.
+export function workerRuntimeError(version = process.versions.node) {
+  if (/^\d+\.\d+\.\d+$/.test(version)) {
+    const [major, minor, patch] = version.split(".").map(Number);
+    if (major === 24 && minor >= 24) return;
+    if (major === 26 && (minor > 15 || (minor === 15 && patch >= 1))) return;
+  }
+  return "Use Node 24.24+ on 24.x or 26.15.1+ on 26.x. Update both the app and worker.";
+}
 
 const limit = 256 * 1024;
 

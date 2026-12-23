@@ -1,4 +1,4 @@
-// Trusted checkout only. Node 24.20.0, npm 11.19.0 and macOS or Linux tar.
+// Trusted checkout only. Node 24.24.0, npm 11.21.3 and macOS or Linux tar.
 // node verify.mjs [--tarball /path/to/download.tgz] [--sha256 <reviewed digest>]
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -24,11 +24,11 @@ const files = [
   ...starter.map(name => "examples/first-export/" + name),
   ...route.map(name => "examples/invoice-job/" + name),
 ];
-assert.equal(process.version, "v24.20.0");
+assert.equal(process.version, "v24.24.0");
 assert.equal(pkg.name, "@primitivesystemsdev/first-worker");
 assert.equal(pkg.license, "MIT");
 assert.notEqual(pkg.private, true);
-assert.equal(pkg.engines.node, ">=24.20.0 <25 || >=26.3.0 <27");
+assert.equal(pkg.engines.node, ">=24.24.0 <25 || >=26.15.1 <27");
 assert.equal(pkg.publishConfig.access, "public");
 assert.deepEqual(pkg.bin, { "primitive-first-worker": cli });
 assert.deepEqual(pkg.files.toSorted(), files.toSorted());
@@ -45,7 +45,7 @@ try {
   };
   const run = (cmd, ...args) => execFileSync(cmd, args, { cwd: dir, env, timeout: 90000 });
   writeFileSync(join(dir, "package.json"), '{"name":"local-smoke","private":true}');
-  assert.equal(run("npm", "--version").toString().trim(), "11.19.0");
+  assert.equal(run("npm", "--version").toString().trim(), "11.21.3");
   const archive = join(dir, `primitivesystemsdev-first-worker-${pkg.version}.tgz`);
   run(process.execPath, join(import.meta.dirname, "pack.mjs"));
   const bytes = readFileSync(archive);

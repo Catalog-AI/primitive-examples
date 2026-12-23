@@ -8,7 +8,7 @@ can check it by hand. In a real app, keep a sum this small in the request.
 the [generated invoice route](../invoice-job/route.mjs). It uses Node’s built-in
 HTTP server and a UNIX socket in a private directory. It opens no TCP port.
 
-Use macOS or Linux, Node 24.20+ on 24.x or 26.3+ on 26.x, and curl. From the
+Use macOS or Linux, Node 24.24+ on 24.x or 26.15.1+ on 26.x, and curl. From the
 repository root you can run the entire [HTTP test](test.mjs) without installing packages.
 It generates a disposable worker and leaves existing queues alone.
 

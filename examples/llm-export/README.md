@@ -8,7 +8,7 @@ You can reopen the receipt from another session without the chat history.
 ## Try it without a model
 
 Copy [export_tools.py](export_tools.py) into an empty private directory.
-Use Python 3.11+ and Node 24.20+ on 24.x or 26.3+ on 26.x. From that
+Use Python 3.11+ and Node 24.24+ on 24.x or 26.15.1+ on 26.x. From that
 directory, generate the [SQLite worker](../first-export/worker.mjs).
 The npm command downloads the package on first use.
 

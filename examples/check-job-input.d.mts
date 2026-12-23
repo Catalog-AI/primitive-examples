@@ -1,5 +1,8 @@
 import type { Buffer } from "node:buffer";
 
+/** Returns a diagnostic for an unsupported local worker runtime. */
+export function workerRuntimeError(version?: string): string | undefined;
+
 /** A summary without input values. Pass the original bytes before parsing. */
 export function checkJobInput(bytes: Buffer):
   | { ok: true; fileBytes: number; serializedBytes: number; remainingBytes: number }

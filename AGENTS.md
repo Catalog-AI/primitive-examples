@@ -4,7 +4,7 @@ These examples move bounded TypeScript work out of a web request. The Next.js ap
 
 For machine-readable guidance, read the [AI Catalog](https://primitivesystems.dev/.well-known/ai-catalog.json). You can [verify the server card from the homepage](docs/mcp.md#discover-the-docs-endpoint) with three public requests, before connecting an MCP client.
 
-For local commands in first-worker 0.8.0, use Node 24.20+ on 24.x or 26.3+ on 26.x. Finish work saved with 0.6.x on Node 24 before starting a separate queue on Node 26.
+For local commands in first-worker 0.8.0, use Node 24.24+ on 24.x or 26.15.1+ on 26.x. Finish work saved with 0.6.x on Node 24 before starting a separate queue on Node 26.
 
 For a first Node.js background worker with no function yet, [try an editable TypeScript example](docs/first-worker.md#start-without-a-function). Ask before downloading or creating files. Review the function before running it. Keep all commands after setup inside `invoice-worker/` and compare the saved result with the preview. For an API, [test a lost reply](docs/first-worker.md#recover-a-lost-http-reply) before changing the report. A POST needs a verified owner. Retry the same body after a lost reply and use the returned status URL. A confirmed conflict returns HTTP 409.
 
@@ -24,7 +24,7 @@ Already have a TypeScript server? [Validate one job locally](docs/validate-types
 
 ## Choose a check
 
-Use Node 24.20 or later on the 24.x line. Run these commands from the repository root. They need no package installation, credentials or payment method.
+Use Node 24.24 or later on the 24.x line. Run these commands from the repository root. They need no package installation, credentials or payment method.
 
 | Question | Command | What counts as evidence |
 | --- | --- | --- |

@@ -5,8 +5,13 @@ separate Node process. Start with the small example below or
 [use a function you already have](#run-a-function-from-your-app).
 The example includes [an HTTP handler to copy into your server](#accept-jobs-over-http).
 
-Use Node 24.20+ on 24.x or 26.3+ on 26.x, with npm 11. npm downloads the
+Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, with npm 11. npm downloads the
 package on first use. The local worker needs no account, API key or server.
+
+Check `node --version` in the app and worker environments. On Node 26,
+[upgrade both before processing JSON](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability).
+Restart both processes on the patched runtime. Updating the CLI leaves
+previously generated code and saved requests in place.
 
 Already have a queue from 0.6.x? Its generated files stay in place. Finish
 pending work with the original worker on Node 24. Use a fresh directory or a
@@ -17,7 +22,7 @@ new queue name for a Node 26 worker. Keep the old queue to look up old IDs.
 In a private directory, create an editable report with three synthetic invoice amounts.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.1 --init --example &&
 cd invoice-worker
 ```
 
@@ -131,7 +136,7 @@ Finish pending work before editing `report.mts`. After the edit, review
 your code and create a new queue from inside `invoice-worker/`.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.0 --init --from ./report.mts#buildReport --name v2
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.1 --init --from ./report.mts#buildReport --name v2
 ```
 
 Run `node first-job-v2/worker.mjs preview < sample.json` to check the edit.
@@ -155,7 +160,7 @@ runs top-level code. Review the module and its dependencies first.
 Choose a small synthetic `sample.json` that your calculation understands.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.0 --init --from ./src/report.ts#buildReport &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.1 --init --from ./src/report.ts#buildReport &&
 node first-job/worker.mjs request report-1 < sample.json
 ```
 
@@ -293,7 +298,7 @@ For a second function or a revised report, review the code and use an
 unused name. This example creates `first-job-v2` beside `first-job`.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.0 --init --from ./src/report.ts#buildReport --name v2 &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.1 --init --from ./src/report.ts#buildReport --name v2 &&
 node first-job-v2/worker.mjs request report-3 < sample.json &&
 node first-job-v2/worker.mjs work-next --id report-3 &&
 node first-job-v2/worker.mjs result report-3
@@ -311,8 +316,8 @@ numbers or merge fields. Use synthetic data. To reuse the pinned package,
 run these commands in a Bash or Zsh terminal.
 
 ```sh
-printf '%s' '{"orderId":9007199254740993}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.8.0 -- primitive-first-worker --check-input
-printf '%s' '{"orderId":"9007199254740993"}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.8.0 -- primitive-first-worker --check-input
+printf '%s' '{"orderId":9007199254740993}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.8.1 -- primitive-first-worker --check-input
+printf '%s' '{"orderId":"9007199254740993"}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.8.1 -- primitive-first-worker --check-input
 ```
 
 The first exits 1 with a `number` error. The second exits 0 with byte
@@ -332,7 +337,7 @@ the request? Try the same retry twice, once with a stable ID and once with a
 new ID. Then create a small SQLite worker you can edit.
 
 ```sh
-npm exec --ignore-scripts --package=@primitivesystemsdev/first-worker@0.8.0 -- primitive-first-worker --json
+npm exec --ignore-scripts --package=@primitivesystemsdev/first-worker@0.8.1 -- primitive-first-worker --json
 ```
 
 Check that the command exits successfully. Both retries produce the same
@@ -344,7 +349,7 @@ ID leaves two. This check uses a temporary directory.
 From the directory where you want to create a new `first-export` folder, run
 
 ```sh
-npm exec --workspaces=false --ignore-scripts --package=@primitivesystemsdev/first-worker@0.8.0 -- primitive-first-worker --init &&
+npm exec --workspaces=false --ignore-scripts --package=@primitivesystemsdev/first-worker@0.8.1 -- primitive-first-worker --init &&
 cd first-export &&
 node --test worker.test.mjs &&
 node worker.mjs request november 2026-11 &&

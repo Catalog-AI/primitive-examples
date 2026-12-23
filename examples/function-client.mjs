@@ -4,6 +4,11 @@
 import { execFile } from "node:child_process";
 import { hash } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { workerRuntimeError } from "./check-job-input.mjs";
+
+// Stop before the app accepts requests, even when npm only warned about engines.
+const runtimeError = workerRuntimeError();
+if (runtimeError) throw new Error(runtimeError);
 
 const worker = fileURLToPath(new URL("./worker.mjs", import.meta.url));
 const maxBytes = 262144;

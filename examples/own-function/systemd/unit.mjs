@@ -2,7 +2,7 @@
 import { statSync } from "node:fs";
 
 const [major, minor] = process.versions.node.split(".").map(Number);
-if (major !== 24 || minor < 20) throw new Error("Use Node 24.20 or later on the 24.x line.");
+if (major !== 24 || minor < 24) throw new Error("Use Node 24.24 or later on the 24.x line.");
 
 const root = process.cwd();
 const node = process.execPath;

@@ -7,7 +7,7 @@ Keep `invoice-worker/` intact. From that directory, check that `demo-1` says `su
 node first-job/worker.mjs status demo-1
 ```
 
-Use Node 24.20+ on 24.x, npm 11 and Bash or Zsh on macOS or Linux. Start outside any npm workspace.
+Use Node 24.24+ on 24.x, npm 11 and Bash or Zsh on macOS or Linux. Start outside any npm workspace.
 The steps below download three files from GitHub and the SDK from npm. After that the comparison runs locally.
 It needs no account, API key or hosted run.
 
