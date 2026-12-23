@@ -4,11 +4,17 @@ Run a free synthetic export against [Primitive Systems](https://primitivesystems
 
 Choose one client for the hosted run. [Python 3.11 or later](../python/README.md#verify-a-free-hosted-export-from-python) works with the standard library alone. You can first try `python3 -B python/test_free_export.py` from the repository root. Those tests simulate the service offline.
 
-For Node 24, inspect [the JavaScript client](../examples/hosted-export.mjs) first. From the repository root, running `node examples/hosted-export.mjs` prints help without a request. The next command starts one hosted run, keeps the file in memory and requests deletion of its disposable trial.
+## Try the export without cloning the repo
+
+On Node 24.20+ on the 24.x line, review [the command](../examples/first-worker.mjs) and [the client](../examples/hosted-export.mjs) first. With npm 11 and Git, use the command below once in an empty directory. Pin the code by replacing `main` with the full commit ID you reviewed.
+
+**This starts a real hosted job.** Get approval before using shared capacity. To stay local, [run the crash exercise](first-worker.md) instead.
 
 ```sh
-node examples/hosted-export.mjs --run-free-sample
+npm exec --ignore-scripts --yes --package=github:primitivesystemsdev/examples#main -- primitive-first-worker --run-free-sample
 ```
+
+If you already have the repo, use `node examples/hosted-export.mjs --run-free-sample` from the root instead. Both commands run the same client once. It keeps the CSV in memory and requests deletion of the disposable trial. Check for exit code 0 and both `deletionRequested` and `tokenRevoked` set to `true`. If it fails, stop and read the message before taking any other action.
 
 It sends only the fixed sample selection and a count of 200 synthetic rows. There is no user data, payment method or deployment. The code ignores project credentials, rejects redirects and keeps the trial token in memory.
 
