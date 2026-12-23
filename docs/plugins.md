@@ -20,7 +20,7 @@ From a trusted project, preview the guide with [GitHub CLI](https://cli.github.c
 - Claude Code (`claude-code`) uses `.claude/skills/first-node-csv-worker/`.
 
 ```sh
-rev=8f6e0a1c22a05813a5874589dac04fca12fd3eb0
+rev=264ef394656c39d15d70ad373f37b7743a7a31be
 skill=first-node-csv-worker
 client=codex
 gh skill preview primitivesystemsdev/examples "skills/$skill@$rev"
@@ -42,7 +42,15 @@ To check the installed guide and GitHub metadata, run this from an up-to-date ch
 node examples/verify-skills.mjs --offline --gh-installed ../my-app "$skill@$rev" "$client"
 ```
 
-Already have a GitHub CLI copy from `skills-v1.0.1`? Check the old install first with the command above, replacing `"$skill@$rev"` with `"$skill"` for the previous commit or `"$skill@skills-v1.0.1"` for the release tag. Stop on a mismatch or local edits. Stage the replacement outside your project and check it before changing any files.
+For an earlier GitHub CLI install, check its original selector in place of `"$skill@$rev"` before upgrading.
+
+| Installed from | Selector |
+| --- | --- |
+| The commit in the `skills-v1.1.0` guide | `"$skill@8f6e0a1c22a05813a5874589dac04fca12fd3eb0"` |
+| The commit in the `skills-v1.0.1` guide | `"$skill"` |
+| The `skills-v1.0.1` release tag | `"$skill@skills-v1.0.1"` |
+
+Stop on a mismatch or local edits. Stage the replacement outside your project and check it before changing any files.
 
 ```sh
 stage=$(mktemp -d) &&
