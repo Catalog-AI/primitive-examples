@@ -4,6 +4,32 @@ A report worker can finish writing a PDF and stop before it gets the receipt. Th
 
 Use one immutable snapshot, keep the page order fixed and leave automatic creation and modification dates out of the document. If the report needs a date, use the approved date from the snapshot.
 
+## Get just the statement example
+
+Already have this checkout? Skip to [the local demo](#run-the-interrupted-worker). Otherwise, start in an empty folder or beside your app. Use Bash or Zsh and Git with sparse checkout support (tested with Git 2.50.1 and 2.54.0). This downloads [one reviewed revision](https://github.com/primitivesystemsdev/examples/tree/479762b3d345107b92522ab3c782da20aa823495/examples/statement-pdf) into a new private folder and verifies each file without running the project.
+
+```sh
+(
+  set -o pipefail
+  umask 077
+  pin=479762b3d345107b92522ab3c782da20aa823495
+  mkdir statement-demo &&
+  cd ./statement-demo &&
+  git init -q &&
+  git remote add origin https://github.com/primitivesystemsdev/examples.git &&
+  git fetch --depth=1 --no-tags --filter=blob:none origin "$pin" &&
+  git sparse-checkout set --no-cone '/LICENSE' '/examples/statement-pdf/' &&
+  git -c core.autocrlf=false checkout --detach "$pin" &&
+  test -f examples/statement-pdf/local.mts &&
+  git ls-tree -r "$pin" -- LICENSE examples/statement-pdf |
+  while read -r mode kind oid file; do
+    test "$(git hash-object --no-filters "$file")" = "$oid" || exit 1
+  done
+) && cd ./statement-demo
+```
+
+On success you're at the new repository root. Review the source before installing anything. If a step fails, stop and inspect the directory. Retry in a fresh location. After the demo, [run the worker across restarts](#return-the-pdf-after-the-app-exits).
+
 ## Run the interrupted worker
 
 From the repository root, use Node 24.20 and npm. Installation downloads the locked dependencies. The example then runs locally without a browser, account, queue or network.
