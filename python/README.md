@@ -16,6 +16,8 @@ Using Nushell? [Find a missing forecast in two overlapping exports](nushell_rece
 
 Starting a FastAPI app? [Create an editable project with uvx](first_worker/README.md#create-an-editable-project). [Accept a job, stop the API and finish the forecast in another terminal](first_worker/README.md). The worker uses Python and SQLite. [Try FastAPI BackgroundTasks on the same saved request](first_worker/README.md#can-fastapi-backgroundtasks-pick-up-the-job) and see what survives an abrupt stop.
 
+Using Streamlit? [Recover the same result in a fresh tab](#can-a-streamlit-forecast-finish-after-the-tab-closes) even if the first approval reply never arrived.
+
 Using Shiny for Python? [Create a stock simulator with the Shiny CLI](shiny_stock/README.md). Change the next order while a separate process works on the first one.
 
 Building a Slack bot? [Acknowledge a slash command and compare two stock levels after the bot restarts](slack_stock/README.md). You can try both commands locally without a workspace.
@@ -27,6 +29,49 @@ Need a PDF? [Stop FastAPI, build a report and download it again without running 
 Building a Solara dashboard? [Recover a forecast after restarting the server](#how-can-a-solara-app-resume-a-forecast-after-a-restart).
 
 Using Django admin? [Add stock reports to your app](stock_reports/README.md#use-it-in-a-development-app). [Approve a stock forecast, stop Django and collect the CSV after a local worker finishes](stock_reports/README.md). [Download one saved report with Django Ninja](stock_reports/README.md#download-one-report-with-django-ninja).
+
+## Can a Streamlit forecast finish after the tab closes?
+
+Yes. A button in [this Streamlit app](streamlit_stock.py) approves one
+local forecast. A separate process picks it up from SQLite. A new tab
+can read the saved answer without the old tab’s Session State.
+
+Start in a fresh, private checkout with Python 3.11+, SQLite and Streamlit
+1.69.0 in your active environment. Use Bash or Zsh. This example uses the
+checkout’s receipt command. It needs no FastAPI server, API key or hosted
+job. Anyone who can reach the app shares one synthetic shop.
+
+```sh
+cd python &&
+revision=$(python3 async_stock.py prepare first-worker.sqlite) &&
+echo "$revision" &&
+python3 -m streamlit run streamlit_stock.py --server.address 127.0.0.1
+```
+
+Click **Queue forecast**. Once you see **Saved**, close the tab and stop
+Streamlit with Ctrl+C. Run these commands from the same terminal.
+
+```sh
+python3 async_stock.py pickup first-worker.sqlite "$revision" &&
+python3 -m streamlit run streamlit_stock.py --server.address 127.0.0.1
+```
+
+Expect `{"saved": true}` on first pickup. Open a new tab to see **49.415%**
+and **13.19**. Repeating pickup returns `{"saved": false}` and leaves the
+answer in place.
+
+### What if the approval reply never arrives?
+
+Stop Streamlit and the worker. From the same `python/` directory run
+`python3 -m first_worker receipt`. This reads the last saved state and
+revision. It can still say `pending` until the app reads a finished answer.
+If you lost the shell variable, restore it with `revision='PRINTED_REVISION'`.
+
+Only for `unconfirmed`, verify that you approved that exact revision, then
+run `python3 -m first_worker receipt --recover "$revision"`. This links an
+existing acceptance without approving or running the job. Stop if recovery
+fails. For `pending`, use the pickup command above. For `succeeded`, reopen
+the app. Keep `first-worker.sqlite` private.
 
 ## Reproduce the lost reply offline
 
