@@ -12,6 +12,8 @@ Starting a FastAPI app? [Create an editable project with uvx](first_worker/READM
 
 Using Shiny for Python? [Create a stock simulator with the Shiny CLI](shiny_stock/README.md). Change the next order while a separate process works on the first one.
 
+Building a Slack bot? [Acknowledge a slash command and compare two stock levels after the bot restarts](slack_stock/README.md). You can try both commands locally without a workspace.
+
 Using marimo? [Approve two stock forecasts and compare their results after restarting the notebook](marimo_stock/README.md). Each local worker finishes one approved calculation.
 
 Need a PDF? [Stop FastAPI, build a report and download it again without running the calculation](forecast_pdf/README.md). The saved copy works with just Python and SQLite.

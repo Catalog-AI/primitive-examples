@@ -234,6 +234,7 @@ Both experiments print the same file hash. Counting records catches the duplicat
 ## Pick an app
 
 - **Next.js** — [Run the private CSV app](nextjs.md#try-the-private-csv-app-locally). Recover the receipt after a restart and check that another owner cannot download the file.
+- **Slack Bolt for Python** — [Run a slash command after the bot stops](../python/slack_stock/README.md). Ask for progress with a fresh command from the same workspace and user.
 - **marimo** — [Run a saved forecast after closing the notebook](../python/marimo_stock/README.md). Reopening it or moving a slider doesn't approve another calculation.
 - **Python PDF reports** — [Generate a PDF with ReportLab after FastAPI stops](../python/forecast_pdf/README.md). Recover the same bytes even if the worker exits before confirming the save.
 - **FastAPI** — [Run a local worker in a second terminal](../python/first_worker/README.md). Stop FastAPI before the calculation starts and reopen the same status URL after it finishes. [Compare an in-process callback](../python/first_worker/README.md#can-fastapi-backgroundtasks-pick-up-the-job) that runs after HTTP 202. [Lose the reply and reopen SQLite](../python/README.md#reproduce-the-lost-reply-offline). Run `python3 -B python/test_forecasts.py` on Python 3.11+ with SQLite. Two identical requests produce one accepted operation. [Poll after HTTP 202](../python/README.md#how-do-i-poll-after-fastapi-returns-202) without submitting again.
