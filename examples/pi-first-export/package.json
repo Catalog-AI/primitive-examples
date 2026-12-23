@@ -1,0 +1,8 @@
+{
+  "name": "pi-first-export",
+  "private": true,
+  "type": "module",
+  "pi": {
+    "extensions": ["./index.js"]
+  }
+}
