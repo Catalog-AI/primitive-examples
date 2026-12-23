@@ -160,7 +160,12 @@ test("the app resolves its own imports only when work starts", (t) => {
   writeFileSync(file, 'export { buildReport } from "./dependency.mjs";');
   passed(init(app, "./src/importer.mjs#buildReport"));
   passed(job(app, ["request", "demo-1"], '{"values":[1]}'));
-  failed(job(app, ["work-next"]));
+  const missing = job(app, ["work-next"]);
+  failed(missing);
+  assert.match(missing.stderr, /Node could not load the job module/);
+  assert.match(missing.stderr, /explicit file extensions/);
+  assert.match(missing.stderr, /tsconfig paths and bundler aliases/);
+  assert.doesNotMatch(missing.stderr, /dependency\.mjs/);
   assertPending(app);
   writeFileSync(join(app, "src", "dependency.mjs"), "export const buildReport = () => 42;");
   printed(job(app, ["work-next"]), { status: "succeeded" });

@@ -21,6 +21,12 @@ ID leaves two. This check uses a temporary directory.
 Suppose `./src/report.ts` exports a pure function called `buildReport`.
 It takes one JSON value and returns a plain JSON value or a promise for one.
 Use a trusted ESM project with Node-compatible TypeScript or an `.mjs` entry.
+Run from the package that owns the file. Before saving a request, verify
+that plain Node can import your trusted module. Node ignores `tsconfig.json`
+paths and bundler aliases. Include the actual extension in relative imports
+such as `./lib/rows.ts`. The [module check](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-job.md#check-the-module-before-saving-a-request)
+runs top-level code. Review the module and its dependencies first.
+
 Choose a small synthetic `sample.json` that your calculation understands.
 
 ```sh
@@ -29,10 +35,11 @@ node first-job/worker.mjs request report-1 < sample.json
 ```
 
 Open another terminal in the same directory. The worker needs no request ID.
-Review `first-job/job.json` and your code before starting it. Only `work-next`
-imports your function. Your module and its dependencies run with your normal
-permissions. The worker can repeat a calculation after interruption, so leave
-email, payments and other external effects out of the function.
+Review `first-job/job.json` and your code before starting it. Of the worker
+commands, only `work-next` imports your function. Your module and its
+dependencies run with your normal permissions. The worker can repeat a
+calculation after interruption, so leave email, payments and other external
+effects out of the function.
 
 ```sh
 node first-job/worker.mjs work-next

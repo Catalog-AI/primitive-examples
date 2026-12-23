@@ -69,7 +69,15 @@ async function calculate(config, row) {
   }
   // The caller explicitly runs work-next. This is normal Node execution with
   // the caller's permissions. Never run a module you don't trust.
-  const module = await import(pathToFileURL(entry.path).href);
+  let module;
+  try {
+    module = await import(pathToFileURL(entry.path).href);
+  } catch {
+    throw new Problem(
+      "Node could not load the job module. Check ESM, dependencies and explicit file extensions. " +
+      "Node ignores tsconfig paths and bundler aliases. Check the saved status before retrying.",
+    );
+  }
   const fn = module[entry.name];
   if (typeof fn !== "function") throw new Problem("The selected export must be a function.");
   const value = await fn(parseJobInput(Buffer.from(row.input)));
