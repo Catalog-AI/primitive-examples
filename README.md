@@ -50,6 +50,7 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 | Return 202 from Flask before the worker starts | [Queue an export, submit from the CLI and serve a private CSV](python/README.md#how-can-flask-return-202-before-the-worker-starts) |
 | Add the first worker to a FastAPI app | [Return 202, stop the server and run a stock forecast in a second terminal](python/first_worker/README.md) |
 | Will a FastAPI background task survive a crash? | [Stop a local app after HTTP 202 and recover a forecast across two restarts](python/README.md#do-fastapi-backgroundtasks-survive-a-server-restart) · [Poll after 202](python/README.md#how-do-i-poll-after-fastapi-returns-202) |
+| Start a worker from a Slack command | [Compare two stock levels with Bolt for Python and read the private result after restart](python/slack_stock/README.md) |
 | A Pydantic AI chat needs a long calculation | [Defer for owner approval and check the saved forecast from a second chat](python/README.md#how-can-a-pydantic-ai-tool-request-a-forecast-and-check-it-in-another-chat) |
 | Start a worker from a SvelteKit form action | [Handle duplicate tabs and recover a saved reorder plan after restart](sveltekit/README.md) |
 | Generate a TanStack Start app with a first worker | [Finish a local CSV after restart and check its status page](examples/tanstack-worker/README.md) |
