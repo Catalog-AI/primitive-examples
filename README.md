@@ -36,6 +36,7 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 | Will a FastAPI background task survive a crash? | [Stop a local app after HTTP 202 and recover a forecast across two restarts](python/README.md#do-fastapi-backgroundtasks-survive-a-server-restart) · [Poll after 202](python/README.md#how-do-i-poll-after-fastapi-returns-202) |
 | A Pydantic AI chat needs a long calculation | [Defer for owner approval and check the saved forecast from a second chat](python/README.md#how-can-a-pydantic-ai-tool-request-a-forecast-and-check-it-in-another-chat) |
 | Start a worker from a SvelteKit form action | [Handle duplicate tabs and recover a saved reorder plan after restart](sveltekit/README.md) |
+| Generate a TanStack Start app with a first worker | [Finish a local CSV after restart and check its status page](examples/tanstack-worker/README.md) |
 | Start a job from a TanStack Start server function | [Recover a dropped reply and reload the forecast in the same session](tanstack-start/README.md) |
 | A Cloudflare Queues consumer runs out of CPU | [Resume a report from a D1 checkpoint and test a failed continuation](examples/cloudflare-queues/README.md) |
 | A Vercel Workflow lost the receipt for a background job | [Retry the submit and wake a sleeping workflow locally](workflow-devkit/README.md) |
