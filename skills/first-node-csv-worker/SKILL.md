@@ -25,20 +25,24 @@ export function buildReport(ms: number[]) {
 }
 ```
 
-For a saved request, skip setup and check status by ID in the original worker. Otherwise confirm permission to download the CLI, create `first-job/` and save the sample. Never overwrite a worker.
+For a saved request, skip setup. Check its ID in the original worker and follow its README. Installing a new CLI leaves old workers unchanged. Use a fresh 0.5.0 function worker for `serve` and `readJobResult`.
+
+For a new queue, confirm permission to download the CLI, create `first-job/` and save the sample. Never overwrite a worker.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.4.0 --init --from ./src/report.ts#buildReport
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.5.0 --init --from ./src/report.ts#buildReport
 ```
 
 Verify the path, export and entry SHA-256 in `first-job/job.json`. Only the entry is pinned. Keep dependencies unchanged and `first-job/requests.sqlite` private.
+
+Reserve `report-1` for this fresh demo. For real work, save a stable, non-sensitive ID and the original bytes before submitting. Start with a letter or digit. Use 1–64 ASCII letters, digits, dots, underscores or hyphens.
 
 ```sh
 node first-job/worker.mjs request report-1 < sample.json
 node first-job/worker.mjs status report-1
 ```
 
-After `pending`, close the terminal. Review the function, top-level code and imports. Only `work-next` runs them, with normal network and environment access. Require permission to execute the code. Avoid secrets, network calls and external effects. Reopen the same directory to pick up the oldest request without its ID.
+Stop on an ID conflict. After `pending`, close the terminal. Before running the code, review the function, top-level code and imports and get permission. Both pickup modes have local permissions. Avoid secrets, network calls and external effects. Reopen the same directory and pick up the oldest request.
 
 ```sh
 node first-job/worker.mjs work-next
@@ -48,31 +52,61 @@ node first-job/worker.mjs result report-1
 
 Require `succeeded` for `report-1`. Compare the stored result before replay. Expect `{"overBudget":1}` for the blank demo. For the [larger sample](https://github.com/primitivesystemsdev/examples/tree/43535574de297380b40c4467b97c542262b58beb/examples/own-function), expect 20 requests, `p95Ms` 260 and `overBudget` 2.
 
-After interruption, check status first. Competing workers or retries can repeat a calculation. Stop on mismatch or persistent failure. If an older request blocks pickup, check `node first-job/worker.mjs pending` before using `node first-job/worker.mjs work-next --id report-1`.
-
 ### Check replay from a Node.js caller
 
-Replay only the original ID and bytes from a POSIX shell.
+Replay only the original ID and bytes from a POSIX shell. Print only synthetic results.
 
 ```sh
 node --input-type=module <<'JS'
 import { readFile } from "node:fs/promises";
-import { requestJob, readJobStatus } from "./first-job/client.mjs";
+import { requestJob, readJobStatus, readJobResult } from "./first-job/client.mjs";
 
 const id = "report-1";
 const saved = await requestJob(id, await readFile("sample.json"));
 if (!saved.ok) throw Error(saved.outcome);
 const status = await readJobStatus(id);
 if (!status.ok) throw Error(status.outcome);
-console.log(JSON.stringify(status.receipt));
+if (status.receipt.status !== "succeeded") throw Error("Still pending");
+const result = await readJobResult(status.receipt);
+if (!result.ok) throw Error(result.outcome);
+console.log(JSON.stringify({ receipt: status.receipt, value: result.value }));
 JS
 ```
 
-Expect the same `succeeded` receipt, then `idle` from `work-next` on an empty queue. The client never runs the function. On `not_started`, fix the arguments. On `unknown`, check status and retry only with the same ID and identical bytes, including line endings. Status alone cannot prove the input.
+Expect the same receipt and value. The client checks the result size and digest without running the function. On `not_started`, fix the arguments. On `unknown`, check status and retry only with the same ID and identical bytes, including line endings. Status alone cannot prove the input.
 
-**After an edit**, check pending IDs and preserve the original code for them. A 0.4.0 worker rejects new IDs if its entry changes. To start a separate queue, append `--name v2` to setup if that label is unused. Use `first-job-v2/` for commands and client imports. Keep directory, ID and bytes together. An ID in another queue starts new work.
+### Keep a worker running across app restarts
 
-Show results and changed files. This single-user worker runs locally. Setup leaves the caller untouched. Before editing a server, agree on dispatch, owner checks and saving IDs and inputs before submission.
+On macOS or Linux, run one foreground worker per queue on the same private, persistent disk as the app. Each pickup gets an empty environment. Use a quiet function that starts no processes.
+
+Check `node first-job/worker.mjs pending`. Expect `{"ids":[],"more":false}` in this demo. The loop picks up every waiting request, oldest first. With permission, start it from the app root in its own terminal. Leave it open and avoid manual pickups while it runs.
+
+```sh
+node first-job/worker.mjs serve --timeout-ms 120000
+```
+
+After `Ready`, submit a new job with a fresh ID from a second terminal in the same directory. Close that terminal.
+
+```sh
+node first-job/worker.mjs request report-2 < sample.json
+```
+
+An idle worker waits up to 10 seconds between checks. After `Completed 1.`, reopen the second terminal in the app root and check the ID. The count alone cannot identify a job.
+
+```sh
+node first-job/worker.mjs status report-2
+node first-job/worker.mjs result report-2
+```
+
+Expect `succeeded` and the same sample result. Press Ctrl-C in the worker terminal. In this demo, wait for `Stopped after 1 completed.` Ctrl-C and SIGTERM stop new pickups. A running call keeps its original time limit, including startup. This example allows two minutes. The default is 30 seconds.
+
+### Recover or change the function
+
+An error, timeout or unexpected output stops the loop with exit code 1. A result might already be saved. Check status and pending IDs before restarting. Retries can repeat a calculation. If an older request blocks pickup, stop the loop and select a reviewed ID with `node first-job/worker.mjs work-next --id report-1`. Fix the cause before resuming.
+
+After an edit, preserve the original code for pending IDs. Workers created with 0.4.0 or 0.5.0 reject new IDs if the entry changes. For a different calculation, append `--name v2` to setup only if that label is unused. Use `first-job-v2/` for commands and client imports, including `node first-job-v2/worker.mjs serve` for a new 0.5.0 worker. Keep directory, ID and bytes together. An ID in another queue starts new work.
+
+Show results and changed files. Setup leaves the caller untouched. This local worker serves one user. Before editing a server, agree on dispatch and owner checks for submission, status and result reads.
 
 ## Try a CSV retry before changing the project
 

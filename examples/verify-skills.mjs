@@ -22,7 +22,9 @@ const previousRef = "8f6e0a1c22a05813a5874589dac04fca12fd3eb0";
 const previousWorker = implementation + "@" + previousRef;
 const releaseWorkerRef = "264ef394656c39d15d70ad373f37b7743a7a31be";
 const releaseWorker = implementation + "@" + releaseWorkerRef;
-const workerRef = "3ef71ca704c01729cf5f52e17029252ef7c1c2fc";
+const worker140Ref = "3ef71ca704c01729cf5f52e17029252ef7c1c2fc";
+const worker140 = implementation + "@" + worker140Ref;
+const workerRef = "b96c2c8d94c9c7cdaf73ae0279e6864da6e80b3a";
 const pinnedWorker = implementation + "@" + workerRef;
 const legacyTag = implementation + "@skills-v1.0.1";
 const forecast = "first-fastapi-worker";
@@ -58,6 +60,12 @@ const githubCopies = new Map([
   }],
   [pinnedWorker, {
     ref: workerRef,
+    source: "ad2ad38c0b6483bf7efc8634c04d5b1c12de2fa8bd2183c152c1cac3dd002867",
+    installed: "5e86144a5432fef59305c6ec4e9485fb71c3dbd6c366ccb3882da24f1b75378a",
+    size: 10084,
+  }],
+  [worker140, {
+    ref: worker140Ref,
     source: "e8630fb1aae656b2177258419f3e2c8923f9fe0bd1b0b8c798dffd1730393f64",
     installed: "84586bf20ade660938f575df3350e4a0c866eb0edb24f83fddccdd2c8934cb85",
     size: 7995,
@@ -129,11 +137,12 @@ if (selection?.startsWith(forecast + "@")) {
     : new URL("./fixtures/first-fastapi-worker-" + fixture + ".txt", import.meta.url));
   await checkCopies(forecast, bytes, "sha256:" + hash("sha256", bytes));
 }
-if ([implementation, legacyTag, previousWorker, releaseWorker, pinnedWorker].includes(selection)) {
+if ([implementation, legacyTag, previousWorker, releaseWorker, worker140, pinnedWorker].includes(selection)) {
   const dir = new URL("../skills/" + implementation + "/", import.meta.url);
   assert.deepEqual(await readdir(dir), ["SKILL.md"]);
   // Keep verifying earlier installs against their released source.
-  const version = selection === releaseWorker ? "1.3.0" : selection === previousWorker ? "1.1.0" : "1.0.1";
+  const version = selection === worker140 ? "1.4.0" : selection === releaseWorker ? "1.3.0" :
+    selection === previousWorker ? "1.1.0" : "1.0.1";
   const bytes = await readFile(selection === pinnedWorker
     ? new URL("SKILL.md", dir)
     : new URL(`./fixtures/${implementation}-${version}.txt`, import.meta.url));

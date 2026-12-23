@@ -18,12 +18,12 @@ node --test worker.test.mjs
 
 If your app already uses shadcn, you can add the worker, typed HTTP handler
 and result reader together. From the app root, review the
-[13 files](https://github.com/primitivesystemsdev/examples/blob/eca10726e187a8a58c7fdcad6d65a1548d2fa279/registry.json) and [instructions](https://github.com/primitivesystemsdev/examples/blob/eca10726e187a8a58c7fdcad6d65a1548d2fa279/examples/own-function/INSTALL.md) first.
+[14 files](https://github.com/primitivesystemsdev/examples/blob/9bc610dbfb406e87b58f4e79dc3ed3fd7f40ec26/registry.json) and [instructions](https://github.com/primitivesystemsdev/examples/blob/9bc610dbfb406e87b58f4e79dc3ed3fd7f40ec26/examples/own-function/INSTALL.md) first.
 Use Node 24.20+ on 24.x, npm 11 and Bash or Zsh. Keep the directory private.
 
 ```sh
 mkdir -m 700 report-worker &&
-npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add primitivesystemsdev/examples/report-worker#eca10726e187a8a58c7fdcad6d65a1548d2fa279 --yes
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add primitivesystemsdev/examples/report-worker#9bc610dbfb406e87b58f4e79dc3ed3fd7f40ec26 --yes
 ```
 
 The [GitHub installer](https://ui.shadcn.com/docs/registry/github) uses
