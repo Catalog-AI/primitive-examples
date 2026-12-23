@@ -6,7 +6,7 @@ This example uses [Vercel AI SDK 7 tool approval](https://ai-sdk.dev/docs/ai-sdk
 
 ## Run without an account
 
-From this directory with Node 24.20+ on the 24.x line:
+Use Node 24.20+ on the 24.x line. From this directory run
 
 ```sh
 npm ci --ignore-scripts
@@ -18,34 +18,51 @@ The test uses scripted tool calls and replaces HTTP in memory. The AI SDK dispat
 
 ## Connect a server
 
-Review [inventory-tools.ts](inventory-tools.ts) and [the two-turn test](test.ts). Keep one private database per project and environment on a persistent disk. This example assumes a single server with SQLite autocommit. For multiple replicas use a shared transactional database with the same conditional update.
+A user approves a forecast on Monday. You deploy a different model on Tuesday. Should the old chat be able to run it?
 
-1. Authenticate the user. Prepare a request **once per deliberate action**, save its ID with the chat and show the exact input. Reuse that ID on refresh or retry. If the action originates in a retryable HTTP route, enforce a unique owner and client action ID in the app before calling `prepare`.
-2. In the initial `generateText` call spread `...request.settings()`. Save the server-generated messages and approval ID. Display the job name, input, target environment and projected cost. Never accept an approval from model text.
-3. On a human decision verify the authenticated owner, pending approval ID, saved request and input. Consume the decision once. Resume with the saved messages plus the AI SDK `tool-approval-response`. Only for approval spread `...request.settings(id)` on this continuation. For denial use `...request.settings()`. Both settings request human approval for new submissions via `toolApproval`. Never pass a client-supplied transcript or use a model argument for `id`.
-4. On a later request reconstruct `inventoryRequest` with the authenticated owner and saved ID. Call `await request.status()` directly to avoid another model turn. The status tool can also fetch the same bounded summary if the user wants to share it with the model.
+[The approval handler](inventory-tools.ts) saves the owner, input, project, environment, inventory version and budget revision together. Before submitting it checks the current server configuration and claims the saved request in one conditional update. [Try the two-turn test](test.ts). It changes the target with a chat open, restarts the app and tries to continue the old approval.
+
+Use one server with a persistent SQLite database and autocommit. For multiple replicas, use a shared database with the same conditional update. Keep the project key on the server.
+
+1. Authenticate the owner. Prepare one request per deliberate action. Save its UUID with the chat. If the HTTP route can be retried, enforce a unique owner and client action ID before calling `prepare`.
+2. In the first `generateText` call, spread `...request.settings()`. Save the server-generated messages and approval ID. Show the exact input, environment, version, retry policy and projected cost. Never accept approval from model text.
+3. On a human decision, verify the owner, pending approval ID, saved request and input. Recheck the server target before offering a paid submission. Consume the decision once. Resume the saved messages with the AI SDK `tool-approval-response`. For approval spread `...request.settings(id)` on that continuation. For denial use `...request.settings()`. Never trust a client-supplied transcript or let the model choose the ID.
+4. To check the result later, reconstruct `inventoryRequest` for the authenticated owner and saved ID. Call `await request.status()` directly to avoid another model turn. The status tool can also return the same bounded result to a model.
+
+## Check the development deployment
+
+Use a separately authorized [CLI session](https://primitivesystems.dev/docs/cli) to deploy the reviewed `inventory` job. Record the bundle digest from [your offline preview](../docs/validate-typescript.md). A development project key needs exactly read and run permissions. The job allows two 120-second attempts. Failed attempts can consume credit.
+
+[verifyTarget](verify-target.ts) reads the key identity and deployed jobs. It checks the project, workspace, scopes, active version, timeout, attempts and expected digest. These are real reads when you supply a key. It never submits a run. The app must check the actual budget and change `budgetRevision` whenever its approved terms change.
 
 ```ts
 import { DatabaseSync } from 'node:sqlite';
-import { Jobs } from '@primitivesystemsdev/sdk';
-import { inventoryRequest, prepare } from './inventory-tools.ts';
+import { inventoryRequest, prepare, type Target } from './inventory-tools.ts';
+import { verifyTarget } from './verify-target.ts';
 
 const db = new DatabaseSync('/private/persistent/inventory.db');
-const jobs = new Jobs({
-  baseUrl: 'https://primitivesystems.dev',
-  apiKey: process.env.JOBS_API_KEY,
-  retries: 0,
+// config is trusted server configuration. owner comes from the session.
+const { jobs, target } = await verifyTarget(config.key, config.reviewed);
+const currentTarget = (): Target => ({
+  project: config.reviewed.projectId,
+  environment: 'development',
+  inventoryVersion: config.reviewed.inventoryVersion,
+  budgetRevision: config.reviewed.budgetRevision,
 });
 
-// owner comes from the server session. Persist id before the first model call.
-const id = prepare(db, owner, { seed: 41, stock: 300, trials: 100000 });
-const request = inventoryRequest(db, jobs, owner, id);
+// Prepare once. On a later turn, use the saved id instead.
+const id = prepare(db, owner, target, { seed: 41, stock: 300, trials: 100000 });
+const request = inventoryRequest(db, jobs, owner, id, currentTarget);
 ```
 
-For a real deployment, use a separately authorized [CLI session](https://primitivesystems.dev/docs/cli) to deploy the existing `inventory` job before offering it. Restrict the application key to read and run. Verify the active version and budget. The job allows two 120-second attempts. Launches may consume credit even on failure. The provider selects the active version at submission, so invalidate pending approvals if the deployment or price changes.
+Read `config.reviewed` from current server state on every turn. Run the checks again immediately before the approval continuation. A deployment can still race the POST. The service chooses the active version when the request arrives. Coordinate deployments with submissions.
+
+Older rows in `inventory_requests` have no approved target. This example leaves them untouched and uses a new table. Reconcile outstanding runs before migrating an existing app.
 
 ## Know when to stop
 
+- `approval_stale` means the version or budget changed before the claim. No submission was made. Show the new terms and request a fresh decision. A different owner, project or environment cannot open the request.
+- `version_mismatch` means the receipt or read did not match the approved version. A charge is possible. Keep the saved run ID, withhold the result and reconcile it. The example never retries the POST.
 - `accepted` means the receipt was saved. Only `succeeded` with a validated result returns counts. The application decides how to deliver or retain them.
 - `read_error` means the lookup failed. Retry the read. A missing or malformed successful output yields `result_unavailable`.
 - `submission_unknown` covers a crash after claiming the request, a rejected submission or a lost response. The app deliberately makes no automatic second POST. Reconcile with the operator using the saved ID. Reusing the same key and payload can still create the first run if the service never received it. Only consider that within the service's deduplication window with explicit authorization for a possible launch. Never mint a fresh ID to resolve an uncertain outcome.
