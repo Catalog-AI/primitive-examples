@@ -1,0 +1,43 @@
+# How do I add a first background worker to a web app?
+
+A customer clicks **Export**, closes the tab and returns after a deploy. They should find their file. Start by saving the request and its owner before returning HTTP 202. Keep the request ID stable across retries.
+
+If the work can finish comfortably in the request, keep it there. A Node worker thread helps when a calculation blocks the event loop. If the work must survive the app stopping, save it somewhere the next process can find.
+
+## See what happens when the worker stops
+
+With Node 24.20+ on the 24.x line, run this from the examples checkout. It needs no packages, network or account.
+
+```sh
+node examples/check.mjs
+```
+
+The [worker](../examples/worker-crash.mjs) commits a CSV to SQLite and exits with code 42 before acknowledging the write. The retry exits with code 0. [The check](../examples/check.mjs) repeats the experiment with a different request ID on retry.
+
+| Request ID on retry | Saved records | Rows per CSV |
+| --- | ---: | ---: |
+| Same | 1 | 100,000 |
+| Changed | 2 | 100,000 |
+
+Both experiments print the same file hash. Counting records catches the duplicate. This is a local crash after commit. The next step tests the web request.
+
+## Pick an app
+
+- **Next.js** — [Run the private CSV app](nextjs.md#try-the-private-csv-app-locally). Recover the receipt after a restart and check that another owner cannot download the file.
+- **FastAPI** — [Lose the reply and reopen SQLite](../python/README.md#reproduce-the-lost-reply-offline). Run `python3 -B python/test_forecasts.py` on Python 3.11+ with SQLite. Two identical requests produce one accepted operation. [Poll after HTTP 202](../python/README.md#how-do-i-poll-after-fastapi-returns-202) without submitting again.
+- **Hono** — [Start a capacity report](../hono/README.md#try-it-locally). At 70 requests a minute the simulation reports 1,036 overloaded days and a peak backlog of 281.
+- **SvelteKit** — [Submit a saved plan from a form](../sveltekit/README.md). See how a second tab gets a conflict and the original tab can still recover its plan.
+
+These exercises simulate the hosted service. The Node apps download dependencies during setup. The Python command uses the standard library.
+
+If you maintain an internal developer portal, [offer the CSV exercise in Backstage](../examples/backstage/README.md). Let a teammate choose whether the worker should stop before or after saving the file.
+
+## Choose where the job runs
+
+Use a worker you already operate if it meets the delivery deadline. Keep jobs that need network access, a live database or native binaries on a [runtime that supports them](compare.md).
+
+A [Primitive Systems job](https://primitivesystems.dev/docs) can run a bounded TypeScript calculation after your web process stops. Read the source data in the app. Send at most 256 KiB of non-sensitive JSON, use pure JavaScript dependencies and allow for a [one-hour limit per attempt](https://primitivesystems.dev/limits). Verify authorization again when someone requests the result.
+
+[Check the earliest delivery deadline](plugins.md#can-one-worker-finish-in-time) before choosing a worker. If you lost a submission reply, look up the saved request first. Repeat the same target, input and key only when starting the job late would still be safe.
+
+To see a real hosted run without deploying a job, review the [optional free sample](hosted-export.md) and its cleanup steps. It sends fixed synthetic data and uses shared trial capacity. Get approval before running it. To use your own job, start with the [offline TypeScript preview](validate-typescript.md) and [check the cost](nextjs.md#check-cost-before-deployment) before deployment.

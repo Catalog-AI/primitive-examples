@@ -13,6 +13,162 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/a44b0808d809cc0c1244759cea0aabd43a35beea",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/a44b0808d809cc0c1244759cea0aabd43a35beea/docs/check-job-input.md",
+      "title": "Will a large order ID survive the trip from OpenCode to a job?",
+      "content_text": "Use the same input checker in OpenCode and a Node server. Try an unquoted ID that would round in JSON.parse. Check the original bytes and pass the returned value through your application schema before submission.",
+      "date_published": "2026-12-23T02:00:14Z",
+      "tags": [
+        "opencode",
+        "typescript",
+        "json"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/59222cf6a425fbd9d19fbadef69be4ed2a75a343",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/59222cf6a425fbd9d19fbadef69be4ed2a75a343/sveltekit/README.md",
+      "title": "What if two tabs submit different plans?",
+      "content_text": "Run the SvelteKit form locally. A loopback service accepts a plan and drops its reply. The second tab gets HTTP 409. Restart the app and recover the same plan with its saved key.",
+      "date_published": "2026-12-23T01:48:45Z",
+      "tags": [
+        "sveltekit",
+        "form-actions",
+        "background-jobs"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/d1064f8d398d5456bd50f85f8347397d08fe196e",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/d1064f8d398d5456bd50f85f8347397d08fe196e/python/README.md",
+      "title": "How should a client poll after FastAPI returns 202?",
+      "content_text": "Keep the saved request and read its status. Try the offline client with node --test python/wait-for-forecast.test.mjs. A status check never resubmits the calculation.",
+      "date_published": "2026-12-23T01:37:34Z",
+      "tags": [
+        "fastapi",
+        "python",
+        "http"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/91a1f7907bea9e182c8734cfe6f4ed111687cf36",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/91a1f7907bea9e182c8734cfe6f4ed111687cf36/docs/plugins.md",
+      "title": "Can one worker finish the first two reports on time?",
+      "content_text": "Six reports need nine minutes of work in a ten-minute window. The first two are due in 150 seconds and need 180. Use Node 24.20+ on the 24.x line. Run node examples/worker-deadlines.mjs 2x90@150 4x90@600 to check each deadline before adding queue and startup time.",
+      "date_published": "2026-12-23T01:30:41Z",
+      "tags": [
+        "nodejs",
+        "capacity-planning",
+        "background-jobs"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/4ac4166aebc7698af15574559f56b2942e4f2b98",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/4ac4166aebc7698af15574559f56b2942e4f2b98/docs/daily-inventory.md",
+      "title": "What happens when Vercel Cron calls the same route twice?",
+      "content_text": "With PostgreSQL installed, use npm run test:daily in saas-starter. Two callbacks race for one approved day. Check that only one job starts, then drop a reply and recover the original job on a later callback. The test uses a temporary database and installs no schedule.",
+      "date_published": "2026-12-23T01:28:00Z",
+      "tags": [
+        "cron",
+        "postgresql",
+        "idempotency"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/a3dd6f4f7ca85f3de1f0f6358689d6ee45d66f59",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/a3dd6f4f7ca85f3de1f0f6358689d6ee45d66f59/nuxt/README.md",
+      "title": "Recover a Nuxt price audit across two server restarts",
+      "content_text": "Run the test in nuxt with the shared jobs directory beside it. After the first restart, reading the saved request leaves it unconfirmed. An explicit retry recovers the receipt. After the second restart, the original session sees one price mismatch and another session gets 404.",
+      "date_published": "2026-12-23T01:25:06Z",
+      "tags": [
+        "nuxt",
+        "sqlite",
+        "price audit"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/c4672f407c0608b0a6d7915774710c1b8d78a652",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/c4672f407c0608b0a6d7915774710c1b8d78a652/astro/README.md",
+      "title": "Start an Astro link review and leave the page",
+      "content_text": "Submit the form, browse another page and return after the local service drops its reply. Recover the same request without browser JavaScript. The job compares topic numbers and existing links to suggest two articles. Stopping the demo discards the simulated service.",
+      "date_published": "2026-12-23T01:22:07Z",
+      "tags": [
+        "astro",
+        "typescript",
+        "job-recovery"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/6cac5cb6c565af1a26039eebb76d3c3eb864ec3e",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/6cac5cb6c565af1a26039eebb76d3c3eb864ec3e/python/README.md",
+      "title": "Check a private CSV export with the Python standard library",
+      "content_text": "With Python 3.11+, run python3 -B python/test_free_export.py to simulate a worker crash, retry and private download. The separate hosted sample requires explicit opt-in. On HTTP 429, stop and report the hosted check as incomplete.",
+      "date_published": "2026-12-23T01:13:02Z",
+      "tags": [
+        "python",
+        "csv-export",
+        "retries"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/7aa01e43317a85d55e60ade2d66d742a2ff28418",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/7aa01e43317a85d55e60ade2d66d742a2ff28418/tanstack-start/README.md",
+      "title": "Does reloading a TanStack Start page submit another job?",
+      "content_text": "Save a stock snapshot, start the forecast and reload after the simulated service loses the reply. Reloading only reads the saved state. Choose Recover this request to reuse the original key. The fixture returns 49,415 stockouts in 100,000 months.",
+      "date_published": "2026-12-23T00:55:48Z",
+      "tags": [
+        "tanstack-start",
+        "typescript",
+        "job-recovery"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/428501ccbb339e8c5831458849338781d1283eb9",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/428501ccbb339e8c5831458849338781d1283eb9/node-red/README.md",
+      "title": "Can Node-RED tell whether a retried export wrote twice?",
+      "content_text": "Import the flow in a private workspace and leave the hosted trigger disabled. Run both local simulations. One shows a single recorded write. In the other, the job succeeds but the record is incomplete, so the write count remains unknown.",
+      "date_published": "2026-12-23T00:44:36Z",
+      "tags": [
+        "node-red",
+        "csv",
+        "retries"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/3d4cfdc3c091896b5bb32d4b0c24f0e2728b7025",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/3d4cfdc3c091896b5bb32d4b0c24f0e2728b7025/workflow-devkit/README.md",
+      "title": "A Vercel Workflow finished. Is the background job ready?",
+      "content_text": "Run the local workflow test with a simulated job service. A step retries a lost submission reply with the same key. After three status checks the workflow can finish with still_pending. Keep the receipt so the next read checks the same job.",
+      "date_published": "2026-12-23T00:34:42Z",
+      "tags": [
+        "vercel-workflow",
+        "typescript",
+        "job-recovery"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/3e816f07ab6e6d6fbee90259927a381a4fd68957",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/3e816f07ab6e6d6fbee90259927a381a4fd68957/hono/README.md",
+      "title": "Return HTTP 202 from Hono and collect a capacity report later",
+      "content_text": "After installing dependencies in hono, use npm run demo. A worker thread simulates 10,000 days of traffic. Reopen SQLite after a lost reply, recover the receipt with the same request ID and check that a different owner gets 404.",
+      "date_published": "2026-12-23T00:27:18Z",
+      "tags": [
+        "hono",
+        "nodejs",
+        "sqlite"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/07e885787602e62f7018afdc6b036b8c487feada",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/07e885787602e62f7018afdc6b036b8c487feada/ai-sdk-worker/README.md",
+      "title": "Can replaying an AI SDK approval start a second forecast?",
+      "content_text": "Run the AI SDK 7 test with scripted tool calls and in-memory HTTP replies. Two approved continuations compete for one submission. Reopen SQLite to check the result for the original owner. No model call or hosted job is needed.",
+      "date_published": "2026-12-23T00:23:44Z",
+      "tags": [
+        "ai-sdk",
+        "typescript",
+        "idempotency"
+      ]
+    },
+    {
       "id": "https://github.com/primitivesystemsdev/examples/commit/c4f2540a6fc2d7759d9a8913c24873fabfb5cb84",
       "url": "https://github.com/primitivesystemsdev/examples/blob/c4f2540a6fc2d7759d9a8913c24873fabfb5cb84/queue-bridge/RESULTS.md",
       "title": "How long does the same BullMQ job take with the JIT off?",
