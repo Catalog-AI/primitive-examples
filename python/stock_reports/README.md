@@ -2,7 +2,7 @@
 
 A buyer selects a saved stock count, authorizes a forecast and returns later for the CSV. If a surrounding transaction rolls back, no submission leaves Django. The CSV can combine completed snapshots but must belong to one signed-in user.
 
-Already have a Django admin app? [Add `stock_reports` to it](#use-it-in-a-development-app), then [finish one report with the local worker](#pick-up-one-report-in-a-local-project). You don't need a new project. The `primitive-forecast-init` command creates FastAPI projects only. [Review the pinned Django source](https://github.com/primitivesystemsdev/examples/tree/c93eace533c088202966b0db428c80270dbafa5d/python/stock_reports) before copying it. To see the flow first, run the disposable demo below.
+Already have a Django admin app? [Add `stock_reports` to it](#use-it-in-a-development-app), then [finish one report with the local worker](#pick-up-one-report-in-a-local-project). You don't need a new project. The `primitive-forecast-init` command creates FastAPI projects only. Copy the [local command](management/commands/local_forecast.py) and the other modules from one reviewed commit. To see the flow first, run the disposable demo below.
 
 ## Try the admin actions offline
 
@@ -15,7 +15,7 @@ cd python
 ../.venv/bin/python -B -m stock_reports.restart_demo
 ```
 
-The [demo](restart_demo.py) creates a temporary Django project with `startproject`. A synthetic buyer approves a report through Django's admin test client. The process exits with the report still pending. A separate `manage.py` command runs 100,000 trials. A fresh Django process checks the result and downloads the buyer's CSV. Both SQLite files disappear when the demo exits. After installation this needs no server, account, network or key.
+The [demo](restart_demo.py) creates a temporary Django project with `startproject`. A synthetic buyer approves a report through Django's admin test client. The process exits with the report still pending. A separate `manage.py` command runs 100,000 trials. The demo discards its reply, checks the saved receipt in a new process and downloads the buyer's CSV through admin. Both SQLite files disappear when the demo exits. After installation this needs no server, account, network or key.
 
 A successful row for item 42 has these columns. The capture time varies.
 
@@ -43,7 +43,13 @@ INVENTORY_API = LocalJob(BASE_DIR / "local-jobs.sqlite3")
 1. Run `python manage.py local_forecast --init` once before approving any reports. Keep the jobs file alongside the Django database. Never share these files with another project.
 2. [Capture a stock count](#capture-a-stock-count) for a staff member with change permission. In admin, select that report and choose **Start or retry one forecast**. Wait for `pending` and note its ID. You can now stop Django.
 3. Run `python manage.py local_forecast --report 1` with the ID you noted. The command matches the request key, run and stock. It leaves other waiting jobs alone.
-4. Reopen admin and choose **Check one forecast**, then **Download completed forecasts as CSV**. If pickup was interrupted, check first. Only repeat the command for a pending report.
+4. Reopen admin and choose **Check one forecast without submitting**, then **Download completed forecasts as CSV**.
+
+**Lost the worker's reply?** Django still shows `pending` until staff check the forecast. Run `python manage.py local_forecast --status 1` with that pending report's ID. This reads both databases without running the forecast or changing the report.
+
+- **Result saved** means you can go straight to step 4.
+- **No result saved** can mean the worker is still running. Repeat step 3 only after it stops.
+- If the calculation changed, restore the original `first_worker/local.py` and optional `model.py` and restart the worker before pickup. You can still collect a result saved before the edit.
 
 The [worker](management/commands/local_forecast.py) refuses a hosted client. Each invocation computes at most one matching local report. Two workers can repeat the calculation. Use this demo only for repeatable local work without external effects. A production app needs its own dispatch and recovery policy.
 

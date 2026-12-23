@@ -91,7 +91,8 @@ INVENTORY_API = LocalJob(BASE_DIR / "local-jobs.sqlite3")
     step = "from stock_reports.restart_demo import admin_step\n"
     report = python(*admin, step + "admin_step(approve=True)").strip()
     print(f"Report {report} is pending. Django exited before pickup.")
-    print(python("manage.py", "local_forecast", "--report", report), end="")
+    python("manage.py", "local_forecast", "--report", report)  # Discard the worker's reply.
+    print(python("manage.py", "local_forecast", "--status", report), end="")
     print(python(*admin, step + "admin_step(approve=False)"), end="")
 
 

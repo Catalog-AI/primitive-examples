@@ -1,6 +1,8 @@
 import csv
+import sqlite3
 import tempfile
 import uuid
+from contextlib import closing
 from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
@@ -120,8 +122,11 @@ class StockReportTest(TransactionTestCase):
         folder = self.enterContext(tempfile.TemporaryDirectory())
         api = local.LocalJob(Path(folder) / "jobs.sqlite3")
         for debug, client in [(False, api), (True, self.jobs.api), (True, None)]:
-            with self.settings(DEBUG=debug, INVENTORY_API=client), self.assertRaises(CommandError):
-                call_command("local_forecast", "--init")
+            with self.settings(DEBUG=debug, INVENTORY_API=client):
+                with self.assertRaises(CommandError):
+                    call_command("local_forecast", "--init")
+                with self.assertRaisesRegex(CommandError, "DEBUG"):
+                    call_command("local_forecast", "--status", "1")
         self.assertFalse(api.database.exists())
         self.assertFalse(self.jobs.calls)
 
@@ -149,6 +154,8 @@ class StockReportTest(TransactionTestCase):
             rows.update(**{field: value})
             with self.assertRaises(CommandError):
                 work(second)
+            with self.assertRaises(CommandError):
+                call_command("local_forecast", "--status", str(second.pk), stdout=StringIO())
             rows.update(**{field: getattr(second, field)})
         work(second)
         with self.assertRaises(CommandError):
@@ -159,3 +166,47 @@ class StockReportTest(TransactionTestCase):
         self.action("start", first)  # Recover the original receipt, still waiting.
         first.refresh_from_db()
         self.assertEqual(api.read(first.run), {"status": "queued"})
+
+    def pending_local_report(self):
+        folder = self.enterContext(tempfile.TemporaryDirectory())
+        api = local.LocalJob(Path(folder) / "jobs #1.sqlite3")
+        self.enterContext(self.settings(DEBUG=True, INVENTORY_API=api))
+        local.init(api.database)
+        row = StockReport.capture(self.user, 42, 300)
+        self.action("start", row)
+        return row, api.database
+
+    def test_local_status_after_losing_the_worker_reply(self):
+        row, _ = self.pending_local_report()
+
+        def command(option="--status"):
+            return call_command("local_forecast", option, str(row.pk), stdout=StringIO())
+
+        with patch.object(local, "calculate") as calculate:
+            self.assertIn("No result saved", command())
+            with patch.object(local, "_source_digest", return_value=b"changed"):
+                for option in ("--status", "--report"):
+                    with self.assertRaisesRegex(CommandError, "Calculation changed"):
+                        command(option)
+            calculate.assert_not_called()
+
+        command("--report")  # Lose the final reply.
+        with patch.object(local, "_source_digest", return_value=b"changed"):
+            self.assertEqual(
+                command(), "Result saved. Choose 'Check one forecast without submitting' in admin."
+            )
+        row.refresh_from_db()
+        self.assertEqual(row.state, "pending")
+        self.assertIsNone(row.output)
+        self.action("refresh", row)
+        row.refresh_from_db()
+        self.assertEqual(row.output, ANSWER)
+        with self.assertRaises(CommandError):
+            command()
+
+    def test_local_status_rejects_an_invalid_saved_result(self):
+        row, database = self.pending_local_report()
+        with closing(sqlite3.connect(database, isolation_level=None)) as db:
+            db.execute("UPDATE demo SET answer='{}'")
+        with self.assertRaisesRegex(CommandError, "Invalid saved forecast"):
+            call_command("local_forecast", "--status", str(row.pk))
