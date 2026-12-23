@@ -59,7 +59,8 @@ async function read(path) {
 if (selection === implementation) {
   const dir = new URL("../skills/" + implementation + "/", import.meta.url);
   assert.deepEqual(await readdir(dir), ["SKILL.md"]);
-  const bytes = await readFile(new URL("SKILL.md", dir));
+  // docs/plugins.md pins the CSV-only release. Verify its source even as the live guide evolves.
+  const bytes = await readFile(new URL("./fixtures/first-node-csv-worker-1.0.1.txt", import.meta.url));
   await checkCopies(implementation, bytes, "sha256:" + hash("sha256", bytes));
 }
 const skills = offline ? [] : JSON.parse(await read(index + "/index.json")).skills;

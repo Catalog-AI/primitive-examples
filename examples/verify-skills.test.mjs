@@ -70,7 +70,8 @@ test("verify the worker guide separately from the two read-only checklists", (t)
   const name = "first-node-csv-worker";
   const file = join(dir, "..", name, "SKILL.md");
   assert.notEqual(run(name).status, 0);
-  const [, title, description, , , ...body] = readFileSync(file, "utf8").split("\n");
+  const pinned = new URL("./fixtures/first-node-csv-worker-1.0.1.txt", import.meta.url);
+  const [, title, description, , , ...body] = readFileSync(pinned, "utf8").split("\n");
   const installed = [
     "---", description, "metadata:",
     "    github-path: skills/first-node-csv-worker",
