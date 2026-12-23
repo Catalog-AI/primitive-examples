@@ -2,23 +2,25 @@
 
 [Primitive Systems](https://primitivesystems.dev/) runs managed TypeScript background jobs. A Next.js route submits JSON and returns a run ID. The worker can finish after the web server restarts. When the customer comes back, your app checks ownership before serving private artifacts such as a CSV.
 
-**[Adding your first worker?](docs/first-worker.md)** Retry a CSV export after a worker crashes between saving the file and replying. Use Node 24.20+ on the 24.x line and npm 11.
+**Have a function you want to run after the caller exits?** [Try it with a TypeScript report](examples/own-function/README.md). The test below saves one request in SQLite, lets another process find it and checks every byte against the direct call. From this checkout, use Node 24.20+ on 24.x. No install or account required.
 
 ```sh
-npx --ignore-scripts --yes @primitivesystemsdev/first-worker@0.1.1
+node --test examples/own-function/worker.test.mjs
 ```
 
-npm downloads the package on first use. The exercise runs offline without an account. Expect one saved record with the same request ID and two with a changed ID, even though the files match. [Add a SQLite worker to an existing app](docs/first-worker.md#keep-a-worker-you-can-edit).
+To use your own code, choose a trusted, pure ESM export. Replace the path and name below with yours. Run this with npm 11 from the package that owns the file. npm downloads the CLI on first use.
 
-**[Start a new Node.js project](https://github.com/primitivesystemsdev/node-background-worker)** with the GitHub template. Save a request, close the terminal and let a new process find the export. The tests run without an npm install. For this examples checkout, run `node examples/check.mjs` instead.
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.2.0 --init --from ./src/report.ts#buildReport
+```
 
-**Already have an app?** [Install the worker with shadcn](docs/first-worker.md#add-a-local-worker-to-an-existing-app-with-shadcn) or [preview the implementation skill in GitHub CLI](docs/plugins.md#build-a-first-csv-export-worker) for Codex, Claude Code or GitHub Copilot.
+This creates `first-job/` without importing your function or editing your caller. [Save the input and run the worker in another terminal](docs/first-worker.md#move-a-typescript-function-out-of-the-request). The sample uses local SQLite and needs no Primitive account. The [agent guide](docs/plugins.md#build-a-first-csv-export-worker) covers the same steps in Copilot, Claude Code and Codex.
 
-**[Use the Next.js starter](https://github.com/primitivesystemsdev/nextjs-background-jobs)** for a private CSV export that survives a lost reply and a worker restart. Run the full recovery test locally without an account. If you already have a backend, [see the TypeScript SDK](https://github.com/primitivesystemsdev/typescript-sdk).
+**Starting a new app?** [Use the Node.js template](https://github.com/primitivesystemsdev/node-background-worker) for a CSV export, [install a worker with shadcn](docs/first-worker.md#add-a-local-worker-to-an-existing-app-with-shadcn) or [try the crash and retry exercise without cloning anything](docs/first-worker.md#try-a-worker-without-cloning-this-repository).
 
-Already have a Python server? [Start a TypeScript calculation from FastAPI](python/README.md) and recover its result after a lost reply. You can test the Python integration offline without Node.
+**Need a private download?** [Use the Next.js starter](https://github.com/primitivesystemsdev/nextjs-background-jobs). Start a CSV export, restart the worker and retrieve the file from the original session. For another backend, see the [TypeScript SDK](https://github.com/primitivesystemsdev/typescript-sdk) or [FastAPI example](python/README.md).
 
-**Check the workload first.** The job has no outbound network access. Read from your database or external API in your app. Send at most 256 KiB of non-sensitive JSON. Use pure JavaScript dependencies and allow up to one hour per attempt. See [current limits](https://primitivesystems.dev/limits).
+**Considering a hosted worker?** The hosted job has no outbound network access. Read from your database or external API in your app. Send at most 256 KiB of non-sensitive JSON. Use pure JavaScript dependencies and allow up to one hour per attempt. See [current limits](https://primitivesystems.dev/limits).
 
 Choose a job for a calculation with a fixed input and a result you can check. If an agent needs an interactive shell, compare [sandbox options](https://primitivesystems.dev/blog/primitive-vs-agent-sandboxes). If the worker needs a live database connection or a native binary, [compare runtimes](docs/compare.md) before moving it.
 
@@ -202,11 +204,11 @@ For a pinned copy, review the [1.0.4 plugin ZIP and SHA-256 checksum](https://gi
 
 ### Build a first CSV worker with Claude Code or GitHub Copilot
 
-[Review the standalone skill](skills/first-node-csv-worker/SKILL.md). It walks through a local retry, a SQLite export in a new directory and an optional comparison with a TypeScript job. It gives you the checks to run before adapting the calculation. It needs no hosted service.
+[Review the standalone skill](skills/first-node-csv-worker/SKILL.md). Start with a function from your app or a CSV export. Check the saved result before repeating the request. The [versioned release](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.1.0) includes checksums and a pinned GitHub CLI install.
 
 In Claude Code, [install both implementation skills for this checkout](docs/plugins.md#build-a-worker-in-claude-code) to build a CSV export or save a receipt for an approved tool call.
 
-For the CSV skill alone, choose a client below and run the command in a trusted project. The installer copies the guide into your project and may update the skill lockfile. The worker CLI is a separate npm download. Review the starter separately before creating any files.
+For the worker skill alone, choose a client below and run the command in a trusted project. The installer copies the guide into your project and may update the skill lockfile. The worker CLI is a separate npm download. Review the starter separately before creating any files.
 
 ```sh
 npx --ignore-scripts skills@1.11.0 add primitivesystemsdev/examples --skill first-node-csv-worker --agent claude-code --copy
@@ -216,7 +218,7 @@ npx --ignore-scripts skills@1.11.0 add primitivesystemsdev/examples --skill firs
 npx --ignore-scripts skills@1.11.0 add primitivesystemsdev/examples --skill first-node-csv-worker --agent github-copilot --copy
 ```
 
-Try asking “I need a CSV export that survives a restart. Show me what happens if the worker finishes but its reply gets lost. Leave my app unchanged.”
+Try asking “Can my report finish after I close the terminal? Use a synthetic sample and compare the saved result with a direct call. Leave the route unchanged.”
 
 ### Let someone close the chat while a tool runs
 
