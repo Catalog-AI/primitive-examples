@@ -18,7 +18,22 @@ const [mode, project, ...targets] = args;
 // This includes all generated metadata. Do not ignore or strip unknown fields.
 const githubRef = "1c8d8c0fa3f0806a2dc78775eea4d6eb149e726a";
 const implementation = "first-node-csv-worker";
+const workerRef = "8f6e0a1c22a05813a5874589dac04fca12fd3eb0";
+const pinnedWorker = implementation + "@" + workerRef;
+const legacyTag = implementation + "@skills-v1.0.1";
 const githubCopies = new Map([
+  [pinnedWorker, {
+    ref: workerRef,
+    source: "1f1ef83d3c79c844c87ee434db8f48b6a8afcf127ccc4e2a5e59633d5d62c84d",
+    installed: "cdeac8a5545da0d9d55c0cebd660ec74b522b1e3f83935148bd8bf27d45c2f9b",
+    size: 6963,
+  }],
+  [legacyTag, {
+    ref: "refs/tags/skills-v1.0.1",
+    source: "d39d999e437187fb705966040c6b6bbe093c2b75a7fad5e764f33884a6b6012a",
+    installed: "4d4944e4ff8f3ef1cdb7cc637175fa283fe4fb6f22d649b6a7d63f8c491a6158",
+    size: 4091,
+  }],
   [implementation, {
     ref: "fec546c12838c6d315748eb86bcc35762f2ba2db",
     source: "d39d999e437187fb705966040c6b6bbe093c2b75a7fad5e764f33884a6b6012a",
@@ -43,7 +58,7 @@ if (github) clients.set("github-copilot", ".agents");
 if (args.length) {
   assert(offline && (github ? copy : mode === "--installed") && project && targets.length &&
     targets.every(t => clients.has(t)) && new Set(targets.map(t => clients.get(t))).size === targets.length,
-  "Use --offline --installed PATH or --offline --gh-installed PATH SKILL followed by one client per directory (codex or github-copilot, claude-code)");
+  "Use --offline --installed PATH or --offline --gh-installed PATH SKILL[@REV] followed by one client per directory (codex or github-copilot, claude-code)");
 }
 async function read(path) {
   const response = await fetch(site + path, {
@@ -56,11 +71,13 @@ async function read(path) {
 }
 // The implementation skill contains commands. It has its own reviewed pin and
 // is intentionally absent from the two read-only aliases on the public site.
-if (selection === implementation) {
+if ([implementation, legacyTag, pinnedWorker].includes(selection)) {
   const dir = new URL("../skills/" + implementation + "/", import.meta.url);
   assert.deepEqual(await readdir(dir), ["SKILL.md"]);
-  // docs/plugins.md pins the CSV-only release. Verify its source even as the live guide evolves.
-  const bytes = await readFile(new URL("./fixtures/first-node-csv-worker-1.0.1.txt", import.meta.url));
+  // The original unqualified check and the 1.0.1 tag both refer to the CSV-only guide.
+  const bytes = await readFile(selection === pinnedWorker
+    ? new URL("SKILL.md", dir)
+    : new URL("./fixtures/first-node-csv-worker-1.0.1.txt", import.meta.url));
   await checkCopies(implementation, bytes, "sha256:" + hash("sha256", bytes));
 }
 const skills = offline ? [] : JSON.parse(await read(index + "/index.json")).skills;

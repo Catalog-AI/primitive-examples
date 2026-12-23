@@ -65,26 +65,44 @@ test("reject linked directories and invalid client names", (t) => {
   assert.match(check(t, "unknown").run().stderr, /Use --offline/);
 });
 
-test("verify the worker guide separately from the two read-only checklists", (t) => {
+test("verify only the requested worker revision including GitHub CLI metadata", (t) => {
   const { dir, run } = check(t, "github-copilot");
   const name = "first-node-csv-worker";
   const file = join(dir, "..", name, "SKILL.md");
+  const guide = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
+  const [, rev] = guide.match(/rev=([a-f0-9]{40})\nskill=first-node-csv-worker/);
+  assert.ok(guide.includes('gh skill install primitivesystemsdev/examples "skills/$skill" --pin "$rev" --scope project'));
+  const selected = name + "@" + rev;
   assert.notEqual(run(name).status, 0);
-  const pinned = new URL("./fixtures/first-node-csv-worker-1.0.1.txt", import.meta.url);
-  const [, title, description, , , ...body] = readFileSync(pinned, "utf8").split("\n");
-  const installed = [
-    "---", description, "metadata:",
-    "    github-path: skills/first-node-csv-worker",
-    "    github-ref: fec546c12838c6d315748eb86bcc35762f2ba2db",
-    "    github-repo: https://github.com/primitivesystemsdev/examples",
-    "    github-tree-sha: cdd892107764604ecbd5835b84d93f368ba1a4f0",
-    title, "---", ...body,
-  ].join("\n");
-  writeFileSync(file, installed);
-  const result = run(name);
-  assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /github-copilot first-node-csv-worker matches/);
-  writeFileSync(file, installed.replace("github-ref: f", "github-ref: e"));
-  assert.match(run(name).stderr, /differs from/);
+  const previous = new URL("./fixtures/first-node-csv-worker-1.0.1.txt", import.meta.url);
+  function installed(source, ref, tree, pin = false) {
+    const [, title, description, , , ...body] = readFileSync(source, "utf8").split("\n");
+    return [
+      "---", description, "metadata:",
+      "    github-path: skills/first-node-csv-worker",
+      ...(pin ? ["    github-pinned: " + ref] : []),
+      "    github-ref: " + ref,
+      "    github-repo: https://github.com/primitivesystemsdev/examples",
+      "    github-tree-sha: " + tree,
+      title, "---", ...body,
+    ].join("\n");
+  }
+  const current = installed(file, rev, "5a30a269b0165c245e6418b22733c451701bf05e", true);
+  const tree = "cdd892107764604ecbd5835b84d93f368ba1a4f0";
+  for (const [selector, text] of [
+    [name, installed(previous, "fec546c12838c6d315748eb86bcc35762f2ba2db", tree)],
+    [name + "@skills-v1.0.1", installed(previous, "refs/tags/skills-v1.0.1", tree)],
+    [selected, current],
+  ]) {
+    writeFileSync(file, text);
+    const result = run(selector);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /github-copilot first-node-csv-worker matches/);
+    assert.notEqual(run(selector === selected ? name : selected).status, 0);
+    writeFileSync(file, text.replace("github-ref:", "github-tag:"));
+    assert.match(run(selector).stderr, /differs from/);
+  }
+  writeFileSync(file, current.replace("github-pinned:", "github-edited:"));
+  assert.match(run(selected).stderr, /differs from/);
   assert.match(check(t, "github-copilot", "codex").run(name).stderr, /one client per directory/);
 });
