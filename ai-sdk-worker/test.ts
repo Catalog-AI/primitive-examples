@@ -303,3 +303,99 @@ test('unbound legacy approvals fail closed', (t) => {
   assert.deepEqual(open(prepare(db, 'owner', target, input)).input, input);
   assert.throws(() => open('legacy'), /unavailable/);
 });
+
+test('a caller cannot roll back the claim after sending the POST', async (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  const jobs = new Jobs({
+    baseUrl: 'http://127.0.0.1:4310',
+    apiKey: 'synthetic',
+    retries: 0,
+  });
+  const id = prepare(db, 'owner', target, input);
+  const request = inventoryRequest(db, jobs, 'owner', id, () => target);
+  const resume = await propose(request);
+  let posts = 0;
+  t.mock.method(globalThis, 'fetch', async () => {
+    posts++;
+    // Another caller starts a transaction while the receipt is in flight.
+    db.exec('BEGIN');
+    return Response.json({
+      job: 'inventory', versionId: target.inventoryVersion, id: 'run_' + 'e'.repeat(32),
+    });
+  });
+  db.exec('BEGIN');
+  const blocked = await resume(true, id);
+  db.exec('ROLLBACK');
+  assert.equal(posts, 0);
+  assert.match(blocked, /autocommit_required/);
+  assert.deepEqual(await request.status(), { state: 'not_sent' });
+  assert.match(await resume(true, id), /submission_unknown/);
+  db.exec('ROLLBACK');
+  await resume(true, id);
+  assert.deepEqual(await request.status(), { state: 'submission_unknown' });
+  assert.equal(posts, 1);
+});
+
+test('explicit rejection and lost receipts survive a restart without a new submission', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'inventory-'));
+  const path = join(dir, 'requests.db');
+  let db = new DatabaseSync(path);
+  t.after(() => {
+    db.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const jobs = new Jobs({
+    baseUrl: 'http://127.0.0.1:4310',
+    apiKey: 'synthetic',
+    retries: 0,
+  });
+  const open = (id: string) => inventoryRequest(db, jobs, 'owner', id, () => target);
+  const posts: string[] = [];
+  let reply: () => Response;
+  t.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
+    posts.push(new Headers(init.headers).get('idempotency-key')!);
+    return reply();
+  });
+  const rejection = () => Response.json({
+    error: { code: 'LIMIT', message: 'private reason', outcome: 'rejected', retryable: true },
+  }, { status: 429 });
+  for (const [response, state] of [
+    [rejection, 'submission_rejected'],
+    [() => Response.json({ job: 'inventory' }), 'submission_unknown'],
+    [() => Response.json({ error: { message: 'private reason' } }, { status: 503 }), 'submission_unknown'],
+  ] as const) {
+    reply = response;
+    const id = prepare(db, 'owner', target, input);
+    const resume = await propose(open(id));
+    const first = await resume(true, id);
+    assert.doesNotMatch(first, /private reason/);
+    assert.match(first, new RegExp(state));
+    db.close();
+    db = new DatabaseSync(path);
+    assert.deepEqual(await open(id).status(), { state });
+    assert.match(await resume(true, id, open(id)), new RegExp(state));
+    assert.equal(posts.filter((key) => key === id).length, 1);
+  }
+  assert.equal(posts.length, 3);
+
+  // Deliberately opt into one internal HTTP retry to check the SDK 0.2.1
+  // contract. The normal verifyTarget client always uses retries: 0.
+  const retrying = new Jobs({
+    baseUrl: 'http://127.0.0.1:4310',
+    apiKey: 'synthetic',
+    retries: 1,
+  });
+  const id = prepare(db, 'owner', target, input);
+  const resume = await propose(inventoryRequest(db, retrying, 'owner', id, () => target));
+  reply = () => {
+    reply = rejection;
+    throw new Error('first reply lost');
+  };
+  assert.match(await resume(true, id), /submission_unknown/);
+  db.close();
+  db = new DatabaseSync(path);
+  assert.deepEqual(await open(id).status(), { state: 'submission_unknown' });
+  assert.match(await resume(true, id, open(id)), /submission_unknown/);
+  assert.deepEqual(posts.slice(3), [id, id]);
+});
