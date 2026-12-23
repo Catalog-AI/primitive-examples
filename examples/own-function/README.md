@@ -57,6 +57,55 @@ Keep `first-job/requests.sqlite` private and use non-sensitive JSON within
 256 KiB each way. A crash or a competing worker can cause a calculation to
 run again. Use a pure function and keep the code unchanged while work is pending.
 
+## Check a new report before saving it
+
+`request` checks the JSON. Only `buildReport` knows which fields it needs.
+If you send `durations` instead of `durationsMs`, the oldest request can keep
+failing and block later reports. For this small, pure calculation, run the
+app first and save the new request only if the app succeeds.
+
+From `examples/own-function` after the worker reports `idle`, try three more
+durations with a new ID.
+
+```sh
+input='{"region":"West","budgetMs":200,"durationsMs":[85,200,230]}'
+printf '%s' "$input" | node app.mjs &&
+  printf '%s' "$input" | node first-job/worker.mjs request sample-2 &&
+  node first-job/worker.mjs work-next &&
+  node first-job/worker.mjs result sample-2
+```
+
+The first and last lines should agree. Expect `p95Ms` of 230 and `overBudget`
+of 1. The 200 ms request met the budget.
+
+## Pick up several requests with just
+
+If you use [just](https://just.systems/), try the [batch command](justfile)
+with just 1.52.0. With the local worker above and no pending requests,
+run these commands once from this directory in a POSIX shell.
+
+```sh
+just request sp < sample.json
+printf '%s\n' '{"region":"Tokyo","budgetMs":200,"durationsMs":[35,45,270]}' | just request tokyo
+just work 2 10
+just status sp
+just result tokyo
+just work 2 10
+```
+
+`just work 2 10` gives up to two `work-next` calls a shared ten-second budget.
+`just work 1 10 work 1 10` makes only one call because just combines identical
+recipes in one invocation.
+
+Expect two successes and `limit` from the first batch above. Tokyo's p95
+is 270 ms. The second batch should report zero and `idle`. Reaching the call
+limit leaves the rest of the queue unchecked.
+
+On error or timeout the batch exits with a failure. The last result might
+already be saved, for example if the function also printed to stdout.
+Run `just status ID` for each request before trying again. A failing
+calculation stays pending and can block later requests.
+
 ## Compare the same report with the TypeScript SDK
 
 This optional check uses the [SDK job](src/latency.ts) and the original
