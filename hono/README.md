@@ -2,6 +2,8 @@
 
 How much work would queue up if a service handled 70 requests per minute? Submit that one number, return HTTP 202 and collect a capacity report later. The HTTP handler never runs the simulation.
 
+To finish a report on the same machine after your app exits, [queue a saved stock count and download the private result](../examples/stock-report/README.md). That example uses a separate Node process and the local npm CLI.
+
 ## Try it locally
 
 Use Node 24.20 or later on the 24.x line. From the examples root, run
