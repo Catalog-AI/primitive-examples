@@ -20,7 +20,9 @@ const githubRef = "1c8d8c0fa3f0806a2dc78775eea4d6eb149e726a";
 const implementation = "first-node-csv-worker";
 const previousRef = "8f6e0a1c22a05813a5874589dac04fca12fd3eb0";
 const previousWorker = implementation + "@" + previousRef;
-const workerRef = "264ef394656c39d15d70ad373f37b7743a7a31be";
+const releaseWorkerRef = "264ef394656c39d15d70ad373f37b7743a7a31be";
+const releaseWorker = implementation + "@" + releaseWorkerRef;
+const workerRef = "3ef71ca704c01729cf5f52e17029252ef7c1c2fc";
 const pinnedWorker = implementation + "@" + workerRef;
 const legacyTag = implementation + "@skills-v1.0.1";
 const forecast = "first-fastapi-worker";
@@ -49,6 +51,12 @@ const githubCopies = new Map([
   }],
   [pinnedWorker, {
     ref: workerRef,
+    source: "e8630fb1aae656b2177258419f3e2c8923f9fe0bd1b0b8c798dffd1730393f64",
+    installed: "84586bf20ade660938f575df3350e4a0c866eb0edb24f83fddccdd2c8934cb85",
+    size: 7995,
+  }],
+  [releaseWorker, {
+    ref: releaseWorkerRef,
     source: "f08d9d8779168847a24447b7fd4bc0d72927d4adde137a99c683e6057b519d8f",
     installed: "f0671079a95feb42addaa474e68a19eda9837b5f32458e815bdd8d897e78f25e",
     size: 8076,
@@ -113,13 +121,13 @@ if (selection?.startsWith(forecast + "@")) {
     : new URL("./fixtures/first-fastapi-worker-1.3.0.txt", import.meta.url));
   await checkCopies(forecast, bytes, "sha256:" + hash("sha256", bytes));
 }
-if ([implementation, legacyTag, previousWorker, pinnedWorker].includes(selection)) {
+if ([implementation, legacyTag, previousWorker, releaseWorker, pinnedWorker].includes(selection)) {
   const dir = new URL("../skills/" + implementation + "/", import.meta.url);
   assert.deepEqual(await readdir(dir), ["SKILL.md"]);
   // Keep verifying earlier installs against their released source.
-  const version = selection === previousWorker ? "1.1.0" : "1.0.1";
+  const version = selection === releaseWorker ? "1.3.0" : selection === previousWorker ? "1.1.0" : "1.0.1";
   const bytes = await readFile(selection === pinnedWorker
-    ? new URL("./fixtures/first-node-csv-worker-1.3.0.txt", import.meta.url)
+    ? new URL("SKILL.md", dir)
     : new URL(`./fixtures/${implementation}-${version}.txt`, import.meta.url));
   await checkCopies(implementation, bytes, "sha256:" + hash("sha256", bytes));
 }
