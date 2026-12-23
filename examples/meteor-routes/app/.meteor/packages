@@ -1,0 +1,7 @@
+meteor
+static-html
+standard-minifier-css
+standard-minifier-js
+ecmascript
+webapp
+ddp

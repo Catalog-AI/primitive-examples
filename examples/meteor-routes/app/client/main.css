@@ -1,0 +1,25 @@
+body {
+  margin: 0;
+  background: #f5f6ef;
+  color: #173831;
+  font: 1.1rem/1.5 system-ui, sans-serif;
+}
+main { max-width: 35rem; margin: 9vh auto; padding: 1.25rem; }
+main > p:first-child { font: bold .85rem monospace; letter-spacing: .1em; }
+h1 { font-size: clamp(2rem, 7vw, 3.5rem); line-height: 1.05; margin: .5em 0; }
+h2 { font-size: 1.25rem; margin: 0; }
+button {
+  background: #17483e;
+  color: white;
+  font: inherit;
+  padding: .7rem 1rem;
+  border: 0;
+  border-radius: .4rem;
+  margin: .4rem .3rem .4rem 0;
+  cursor: pointer;
+}
+button:disabled { opacity: .65; cursor: wait; }
+button:focus-visible { outline: .2rem solid #78530b; outline-offset: .2rem; }
+section { margin-top: 1.4rem; padding: 1rem; background: #e0ede5; border-left: .3rem solid #17483e; }
+section p { margin-bottom: 0; font-variant-numeric: tabular-nums; }
+main > p:last-child { font-size: .9rem; }
