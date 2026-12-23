@@ -148,6 +148,30 @@ test("a result survives when the worker's reply is lost", async () => {
   assert.equal(countExports(), 1);
 });
 
+test("work-next finishes one saved request per run, in insertion order", async () => {
+  // Reverse alphabetical, so sorting by ID would pick the wrong one.
+  const ids = ["zulu", "mike", "alpha"];
+  // Each creator has exited before the next command starts.
+  for (const id of ids) assertReply(await run("request", id, "2026-11"), { ...pending, id });
+
+  for (const [index, id] of ids.entries()) {
+    assertReply(await run("work-next"), { ...succeeded, id });
+    for (const later of ids.slice(index + 1)) {
+      assertReply(await run("status", later), { ...pending, id: later });
+    }
+  }
+  assert.deepEqual(await run("work-next"), { code: 0, stdout: '{"status":"idle"}\n', stderr: "" });
+  assert.equal(countExports(), ids.length);
+});
+
+test("work-next skips an older export that is already finished", async () => {
+  for (const id of ["zulu", "alpha"]) {
+    assertReply(await run("request", id, "2026-11"), { ...pending, id });
+  }
+  assertReply(await run("work", "zulu"), { ...succeeded, id: "zulu" });
+  assertReply(await run("work-next"), { ...succeeded, id: "alpha" });
+});
+
 test("bad arguments and unknown exports fail without creating files", async () => {
   const help = await run("--help");
   assert.equal(help.code, 0, help.stderr);
@@ -162,6 +186,8 @@ test("bad arguments and unknown exports fail without creating files", async () =
     ["request", "november", "2026-11", "extra"],
     ["request", "../november", "2026-11"],
     ["work", "--force"],
+    ["work-next", "november"],
+    ["work-next", "--force"],
     ["status", "november", "extra"],
     ["csv", "n".repeat(65)],
   ];
@@ -169,6 +195,7 @@ test("bad arguments and unknown exports fail without creating files", async () =
   for (const command of ["work", "status", "csv"]) {
     assertFailure(await run(command, "november"), 1, /No first-export\.sqlite/);
   }
+  assertFailure(await run("work-next"), 1, /No first-export\.sqlite/);
   assert.deepEqual(readdirSync(dir), []);
 
   assertReply(await run("request", "november", "2026-11"), pending);
