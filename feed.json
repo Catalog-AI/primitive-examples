@@ -13,6 +13,90 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/2efd2b171a179429b335c384891e65ee20b9030e",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/2efd2b171a179429b335c384891e65ee20b9030e/examples/first-export/README.md",
+      "title": "Can I start a CSV export in one process and finish it in another?",
+      "content_text": "Create a SQLite worker with primitive-first-worker --init in a new directory. Ask for November, close the terminal and finish the export from another process in the same directory. Compare all 2,377,880 bytes with the optional TypeScript job using an in-memory artifact store.",
+      "date_published": "2026-12-23T02:58:38Z",
+      "tags": [
+        "nodejs",
+        "sqlite",
+        "csv"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/831e186d7794eb85492916e523040f644c25b8f8",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/831e186d7794eb85492916e523040f644c25b8f8/examples/inventory-action/README.md",
+      "title": "Can a GitHub Actions job finish before the report does?",
+      "content_text": "Preview the inventory CSV locally. An approved submission and a later read can run in different jobs. The read checks the saved run once and only reports verified after comparing the downloaded file with the expected bytes.",
+      "date_published": "2026-12-23T02:50:18Z",
+      "tags": [
+        "github-actions",
+        "artifacts",
+        "typescript"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/2828ead4d6b424a89034bf5d6e4d94d117690180",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/2828ead4d6b424a89034bf5d6e4d94d117690180/docs/first-worker.md",
+      "title": "How do I check a worker retry without cloning a repository?",
+      "content_text": "Run the GitHub package from an empty directory with Node 24.20+ on 24.x and npm 11. The offline exercise shows how identical CSVs can hide a duplicate record. Use --json to inspect both attempts.",
+      "date_published": "2026-12-23T02:39:44Z",
+      "tags": [
+        "background-jobs",
+        "npm",
+        "nodejs"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/8e893076b654377976cf755c7fbab636de1d4288",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/8e893076b654377976cf755c7fbab636de1d4288/ai-sdk-worker/README.md",
+      "title": "What happens if a deployment changes after tool approval?",
+      "content_text": "Try a Vercel AI SDK tool with simulated model and service responses. Keep the expected job version and budget with the approved input. Stop a stale request before submitting and recover an accepted run from another session.",
+      "date_published": "2026-12-23T02:34:17Z",
+      "tags": [
+        "ai-sdk",
+        "approvals",
+        "typescript"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/fa68a26c596e38ab9a9980e2cb2f872dc4eb26fa",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/fa68a26c596e38ab9a9980e2cb2f872dc4eb26fa/examples/mcp-tasks/README.md",
+      "title": "How can an MCP client reconnect to a running calculation?",
+      "content_text": "Start a local inventory worker through an experimental MCP task. Restart the server, resume the same task and check the saved run ID. The example uses a separate server from the public documentation endpoint.",
+      "date_published": "2026-12-23T02:24:17Z",
+      "tags": [
+        "mcp",
+        "tasks",
+        "sqlite"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/6f1a91e869269fbcf4bb2416ebd4dda68f94834b",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/6f1a91e869269fbcf4bb2416ebd4dda68f94834b/hono/README.md",
+      "title": "How should a client follow a 202 response from Hono?",
+      "content_text": "Save the receipt, close the request and check capacity again later. Test a client that only reads the original report, refuses a different owner and stops on a terminal failure.",
+      "date_published": "2026-12-23T02:19:31Z",
+      "tags": [
+        "hono",
+        "http",
+        "polling"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/cc0dd67aadf762f688026fbc80bfb0a4580474bd",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/cc0dd67aadf762f688026fbc80bfb0a4580474bd/examples/backstage/README.md",
+      "title": "Can a Backstage template reproduce a worker crash?",
+      "content_text": "Give a developer a local CSV exercise. Pick whether the crash happens before or after saving the result and see exactly what a retry writes.",
+      "date_published": "2026-12-23T02:05:42Z",
+      "tags": [
+        "backstage",
+        "sqlite",
+        "background-jobs"
+      ]
+    },
+    {
       "id": "https://github.com/primitivesystemsdev/examples/commit/a44b0808d809cc0c1244759cea0aabd43a35beea",
       "url": "https://github.com/primitivesystemsdev/examples/blob/a44b0808d809cc0c1244759cea0aabd43a35beea/docs/check-job-input.md",
       "title": "Will a large order ID survive the trip from OpenCode to a job?",
