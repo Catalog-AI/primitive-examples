@@ -6,7 +6,7 @@
     "node": ">=24.20.0 <25"
   },
   "scripts": {
-    "test": "node --test test.ts",
+    "test": "node --test test.ts verify-target.test.ts",
     "check": "tsc --noEmit"
   },
   "dependencies": {

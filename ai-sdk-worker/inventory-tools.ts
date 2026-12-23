@@ -10,32 +10,78 @@ const parameters = z.strictObject({
   trials: z.int().min(1).max(1000000),
 });
 
+// What the user approves, from server config. Stored as plain text: use labels,
+// never API keys or values derived from them.
+const label = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._:-]{0,99}$/);
+const targetSchema = z.strictObject({
+  project: label,
+  environment: label,
+  inventoryVersion: label,
+  budgetRevision: label,
+});
+export type Target = z.infer<typeof targetSchema>;
+
+// Older unbound rows stay in inventory_requests and are never read or submitted.
+function ensureTable(db: DatabaseSync) {
+  db.exec(`CREATE TABLE IF NOT EXISTS inventory_bound_requests (
+    id TEXT PRIMARY KEY, owner TEXT NOT NULL,
+    project TEXT NOT NULL, environment TEXT NOT NULL,
+    inventory_version TEXT NOT NULL, budget_revision TEXT NOT NULL,
+    payload TEXT NOT NULL,
+    attempted INTEGER NOT NULL DEFAULT 0, run_id TEXT UNIQUE,
+    version_mismatch INTEGER NOT NULL DEFAULT 0
+  )`);
+}
+
 // Once per user action, before the first model turn. Save this ID with the chat.
-export function prepare(db: DatabaseSync, owner: string, input: unknown) {
+export function prepare(
+  db: DatabaseSync,
+  owner: string,
+  target: Target,
+  input: unknown,
+) {
   if (!owner) throw new Error('Sign in first');
+  const bound = targetSchema.parse(target);
   const payload = JSON.stringify(parameters.parse(input));
   const id = randomUUID();
-  db.exec(`CREATE TABLE IF NOT EXISTS inventory_requests (
-    id TEXT PRIMARY KEY, owner TEXT NOT NULL, payload TEXT NOT NULL,
-    attempted INTEGER NOT NULL DEFAULT 0, run_id TEXT UNIQUE
-  )`);
+  ensureTable(db);
   db.prepare(
-    'INSERT INTO inventory_requests (id, owner, payload) VALUES (?, ?, ?)',
-  ).run(id, owner, payload);
+    `INSERT INTO inventory_bound_requests
+      (id, owner, project, environment, inventory_version, budget_revision, payload)
+      VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  ).run(
+    id,
+    owner,
+    bound.project,
+    bound.environment,
+    bound.inventoryVersion,
+    bound.budgetRevision,
+    payload,
+  );
   return id;
 }
 
 // Bind these values on the server. Never expose them as model arguments.
+// currentTarget must return live server config, not a copy saved with the chat.
+// It is called again on every read and approval, so an old closure sees changes.
 export function inventoryRequest(
   db: DatabaseSync,
   jobs: Jobs,
   owner: string,
   id: string,
+  currentTarget: () => Target,
 ) {
+  ensureTable(db);
+
+  // Version and budget are not checked here, so submitted runs stay readable.
   function read() {
+    const { project, environment } = targetSchema.parse(currentTarget());
     const row = db
-      .prepare('SELECT * FROM inventory_requests WHERE id = ? AND owner = ?')
-      .get(id, owner);
+      .prepare(
+        `SELECT * FROM inventory_bound_requests
+          WHERE id = ? AND owner = ? AND project = ? AND environment = ?`,
+      )
+      .get(id, owner, project, environment);
     if (!row) throw new Error('Request unavailable');
     return row;
   }
@@ -44,12 +90,15 @@ export function inventoryRequest(
 
   async function status() {
     const row = read();
+    if (row.version_mismatch) return { state: 'version_mismatch' };
     if (!row.run_id)
       return { state: row.attempted ? 'submission_unknown' : 'not_sent' };
     try {
       const run = await jobs.runs.get(String(row.run_id));
       if (run.id !== row.run_id || run.job !== 'inventory')
         return { state: 'read_error' };
+      if (run.versionId !== row.inventory_version)
+        return { state: 'version_mismatch' };
       if (run.status !== 'succeeded') {
         const states = [
           'queued',
@@ -101,13 +150,24 @@ export function inventoryRequest(
           )
             return { state: 'approval_required' };
           // Autocommit before the POST. A duplicate continuation cannot submit again.
+          // The same statement requires the approved target to match exactly.
+          const now = targetSchema.parse(currentTarget());
           const claim = db
             .prepare(
-              `UPDATE inventory_requests SET attempted = 1
-            WHERE id = ? AND owner = ? AND attempted = 0`,
+              `UPDATE inventory_bound_requests SET attempted = 1
+            WHERE id = ? AND owner = ? AND project = ? AND environment = ?
+            AND inventory_version = ? AND budget_revision = ? AND attempted = 0`,
             )
-            .run(id, owner);
-          if (!claim.changes) return status();
+            .run(
+              id,
+              owner,
+              now.project,
+              now.environment,
+              now.inventoryVersion,
+              now.budgetRevision,
+            );
+          if (!claim.changes)
+            return read().attempted ? status() : { state: 'approval_stale' };
           try {
             const receipt = await jobs.runs.create('inventory', {
               input,
@@ -118,10 +178,15 @@ export function inventoryRequest(
               receipt.job !== 'inventory'
             )
               return { state: 'submission_unknown' };
+            // Save the receipt even if the target changed during the POST.
+            const matches = receipt.versionId === now.inventoryVersion;
             db.prepare(
-              'UPDATE inventory_requests SET run_id = ? WHERE id = ? AND owner = ?',
-            ).run(receipt.id, id, owner);
-            return { state: 'accepted' };
+              `UPDATE inventory_bound_requests SET run_id = ?, version_mismatch = ?
+               WHERE id = ? AND owner = ?`,
+            ).run(receipt.id, matches ? 0 : 1, id, owner);
+            return matches
+              ? { state: 'accepted' }
+              : { state: 'version_mismatch' };
           } catch {
             // The service may already have accepted the request. Never invent a new key.
             return { state: 'submission_unknown' };
