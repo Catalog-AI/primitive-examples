@@ -74,6 +74,7 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 | Recover a price audit after a Nuxt restart | [Save the receipt before HTTP 202 and keep the report private to one session](nuxt/README.md) |
 | Run a background job from an Astro Action | [Find missing article links and recover the report without browser JavaScript](astro/README.md) |
 | Add a first worker to a Hono API | [Finish a stock report after the app exits](examples/stock-report/README.md) or [recover a lost SDK receipt](hono/README.md) |
+| Keep a CSV out of an LLM tool result | [Request a monthly export and reopen the receipt in another terminal](examples/llm-export/README.md) |
 | Return an MCP task while a worker runs | [Use the TypeScript SDK to start, poll and check a local simulation](examples/mcp-tasks/README.md) |
 | Finish a report after the MCP client closes | [Save a request and read it later with two standard tools](examples/mcp-tasks/README.md#run-without-the-tasks-extension) |
 | Find a worker with shadcn MCP | [Search for a report worker or an AI SDK approval panel in your project](docs/shadcn.md) |
