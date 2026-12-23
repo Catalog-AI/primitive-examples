@@ -91,7 +91,8 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
   assert.ok(guide.includes(previousRef));
   const pinned = new URL("./fixtures/first-node-csv-worker-1.1.0.txt", import.meta.url);
   const pinnedTree = "5a30a269b0165c245e6418b22733c451701bf05e";
-  const current = installed(file, rev, "4294cc09b3fb22b03e71eba5890e4b330e912ef3", true);
+  const released = new URL("./fixtures/first-node-csv-worker-1.3.0.txt", import.meta.url);
+  const current = installed(released, rev, "4294cc09b3fb22b03e71eba5890e4b330e912ef3", true);
   // New contents with the old pin and tree must still be rejected.
   writeFileSync(file, installed(file, previousRef, pinnedTree, true));
   assert.notEqual(run(name + "@" + previousRef).status, 0);

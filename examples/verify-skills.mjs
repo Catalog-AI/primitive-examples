@@ -119,7 +119,7 @@ if ([implementation, legacyTag, previousWorker, pinnedWorker].includes(selection
   // Keep verifying earlier installs against their released source.
   const version = selection === previousWorker ? "1.1.0" : "1.0.1";
   const bytes = await readFile(selection === pinnedWorker
-    ? new URL("SKILL.md", dir)
+    ? new URL("./fixtures/first-node-csv-worker-1.3.0.txt", import.meta.url)
     : new URL(`./fixtures/${implementation}-${version}.txt`, import.meta.url));
   await checkCopies(implementation, bytes, "sha256:" + hash("sha256", bytes));
 }

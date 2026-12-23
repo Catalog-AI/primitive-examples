@@ -5,26 +5,40 @@ description: Build a local Node.js worker for an existing TypeScript or JavaScri
 
 # Run a Node.js calculation or CSV export after a restart
 
-Choose the function path for existing code or the CSV path for a new export. If the query is the slow part, improve the query or use a database export first. If an existing worker meets the deadline, reuse it. A short calculation that fits the request can stay inline.
+Choose a function or CSV export. Keep short work inline. Fix slow queries first and reuse a worker that meets the deadline.
 
 ## Use an existing TypeScript or JavaScript function
 
-Use Node 24.20+ on 24.x and npm 11. Choose a pure named ESM export from an `.mjs` file or a `.ts` file Node can load with type stripping. It takes one JSON value and returns plain JSON or a promise for it. Prepare a synthetic `sample.json` with a known answer. Keep input and result within 256 KiB each.
+Use Node 24.20+ on 24.x and npm 11. Choose a pure named ESM export (`.mjs`, `.mts` or `.ts`) Node can load directly. It takes one JSON value and returns plain JSON or a promise for it. Limit each to 256 KiB. Include extensions in relative imports. Node ignores bundler aliases and `tsconfig` paths.
 
-Run from the trusted package that owns the function. Use forward slashes and quote the whole path and export if it contains spaces. Plain Node needs explicit extensions and ignores bundler aliases and `tsconfig` paths. Never overwrite `first-job/`. For a previous request, skip setup and check its status by the saved ID first. Check that the task authorizes downloading the CLI, creating the directory and saving the sample in SQLite. Keep `first-job/requests.sqlite` private.
+Work in the trusted package. Substitute its file and export below. Use forward slashes. For spaces, quote the path and export together. Use synthetic `sample.json` with a known answer.
 
-```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.3.0 --init --from ./src/report.ts#buildReport
+**Blank demo only.** With permission, create these files in a fresh private directory. Never replace existing files.
+
+- `package.json` with `{"private":true,"type":"module"}`
+- `sample.json` with `[100,200,240]`
+- `src/report.ts`
+
+```ts
+export function buildReport(ms: number[]) {
+  return { overBudget: ms.filter(n => n > 200).length };
+}
 ```
 
-Check the path, export name and entry SHA-256 in `first-job/job.json`. Keep dependencies unchanged as only the entry file is pinned. Save one request and confirm `pending` after the caller exits.
+For a saved request, skip setup and check status by ID in the original worker. Otherwise confirm permission to download the CLI, create `first-job/` and save the sample. Never overwrite a worker.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.4.0 --init --from ./src/report.ts#buildReport
+```
+
+Verify the path, export and entry SHA-256 in `first-job/job.json`. Only the entry is pinned. Keep dependencies unchanged and `first-job/requests.sqlite` private.
 
 ```sh
 node first-job/worker.mjs request report-1 < sample.json
 node first-job/worker.mjs status report-1
 ```
 
-Review the module, its top-level code and imports. Run it only if the developer has authorized executing this code. Only `work-next` imports it, with normal local permissions including environment and network access. Use no secrets, network calls or external effects. In a second terminal at the same root, pick up the oldest pending request without supplying an ID.
+After `pending`, close the terminal. Review the function, top-level code and imports. Only `work-next` runs them, with normal network and environment access. Require permission to execute the code. Avoid secrets, network calls and external effects. Reopen the same directory to pick up the oldest request without its ID.
 
 ```sh
 node first-job/worker.mjs work-next
@@ -32,15 +46,13 @@ node first-job/worker.mjs status report-1
 node first-job/worker.mjs result report-1
 ```
 
-Require `succeeded` for `report-1` and compare the stored JSON with the expected answer before replaying. For the [sample report](https://github.com/primitivesystemsdev/examples/tree/43535574de297380b40c4467b97c542262b58beb/examples/own-function), expect 20 requests, `p95Ms` 260 and `overBudget` 2.
+Require `succeeded` for `report-1`. Compare the stored result before replay. Expect `{"overBudget":1}` for the blank demo. For the [larger sample](https://github.com/primitivesystemsdev/examples/tree/43535574de297380b40c4467b97c542262b58beb/examples/own-function), expect 20 requests, `p95Ms` 260 and `overBudget` 2.
 
-After interruption, check status first. Retries and competing workers can repeat a pending calculation. Stop on mismatch or persistent failure. A failed request can block an untargeted pickup. Inspect `node first-job/worker.mjs pending` before using `node first-job/worker.mjs work-next --id report-1` to select just this request.
-
-Show the result and changed files. Initialization leaves the caller untouched. Agree with the developer where to persist the ID and how to start the worker before editing the app. This single-user worker runs manually. No hosted run is needed.
+After interruption, check status first. Competing workers or retries can repeat a calculation. Stop on mismatch or persistent failure. If an older request blocks pickup, check `node first-job/worker.mjs pending` before using `node first-job/worker.mjs work-next --id report-1`.
 
 ### Check replay from a Node.js caller
 
-For a worker generated by 0.3.0, try the client after verifying the saved result. In a POSIX shell at the same root, send the original ID and bytes, including line endings. Keep the file private.
+Replay only the original ID and bytes from a POSIX shell.
 
 ```sh
 node --input-type=module <<'JS'
@@ -56,9 +68,11 @@ console.log(JSON.stringify(status.receipt));
 JS
 ```
 
-Expect the same `succeeded` receipt and then `idle` from `work-next` on an otherwise empty queue. The client never runs the calculation. For a server, authorize the caller and retain their ID and original input before submitting.
+Expect the same `succeeded` receipt, then `idle` from `work-next` on an empty queue. The client never runs the function. On `not_started`, fix the arguments. On `unknown`, check status and retry only with the same ID and identical bytes, including line endings. Status alone cannot prove the input.
 
-`not_started` means the client rejected the arguments. On `unknown`, stop and check the original ID. A lost reply or conflicting input can both give this outcome. Status alone cannot confirm which bytes were saved. Retry only with that ID and the identical bytes. Give a different request a fresh ID.
+**After an edit**, check pending IDs and preserve the original code for them. A 0.4.0 worker rejects new IDs if its entry changes. To start a separate queue, append `--name v2` to setup if that label is unused. Use `first-job-v2/` for commands and client imports. Keep directory, ID and bytes together. An ID in another queue starts new work.
+
+Show results and changed files. This single-user worker runs locally. Setup leaves the caller untouched. Before editing a server, agree on dispatch, owner checks and saving IDs and inputs before submission.
 
 ## Try a CSV retry before changing the project
 

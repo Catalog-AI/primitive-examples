@@ -23,7 +23,7 @@ npm install --omit=dev --ignore-scripts --no-fund --no-audit
 cp "$recipe/src/report.ts" src/
 cp "$recipe/src/routes/bundles.ts" src/routes/
 cp "$recipe/check.mjs" "$recipe/sizes.json" "$recipe/../own-function/result.mts" .
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.3.0 --init --from './src/report.ts#compareBuilds'
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.4.0 --init --from './src/report.ts#compareBuilds'
 cp "$recipe/../check-job-input.d.mts" first-job/
 ```
 
