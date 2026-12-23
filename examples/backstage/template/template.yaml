@@ -39,6 +39,22 @@ spec:
 
           Expect exit codes 42 and 0, one saved CSV, 4,107 verified bytes and a denied read for a second owner.
           Backstage only prepared the exercise. Your machine runs it.
+      - title: Keep a SQLite worker you can edit (optional)
+        content: |
+          For a separate single-user project, use Node 24.20+ on 24.x and npm 11.
+          npm normally downloads the package on first use. Choose a private directory
+          where `first-export` does not exist and will not match workspace patterns.
+
+          ```sh
+          npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.1.1 --init &&
+          cd first-export &&
+          node worker.mjs request november 2026-11 &&
+          node worker.mjs work-next &&
+          node worker.mjs status november
+          ```
+
+          Expect 100,000 rows. Run `node worker.mjs work-next` again to see `idle`.
+          The CSV stays in SQLite. Only the temporary exercise tests ownership and the selected stop point.
     links:
       - title: Try the Next.js app with a lost HTTP response
         url: https://github.com/primitivesystemsdev/nextjs-background-jobs/tree/v0.1.0
