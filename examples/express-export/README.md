@@ -27,7 +27,21 @@ npm run starter
 node server.mjs
 ```
 
-The starter refuses an existing `first-export` directory. In a second Bash or Zsh terminal, paste the `export URL=...` line printed by the server. Then run
+The starter refuses an existing `first-export` directory. Choose the form or curl for the same November request.
+
+### From the export page
+
+1. Open the local page printed by the server. Click **Start 2026-11 export** once. When you see **Request saved**, close the tab and stop Express with Ctrl+C.
+2. Run `npm run work-next` in the same directory, then `node server.mjs`.
+3. Open the new page URL. Choose **Check status**, then **Download CSV (100,000 rows)**. The first button stays disabled once the page finds the receipt.
+
+The [page](report.html) uses a [form adapter](export-button.mjs) that sends a PUT only when you submit. If that reply is lost, it uses GET to check the same key. A missing export lets you submit again. Closing the tab stops the checks and leaves the saved request alone.
+
+To reuse the form, take the stable key and month from the signed-in user's export history. Keep the form and API on the same origin. The demo serves only the HTML and two modules alongside the routes. Keep the SQLite database outside any public directory.
+
+### With curl
+
+In a second Bash or Zsh terminal, paste the `export URL=...` line printed by the server. Then run
 
 ```sh
 curl -i -X PUT -H 'Content-Type: application/json' -d '{"month":"2026-11"}' "$URL"

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>November 2026 · Export a CSV</title>
+  <style>
+    * { box-sizing: border-box }
+    body { background: #e6eef7; color: #152d51; font: 1.075rem/1.55 "Avenir Next", "Segoe UI", sans-serif; margin: 0 }
+    main { width: min(42rem, 100% - 2rem); margin: clamp(1rem, 8vh, 6rem) auto }
+    h1 { font-size: clamp(1.8rem, 6vw, 3rem); letter-spacing: -.04em; line-height: 1.12; margin: 0 }
+    p { margin: .75rem 0 1.5rem }
+    table { border-spacing: 0; width: 100%; font-size: clamp(.83rem, 3.2vw, 1rem); font-variant-numeric: tabular-nums }
+    caption { background: #152d51; color: white; border-radius: .65rem .65rem 0 0; text-align: left }
+    td, th, caption { padding: .55rem clamp(.35rem, 2vw, .9rem) }
+    td, th { text-align: right; border-bottom: 1px solid #c1d1e5; background: white }
+    th { font-weight: 600; background: #f4f8fc }
+    tr > :is(:first-child, :nth-child(2)) { text-align: left }
+    form { display: flex; gap: .75rem; flex-wrap: wrap; margin-top: 1.5rem }
+    button, a { appearance: none; color: #124db1; background: white; border: 1px solid currentColor;
+      font: inherit; font-weight: 600; padding: .65rem 1rem; border-radius: .5rem; cursor: pointer }
+    button[type=submit] { background: #124db1; color: white; border-color: #124db1 }
+    button:disabled { cursor: default; background: #d5e2f0; color: #455778; border-color: transparent }
+    button:enabled:hover, a:hover { text-decoration: underline }
+    :focus-visible { outline: 3px solid #803667; outline-offset: 3px }
+    output { width: 100% }
+    a { color: white; background: #136346; border-color: #136346 }
+    code { white-space: nowrap; font-size: .95em }
+    @media (max-width: 28rem) { button, a { width: 100%; text-align: center } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>November 2026 export</h1>
+    <p>Save a request for 100,000 sample rows. Once it’s saved you can close this tab.</p>
+    <table>
+      <caption>First three rows of the CSV</caption>
+      <thead><tr><th>account</th><th>month</th><th>row</th><th>total_cents</th></tr></thead>
+      <tbody>
+        <tr><td>alice</td><td>2026-11</td><td>0</td><td>0</td></tr>
+        <tr><td>alice</td><td>2026-11</td><td>1</td><td>17</td></tr>
+        <tr><td>alice</td><td>2026-11</td><td>2</td><td>34</td></tr>
+      </tbody>
+    </table>
+    <form aria-label="Monthly CSV"></form>
+    <noscript>Use the curl commands in the Express example README to run this without JavaScript.</noscript>
+    <p>Run <code>npm run work-next</code> in a second terminal in this example’s directory.
+      If you’ve reopened the page, choose <strong>Check status</strong> to find your file.</p>
+  </main>
+  <script type="module">
+    import { mountExportButton } from "./export-button.mjs";
+    const form = document.querySelector("form");
+    let dispose;
+    window.addEventListener("pageshow", () => {
+      dispose = mountExportButton(form, { key: "november", month: "2026-11" });
+    });
+    window.addEventListener("pagehide", () => dispose?.());
+  </script>
+</body>
+</html>

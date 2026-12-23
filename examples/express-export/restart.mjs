@@ -88,6 +88,15 @@ try {
   const databaseHash = () => hash("sha256", readFileSync(join(dir, "first-export.sqlite")));
   console.log("Created    a fresh starter in a new temporary directory");
   const first = await startServer(root);
+  const page = await request(new URL("/", first.url), 200);
+  assert.match(await page.text(), /<form aria-label="Monthly CSV">/);
+  for (const file of ["export-button.mjs", "poll.mjs"]) {
+    const script = await request(new URL(`/${file}`, first.url), 200);
+    assert.match(script.headers.get("content-type"), /javascript/);
+    assert.equal(await script.text(), readFileSync(new URL(file, import.meta.url), "utf8"));
+  }
+  // Simply loading the page leaves the request unsaved.
+  await (await request(first.url, 404)).body.cancel();
   const saved = await request(first.url, 202, {
     method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ month }),
   });
