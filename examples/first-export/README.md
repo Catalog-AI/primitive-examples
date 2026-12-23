@@ -32,6 +32,22 @@ To save a copy, choose a new filename. In Bash or Zsh, the following command ref
 (set -C && node worker.mjs csv november > november.csv)
 ```
 
+## Find a request after the app stops
+
+Suppose the app saved the request and stopped before it could tell the worker which ID to use. The worker can find the oldest pending row in the same SQLite file.
+
+```sh
+node worker.mjs request december 2026-12
+node worker.mjs request january 2027-01
+node worker.mjs work-next
+node worker.mjs work-next
+node worker.mjs work-next
+```
+
+With the earlier export finished, the first two calls return `december` and `january`, in that order. The last returns `{"status":"idle"}`. Each call exits after at most one export. A later request waits for the next call.
+
+Two workers can select the same pending row. The first to save wins. If a worker stops before the save, a later call still finds that row. If it stops after the save, use `node worker.mjs status december` to recover the result.
+
 ## Change the calculation
 
 Start with `buildCsv` in [worker.mjs](worker.mjs). Keep it deterministic. Two workers can compute the same result at the same time. The conditional update lets only one save it. A charge or an email would need its own duplicate protection.

@@ -12,12 +12,15 @@ const monthPattern = /^\d{4}-(0[1-9]|1[0-2])$/;
 const usage = `Usage:
   node worker.mjs request ID YYYY-MM  Save an export, or recover the one with this ID
   node worker.mjs work ID             Build the CSV and save it
+  node worker.mjs work-next           Finish the oldest pending export
   node worker.mjs status ID           Print pending or succeeded as JSON
   node worker.mjs csv ID              Write the finished CSV to stdout
   node worker.mjs --help              Print this help
 
 ID is 1 to 64 letters, digits, dots, underscores or hyphens, starting with a
 letter or digit. Reuse it when you retry. Data is saved in ./${file}.
+
+Run work-next from this directory until it returns {"status":"idle"}.
 
 Exit codes: 0 success, 1 failed, 2 bad arguments
 `;
@@ -63,6 +66,12 @@ function finishExport(db, id) {
   ).run(rowCount, Buffer.byteLength(csv), sha256, csv, id);
 }
 
+// Selection does not reserve the row. If two workers pick the same ID,
+// finishExport still saves only one result.
+function nextPendingId(db) {
+  return db.prepare("SELECT id FROM exports WHERE sha256 IS NULL ORDER BY rowid LIMIT 1").get()?.id;
+}
+
 function readCsv(db, id) {
   if (readStatus(db, id).status === "pending") throw Error(`${id} is pending. Finish it with work first.`);
   return db.prepare("SELECT csv FROM exports WHERE id = ?").get(id).csv;
@@ -84,7 +93,11 @@ function run(command, id, month) {
     )`);
     if (command === "csv") return readCsv(db, id);
     if (command === "request") saveRequest(db, id, month);
-    if (command === "work") finishExport(db, id);
+    if (command === "work-next") {
+      id = nextPendingId(db);
+      if (id === undefined) return JSON.stringify({ status: "idle" }) + "\n";
+    }
+    if (command === "work" || command === "work-next") finishExport(db, id);
     return JSON.stringify(readStatus(db, id)) + "\n";
   } finally {
     db.close();
@@ -94,6 +107,7 @@ function run(command, id, month) {
 function validArgs(args) {
   const [command, id, month] = args;
   if (command === "request") return args.length === 3 && idPattern.test(id) && monthPattern.test(month);
+  if (command === "work-next") return args.length === 1;
   return ["work", "status", "csv"].includes(command) && args.length === 2 && idPattern.test(id);
 }
 

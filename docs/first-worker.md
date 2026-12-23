@@ -25,13 +25,13 @@ npm exec --ignore-scripts --yes --package=github:primitivesystemsdev/examples#ma
 cd first-export
 node --test worker.test.mjs
 node worker.mjs request november 2026-11
-node worker.mjs work november
+node worker.mjs work-next
 node worker.mjs status november
 ```
 
 Only `--init` creates a starter. It creates a new directory with the worker, tests, optional TypeScript job, private package manifest, README, license and Git ignore file. It refuses an existing destination. The SQLite worker uses Node alone. The optional [TypeScript version](../examples/first-export/README.md#try-the-same-export-as-a-typescript-job) uses the public SDK.
 
-Each command runs in a separate process. Try running `work` again. The same saved export comes back with 100,000 rows. [Save a copy and adapt the calculation](../examples/first-export/README.md) before wiring it into your app.
+Each command runs in a separate process. The worker [finds the first pending request](../examples/first-export/README.md#find-a-request-after-the-app-stops) without getting an ID from the app. Another `work-next` reports `idle`. Running `node worker.mjs work november` returns the same saved export with 100,000 rows. [Save a copy and adapt the calculation](../examples/first-export/README.md) before wiring it into your app.
 
 ## See what happens when the worker stops
 
