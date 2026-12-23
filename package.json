@@ -5,11 +5,16 @@
   "description": "TypeScript worker examples. The OpenCode V2 server plugin checks a synthetic job input for JSON changes before submission.",
   "exports": {
     "./server": "./opencode/job-input/index.js",
+    "./check-job-input": {
+      "types": "./examples/check-job-input.d.mts",
+      "import": "./examples/check-job-input.mjs"
+    },
     "./package.json": "./package.json"
   },
   "files": [
     "opencode/job-input/index.js",
-    "examples/check-job-input.mjs"
+    "examples/check-job-input.mjs",
+    "examples/check-job-input.d.mts"
   ],
   "peerDependencies": {
     "@opencode/plugin": "^2.6.7"

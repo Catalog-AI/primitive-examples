@@ -32,13 +32,32 @@ For a local macOS or Linux project, review the plugin and checker in a trusted c
 }
 ```
 
-To use a [pinned Git source](https://opencode.ai/docs/plugins/) instead of an absolute path, review the [root package](../package.json) and both files in its `files` list at the same commit. Use `github:primitivesystemsdev/examples#<commit>` as the plugin entry, replacing `<commit>` with that full 40-character revision. OpenCode downloads the package. Keep the repository root as the target. Selecting only `opencode/job-input` leaves out the shared checker.
+To use a [pinned Git source](https://opencode.ai/docs/plugins/) instead of an absolute path, review the [root package](../package.json) and the files in its `files` list at the same commit. Use `github:primitivesystemsdev/examples#<commit>` as the plugin entry, replacing `<commit>` with that full 40-character revision. OpenCode downloads the package. Keep the repository root as the target. Selecting only `opencode/job-input` leaves out the shared checker.
 
 If you use [Extension Manager](https://github.com/PixelQubed/opencode-extension-manager/blob/main/docs/sources.md#git-sources), the same repository and revision work as a custom Git source. Check the pinned commit in the install dialog. The examples package version does not identify the revision.
 
 Save `{"orderId":9007199254740993}` as `primitive-input.example.json` in the OpenCode project directory. The tool `primitive_check_job_input` takes no arguments. Expect `number` at line 1, column 12. If the job accepts string IDs, change the sample to `{"orderId":"9007199254740993"}` and check again. Expect `ok: true` and byte counts.
 
 The tool checks the session location and [read permission](https://opencode.ai/docs/permissions/) before opening the file. It rejects links and never submits work. The summary can enter chat history. Keep private values out of the sample and prompt. Other tools may read project files independently. Use the standalone check below for private input.
+
+### Use the same check in your Node server
+
+OpenCode checks a synthetic sample. Your server still needs to check the actual request before a JSON parser can round an ID or overwrite a duplicate field. If you want the same checker in your app, install the reviewed Git revision separately in that app. OpenCode keeps its own plugin installation. Replace `<commit>` with the full revision that exports `./check-job-input`.
+
+```sh
+npm install --ignore-scripts 'github:primitivesystemsdev/examples#<commit>'
+```
+
+Give the server a bounded Buffer of the original UTF-8 bytes (at most 262,144 bytes). This local example requires no key and sends nothing.
+
+```js
+import { parseJobInput } from "primitive-background-job-examples/check-job-input";
+
+const bytes = Buffer.from('{"orderId":"9007199254740993"}');
+const input = parseJobInput(bytes);
+```
+
+Remove the quotes around the ID to see the check throw. On success, keep the returned value private. Validate it against your job schema and confirm permission to send it. In a separately authorized SDK call, use that same value as `input` in `jobs.runs.create(name, { input, idempotencyKey })`. Reading the file again could send different data.
 
 ## Check a real file once
 
