@@ -2,7 +2,13 @@
 
 [Primitive Systems](https://primitivesystems.dev/) runs managed TypeScript background jobs. A Next.js route submits JSON and returns a run ID. The worker can finish after the web server restarts. When the customer comes back, your app checks ownership before serving private artifacts such as a CSV.
 
-**[Adding your first worker?](docs/first-worker.md)** Run `node examples/check.mjs` with Node 24.20+ on the 24.x line. A worker commits a CSV and crashes. See why a retry can create two records even when both files have the same hash. No install, network or account required. Without a checkout, [try the GitHub package with npm](docs/first-worker.md#try-a-worker-without-cloning-this-repository).
+**[Adding your first worker?](docs/first-worker.md)** Retry a CSV export after a worker crashes between saving the file and replying. Use Node 24.20+ on the 24.x line and npm 11.
+
+```sh
+npx --ignore-scripts --yes @primitivesystemsdev/first-worker@0.1.1
+```
+
+npm downloads the package on first use. The exercise runs offline without an account. Expect one saved record with the same request ID and two with a changed ID, even though the files match. [Keep a SQLite worker you can edit](docs/first-worker.md#keep-a-worker-you-can-edit). From a checkout, run `node examples/check.mjs` without installing anything.
 
 **[Use the Next.js starter](https://github.com/primitivesystemsdev/nextjs-background-jobs)** for a private CSV export that survives a lost reply and a worker restart. Run the full recovery test locally without an account. If you already have a backend, [see the TypeScript SDK](https://github.com/primitivesystemsdev/typescript-sdk).
 
@@ -179,7 +185,7 @@ For a pinned copy, review the [1.0.4 plugin ZIP and SHA-256 checksum](https://gi
 
 [Review the standalone skill](skills/first-node-csv-worker/SKILL.md). It walks through a local retry, a SQLite export in a new directory and an optional comparison with a TypeScript job. It gives you the checks to run before adapting the calculation. It needs no hosted service.
 
-From a trusted project, choose a client below. Installation downloads the skill and the CLI. It writes a project copy of the guide and may update the skill lockfile. Review the starter separately before creating any files.
+From a trusted project, choose a client below. The installer copies the guide into your project and may update the skill lockfile. The worker CLI is a separate npm download. Review the starter separately before creating any files.
 
 ```sh
 npx --ignore-scripts skills@1.11.0 add primitivesystemsdev/examples --skill first-node-csv-worker --agent claude-code --copy
