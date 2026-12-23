@@ -17,7 +17,8 @@ const starter = [
   "check-result-sdk.mjs", "jobs/csv-export.ts", "jobs/csv-export.json",
 ];
 const files = [
-  cli, "examples/check-job-input.mjs", "examples/worker-crash.mjs", "examples/hosted-export.mjs",
+  cli, "examples/function-worker.mjs", "examples/first-job.md",
+  "examples/check-job-input.mjs", "examples/worker-crash.mjs", "examples/hosted-export.mjs",
   ...starter.map(name => "examples/first-export/" + name),
 ];
 assert.equal(process.version, "v24.20.0");
@@ -86,6 +87,19 @@ try {
     ), name);
   }
   run(process.execPath, "--test", "--test-concurrency=1", "first-export/worker.test.mjs");
+  writeFileSync(join(dir, "report.mjs"), "export function sum({ a, b }) { return a + b; }");
+  run(bin, "--init", "--from", "./report.mjs#sum");
+  const job = "first-job/worker.mjs";
+  const request = () => JSON.parse(execFileSync(process.execPath, [job, "request", "sum-1"], {
+    cwd: dir, env, timeout: 10000, input: '{"a":2,"b":3}',
+  }));
+  assert.deepEqual(request(), { id: "sum-1", status: "pending" });
+  const done = { id: "sum-1", status: "succeeded", bytes: 1, sha256: hash("sha256", "5") };
+  assert.deepEqual(JSON.parse(run(process.execPath, job, "work-next")), done);
+  assert.deepEqual(JSON.parse(run(process.execPath, job, "status", "sum-1")), done);
+  assert.equal(run(process.execPath, job, "result", "sum-1").toString(), "5\n");
+  assert.deepEqual(request(), done);
+  assert.deepEqual(JSON.parse(run(process.execPath, job, "work-next")), { status: "idle" });
   console.log(pkg.name, pkg.version, digest, "offline checks passed");
 } finally {
   rmSync(dir, { recursive: true, force: true });

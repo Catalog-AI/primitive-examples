@@ -1,7 +1,7 @@
 {
   "name": "@primitivesystemsdev/first-worker",
-  "version": "0.1.1",
-  "description": "Try a Node.js worker restart, then create a local SQLite worker for resumable CSV exports.",
+  "version": "0.2.0",
+  "description": "Create a SQLite background worker for your TypeScript or JavaScript function. Queue JSON, stop the caller and pick up the saved request in another process.",
   "license": "MIT",
   "type": "module",
   "bin": {
@@ -20,6 +20,8 @@
   },
   "files": [
     "examples/first-worker.mjs",
+    "examples/function-worker.mjs",
+    "examples/first-job.md",
     "examples/check-job-input.mjs",
     "examples/worker-crash.mjs",
     "examples/hosted-export.mjs",

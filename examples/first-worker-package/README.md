@@ -1,4 +1,4 @@
-# Your first Node.js CSV worker
+# A background worker for a Node.js function
 
 What happens if a worker saves an export and stops before it can acknowledge
 the request? Try the same retry twice, once with a stable ID and once with a
@@ -9,12 +9,41 @@ the package on first use. The local exercise runs offline without an account,
 an API key or the SDK.
 
 ```sh
-npm exec --ignore-scripts --package=@primitivesystemsdev/first-worker@0.1.1 -- primitive-first-worker --json
+npm exec --ignore-scripts --package=@primitivesystemsdev/first-worker@0.2.0 -- primitive-first-worker --json
 ```
 
 Check that the command exits successfully. Both retries produce the same
 100,000-row CSV. A stable request ID leaves one database record. Changing the
 ID leaves two. This check uses a temporary directory.
+
+## Run a function from your app
+
+Suppose `./src/report.ts` exports a pure function called `buildReport`.
+It takes one JSON value and returns a plain JSON value or a promise for one.
+Use a trusted ESM project with Node-compatible TypeScript or an `.mjs` entry.
+Choose a small synthetic `sample.json` that your calculation understands.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.2.0 --init --from ./src/report.ts#buildReport
+node first-job/worker.mjs request report-1 < sample.json
+```
+
+Open another terminal in the same directory. The worker needs no request ID.
+Review `first-job/job.json` and your code before starting it. Only `work-next`
+imports your function. Your module and its dependencies run with your normal
+permissions. The worker can repeat a calculation after interruption, so leave
+email, payments and other external effects out of the function.
+
+```sh
+node first-job/worker.mjs work-next
+node first-job/worker.mjs status report-1
+node first-job/worker.mjs result report-1
+```
+
+Repeat the first request with identical bytes. You should get the saved
+receipt. A further `work-next` reports `idle` if no other request is waiting.
+Keep inputs and results within 256 KiB each. Keep the SQLite directory
+private. This local starter provides no accounts, scheduling or isolation.
 
 ## Will my job input keep the same values?
 
@@ -23,8 +52,8 @@ numbers or merge fields. Use synthetic data. To reuse the pinned package,
 run these commands in a Bash or Zsh terminal.
 
 ```sh
-printf '%s' '{"orderId":9007199254740993}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.1.1 -- primitive-first-worker --check-input
-printf '%s' '{"orderId":"9007199254740993"}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.1.1 -- primitive-first-worker --check-input
+printf '%s' '{"orderId":9007199254740993}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.2.0 -- primitive-first-worker --check-input
+printf '%s' '{"orderId":"9007199254740993"}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.2.0 -- primitive-first-worker --check-input
 ```
 
 The first exits 1 with a `number` error. The second exits 0 with byte
@@ -42,7 +71,7 @@ path and never saves or submits the data. Check your job schema separately.
 From the directory where you want to create a new `first-export` folder, run
 
 ```sh
-npm exec --workspaces=false --ignore-scripts --package=@primitivesystemsdev/first-worker@0.1.1 -- primitive-first-worker --init
+npm exec --workspaces=false --ignore-scripts --package=@primitivesystemsdev/first-worker@0.2.0 -- primitive-first-worker --init
 cd first-export
 node --test worker.test.mjs
 node worker.mjs request november 2026-11
