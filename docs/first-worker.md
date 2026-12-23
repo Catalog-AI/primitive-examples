@@ -69,6 +69,14 @@ Use a worker you already operate if it meets the delivery deadline. Keep jobs th
 
 A [Primitive Systems job](https://primitivesystems.dev/docs) can run a bounded TypeScript calculation after your web process stops. Read the source data in the app. Send at most 256 KiB of non-sensitive JSON, use pure JavaScript dependencies and allow for a [one-hour limit per attempt](https://primitivesystems.dev/limits). Verify authorization again when someone requests the result.
 
+Before sending a sample, check the original JSON bytes offline from a checkout.
+
+```sh
+printf '%s' '{"orderId":9007199254740993}' | node examples/first-worker.mjs --check-input
+```
+
+Expect exit 1. If your schema accepts string IDs, quote the digits and try again. Exit 0 reports byte counts. This command uses the [job input checker](check-job-input.md) and also flags integers outside JavaScript's safe range, even if they round-trip. It accepts one synthetic value on stdin and never saves or submits it.
+
 [Check the earliest delivery deadline](plugins.md#can-one-worker-finish-in-time) before choosing a worker. If you lost a submission reply, look up the saved request first. Repeat the same target, input and key only when starting the job late would still be safe.
 
 To see a real hosted run without deploying a job, review the [optional `--run-free-sample` command and its cleanup steps](hosted-export.md#try-the-export-without-cloning-the-repo). It sends fixed synthetic data and uses shared trial capacity. Get approval before running it. To use your own job, start with the [offline TypeScript preview](validate-typescript.md) and [check the cost](nextjs.md#check-cost-before-deployment) before deployment.

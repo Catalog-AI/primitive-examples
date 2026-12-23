@@ -50,7 +50,7 @@ export function parseJobInput(bytes) {
   return result.input;
 }
 
-function inspect(bytes, includeInput) {
+function inspect(bytes, includeInput, safeIntegers = false) {
   if (!Buffer.isBuffer(bytes))
     throw new TypeError("Pass the original input as a Buffer.");
   if (bytes.length > limit) return tooLarge();
@@ -128,6 +128,13 @@ function inspect(bytes, includeInput) {
           source,
           index,
         );
+      if (safeIntegers && Number.isInteger(number) && !Number.isSafeInteger(number))
+        return fail(
+          "unsafe_integer",
+          "This integer is outside JavaScript's safe range. Quote exact IDs if the schema accepts text.",
+          source,
+          index,
+        );
     }
   }
   const serializedBytes = Buffer.byteLength(JSON.stringify(value));
@@ -145,6 +152,25 @@ function inspect(bytes, includeInput) {
   };
 }
 
+async function readStdin() {
+  // Bound the read even for an open stream, and wait for slow producers.
+  const bytes = Buffer.alloc(limit);
+  let size = 0;
+  for await (const chunk of process.stdin) {
+    if (size + chunk.length > limit) return null;
+    size += chunk.copy(bytes, size);
+  }
+  return bytes.subarray(0, size);
+}
+
+// Conservative sample check for the first-worker CLI. Never save the input.
+export async function checkStdinSample() {
+  if (process.stdin.isTTY)
+    return fail("usage", "Pipe one synthetic JSON value to --check-input.");
+  const input = await readStdin();
+  return input ? inspect(input, false, true) : tooLarge();
+}
+
 async function main() {
   const [option, output, ...extra] = process.argv.slice(2);
   if (
@@ -157,14 +183,8 @@ async function main() {
       "Run node examples/check-job-input.mjs [--save NEW_FILE] < input.json",
     );
   }
-  // Bound the read even for an open stream, and wait for slow producers.
-  const bytes = Buffer.alloc(limit);
-  let size = 0;
-  for await (const chunk of process.stdin) {
-    if (size + chunk.length > limit) return tooLarge();
-    size += chunk.copy(bytes, size);
-  }
-  const input = bytes.subarray(0, size);
+  const input = await readStdin();
+  if (!input) return tooLarge();
   const result = checkJobInput(input);
   if (!result.ok || !output) return result;
   try {
