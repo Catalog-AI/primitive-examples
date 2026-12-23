@@ -58,6 +58,7 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 | Run a background job from an Astro Action | [Find missing article links and recover the report without browser JavaScript](astro/README.md) |
 | Add a first worker to a Hono API | [Return HTTP 202, recover a lost receipt and check who can read the result](hono/README.md) |
 | Return an MCP task while a worker runs | [Use the TypeScript SDK to start, poll and check a local simulation](examples/mcp-tasks/README.md) |
+| Find a worker with shadcn MCP | [Search for a report worker or an AI SDK approval panel in your project](docs/shadcn.md) |
 | Close the chat while a tool runs in AI SDK React | [Add an approval panel with shadcn and read the saved result after a restart](examples/ai-sdk-chat/README.md) |
 | Add a long-running tool to Vercel AI SDK 7 | [Approve a simulation and recover its status across chat sessions](ai-sdk-worker/README.md) |
 | Did a retried worker write twice? | [Import a Node-RED flow to test a lost reply and missing write records](node-red/README.md) |
