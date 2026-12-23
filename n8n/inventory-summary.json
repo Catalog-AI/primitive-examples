@@ -1,0 +1,222 @@
+{
+	"name": "Inventory stockouts to CSV",
+	"nodes": [
+		{
+			"parameters": {},
+			"id": "ce59a150-1539-4f14-b325-3dba69a1b5cf",
+			"name": "Run manually",
+			"type": "n8n-nodes-base.manualTrigger",
+			"typeVersion": 1,
+			"position": [
+				0,
+				0
+			]
+		},
+		{
+			"parameters": {
+				"mode": "raw",
+				"jsonOutput": "{\n  \"sample\": true,\n  \"status\": \"succeeded\",\n  \"output\": {\n    \"trials\": 100000,\n    \"stockouts\": 49415,\n    \"totalShortfall\": 1319085\n  }\n}",
+				"includeOtherFields": false,
+				"options": {}
+			},
+			"id": "9515fe2c-2d7b-4cc3-9e3a-5a49d1de352e",
+			"name": "Sample inventory result",
+			"type": "n8n-nodes-base.set",
+			"typeVersion": 3.5,
+			"position": [
+				230,
+				0
+			],
+			"notes": "Synthetic result from jobs/inventory.ts with seed 41, stock 300 and 100,000 simulated months."
+		},
+		{
+			"parameters": {
+				"operation": "get",
+				"requestKey": "={{ $json.requestKey }}",
+				"receipt": "={{ $json.receipt }}",
+				"maxChecks": 1
+			},
+			"id": "dd2cd53b-0bb8-4137-bca3-ecaf4efab964",
+			"name": "Read saved run",
+			"type": "CUSTOM.primitive",
+			"typeVersion": 1,
+			"position": [
+				460,
+				0
+			],
+			"disabled": true,
+			"notes": "Leave disabled for the sample. For a real read, connect only a trusted lookup in the saved workflow that submitted this run. Supply one requestKey and receipt, then select a read-only credential."
+		},
+		{
+			"parameters": {
+				"conditions": {
+					"options": {
+						"caseSensitive": true,
+						"leftValue": "",
+						"typeValidation": "strict",
+						"version": 4
+					},
+					"conditions": [
+						{
+							"id": "7e05a1fb-2215-4790-aaac-f8f240d82b34",
+							"leftValue": "={{ $json.status === 'succeeded' &&\n  $json.output != null &&\n  Number.isInteger($json.output.trials) &&\n  $json.output.trials > 0 &&\n  $json.output.trials <= 1000000 &&\n  Number.isInteger($json.output.stockouts) &&\n  $json.output.stockouts >= 0 &&\n  $json.output.stockouts <= $json.output.trials &&\n  Number.isInteger($json.output.totalShortfall) &&\n  $json.output.totalShortfall >= $json.output.stockouts &&\n  $json.output.totalShortfall <= 600 * $json.output.stockouts }}",
+							"rightValue": "",
+							"operator": {
+								"type": "boolean",
+								"operation": "true",
+								"singleValue": true
+							}
+						}
+					],
+					"combinator": "and"
+				},
+				"options": {}
+			},
+			"id": "8530cab5-2fc1-48fa-80c9-3dfe2fdda542",
+			"name": "Complete inventory result",
+			"type": "n8n-nodes-base.if",
+			"typeVersion": 2.4,
+			"position": [
+				690,
+				0
+			],
+			"notes": "Only completed inventory summaries with plausible monthly counts go to CSV. Inspect the false branch for other statuses or unexpected output."
+		},
+		{
+			"parameters": {
+				"mode": "manual",
+				"assignments": {
+					"assignments": [
+						{
+							"id": "b487fc35-e2d3-45ec-b243-75731246bd8f",
+							"name": "source",
+							"value": "={{ $json.sample === true ? 'sample' : 'saved run' }}",
+							"type": "string"
+						},
+						{
+							"id": "0322125f-4c51-4317-9e47-bec65f7af077",
+							"name": "simulatedMonths",
+							"value": "={{ $json.output.trials }}",
+							"type": "number"
+						},
+						{
+							"id": "7a4068e2-3319-42f1-a50c-7af239c2d282",
+							"name": "monthsOutOfStock",
+							"value": "={{ $json.output.stockouts }}",
+							"type": "number"
+						},
+						{
+							"id": "86c89952-1583-43d2-881d-19ff5e17b358",
+							"name": "totalMissingUnits",
+							"value": "={{ $json.output.totalShortfall }}",
+							"type": "number"
+						},
+						{
+							"id": "1574e324-4f7e-49f5-907b-06081024cb80",
+							"name": "stockoutPercent",
+							"value": "={{ 100 * $json.output.stockouts / $json.output.trials }}",
+							"type": "number"
+						},
+						{
+							"id": "e3afe6e7-d12b-432e-b074-e5d11d7445aa",
+							"name": "meanMissingUnitsPerMonth",
+							"value": "={{ $json.output.totalShortfall / $json.output.trials }}",
+							"type": "number"
+						}
+					]
+				},
+				"includeOtherFields": false,
+				"options": {}
+			},
+			"id": "c7c3f9a6-df73-4578-b1e0-e1e2cf1eff25",
+			"name": "Calculate monthly shortages",
+			"type": "n8n-nodes-base.set",
+			"typeVersion": 3.5,
+			"position": [
+				930,
+				0
+			]
+		},
+		{
+			"parameters": {
+				"operation": "csv",
+				"binaryPropertyName": "data",
+				"options": {
+					"fileName": "inventory-summary.csv",
+					"headerRow": true
+				}
+			},
+			"id": "ca7a82de-7438-4b17-9fbd-4d9208f32295",
+			"name": "Download inventory CSV",
+			"type": "n8n-nodes-base.convertToFile",
+			"typeVersion": 1.2,
+			"position": [
+				1170,
+				0
+			]
+		}
+	],
+	"connections": {
+		"Run manually": {
+			"main": [
+				[
+					{
+						"node": "Sample inventory result",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Sample inventory result": {
+			"main": [
+				[
+					{
+						"node": "Read saved run",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Read saved run": {
+			"main": [
+				[
+					{
+						"node": "Complete inventory result",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Complete inventory result": {
+			"main": [
+				[
+					{
+						"node": "Calculate monthly shortages",
+						"type": "main",
+						"index": 0
+					}
+				],
+				[]
+			]
+		},
+		"Calculate monthly shortages": {
+			"main": [
+				[
+					{
+						"node": "Download inventory CSV",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		}
+	},
+	"active": false,
+	"settings": {
+		"executionOrder": "v1"
+	},
+	"pinData": {}
+}

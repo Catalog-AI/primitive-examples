@@ -49,6 +49,14 @@ For a first install, run the following as the same OS user that runs n8n. It cre
 
 If the host uses a [different custom extension directory](https://docs.n8n.io/hosting/configuration/configuration-examples/custom-nodes-location/), set `custom` to that directory. Keep `nodes/`, `credentials/` and `icons/` together. Install on each worker that runs the workflow. Restart n8n and those workers when safe, then look for **Primitive** and **Primitive API**. The private loader registers the node as `CUSTOM.primitive` for workflow JSON. See [n8n's private node guide](https://docs.n8n.io/connect/create-nodes/deploy-your-node/install-private-nodes/).
 
+## Try an inventory CSV without a key
+
+After the private install, open [inventory-summary.json](inventory-summary.json) and choose **Download raw file** on GitHub. In a blank workflow, open the three-dot menu, choose **Import from File** (or **Import JSON**) and select the file. Leave **Read saved run** disabled. Click **Execute workflow**, then open **Download inventory CSV** and download `data` from **Binary**.
+
+The sample uses the [inventory simulation’s reproducible result](../docs/inventory.md). Expect one row marked `sample`. Demand exceeded stock in 49.415% of 100,000 simulated months. The average shortage across all months was 13.19085 units. The sample makes no requests and starts no jobs.
+
+To check a real receipt, copy **Read saved run** and the three following nodes into the **saved workflow that submitted the job**. Connect the reader to an authorized lookup returning one `requestKey` and `receipt` pair as described below. Select a read-only credential for the same `inventory` version, enable the reader and run once. It checks the project and reads the run once. Only a successful run with plausible inventory counts produces a CSV. For a pending result, reload the row later. Inspect the false branch for failed runs or unexpected output.
+
 ## Connect one reviewed job
 
 Create a **Primitive API** credential in n8n. Set the project ID, job name, reviewed version ID and project key. For **Get Run**, use a key with `read` scope and leave **Allow Submission** off. **Submit Job** requires `read` and `run` plus explicit approval in the credential. It can spend project credit. Check the [job limits](https://primitivesystems.dev/limits), timeout, retries and budget first. Coordinate deployments with submissions. A version change after preflight can still incur a charge.
