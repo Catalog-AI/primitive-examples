@@ -16,6 +16,30 @@ The two checklists help with workload selection and retry analysis using public 
 
 For an [editable app](../python/first_worker/README.md#create-an-editable-project), choose uvx for a one-off copy or [Copier](../python/first_worker/README.md#keep-local-edits-with-copier) to merge later template changes into a project.
 
+In a trusted project, preview the skill using GitHub CLI 2.94.0. Choose one of `codex`, `github-copilot`, `cursor`, `opencode` or `claude-code`.
+
+```sh
+rev=50db53f8d287480c61f5c3dd571ea19a34c8548e
+skill=first-fastapi-worker
+client=codex
+gh skill preview primitivesystemsdev/examples "skills/$skill@$rev"
+```
+
+Review **Finish a FastAPI calculation after the server stops**. If the project has no copy, install the guide once. Claude Code uses `.claude/skills/`. The other four clients share `.agents/skills/`. The install copies the guide without starting a server or installing Python packages.
+
+```sh
+gh skill install primitivesystemsdev/examples "skills/$skill" --pin "$rev" --scope project --agent "$client"
+gh skill list --scope project --agent "$client"
+```
+
+To verify the whole file, including GitHub's metadata, keep the same shell and switch to the latest examples checkout. Replace `../my-app` with the path to your project.
+
+```sh
+node examples/verify-skills.mjs --offline --gh-installed ../my-app "$skill@$rev" "$client"
+```
+
+Try asking “Can you show me what finishes this forecast if I stop FastAPI after the 202? Show the steps before installing anything.” On a status check, HTTP 200 can still mean `pending`. Check the body for `succeeded` and compare the result with the direct call.
+
 ## Build a first CSV export worker
 
 Use [this skill](../skills/first-node-csv-worker/SKILL.md) for a CSV export or an [existing TypeScript or JavaScript calculation](../examples/own-function/README.md). Save a SQLite request, close the caller and check the stored result before retrying. Installing the skill copies one guide. You decide when to [create the worker](first-worker.md#keep-a-worker-you-can-edit).

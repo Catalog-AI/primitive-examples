@@ -23,7 +23,16 @@ const previousWorker = implementation + "@" + previousRef;
 const workerRef = "264ef394656c39d15d70ad373f37b7743a7a31be";
 const pinnedWorker = implementation + "@" + workerRef;
 const legacyTag = implementation + "@skills-v1.0.1";
+const forecast = "first-fastapi-worker";
+const forecastRef = "50db53f8d287480c61f5c3dd571ea19a34c8548e";
+const pinnedForecast = forecast + "@" + forecastRef;
 const githubCopies = new Map([
+  [pinnedForecast, {
+    ref: forecastRef,
+    source: "e1838bb9684014f369c1bb20d2a7e3190cf1ce073d3477901f6578e184cb2f4b",
+    installed: "6ad849660e30fef3a9c5164689c431fef5636e73d7b28bfd52b8bf0002aaf6e5",
+    size: 4920,
+  }],
   [pinnedWorker, {
     ref: workerRef,
     source: "f08d9d8779168847a24447b7fd4bc0d72927d4adde137a99c683e6057b519d8f",
@@ -80,8 +89,14 @@ async function read(path) {
   assert.equal(response.status, 200, path);
   return Buffer.from(await response.arrayBuffer());
 }
-// The implementation skill contains commands. It has its own reviewed pin and
-// is intentionally absent from the two read-only aliases on the public site.
+// Implementation skills contain commands and use separate pins. The two
+// read-only aliases on the public site do not include them.
+if (selection === pinnedForecast) {
+  const dir = new URL("../skills/" + forecast + "/", import.meta.url);
+  assert.deepEqual(await readdir(dir), ["SKILL.md"]);
+  const bytes = await readFile(new URL("SKILL.md", dir));
+  await checkCopies(forecast, bytes, "sha256:" + hash("sha256", bytes));
+}
 if ([implementation, legacyTag, previousWorker, pinnedWorker].includes(selection)) {
   const dir = new URL("../skills/" + implementation + "/", import.meta.url);
   assert.deepEqual(await readdir(dir), ["SKILL.md"]);

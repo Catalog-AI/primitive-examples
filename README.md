@@ -214,7 +214,7 @@ Using Cursor, OpenCode, Codex or Copilot? [Install the pinned guide once for all
 
 [Review the standalone skill](skills/first-node-csv-worker/SKILL.md). Start with a function from your app or a CSV export. Check the saved result before repeating the request. The [versioned release](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.2.0) includes checksums and a pinned GitHub CLI install.
 
-Using FastAPI? [Check a Python worker after stopping the API](skills/first-fastapi-worker/SKILL.md). The result should match a direct call.
+Using FastAPI? [Install the Python skill](docs/plugins.md#try-a-first-fastapi-worker) or [follow the guide](skills/first-fastapi-worker/SKILL.md). Stop the API and check the saved result against a direct call.
 
 In Claude Code, [install the worker plugin for this checkout](docs/plugins.md#build-a-worker-in-claude-code) for the CSV export, FastAPI forecast and approved tool call.
 

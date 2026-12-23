@@ -122,3 +122,32 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
   assert.match(run(selected).stderr, /differs from/);
   assert.match(check(t, "github-copilot", "codex").run(name).stderr, /one client per directory/);
 });
+
+test("verify the FastAPI guide and its pinned GitHub metadata", (t) => {
+  const { dir, run } = check(t, "codex");
+  const name = "first-fastapi-worker";
+  const file = join(dir, "..", name, "SKILL.md");
+  const guide = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
+  const [, rev] = guide.match(/rev=([a-f0-9]{40})\nskill=first-fastapi-worker/);
+  const selected = name + "@" + rev;
+  assert.notEqual(run(selected).status, 0, "An unpinned copy must not pass");
+  const [, title, description, , , ...body] = readFileSync(file, "utf8").split("\n");
+  const installed = [
+    "---", description, "metadata:",
+    "    github-path: skills/first-fastapi-worker",
+    "    github-pinned: " + rev,
+    "    github-ref: " + rev,
+    "    github-repo: https://github.com/primitivesystemsdev/examples",
+    "    github-tree-sha: be6190cc8e673dd48fa73b319e5187cfb8991e65",
+    title, "---", ...body,
+  ].join("\n");
+  writeFileSync(file, installed);
+  const result = run(selected);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /codex first-fastapi-worker matches/);
+  assert.notEqual(run(name).status, 0);
+  writeFileSync(file, installed.replace("github-pinned:", "github-edited:"));
+  assert.match(run(selected).stderr, /differs from/);
+  writeFileSync(file, installed.replace("31,002", "34,927"));
+  assert.match(run(selected).stderr, /differs from/);
+});
