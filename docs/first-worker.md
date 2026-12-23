@@ -52,6 +52,30 @@ Keep `mkdir` so the command stops before touching an existing directory. Shadcn 
 
 For a restart, replace the last line with `node first-export/demo.mjs --request-only`. After `pending`, run `node first-export/demo.mjs --finish` from a new terminal in the app root. Expect `succeeded` and 2,377,880 bytes. A retry returns the same receipt.
 
+## Run a monthly export in Solid 2
+
+[Review the template in our fork](https://github.com/primitivesystemsdev/templates/tree/34c78357d8407b1ba05752ef53b03aeabf210e5d/solid-v2/with-background-job). You can use this revision while [the upstream proposal](https://github.com/solidjs/templates/pull/375) is under review. Use Node 24.20+ on 24.x and pnpm 10.14.0 in a directory where you can create a new app.
+
+```sh
+mkdir monthly-report && cd monthly-report &&
+pnpm dlx degit@3.10.1 'primitivesystemsdev/templates/solid-v2/with-background-job#34c78357d8407b1ba05752ef53b03aeabf210e5d' . &&
+pnpm install --frozen-lockfile --ignore-scripts &&
+pnpm setup:worker &&
+pnpm dev
+```
+
+1. Open the local URL. Choose November 2026, click **Save or check** and close the tab while the export is pending.
+2. In another terminal in `monthly-report`, run `pnpm worker`. It saves the file in SQLite and exits. Run it again to see `idle`.
+3. Reopen the app in the same browser session. Pick November again and click **Save or check**. **Download CSV** returns 100,000 rows plus a header, 2,377,880 bytes in all.
+
+Both processes need the same writable directory. The example uses synthetic data and a temporary browser cookie. In a shared app, use the signed-in account and report version to identify the request. Check access again when serving the file.
+
+## Run the worker from Nx Console
+
+If the export finished but Nx still says `pending`, check whether the status target is cached. The database changes even when every source file stays the same.
+
+[Install the four Nx targets](https://github.com/primitivesystemsdev/node-background-worker/blob/9b40acb6a9d32ce93259fdbb5ad2f448a1e483fc/nx/README.md) from a trusted workspace root. The guide checks for an existing project and directory first. Run `csv-request`, `csv-status`, `csv-finish` and `csv-status` in that order. The last status changes to `succeeded`. [Each target runs with caching off](https://github.com/primitivesystemsdev/node-background-worker/blob/9b40acb6a9d32ce93259fdbb5ad2f448a1e483fc/nx/first-export.json) so the result reflects the local SQLite file.
+
 ## Keep a worker you can edit
 
 Creating a TanStack Start app? [Include the SQLite worker and a read-only status page](../examples/tanstack-worker/README.md). You can test the export before installing app dependencies.
@@ -102,6 +126,8 @@ Both experiments print the same file hash. Counting records catches the duplicat
 - **SvelteKit** — [Submit a saved plan from a form](../sveltekit/README.md). See how a second tab gets a conflict and the original tab can still recover its plan.
 
 These exercises simulate the hosted service. The Node apps download dependencies during setup. The Python command uses the standard library.
+
+Building a Solara dashboard? [Reopen a forecast after a server restart](../python/README.md#how-can-a-solara-app-resume-a-forecast-after-a-restart). The offline demo loses the first reply, recovers the saved request and checks a simulated result without starting a second forecast.
 
 If you maintain an internal developer portal, [offer the CSV exercise in Backstage](../examples/backstage/README.md). Let a teammate choose whether the worker should stop before or after saving the file.
 
