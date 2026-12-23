@@ -123,6 +123,19 @@ tries to calculate that revision in the API process. After five seconds,
 use `status` to check the original URL. Normally you can see `succeeded`
 without running a separate worker.
 
+To wait from a script, let the first `Retry-After` interval pass after approval.
+Run this in a checkout with the server running. The older uvx and Copier pins
+above don't include `--wait`.
+
+```sh
+.venv/bin/python -m first_worker status --wait 60
+```
+
+The first GET runs immediately. Later checks follow `Retry-After`. Stdout has JSON on
+success and is otherwise empty. Exit 0 means succeeded and 3 means no final state
+before the deadline, so you can wait again. Exit 1 means stop and check `status`,
+including for `ready` or `unconfirmed`. Waiting never approves or runs a forecast.
+
 An abrupt stop can lose the callback, even after the calculation starts.
 Restarting the API leaves unfinished work `pending`. If the callback has
 stopped, run `.venv/bin/python -m first_worker work` once, then check

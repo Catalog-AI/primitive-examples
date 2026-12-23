@@ -5,11 +5,13 @@ import json
 import secrets
 import socket
 import sqlite3
+import sys
+import time
 from contextlib import closing
 from http.client import HTTPConnection, HTTPException
 from pathlib import Path
 
-from forecasts import connect, refresh
+from forecasts import _validated_output, connect, refresh
 from inventory_api import Stopped
 
 from . import local
@@ -56,7 +58,11 @@ def serve(*, background=False):
             "Local simulation. Run 'status' in this directory from a second terminal.",
             flush=True,
         )
-        uvicorn.Server(config).run(sockets=[listener])
+        try:
+            uvicorn.Server(config).run(sockets=[listener])
+        except KeyboardInterrupt:
+            # Ctrl+C is the documented handoff to the separate worker.
+            return
 
 
 def work_approved():
@@ -101,6 +107,69 @@ def request(action):
             raise SystemExit(1)
 
 
+def wait_for_result(seconds):
+    """Repeat the status GET until a final state or the deadline. Never submit."""
+    deadline = time.monotonic() + seconds
+    with closing(connect(DATABASE)) as db:
+        # Leave the approval grant in the database. This path can only read.
+        session = db.execute(
+            "SELECT revision, port, reader, units FROM demo_session "
+            "JOIN forecasts USING (revision) WHERE port IS NOT NULL AND owner=1 AND item=1"
+        ).fetchone()
+    if session is None:
+        raise SystemExit("Run 'serve' in this directory first.")
+    path = "/forecasts/" + session["revision"]
+    headers = {"Authorization": "Bearer " + session["reader"]}
+    while (left := deadline - time.monotonic()) > 0:
+        try:
+            with closing(
+                HTTPConnection(HOST, session["port"], timeout=min(5, left))
+            ) as client:
+                client.request("GET", path, headers=headers)
+                response = client.getresponse()
+                body = response.read(4097)
+        except TimeoutError:
+            if time.monotonic() < deadline:
+                raise
+            break
+        if time.monotonic() >= deadline:
+            break
+        if response.status != 200:
+            raise SystemExit(f"Status is HTTP {response.status}. Stopped waiting.")
+        try:
+            if len(body) > 4096:
+                raise ValueError
+            forecast = json.loads(body)
+            stock = forecast["stock"]
+            if type(stock) is not int or stock != session["units"]:
+                raise ValueError
+            state = forecast["state"]
+            if state == "succeeded":
+                print(_validated_output(forecast["result"], forecast["stock"]))
+                return
+            if state == "pending":
+                # A pending reply without a whole-second delay is not usable.
+                raw = response.getheader("Retry-After", "")
+                if not raw.isascii() or not raw.isdecimal():
+                    raise ValueError
+                delay = max(1, int(raw))
+        except (KeyError, TypeError, ValueError, Stopped):
+            raise SystemExit("Status reply was not valid. Stopped waiting.") from None
+        if state != "pending":
+            known = ("ready", "unconfirmed", "failed", "cancelled", "timed_out")
+            label = state if state in known else "in an unknown state"
+            raise SystemExit(f"Forecast is {label}. This command submitted nothing.")
+        if delay >= deadline - time.monotonic():
+            break
+        print(f"pending, next check in {delay}s", file=sys.stderr, flush=True)
+        time.sleep(delay)
+    print(
+        f"No final state within {seconds}s. Any accepted job is unchanged.",
+        file=sys.stderr,
+    )
+    raise SystemExit(3)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("action", choices=("serve", "approve-local", "work", "status"))
@@ -109,10 +178,21 @@ def main():
         action="store_true",
         help="With serve, try local pickup after sending HTTP 202.",
     )
+    parser.add_argument(
+        "--wait",
+        type=int,
+        nargs="?",
+        const=60,
+        metavar="SECONDS",
+        help="With status, check until a final state (default: 60 seconds). Print "
+        "only the result. Exit 0 on success, 3 at the deadline, 1 on other stops.",
+    )
     args = parser.parse_args()
     action = args.action
     if args.background_tasks and action != "serve":
         parser.error("--background-tasks requires serve")
+    if args.wait is not None and (action != "status" or not 1 <= args.wait <= 3600):
+        parser.error("--wait requires status and 1 to 3600 seconds")
     if action == "serve":
         serve(background=args.background_tasks)
     elif not DATABASE.is_file():
@@ -122,6 +202,15 @@ def main():
             print(json.dumps(work_approved()))
         except (sqlite3.Error, Stopped):
             raise SystemExit("Check the local database and current forecast.") from None
+    elif args.wait is not None:
+        try:
+            wait_for_result(args.wait)
+        except KeyboardInterrupt:
+            raise SystemExit(130) from None
+        except (OSError, HTTPException, sqlite3.Error):
+            raise SystemExit(
+                "Could not read status. Check that the API is running."
+            ) from None
     else:
         try:
             request(action)
