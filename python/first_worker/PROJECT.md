@@ -14,6 +14,12 @@ both local grants.
    least five seconds after approval. Check the original path for success.
    If you lost the approval reply, check status before deciding to retry.
 
+To capture just the result JSON, leave the server running and use
+`uv run python -m first_worker status --wait 60` for step 4 after the initial
+five seconds. It only checks your existing forecast. Exit 3 means there was
+no final answer within the polling budget. You can check again without
+approving another request.
+
 The default 300 units give 49,415 stockouts. To change the starting count,
 edit `300` in `init` in `first_worker/local.py` before the first start.
 Existing databases keep their saved count.

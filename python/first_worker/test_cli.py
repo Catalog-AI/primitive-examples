@@ -6,12 +6,18 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from http.server import BaseHTTPRequestHandler
+from io import StringIO
 from pathlib import Path
-from unittest.mock import patch
+from socketserver import TCPServer
+from threading import Thread
+from unittest.mock import Mock, patch
 
 from forecasts import connect, record_stock, start
 from inventory_api import Stopped
 
+from . import __main__ as cli
 from . import local
 
 EXPECTED = {"trials": 100000, "stockouts": 49415, "totalShortfall": 1319085}
@@ -89,3 +95,157 @@ class WorkCommandTest(unittest.TestCase):
         record_stock(self.db, 2, 1, 300, local.TARGET)
         self.work(error="current forecast")
         self.assertIsNone(self.db.execute("SELECT answer FROM demo").fetchone()[0])
+
+
+def reply(state, *, status=200, headers=None, **fields):
+    body = json.dumps({"state": state, "stock": 300, **fields})
+    return status, headers or {}, body
+
+
+class WaitTest(unittest.TestCase):
+    """Script loopback replies and advance a fake clock instead of sleeping."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.path = Path(folder.name) / "first-worker.sqlite"
+        local.init(self.path)
+        self.now = 0
+        self.sleeps = []
+        self.replies = replies = []
+        self.seen = seen = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                seen.append((self.command, self.path, dict(self.headers)))
+                status, headers, body = replies.pop(0)
+                self.send_response(status)
+                for name, value in headers.items():
+                    self.send_header(name, value)
+                self.end_headers()
+                self.wfile.write(body.encode())
+
+            do_POST = do_GET
+
+            def log_message(self, *args):
+                pass
+
+        server = TCPServer((cli.HOST, 0), Handler)
+        self.addCleanup(server.server_close)
+        thread = Thread(target=server.serve_forever, args=(0.01,))
+        thread.start()
+        self.addCleanup(thread.join)
+        self.addCleanup(server.shutdown)
+
+        self.db = connect(self.path)
+        self.addCleanup(self.db.close)
+        self.db.execute(
+            "CREATE TABLE demo_session AS SELECT revision, NULL AS port, "
+            "'read-secret' AS reader, 'approve-secret' AS approver FROM stock"
+        )
+        self.db.execute("UPDATE demo_session SET port=?", (server.server_address[1],))
+        revision = self.db.execute("SELECT revision FROM demo_session").fetchone()[0]
+        self.url = "/forecasts/" + revision
+
+    def sleep(self, seconds):
+        self.sleeps.append(seconds)
+        self.now += seconds
+
+    def run_cli(self, *args):
+        clock = Mock()
+        clock.monotonic.side_effect = lambda: self.now
+        clock.sleep.side_effect = self.sleep
+        out, err, code = StringIO(), StringIO(), 0
+        with (
+            patch.object(cli, "DATABASE", self.path),
+            patch.object(cli, "time", clock),
+            patch.object(sys, "argv", ["first_worker", *args]),
+            redirect_stdout(out),
+            redirect_stderr(err),
+        ):
+            try:
+                cli.main()
+            except SystemExit as stop:
+                code = stop.code
+        if isinstance(code, str):  # The interpreter prints this and exits 1.
+            err.write(code)
+            code = 1
+        self.assertNotIn("secret", out.getvalue() + err.getvalue())
+        return code, out.getvalue(), err.getvalue()
+
+    def assert_only_reads(self, count):
+        self.assertEqual([seen[:2] for seen in self.seen], [("GET", self.url)] * count)
+        for _, _, headers in self.seen:
+            self.assertEqual(headers["Authorization"], "Bearer read-secret")
+            self.assertNotIn("X-Approve", headers)
+
+    def test_wait_follows_each_server_delay_until_success(self):
+        self.replies += [
+            reply("pending", headers={"Retry-After": "5"}),
+            reply("pending", headers={"Retry-After": "7"}),
+            reply("succeeded", result=EXPECTED),
+        ]
+        code, out, _ = self.run_cli("status", "--wait")
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out), EXPECTED)
+        self.assertEqual(self.sleeps, [5, 7])
+        self.assert_only_reads(3)
+
+    def test_wait_stops_without_sleeping_past_the_deadline(self):
+        self.replies.append(reply("pending", headers={"Retry-After": "5"}))
+        code, out, err = self.run_cli("status", "--wait", "5")
+        self.assertEqual((code, out), (3, ""))
+        self.assertIn("No final state", err)
+        self.assertEqual(self.sleeps, [])
+        self.assert_only_reads(1)
+
+    def test_wait_never_submits_a_ready_forecast(self):
+        self.replies.append(reply("ready"))
+        code, out, err = self.run_cli("status", "--wait")
+        self.assertEqual((code, out), (1, ""))
+        self.assertIn("ready", err)
+        self.assert_only_reads(1)
+        self.assertEqual(self.sleeps, [])
+        for action in ("approve-local", "work", "serve"):
+            with self.subTest(action=action):
+                self.assertEqual(self.run_cli(action, "--wait")[0], 2)
+        self.assert_only_reads(1)
+
+    def test_wait_stops_on_the_first_unusable_reply(self):
+        again = {"Retry-After": "5"}
+        invalid = {**EXPECTED, "trials": 1}
+        cases = {
+            "unconfirmed": reply("unconfirmed"),
+            "failed": reply("failed"),
+            "unknown": reply("secret", headers=again),
+            "no delay": reply("pending"),
+            "negative": reply("pending", headers={"Retry-After": "-1"}),
+            "fractional": reply("pending", headers={"Retry-After": "1.5"}),
+            "other stock": reply("succeeded", stock=301, result=EXPECTED),
+            "overlong": (200, again, reply("succeeded", result=EXPECTED)[2] + " " * 4096),
+            "invalid result": reply("succeeded", result=invalid),
+            "missing result": reply("succeeded"),
+            "not JSON": (200, again, "secret"),
+            "not an object": (200, again, '["secret"]'),
+            "HTTP 202": reply("pending", status=202, headers=again),
+            "redirect": reply("secret", status=302, headers={"Location": "/secret"}),
+            "conflict": reply("secret", status=409, headers=again),
+            "unavailable": reply("secret", status=503, headers=again),
+        }
+        for name, scripted in cases.items():
+            with self.subTest(name):
+                self.seen.clear()
+                self.replies[:] = [scripted]
+                code, out, _ = self.run_cli("status", "--wait")
+                self.assertEqual((code, out), (1, ""))
+                self.assertEqual(self.sleeps, [])
+                self.assert_only_reads(1)
+
+    def test_status_without_wait_still_prints_one_reply(self):
+        self.replies.append(reply("pending", headers={"Retry-After": "5"}))
+        body = self.replies[0][2]
+        code, out, err = self.run_cli("status")
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(out, f"GET {self.url} -> 200\nRetry-After: 5\n{body}\n")
+        self.assertEqual(self.sleeps, [])
+        self.assert_only_reads(1)
