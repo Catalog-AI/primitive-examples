@@ -56,5 +56,6 @@ def main():
                 stream.write(data)
     except OSError as error:
         parser.error(f"Incomplete project. Check the new directory. {error.strerror}")
-    print(f"Created {folder}. Open it in two terminals.")
+    print(f"Created {folder}. See README.md to run the worker without HTTP.")
+    print("For FastAPI, open it in two terminals.")
     print("Start with uv run python -m first_worker serve")

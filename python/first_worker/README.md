@@ -6,6 +6,7 @@ This runs on one machine with Python 3.11+ and SQLite. No account, hosted job or
 
 [Build a first FastAPI worker](../../skills/first-fastapi-worker/SKILL.md) with your coding agent, or use the steps below. Both uvx commands below are pinned to one commit. [Review that exact Python source on GitHub](https://github.com/primitivesystemsdev/examples/tree/58414af0cbdff5052be1cd451eabc2e4305dbdd4/python) before running either one, then choose a starting point.
 
+- **Already have a Python app?** [Run the worker without an HTTP server](PROJECT.md#run-the-worker-without-http) using just Python and SQLite from this checkout.
 - **[Try the CLI](#try-it-from-github-with-uv)** to run the forecast now. It keeps the local database in your working directory.
 - **[Create an editable project](#create-an-editable-project)** to get a new folder with 11 files, including the FastAPI app and worker.
 - **Using Shiny for Python?** [Run the same forecast in a second process](../shiny_stock/README.md) when the result only needs to last for the current session.

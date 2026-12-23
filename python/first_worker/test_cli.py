@@ -33,6 +33,54 @@ class CalculateTest(unittest.TestCase):
         self.assertEqual(local.calculate(300), EXPECTED)
 
 
+class LocalCallerTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.path = Path(folder.name) / "first-worker.sqlite"
+        self.revision = local.init(self.path)
+        self.db = connect(self.path)
+        self.addCleanup(self.db.close)
+
+    def test_correct_a_bad_calculation_without_another_approval(self):
+        args = self.path, self.revision
+        self.assertEqual(local.status(*args), {"state": "ready", "stock": 300})
+        self.assertIsNone(local.work(*args))
+        self.assertEqual(local.approve(*args)["state"], "pending")
+        self.assertEqual(local.approve(*args)["state"], "pending")
+        bad = {**EXPECTED, "totalShortfall": 0}
+        with patch.object(local, "calculate", return_value=bad):
+            with self.assertRaises(Stopped):
+                local.work(*args)
+        self.assertEqual(local.status(*args)["state"], "pending")
+
+        with patch.object(local, "calculate", return_value=EXPECTED) as calculate:
+            local.work(*args)
+            self.assertEqual(local.status(*args)["result"], EXPECTED)
+            self.assertIsNone(local.work(*args))
+            calculate.assert_called_once_with(300)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM demo").fetchone()[0], 1)
+
+    def test_no_pickup_with_a_different_stock_count(self):
+        local.approve(self.path, self.revision)
+        self.db.execute("UPDATE demo SET stock=301")
+        with patch.object(local, "calculate") as calculate:
+            self.assertIsNone(local.work(self.path, self.revision))
+            calculate.assert_not_called()
+
+    def test_no_automatic_retry_or_read_after_transfer(self):
+        with self.assertRaises(Stopped):
+            start(self.db, local.LocalJob(self.path, lose_reply=True), 1, self.revision)
+        args = self.path, self.revision
+        self.assertEqual(local.approve(*args)["state"], "unconfirmed")
+        self.assertIsNone(local.work(*args))
+        record_stock(self.db, 2, 1, 300, local.TARGET)
+        with self.assertRaises(Stopped):
+            local.status(*args)
+        with self.assertRaises(Stopped):
+            local.approve(*args)
+
+
 class WorkCommandTest(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()

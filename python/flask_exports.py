@@ -2,7 +2,10 @@
 
 import csv
 import io
+import re
+import sqlite3
 from contextlib import closing
+from pathlib import Path
 
 import click
 from flask import Blueprint, Response, url_for
@@ -91,6 +94,34 @@ def forecast_exports(database, *, reader, approver, still_approved, make_client)
             mimetype="text/csv",
             headers={"Content-Disposition": 'attachment; filename="inventory.csv"'},
         )
+
+    @bp.cli.command("pending")
+    @click.option("--after", metavar="REVISION", help="Continue after this revision.")
+    def pending(after):
+        """List unfinished exports for all owners offline."""
+        if after is not None and not re.fullmatch(r"[0-9a-f]{32}", after):
+            raise click.BadParameter("Expected a saved revision.", param_hint="--after")
+        limit = 20
+        try:
+            uri = Path(database).resolve().as_uri() + "?mode=ro"
+            with closing(sqlite3.connect(uri, uri=True)) as db:
+                rows = db.execute(
+                    """SELECT e.revision,
+                              CASE WHEN f.sent IS NULL THEN 'queued'
+                                   WHEN f.run IS NULL THEN 'unconfirmed'
+                                   ELSE 'pending' END
+                       FROM flask_exports e JOIN forecasts f USING (revision, owner)
+                       JOIN stock USING (item, owner, revision)
+                       WHERE f.terminal IS NULL AND e.revision > ?
+                       ORDER BY e.revision LIMIT ?""",
+                    (after or "", limit + 1),
+                ).fetchall()
+        except (OSError, sqlite3.Error):
+            raise click.ClickException("Cannot read the local export queue.") from None
+        for revision, state in rows[:limit]:
+            click.echo(f"{revision} {state}")
+        if len(rows) > limit:
+            click.echo(f"Continue with --after {rows[limit - 1][0]}", err=True)
 
     @bp.cli.command("step")
     @click.argument("revision")

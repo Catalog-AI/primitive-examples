@@ -1,6 +1,8 @@
 # A FastAPI forecast that survives a restart
 
-Open the folder created by `primitive-forecast-init` in two terminals.
+Already have a Python app? [Run the worker without HTTP](#run-the-worker-without-http).
+
+For the FastAPI walkthrough, open the folder created by `primitive-forecast-init` in two terminals.
 Use Python 3.11+ with SQLite and uv. The first run installs dependencies.
 Keep `first-worker.sqlite` private. It stores the request, result and
 both local grants.
@@ -23,6 +25,71 @@ approving another request.
 The default 300 units give 49,415 stockouts. To change the starting count,
 edit `300` in `init` in `first_worker/local.py` before the first start.
 Existing databases keep their saved count.
+
+## Run the worker without HTTP
+
+For an existing Python app, keep the caller and worker in separate processes
+with access to one private SQLite file. This exercise only needs Python 3.11+
+and SQLite. Start in a private, fresh copy. Save this as `shop.py` beside
+`first_worker/`. Each action runs once and exits.
+
+```python
+import sys
+from pathlib import Path
+
+from first_worker import local
+
+database = Path("first-worker.sqlite")
+
+if __name__ == "__main__":
+    match sys.argv[1:]:
+        case ["prepare"]:
+            print(local.init(database))
+        case ["approve", revision]:
+            print(local.approve(database, revision))
+        case ["work", revision]:
+            if local.status(database, revision)["state"] == "pending":
+                local.work(database, revision)
+        case ["status", revision]:
+            print(local.status(database, revision))
+        case _:
+            raise SystemExit("Use prepare, or approve, work or status with a revision.")
+```
+
+From the same directory in Bash or Zsh, prepare the stock count once.
+Keep the revision in your app before approving this calculation.
+
+```sh
+revision=$(python3 shop.py prepare)
+echo "$revision"
+python3 shop.py status "$revision"
+python3 shop.py approve "$revision"
+python3 shop.py work "$revision"
+python3 shop.py status "$revision"
+```
+
+Expect `ready`, `pending` and then `succeeded` with 49,415 stockouts.
+Only `approve` requests work. A later `work` skips a saved answer. If the
+worker stops before saving or returns invalid values, fix the problem and run
+`work` again for the same pending revision. An `unconfirmed` request needs
+review before any retry.
+
+Already have a forecast function? Before preparing a fresh database, edit
+`first_worker/local.py` to call it. For example, for a `model.py` beside
+`shop.py` with a compatible `forecast` function, replace `calculate` with
+
+```python
+def calculate(stock):
+    from model import forecast
+
+    return forecast(stock)
+```
+
+Compare your saved result with `forecast(300)`. Use one implementation per
+database and follow the [forecast contract](#change-the-simulation).
+Never accept code or a module name from a request.
+These helpers assume one synthetic shop. Authorize reads and approvals in
+your own app and keep the database private.
 
 ## Change the simulation
 

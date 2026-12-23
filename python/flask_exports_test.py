@@ -64,10 +64,40 @@ class Exports(unittest.TestCase):
         self.assertEqual(result.exit_code, code, (result.output, result.exception))
         return result.output.strip()
 
+    def pending(self, *args, code=0):
+        cli = self.app().test_cli_runner()
+        result = cli.invoke(args=["exports", "pending", *args])
+        self.assertEqual(result.exit_code, code, (result.output, result.exception))
+        return result.output.splitlines()
+
+    def test_pending_finds_only_requested_revisions_across_pages(self):
+        self.assertEqual(self.pending(), [])  # Stock alone is not an export.
+        client = self.app().test_client()
+        revisions = []
+        with closing(connect(self.db)) as db:
+            for item in range(100, 121):
+                self.owner = 9 + item % 2
+                rev = record_stock(db, self.owner, item, 300, TARGET)
+                self.assertEqual(client.post("/exports/" + rev).status_code, 202)
+                revisions.append(rev)
+        revisions.sort()
+        first = [f"{rev} queued" for rev in revisions[:20]]
+        cursor = revisions[19]
+        self.assertEqual(self.pending(), first + [f"Continue with --after {cursor}"])
+        self.assertEqual(self.pending("--after", cursor), [f"{revisions[20]} queued"])
+        self.pending("--after", "bad", code=2)
+        self.assertEqual(self.service.calls, [])
+
+    def test_pending_does_not_create_a_missing_database(self):
+        self.db = self.db.with_name("missing.db")
+        self.pending(code=1)
+        self.assertFalse(self.db.exists())
+
     def test_disconnected_browser_and_fresh_worker(self):
         client = self.app().test_client()
         self.assertEqual(client.get(self.csv).status_code, 404)
         client.post(self.path)  # The browser missed the first reply.
+        self.assertEqual(self.pending(), [f"{self.rev} queued"])
         queued = self.app().test_client().post(self.path)
         self.assertEqual(queued.status_code, 202)
         self.assertEqual(queued.headers["Location"], self.csv)
@@ -77,6 +107,7 @@ class Exports(unittest.TestCase):
         self.assertEqual(self.step("--submit"), "pending")
         calls = list(self.service.calls)
         self.assertEqual(self.step("--submit"), "pending")
+        self.assertEqual(self.pending(), [f"{self.rev} pending"])
         waiting = client.get(self.csv)
         self.assertEqual(waiting.status_code, 202)
         self.assertEqual(waiting.headers["Retry-After"], "5")
@@ -92,6 +123,7 @@ class Exports(unittest.TestCase):
         )
         calls = list(self.service.calls)
         self.assertEqual(self.step(), "succeeded")
+        self.assertEqual(self.pending(), [])
         download = self.app().test_client().get(self.csv)
         self.assertEqual(download.status_code, 200)
         self.assertEqual(download.mimetype, "text/csv")
@@ -127,6 +159,7 @@ class Exports(unittest.TestCase):
         with closing(connect(self.db)) as db:
             record_stock(db, 10, 37, 300, TARGET)
         self.step("--submit", code=1)
+        self.assertEqual(self.pending(), [])
         for self.owner in [9, 10]:
             self.assertEqual(client.get(self.csv).status_code, 404)
         self.assertEqual(self.service.calls, [])
@@ -138,6 +171,7 @@ class Exports(unittest.TestCase):
         self.step("--submit", code=1)
         self.assertEqual(len(self.service.accepted), 1)
         calls = list(self.service.calls)
+        self.assertEqual(self.pending(), [f"{self.rev} unconfirmed"])
         self.assertEqual(self.step(), "unconfirmed")
         self.assertEqual(self.step("--submit"), "unconfirmed")
         for response in [client.post(self.path), client.get(self.csv)]:
@@ -162,6 +196,7 @@ class Exports(unittest.TestCase):
                 "SELECT run FROM forecasts WHERE revision=?", (self.rev,)
             ).fetchone()
         self.assertEqual(receipt["run"], RUN)
+        self.assertEqual(self.pending(), [])
         for self.owner in [9, 10]:
             self.assertEqual(client.get(self.csv).status_code, 404)
         self.step(code=1)
@@ -176,6 +211,7 @@ class Exports(unittest.TestCase):
         self.assertEqual(client.get(self.csv).status_code, 202)
         self.service.detail["status"] = "failed"
         self.assertEqual(self.step(), "failed")
+        self.assertEqual(self.pending(), [])
         failed = client.get(self.csv)
         self.assertEqual(failed.status_code, 409)
         self.assertEqual(failed.json, {"state": "failed"})

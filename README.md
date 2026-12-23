@@ -48,7 +48,8 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 | Keep a Shiny for Python dashboard responsive | [Change an order while a worker simulates 100,000 months of demand](python/shiny_stock/README.md) |
 | Resume a forecast in a Solara app | [Recover a missing receipt after restarting the dashboard](python/README.md#how-can-a-solara-app-resume-a-forecast-after-a-restart) |
 | Export selected rows from Django admin | [Submit only after commit, recover a lost reply and download the buyer's CSV](python/stock_reports/README.md) |
-| Return 202 from Flask before the worker starts | [Queue an export, submit from the CLI and serve a private CSV](python/README.md#how-can-flask-return-202-before-the-worker-starts) |
+| Run a Python function outside an HTTP request | [Save a stock forecast, approve it and run it in another process with Python and SQLite](python/first_worker/PROJECT.md#run-the-worker-without-http) |
+| Find unfinished Flask exports after a restart | [List pending revisions, submit from the CLI and serve a private CSV](python/README.md#how-can-flask-return-202-before-the-worker-starts) |
 | Add the first worker to a FastAPI app | [Return 202, stop the server and run a stock forecast in a second terminal](python/first_worker/README.md) |
 | Will a FastAPI background task survive a crash? | [Stop a local app after HTTP 202 and recover a forecast across two restarts](python/README.md#do-fastapi-backgroundtasks-survive-a-server-restart) · [Poll after 202](python/README.md#how-do-i-poll-after-fastapi-returns-202) |
 | Start a worker from a Slack command | [Compare two stock levels with Bolt for Python and read the private result after restart](python/slack_stock/README.md) |
