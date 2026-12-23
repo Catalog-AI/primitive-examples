@@ -13,7 +13,7 @@ from uvx or Copier? Open that folder and keep its database. Otherwise
 start in a new directory.
 
 ```sh
-uvx --isolated --from 'git+https://github.com/primitivesystemsdev/examples.git@58414af0cbdff5052be1cd451eabc2e4305dbdd4#subdirectory=python' primitive-forecast-init stock
+uvx --isolated --from 'git+https://github.com/primitivesystemsdev/examples.git@413bce5ad749ee6f9542f24f99edb1efc0f61e5d#subdirectory=python' primitive-forecast-init stock
 cd stock
 ```
 
