@@ -41,6 +41,8 @@ The first GET shows `ready`. The POST returns `202`, a `Location` like `/forecas
 .venv/bin/python -m first_worker work
 ```
 
+If you miss the output, repeat `work` in the same directory. It returns the saved result for this revision, even if a background task finished first. It leaves other requests alone. If you see `ready` or `unconfirmed`, check status before approving anything.
+
 Restart `.venv/bin/python -m first_worker serve` in terminal 1. In terminal 2, use only GET.
 
 ```sh

@@ -4,11 +4,13 @@ import argparse
 import json
 import secrets
 import socket
+import sqlite3
 from contextlib import closing
 from http.client import HTTPConnection, HTTPException
 from pathlib import Path
 
-from forecasts import connect
+from forecasts import connect, refresh
+from inventory_api import Stopped
 
 from . import local
 
@@ -57,6 +59,27 @@ def serve(*, background=False):
         uvicorn.Server(config).run(sockets=[listener])
 
 
+def work_approved():
+    """Resume the same local request even if the API has stopped."""
+    job = local.LocalJob(DATABASE)
+    with closing(connect(DATABASE)) as db:
+        session = db.execute("SELECT revision FROM demo_session").fetchone()
+        if session is None:
+            raise SystemExit("Start python -m first_worker serve first")
+        revision = session["revision"]
+        # Use the same shop and receipt checks as GET. A background callback
+        # might already have finished before the terminal worker starts.
+        forecast = refresh(db, job, 1, revision)
+        if forecast["state"] == "pending":
+            local.work(DATABASE, revision)
+            forecast = refresh(db, job, 1, revision)
+        if forecast["state"] != "succeeded":
+            raise SystemExit(
+                f"Forecast is {forecast['state']}. Check status before retrying."
+            )
+        return forecast["result"]
+
+
 def request(action):
     with closing(connect(DATABASE)) as db:
         session = db.execute("SELECT * FROM demo_session").fetchone()
@@ -95,7 +118,10 @@ if __name__ == "__main__":
     elif not DATABASE.is_file():
         raise SystemExit("Start python -m first_worker serve first")
     elif action == "work":
-        print(json.dumps(local.work(DATABASE)))
+        try:
+            print(json.dumps(work_approved()))
+        except (sqlite3.Error, Stopped):
+            raise SystemExit("Check the local database and current forecast.") from None
     else:
         try:
             request(action)
