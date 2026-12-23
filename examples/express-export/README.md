@@ -2,7 +2,7 @@
 
 An Express 5 route saves a month in SQLite before returning HTTP 202. Stop Express and let the [generated worker](../first-worker-package/README.md) find the request. Restart the API and download the result with the original request key.
 
-Building a client? [Import the OpenAPI 3.1 contract](CONTRACT.md) to try the three routes. If the API stops before you get a reply, check the saved key before sending another request.
+Building a client? [Import the OpenAPI 3.1 contract](CONTRACT.md) to try the three routes. If the API stops before you get a reply, check the saved key before sending another request. In React, [poll a saved export with TanStack Query v5](REACT-QUERY.md).
 
 ## Watch the worker finish after Express exits
 
