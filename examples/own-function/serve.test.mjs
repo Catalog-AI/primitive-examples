@@ -7,7 +7,16 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
-import { classify, poll } from "./serve.mjs";
+import { classify, poll, supportsNode } from "./serve.mjs";
+
+test("foreground pickup accepts only supported Node lines and minimums", () => {
+  for (const version of ["24.20.0", "24.21.0", "26.3.0", "26.13.0"]) {
+    assert.equal(supportsNode(version), true, version);
+  }
+  for (const version of ["22.22.0", "24.19.9", "25.9.0", "26.2.9", "27.0.0"]) {
+    assert.equal(supportsNode(version), false, version);
+  }
+});
 
 test("idle waits are bounded and reset after a completion", async () => {
   const calls = [...Array(6).fill("idle"), "succeeded", "idle", "failed", "succeeded"];

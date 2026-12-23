@@ -75,3 +75,34 @@ jobs:
           npm run validate
           npm run build
           npm test
+      - name: Pack the local worker with the release toolchain
+        run: |
+          set -euo pipefail
+          test "$(node -v)" = v24.20.0
+          test "$(npm -v)" = 11.19.0
+          echo "NODE_BEFORE=$(command -v node)" >> "$GITHUB_ENV"
+          mkdir "$RUNNER_TEMP/worker-lts"
+          cd "$RUNNER_TEMP/worker-lts"
+          node "$GITHUB_WORKSPACE/examples/first-worker-package/pack.mjs"
+          sha256sum ./primitivesystemsdev-first-worker-*.tgz
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: 26.15.1
+          package-manager-cache: false
+      - name: Finish a saved request across Node versions in both directions
+        run: |
+          set -euo pipefail
+          test "$(node -v)" = v26.15.1
+          export NODE_AFTER="$(command -v node)"
+          node --test --test-concurrency=1 examples/own-function/serve.test.mjs
+          cd "$RUNNER_TEMP/worker-lts"
+          printf '%s\n' '{"private":true}' > package.json
+          npm install --offline --engine-strict --ignore-scripts --no-audit --no-fund --no-save ./primitivesystemsdev-first-worker-*.tgz
+          export WORKER_CLI="$PWD/node_modules/.bin/primitive-first-worker"
+          node --test "$GITHUB_WORKSPACE/examples/first-worker-package/check-node-switch.mjs"
+          "$WORKER_CLI" --json | node --input-type=module -e '
+            import assert from "node:assert/strict";
+            import { readFileSync } from "node:fs";
+            const result = JSON.parse(readFileSync(0));
+            assert.equal(result.csvsEqual, true);
+            assert.deepEqual(result.cases.map(c => [c.records, c.rows]), [[1, 100000], [2, 100000]]);'

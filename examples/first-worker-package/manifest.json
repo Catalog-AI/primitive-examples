@@ -1,6 +1,6 @@
 {
   "name": "@primitivesystemsdev/first-worker",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "description": "Create a SQLite background worker for your TypeScript or JavaScript function. Queue JSON from Node or the terminal, check status and finish in a separate process.",
   "license": "MIT",
   "keywords": ["background-jobs", "sqlite", "worker", "typescript", "nodejs"],
@@ -9,7 +9,7 @@
     "primitive-first-worker": "examples/first-worker.mjs"
   },
   "engines": {
-    "node": ">=24.20.0 <25"
+    "node": ">=24.20.0 <25 || >=26.3.0 <27"
   },
   "repository": {
     "type": "git",

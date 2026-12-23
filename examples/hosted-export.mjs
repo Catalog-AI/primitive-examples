@@ -1,5 +1,6 @@
 // Node 24. No package installs. The CLI only sends requests with --run-free-sample.
 import { createHash, randomUUID } from "node:crypto";
+import { writeSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { setTimeout as pause } from "node:timers/promises";
 
@@ -109,8 +110,20 @@ export function failureMessage(error, { workerCli = false } = {}) {
   );
 }
 
-// The dependency arguments let the offline tests exercise failure paths.
-export async function runFreeSample({ request = fetch, wait = pause } = {}) {
+// A terminal write can fail if the tab closes. Use a synchronous write so
+// report can handle that here, before the next request.
+export function terminalProgress(text) {
+  if (process.stderr.isTTY) writeSync(2, text + "\n");
+}
+
+export async function runFreeSample({ request = fetch, wait = pause, progress } = {}) {
+  async function report(text) {
+    try {
+      await progress?.(text);
+    } catch {
+      // Losing the display must not interrupt trial cleanup.
+    }
+  }
   let bearer;
   const call = async (
     path,
@@ -150,6 +163,7 @@ export async function runFreeSample({ request = fetch, wait = pause } = {}) {
   }
   const json = async (...args) => parse(await load(...args));
   let trial;
+  report("Starting the hosted sample. This can take a few minutes.");
   try {
     trial = await json("/v1/trials", { method: "POST", body: "{}" }, 201);
     requireCheck(
@@ -191,6 +205,7 @@ export async function runFreeSample({ request = fetch, wait = pause } = {}) {
       );
     // The second POST is an intentional replay, never a second logical job.
     requireCheck(sameRun(await submit()), "Replay changed the run");
+    report("The retry found the same run. Waiting for it to finish.");
     const path = "/v1/runs/" + first.id;
     let run;
     for (let i = 0; i < 100; i++) {
@@ -198,12 +213,16 @@ export async function runFreeSample({ request = fetch, wait = pause } = {}) {
       requireCheck(sameRun(run), "Unexpected run");
       if (run.status === "succeeded") break;
       requireCheck(active.includes(run.status), "Run ended without success");
+      const checks = i + 1;
+      if (checks % 10 === 0 && checks < 100)
+        report("Still waiting after " + checks + " of up to 100 checks.");
       await wait(5000);
     }
     requireCheck(
       run?.status === "succeeded" && run.costMicroUsd === 0,
       "A free result was not confirmed",
     );
+    report("The run finished. Checking the write count and file.");
     const proof = await json(path + "/evidence");
     const v = proof.verification;
     requireCheck(
@@ -279,6 +298,7 @@ export async function runFreeSample({ request = fetch, wait = pause } = {}) {
   // Clean up once after success, a 429 or an ambiguous send. Keep the first
   // failure and record whether revocation was confirmed.
   let revoked = false;
+  report("Requesting trial cleanup.");
   try {
     const removed = await json(trialPath, { method: "DELETE" });
     requireCheck(
@@ -309,7 +329,7 @@ if (
     );
   } else {
     try {
-      console.log(JSON.stringify(await runFreeSample(), null, 2));
+      console.log(JSON.stringify(await runFreeSample({ progress: terminalProgress }), null, 2));
     } catch (e) {
       console.error(failureMessage(e));
       process.exitCode = 1;

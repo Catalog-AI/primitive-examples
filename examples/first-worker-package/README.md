@@ -4,15 +4,19 @@ Save a request in SQLite, let the caller exit and finish the job in a
 separate Node process. Start with the small example below or
 [use a function you already have](#run-a-function-from-your-app).
 
-Use Node 24.20 or later on the 24.x line and npm 11. npm downloads the
+Use Node 24.20+ on 24.x or 26.3+ on 26.x, with npm 11. npm downloads the
 package on first use. The local worker needs no account, API key or server.
+
+Already have a queue from 0.6.x? Its generated files stay in place. Finish
+pending work with the original worker on Node 24. Use a fresh directory or a
+new queue name for a Node 26 worker. Keep the old queue to look up old IDs.
 
 ## Run your first TypeScript job
 
 In a private directory, create an editable report with three synthetic invoice amounts.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.6.1 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.7.0 --init --example &&
 cd invoice-worker
 ```
 
@@ -59,7 +63,7 @@ runs top-level code. Review the module and its dependencies first.
 Choose a small synthetic `sample.json` that your calculation understands.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.6.1 --init --from ./src/report.ts#buildReport &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.7.0 --init --from ./src/report.ts#buildReport &&
 node first-job/worker.mjs request report-1 < sample.json
 ```
 
@@ -191,7 +195,7 @@ For a second function or a revised report, review the code and use an
 unused name. This example creates `first-job-v2` beside `first-job`.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.6.1 --init --from ./src/report.ts#buildReport --name v2 &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.7.0 --init --from ./src/report.ts#buildReport --name v2 &&
 node first-job-v2/worker.mjs request report-3 < sample.json &&
 node first-job-v2/worker.mjs work-next --id report-3 &&
 node first-job-v2/worker.mjs result report-3
@@ -209,8 +213,8 @@ numbers or merge fields. Use synthetic data. To reuse the pinned package,
 run these commands in a Bash or Zsh terminal.
 
 ```sh
-printf '%s' '{"orderId":9007199254740993}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.6.1 -- primitive-first-worker --check-input
-printf '%s' '{"orderId":"9007199254740993"}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.6.1 -- primitive-first-worker --check-input
+printf '%s' '{"orderId":9007199254740993}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.7.0 -- primitive-first-worker --check-input
+printf '%s' '{"orderId":"9007199254740993"}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.7.0 -- primitive-first-worker --check-input
 ```
 
 The first exits 1 with a `number` error. The second exits 0 with byte
@@ -230,7 +234,7 @@ the request? Try the same retry twice, once with a stable ID and once with a
 new ID. Then create a small SQLite worker you can edit.
 
 ```sh
-npm exec --ignore-scripts --package=@primitivesystemsdev/first-worker@0.6.1 -- primitive-first-worker --json
+npm exec --ignore-scripts --package=@primitivesystemsdev/first-worker@0.7.0 -- primitive-first-worker --json
 ```
 
 Check that the command exits successfully. Both retries produce the same
@@ -242,7 +246,7 @@ ID leaves two. This check uses a temporary directory.
 From the directory where you want to create a new `first-export` folder, run
 
 ```sh
-npm exec --workspaces=false --ignore-scripts --package=@primitivesystemsdev/first-worker@0.6.1 -- primitive-first-worker --init &&
+npm exec --workspaces=false --ignore-scripts --package=@primitivesystemsdev/first-worker@0.7.0 -- primitive-first-worker --init &&
 cd first-export &&
 node --test worker.test.mjs &&
 node worker.mjs request november 2026-11 &&
@@ -258,6 +262,8 @@ its own duplicate protection.
 The generated README includes an optional TypeScript comparison with the
 Primitive SDK. Only the explicit `--run-free-sample` flag sends a job to
 Primitive from this CLI. It uses 200 synthetic rows and shared trial capacity.
-Get approval before using that flag.
+Get approval before using that flag. Allow a few minutes. The command reports
+progress on stderr when it connects to a terminal. Read the final JSON from
+stdout. If the reply is lost, stop. Starting another trial can create a second job.
 
 [How to choose a worker](https://github.com/primitivesystemsdev/examples/blob/main/docs/first-worker.md)

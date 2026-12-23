@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Node 24.20+. Runs the two local cases in worker-crash.mjs and reports what
+// Runs the two local cases in worker-crash.mjs and reports what
 // they show. Only --init writes files in your directory. Only --run-free-sample
 // loads the hosted client and uses the network.
 import { spawnSync } from "node:child_process";
@@ -11,7 +11,8 @@ import { fileURLToPath } from "node:url";
 const usage = `Usage: primitive-first-worker [--json | --check-input | --init [--example | --from ./file.ts#exportName [--name LABEL]] | --run-free-sample | --help]
 
 Stops a local worker after it saves a CSV, retries it with the same request ID,
-then repeats the exercise with a changed ID. Needs Node 24.20+ on the 24.x line.
+then repeats the exercise with a changed ID.
+Local commands need Node 24.20+ on 24.x or 26.3+ on 26.x.
 
   --json  Print one JSON observation for CI
   --check-input
@@ -33,6 +34,7 @@ then repeats the exercise with a changed ID. Needs Node 24.20+ on the 24.x line.
   --run-free-sample
           Start a real job on primitivesystems.dev with 200 synthetic rows.
           Get explicit approval before using the shared, limited capacity.
+          Progress goes to an interactive terminal on stderr. The result is JSON on stdout.
           The client requests cleanup when it has a trial token.
           Every other option stays offline.
 
@@ -238,7 +240,7 @@ if ((!custom && !example && args.length > 1) || (args.length === 1 && !["--json"
   try {
     // Import here so that no other path can load the network client.
     hosted = await import("./hosted-export.mjs");
-    console.log(JSON.stringify(await hosted.runFreeSample(), null, 2));
+    console.log(JSON.stringify(await hosted.runFreeSample({ progress: hosted.terminalProgress }), null, 2));
   } catch (error) {
     console.error(hosted
       ? hosted.failureMessage(error, { workerCli: true })
@@ -265,7 +267,7 @@ See ${guide}`);
     }
   } catch (error) {
     console.error(`No finding to report. ${error.message}
-This exercise needs a writable temporary directory and Node 24.20+ on the 24.x line. You are running ${process.version}.`);
+This exercise needs a writable temporary directory and Node 24.20+ on 24.x or 26.3+ on 26.x. You are running ${process.version}.`);
     process.exitCode = 1;
   }
 }
