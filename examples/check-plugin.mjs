@@ -42,7 +42,11 @@ assert.deepEqual(diagnostic.source, {
   ref: "v" + diagnostic.version,
   sha: "673cf3e1ca5ce6bfbb5510050a71fea7063f05bf",
 });
+const readme = await readFile(new URL("README.md", repo), "utf8");
+const release = "https://github.com/primitivesystemsdev/examples/releases/tag/plugin-v" + cfg.version;
+assert.ok(readme.includes("](" + release + ")"), "README.md: review the plugin ZIP link for " + cfg.version);
 const guide = await readFile(new URL("docs/plugins.md", repo), "utf8");
+assert.ok(guide.includes("](" + release + ")"), "docs/plugins.md: review the plugin ZIP link for " + cfg.version);
 assert.ok(guide.includes("worker-delay@" + github.name + " (v" + diagnostic.version + ")"));
 assert.ok(guide.includes(diagnostic.repository + "/blob/" + diagnostic.source.sha + "/skills/node-worker-stalls/SKILL.md"));
 assert.ok(guide.includes(diagnostic.repository + "/tree/" + diagnostic.source.sha));

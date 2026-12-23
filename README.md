@@ -159,7 +159,9 @@ In Codex or Claude Code, [connect the read-only documentation server to one proj
 
 In Claude on the web, [connect the public docs](docs/plugins.md#connect-claude-to-the-public-docs) at `https://primitivesystems.dev/mcp`. The connector provides five read-only tools and needs no Primitive key. Ask it to check the limits for a 30-minute private CSV export or [estimate the cost of retries](docs/mcp.md). For other clients, see [the MCP Registry and Context7 setup](docs/plugins.md#documentation-in-your-agent).
 
-[Review the versioned plugin ZIP and SHA-256 checksum](https://github.com/primitivesystemsdev/examples/releases/tag/plugin-v1.0.3). [Browse workload comparisons](https://primitivesystems.dev/blog) or read the [Markdown index](https://primitivesystems.dev/blog/llms.txt).
+For a pinned copy, review the [1.0.4 plugin ZIP and SHA-256 checksum](https://github.com/primitivesystemsdev/examples/releases/tag/plugin-v1.0.4) against the [release source](https://github.com/primitivesystemsdev/examples/tree/91a1f7907bea9e182c8734cfe6f4ed111687cf36/plugins/primitive-systems). The ZIP contains the plugin alone. For [Codex](docs/plugins.md#codex) or [Claude Code](docs/plugins.md#claude-code) marketplace installation, use the repository URL in the guide. Both clients need a marketplace manifest outside the plugin directory.
+
+[Browse workload comparisons](https://primitivesystems.dev/blog) or read the [Markdown index](https://primitivesystems.dev/blog/llms.txt).
 
 [Install the plugin from this repository](docs/plugins.md) for both skills and the [read-only MCP server](https://primitivesystems.dev/agents#documentation-mcp). Ask about a workload, estimate a retry, or diagnose duplicate writes using a local synthetic example. [Try all five tools](docs/mcp.md) with `node examples/estimate-job.mjs` and check a 300-job cost estimate. You can also install just one skill.
 
