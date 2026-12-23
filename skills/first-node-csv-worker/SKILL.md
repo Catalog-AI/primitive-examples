@@ -5,7 +5,7 @@ description: Build a first Node.js background worker in an empty folder or add o
 
 # Run a Node.js calculation or CSV export after a restart
 
-Keep quick work inline. Fix slow queries or reuse an existing worker. For saved work, skip setup. Follow the old worker’s README and check the original ID. New installs leave old workers unchanged.
+Keep quick work inline. Fix slow queries or reuse an existing worker. For saved work, skip setup. Keep the original queue and ID. Stop on any rejected request, even if older instructions continue.
 
 For CSV, skip to **Try a CSV retry**. Otherwise choose one setup. Use Node 24.20+ on 24.x, npm 11 and a private persistent directory. Confirm permission for downloads and file creation. Use synthetic data. Stop on failure. Never overwrite files.
 
@@ -14,7 +14,7 @@ For CSV, skip to **Try a CSV retry**. Otherwise choose one setup. Use Node 24.20
 No function yet? Start in a trusted directory without `invoice-worker/`.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.6.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.6.1 --init --example &&
 cd invoice-worker
 ```
 
@@ -27,7 +27,7 @@ Use a pure named ESM export Node can load directly. Accept and return JSON up to
 In the trusted package, supply `sample.json` with a known answer. Substitute your `.ts`, `.mts` or `.mjs` entry and export. Use `.mts` in CommonJS and forward slashes in paths. For spaces, quote the entire argument.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.6.0 --init --from ./src/report.ts#buildReport
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.6.1 --init --from ./src/report.ts#buildReport
 ```
 
 ## Check the input and preview the result
@@ -35,7 +35,7 @@ npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@
 Verify path, export and SHA-256 in `first-job/job.json`. Only the entry is pinned. Keep dependencies stable and SQLite private. Setup and this JSON check run no app code and save no requests. Require `ok: true`. Validate fields separately.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.6.0 --check-input < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.6.1 --check-input < sample.json
 ```
 
 Review the function, imports and top-level code. Get permission to run them. Preview and pickup use normal permissions. Avoid secrets, network and outside effects. Logs and warnings can reveal data. Preview has no timeout or receipt.
@@ -48,22 +48,24 @@ Require `{"count":3,"total":250}` for invoices. The [larger sample](https://gith
 
 ## Finish after the caller exits
 
-Get permission to save. Reserve `report-1` for a fresh queue. Before submitting, retain the original bytes and a stable, non-sensitive ID of 1–64 ASCII letters, digits, dots, underscores or hyphens starting with a letter or digit.
+Get permission to save. Keep the exact bytes and a stable non-sensitive ID matching `^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`. Use a fresh queue.
 
 ```sh
-node first-job/worker.mjs request report-1 < sample.json
-node first-job/worker.mjs status report-1
+node first-job/worker.mjs request demo-1 < sample.json
 ```
 
-Stop on ID conflict. After `pending`, close the terminal. Reopen the same directory in a new terminal. The oldest request runs first.
+Stop on conflict. Changed input needs a new ID throughout. After `pending` for `demo-1`, close the terminal.
+
+Reopen this directory. Run these POSIX commands together to verify the ID and input first.
 
 ```sh
-node first-job/worker.mjs work-next
-node first-job/worker.mjs status report-1
-node first-job/worker.mjs result report-1
+node first-job/worker.mjs status demo-1 >/dev/null &&
+node first-job/worker.mjs request demo-1 < sample.json &&
+node first-job/worker.mjs work-next --id demo-1 &&
+node first-job/worker.mjs result demo-1
 ```
 
-Require `succeeded` for `report-1`. Compare the saved result to preview before replay. Invoices yield 23 bytes excluding the newline.
+Require `succeeded` for `demo-1` and the preview value. Invoices give 23 bytes before the newline.
 
 ### Check replay from a Node.js caller
 
@@ -74,7 +76,7 @@ node --input-type=module <<'JS'
 import { readFile } from "node:fs/promises";
 import { requestJob, readJobStatus, readJobResult } from "./first-job/client.mjs";
 
-const id = "report-1";
+const id = "demo-1";
 const saved = await requestJob(id, await readFile("sample.json"));
 if (!saved.ok) throw Error(saved.outcome);
 const status = await readJobStatus(id);
@@ -98,24 +100,24 @@ Check `node first-job/worker.mjs pending`. Expect `{"ids":[],"more":false}`. Wit
 node first-job/worker.mjs serve --timeout-ms 120000
 ```
 
-After `Ready`, submit from a second terminal here, then close it.
+At `Ready`, submit here in a second terminal. Close it only on success.
 
 ```sh
-node first-job/worker.mjs request report-2 < sample.json
+node first-job/worker.mjs request demo-2 < sample.json
 ```
 
 Polling can take 10 seconds. After `Completed 1.`, reopen here. Verify the ID too.
 
 ```sh
-node first-job/worker.mjs status report-2
-node first-job/worker.mjs result report-2
+node first-job/worker.mjs status demo-2 &&
+node first-job/worker.mjs result demo-2
 ```
 
 Check `succeeded` and the value. Press Ctrl-C and expect `Stopped after 1 completed.` Ctrl-C and SIGTERM stop new pickups. Active calls keep their deadline including startup (two minutes here, 30 seconds by default).
 
 ### Recover or change the function
 
-Errors, timeouts or unexpected output stop the loop with exit 1. Check status and pending IDs before restarting. A result may be saved. Work can repeat. To bypass a blocker, stop the loop and run `node first-job/worker.mjs work-next --id report-1` for a reviewed ID. Fix the cause before resuming.
+Errors, timeouts or unexpected output stop the loop with exit 1. Check status and pending IDs before restarting. A result may be saved. Work can repeat. To bypass a blocker, stop the loop and run `node first-job/worker.mjs work-next --id demo-1` for a reviewed ID. Fix the cause before resuming.
 
 Finish pending work before edits. Workers since 0.4.0 reject new IDs on entry changes. Rerun the pinned CLI with an unused label, such as `--init --from ./report.mts#buildReport --name v2` in `invoice-worker/`. Use `first-job-v2/` for commands and imports. IDs in other queues start new work.
 
@@ -123,10 +125,10 @@ Report results and changed files. Single-user setup leaves the caller unchanged.
 
 ## Try a CSV retry before changing the project
 
-Use Node 24.20+ on the 24.x line and synthetic data. The skill contains only this guide. Review the [CLI and worker](https://github.com/primitivesystemsdev/examples/tree/1e8b26259172fffb306124ded5663e2909251362/examples) first. With permission to download the pinned package using npm 11, run the local check.
+Use Node 24.20+ on the 24.x line and synthetic data. The skill contains only this guide. Review the [CLI and worker](https://github.com/primitivesystemsdev/examples/tree/868949b517a2c5589ed597640036abc96c28bdf1/examples) first. With permission to download the pinned package using npm 11, run the local check.
 
 ```sh
-npx --ignore-scripts --yes @primitivesystemsdev/first-worker@0.6.0 --json
+npx --ignore-scripts --yes @primitivesystemsdev/first-worker@0.6.1 --json
 ```
 
 For a reviewed checkout instead, set `cli="$PWD/examples/first-worker.mjs"` at its root and run `node "$cli" --json`. Both routes use temporary SQLite files and leave the project unchanged.
@@ -138,7 +140,7 @@ Require exit 0, `schemaVersion: 1`, `csvsEqual: true` and two cases. Both cases 
 Review `examples/first-export/` in the source above. Use a private directory the developer chose where `first-export` does not exist and will not match a workspace pattern. Only run `--init` with permission to create the starter. Preserve any existing or partial directory. For the checkout route, replace the first line below with `node "$cli" --init &&`.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.6.0 --init &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.6.1 --init &&
 cd first-export &&
 node --test worker.test.mjs &&
 node worker.mjs request november 2026-11 &&

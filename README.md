@@ -2,7 +2,7 @@
 
 [Primitive Systems](https://primitivesystems.dev/) runs managed TypeScript background jobs. A Next.js route submits JSON and returns a run ID. The worker can finish after the web server restarts. When the customer comes back, your app checks ownership before serving private artifacts such as a CSV.
 
-**Building your first background worker?** [Start in an empty folder](docs/first-worker.md#start-without-a-function). The CLI creates a TypeScript function, sample input and a local worker. Preview the answer, save a request, close the terminal and finish the job in a new one. No account required.
+**Building your first background worker?** [Start in an empty folder](docs/first-worker.md#start-without-a-function). The CLI creates an editable TypeScript invoice report, sample input and a local worker. Preview the answer, save a request, close the terminal and finish the job in a new one. No account required.
 
 **Have a function you want to run after the caller exits?** [Try it with a TypeScript report](examples/own-function/README.md). The test below saves one request in SQLite, lets another process find it and checks every byte against the direct call. From this checkout, use Node 24.20+ on 24.x. No install or account required.
 
@@ -13,10 +13,12 @@ node --test examples/own-function/worker.test.mjs
 To use your own code, choose a trusted, pure ESM export. Replace the path and name below with yours. Run this with npm 11 from the package that owns the file. npm downloads the CLI on first use.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.6.0 --init --from ./src/report.ts#buildReport
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.6.1 --init --from ./src/report.ts#buildReport
 ```
 
-This creates `first-job/` without importing your function or editing your caller. [Save the input and run the worker in another terminal](docs/first-worker.md#move-a-typescript-function-out-of-the-request), then [call `requestJob` from your server](docs/first-worker.md#queue-it-from-your-server) with the original JSON bytes. For continuous pickup, [run the worker as a service](docs/first-worker.md#keep-the-worker-running-beside-your-app). After an edit or for another function, [create a separate queue](docs/first-worker.md#run-an-edited-or-second-function). The [HTTP example](examples/own-function/README.md#serve-a-report-from-a-node-app) keeps each user’s results private in a local SQLite worker. No Primitive account required. The [agent guide](docs/plugins.md#build-a-first-csv-export-worker) covers the same steps in Copilot, Claude Code and Codex.
+This creates `first-job/` without importing your function or editing your caller. If setup succeeds, [save one request and finish it in another terminal](docs/first-worker.md#save-and-finish-one-request). For a retry, send the same ID and identical JSON bytes. Use a new ID for changed input.
+
+[Call `requestJob` from your server](docs/first-worker.md#queue-it-from-your-server) with those original bytes. For continuous pickup, [run the worker as a service](docs/first-worker.md#keep-the-worker-running-beside-your-app). After an edit or for another function, [create a separate queue](docs/first-worker.md#run-an-edited-or-second-function). The [HTTP example](examples/own-function/README.md#serve-a-report-from-a-node-app) keeps each user’s results private in a local SQLite worker. No Primitive account required. The [agent guide](docs/plugins.md#build-a-first-csv-export-worker) covers the same steps in Copilot, Claude Code and Codex.
 
 **Starting a new app?** [Choose a worker for your runtime](docs/first-worker.md#where-will-the-worker-run). [Use the Node.js template](https://github.com/primitivesystemsdev/node-background-worker) for a CSV export, [install a report handler and worker with shadcn](examples/own-function/README.md#install-the-report-in-an-existing-app) or [try the crash and retry exercise without cloning anything](docs/first-worker.md#try-a-worker-without-cloning-this-repository).
 
