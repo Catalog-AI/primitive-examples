@@ -1,0 +1,140 @@
+// Run beside first-job/ or first-job-NAME/. Each call owns one direct child.
+// Only run trusted, pure functions that do not start other processes.
+import { spawn } from "node:child_process";
+import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+import { parseArgs } from "node:util";
+
+// Match the exact stdout of the generated work-next command, including its one
+// newline. Extra output might be private. Do not print it or retry the call.
+const receipt = /^\{"id":"[A-Za-z0-9][A-Za-z0-9._-]{0,63}","status":"succeeded","bytes":([1-9]\d{0,5}),"sha256":"[0-9a-f]{64}"\}\n$/;
+export function classify(reply) {
+  if (reply === '{"status":"idle"}\n') return "idle";
+  const match = receipt.exec(reply);
+  return match && Number(match[1]) <= 262_144 ? "succeeded" : "malformed";
+}
+
+function workNext(directory, timeoutMs) {
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, [join(directory, "worker.mjs"), "work-next"], {
+      cwd: import.meta.dirname,
+      env: {},
+      stdio: ["ignore", "pipe", "ignore"],
+      // Ctrl-C goes to the foreground loop. Keep the child referenced and
+      // wait for close, even on timeout or a failed attempt to stop it.
+      detached: true,
+    });
+    let reply = "";
+    let failed = false;
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      child.stdout?.destroy();
+      if (child.pid !== undefined && child.exitCode === null && child.signalCode === null) {
+        try { child.kill("SIGKILL"); } catch { /* Still wait for close. */ }
+      }
+    }, timeoutMs);
+    child.on("error", () => {
+      failed = true;
+      if (child.pid === undefined) {
+        clearTimeout(timer);
+        child.stdout?.destroy();
+        resolve("failed"); // No child started.
+      }
+    });
+    child.stdout?.on("error", () => { failed = true; });
+    child.stdout?.setEncoding("utf8").on("data", chunk => {
+      // Drain the pipe. Even the largest valid receipt fits in 256 characters.
+      if (reply.length < 256) reply = (reply + chunk).slice(0, 256);
+    });
+    child.once("close", code => {
+      clearTimeout(timer);
+      if (timedOut) resolve("timeout");
+      else resolve(failed || code !== 0 ? "failed" : classify(reply));
+    });
+  }).catch(() => "failed"); // A synchronous spawn error can contain private paths.
+}
+
+export async function poll({ signal, next, wait, onCompleted }) {
+  let completed = 0;
+  let delay = 1_000;
+  while (!signal.aborted) {
+    const outcome = await next();
+    if (outcome === "idle") {
+      await wait(delay);
+      delay = Math.min(delay * 2, 10_000);
+    } else if (outcome === "succeeded") {
+      delay = 1_000;
+      await onCompleted(++completed);
+    } else {
+      return { outcome, completed };
+    }
+  }
+  return { outcome: "stopped", completed };
+}
+
+function readOptions() {
+  const { values } = parseArgs({ options: {
+    name: { type: "string", multiple: true, default: [] },
+    "timeout-ms": { type: "string", multiple: true, default: [] },
+  } });
+  const names = values.name;
+  const limits = values["timeout-ms"];
+  if (names.length > 1 || limits.length > 1) return;
+  if (names.length && !/^[a-z0-9][a-z0-9-]{0,31}$/.test(names[0])) return;
+  const ms = limits[0] ?? "30000";
+  if (!/^[1-9]\d{0,6}$/.test(ms) || Number(ms) > 3_600_000) return;
+  return { directory: names.length ? `first-job-${names[0]}` : "first-job", timeoutMs: Number(ms) };
+}
+
+async function main() {
+  const stop = new AbortController();
+  // A closed output pipe requests a stop, without abandoning a running child.
+  for (const stream of [process.stdout, process.stderr]) stream.on("error", () => stop.abort());
+  const say = (stream, text) => new Promise(resolve => {
+    stream.write(`${text}\n`, error => {
+      if (error) stop.abort();
+      resolve();
+    });
+  }).catch(() => stop.abort());
+
+  let options;
+  try { options = readOptions(); } catch { /* Never echo invalid arguments. */ }
+  const [major, minor] = process.versions.node.split(".").map(Number);
+  if (!options || !["darwin", "linux"].includes(process.platform) || major !== 24 || minor < 20) {
+    process.exitCode = 2;
+    return say(process.stderr, `Usage: node serve.mjs [--name LABEL] [--timeout-ms 1-3600000]
+Use the label from --init --from FILE#EXPORT --name LABEL.
+Needs macOS or Linux and Node 24.20+ on the 24.x line.`);
+  }
+  const { directory, timeoutMs } = options;
+  const { signal } = stop;
+  for (const name of ["SIGTERM", "SIGINT", "SIGHUP"]) {
+    process.on(name, () => {
+      if (signal.aborted) return;
+      stop.abort();
+      say(process.stdout, `Stopping. A running calculation keeps its ${timeoutMs} ms limit.`);
+    });
+  }
+
+  await say(process.stdout, "Ready. Press Ctrl-C to stop.");
+  const { outcome, completed } = await poll({
+    signal,
+    next: () => workNext(directory, timeoutMs),
+    wait: ms => sleep(ms, undefined, { signal }).catch(() => {}), // Aborted while idle.
+    onCompleted: n => say(process.stdout, `Completed ${n}.`),
+  });
+  if (outcome === "stopped") return say(process.stdout, `Stopped after ${completed} completed.`);
+
+  process.exitCode = 1;
+  const reason = {
+    failed: "A work-next call failed.",
+    malformed: "A work-next call printed an unexpected reply.",
+    timeout: `A work-next call did not finish within ${timeoutMs} ms.`,
+  }[outcome];
+  await say(process.stderr, `${reason} A result might already be saved.
+Check the pending IDs before restarting. The oldest one runs first.
+node ${directory}/worker.mjs pending`);
+}
+
+if (import.meta.main) await main();
