@@ -13,7 +13,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { mock } from 'node:test';
 import { Jobs } from '@primitivesystemsdev/sdk';
 import { input, output, propose, target } from './approval-fixture.ts';
-import { inventoryRequest, prepare } from './inventory-tools.ts';
+import { inventoryRequest, prepareOnce } from './inventory-tools.ts';
 
 const baseUrl = 'http://127.0.0.1:4310';
 const receipt = {
@@ -66,7 +66,14 @@ function checkOnePost(id: string) {
 // Save the request, let the scripted model propose it, then approve it once.
 async function approve(expected: 'accepted' | 'submission_unknown') {
   posts.length = 0;
-  const id = prepare(db, 'owner', target, input);
+  // The browser saves this once per action, before asking the server for an ID.
+  const actionId = crypto.randomUUID();
+  const id = prepareOnce(db, 'owner', target, input, actionId);
+  // Suppose the browser never received the response to preparation.
+  db.close();
+  db = new DatabaseSync(path);
+  assert.equal(prepareOnce(db, 'owner', target, input, actionId), id);
+  say('The browser repeats the saved action. One request, still awaiting approval.');
   const resume = await propose(open(id));
   assert.equal(posts.length, 0, 'Expected no POST before approval.');
   say(`The assistant asks to run seed ${input.seed}, stock ${input.stock}, trials ${input.trials}. POSTs: ${posts.length}`);
@@ -75,7 +82,7 @@ async function approve(expected: 'accepted' | 'submission_unknown') {
   assert.match(reply, new RegExp(expected), `Expected ${expected} after approval.`);
   checkOnePost(id);
   say(`The person approves once. State: ${expected}. POSTs: ${posts.length}`);
-  return { id, resume };
+  return { id, actionId, resume };
 }
 
 function reopen(id: string) {
@@ -111,6 +118,8 @@ try {
   loseReply = true;
   const lost = await approve('submission_unknown');
   reopen(lost.id);
+  // Retrying the original action cannot reset an uncertain submission.
+  assert.equal(prepareOnce(db, 'owner', target, input, lost.actionId), lost.id);
   // Same saved chat and approval, with a request rebuilt from the reopened file.
   const replay = await lost.resume(true, lost.id, open(lost.id));
   assert.match(replay, /submission_unknown/, 'Expected the replay to stay unknown.');

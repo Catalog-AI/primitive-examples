@@ -26,6 +26,14 @@ Another user cannot open either request. Use the [approval skill](../skills/appr
 
 The test uses scripted tool calls and replaces HTTP in memory. The AI SDK dispatches the tools and the Primitive SDK builds requests. No model inference, credentials, deployment or compute credit is needed. Two approved continuations compete for one submission. The test closes and reopens SQLite, checks ownership and reads a synthetic result matching the [local simulation](../docs/inventory.md). It also drops a submission reply and checks that a duplicate continuation sends nothing. A separate fixture deliberately enables one internal HTTP retry. It loses the first reply and rejects the second attempt. SDK 0.2.1 keeps the outcome unknown because the first attempt might have succeeded.
 
+## What if the browser never got the request ID?
+
+The first response can get lost before approval. Generate an action ID with `crypto.randomUUID()` once on a deliberate click. Save it with the original input in the signed-in user's draft **before** asking the server to prepare the forecast. Resend that ID on retry. Give a second deliberate click its own ID even when the numbers match.
+
+[prepareOnce](inventory-tools.ts) records the action and the request in one SQLite transaction. Four [concurrent callers](prepare-once.test.ts) using the same owner, action, input and target get the same request UUID. A changed input, job version or budget revision returns a conflict. A different owner has an independent request. If SQLite is busy, retry with the saved action after the writer finishes.
+
+Keep the action mapping as long as a retry can arrive. A mapping whose request was removed still blocks reuse. Removing both records also removes that protection. Preparation neither grants approval nor sends a job. On a retry, load the saved chat or status before deciding whether to ask for approval. An unknown submission stays unknown.
+
 ## Connect a server
 
 A user approves a forecast on Monday. You deploy a different model on Tuesday. Should the old chat be able to run it?
@@ -34,7 +42,7 @@ A user approves a forecast on Monday. You deploy a different model on Tuesday. S
 
 Use one server with a persistent SQLite database and autocommit. Keep the connection out of transactions while the tool runs. Use the client returned by `verifyTarget`, which sets `retries: 0`. The SDK default allows two internal retries. For multiple replicas, use a shared database with the same conditional update. Keep the project key on the server.
 
-1. Authenticate the owner. Prepare one request per deliberate action. Save its UUID with the chat. If the HTTP route can be retried, enforce a unique owner and client action ID before calling `prepare`.
+1. Authenticate the owner. Prepare one request per deliberate action. Save its UUID with the chat. Use `prepareOnce` for a retryable HTTP route. Plain `prepare` creates a fresh request every time.
 2. In the first `generateText` call, spread `...request.settings()`. Save the server-generated messages and approval ID. Show the exact input, environment, version, retry policy and projected cost. Never accept approval from model text.
 3. On a human decision, verify the owner, pending approval ID, saved request and input. Recheck the server target before offering a paid submission. Consume the decision once. Resume the saved messages with the AI SDK `tool-approval-response`. For approval spread `...request.settings(id)` on that continuation. For denial use `...request.settings()`. Never trust a client-supplied transcript or let the model choose the ID.
 4. To check the result later, reconstruct `inventoryRequest` for the authenticated owner and saved ID. Call `await request.status()` directly to avoid another model turn. The status tool can also return the same bounded result to a model.
@@ -47,7 +55,7 @@ Use a separately authorized [CLI session](https://primitivesystems.dev/docs/cli)
 
 ```ts
 import { DatabaseSync } from 'node:sqlite';
-import { inventoryRequest, prepare, type Target } from './inventory-tools.ts';
+import { inventoryRequest, prepareOnce, type Target } from './inventory-tools.ts';
 import { verifyTarget } from './verify-target.ts';
 
 const db = new DatabaseSync('/private/persistent/inventory.db');
@@ -60,8 +68,9 @@ const currentTarget = (): Target => ({
   budgetRevision: config.reviewed.budgetRevision,
 });
 
-// Prepare once. On a later turn, use the saved id instead.
-const id = prepare(db, owner, target, { seed: 41, stock: 300, trials: 100000 });
+// actionId comes from the saved draft. On later turns, load the saved id.
+const id = prepareOnce(db, owner, target,
+  { seed: 41, stock: 300, trials: 100000 }, actionId);
 const request = inventoryRequest(db, jobs, owner, id, currentTarget);
 ```
 
