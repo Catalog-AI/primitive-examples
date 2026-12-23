@@ -63,7 +63,7 @@ Otherwise, from the app root, adapt this path and export name. This downloads
 the generator with npm 11 and creates `first-job/` without running your code.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.4.0 --init --from ./src/report.ts#buildReport
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.5.0 --init --from ./src/report.ts#buildReport
 ```
 
 If `first-job/` belongs to another function, append `--name next` to create

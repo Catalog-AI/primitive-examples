@@ -11,10 +11,10 @@ node --test examples/own-function/worker.test.mjs
 To use your own code, choose a trusted, pure ESM export. Replace the path and name below with yours. Run this with npm 11 from the package that owns the file. npm downloads the CLI on first use.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.4.0 --init --from ./src/report.ts#buildReport
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.5.0 --init --from ./src/report.ts#buildReport
 ```
 
-This creates `first-job/` without importing your function or editing your caller. [Save the input and run the worker in another terminal](docs/first-worker.md#move-a-typescript-function-out-of-the-request), then [call `requestJob` from your server](docs/first-worker.md#queue-it-from-your-server) with the original JSON bytes. After an edit or for another function, [create a separate queue](docs/first-worker.md#run-an-edited-or-second-function). The [HTTP example](examples/own-function/README.md#serve-a-report-from-a-node-app) keeps each user’s results private in a local SQLite worker. No Primitive account required. The [agent guide](docs/plugins.md#build-a-first-csv-export-worker) covers the same steps in Copilot, Claude Code and Codex.
+This creates `first-job/` without importing your function or editing your caller. [Save the input and run the worker in another terminal](docs/first-worker.md#move-a-typescript-function-out-of-the-request), then [call `requestJob` from your server](docs/first-worker.md#queue-it-from-your-server) with the original JSON bytes. For continuous pickup, [run the worker as a service](docs/first-worker.md#keep-the-worker-running-beside-your-app). After an edit or for another function, [create a separate queue](docs/first-worker.md#run-an-edited-or-second-function). The [HTTP example](examples/own-function/README.md#serve-a-report-from-a-node-app) keeps each user’s results private in a local SQLite worker. No Primitive account required. The [agent guide](docs/plugins.md#build-a-first-csv-export-worker) covers the same steps in Copilot, Claude Code and Codex.
 
 **Starting a new app?** [Use the Node.js template](https://github.com/primitivesystemsdev/node-background-worker) for a CSV export, [install a report handler and worker with shadcn](examples/own-function/README.md#install-the-report-in-an-existing-app) or [try the crash and retry exercise without cloning anything](docs/first-worker.md#try-a-worker-without-cloning-this-repository).
 
