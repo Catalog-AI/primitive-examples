@@ -1,0 +1,25 @@
+{
+  "name": "vitest-shards",
+  "timeoutSeconds": 120,
+  "maxAttempts": 1,
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "samples": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2048,
+        "items": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 12,
+          "items": { "type": "integer", "minimum": 1, "maximum": 3600000 }
+        }
+      },
+      "maxShards": { "type": "integer", "minimum": 1, "maximum": 16 },
+      "trials": { "type": "integer", "minimum": 100, "maximum": 100000 }
+    },
+    "required": ["samples", "maxShards", "trials"],
+    "additionalProperties": false
+  }
+}
