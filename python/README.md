@@ -40,7 +40,7 @@ The app uses the [real router](forecast_routes.py) and [SQLite adapter](forecast
 
 ### Exercise the FastAPI routes
 
-In a disposable Python environment, install the two optional dependencies and run the [in-process HTTP tests](route_test.py). The commands below use the versions tested on Python 3.14. Package installation uses the network. Both tests run offline.
+In a disposable Python environment, install the two optional dependencies and run the [in-process HTTP tests](route_test.py). The commands below use the versions tested on Python 3.14. Package installation uses the network. The tests run offline.
 
 ```sh
 python3 -m venv .venv
@@ -57,7 +57,32 @@ python3 -m venv .venv
 | Missing, stale or other owner's revision | Returns 404. A transfer during a POST can leave a private receipt for reconciliation. It cannot publish to the new owner. |
 | Uncertain response, conflicting version, invalid data or failed checks | Returns 409. Inspect [Runs](https://primitivesystems.dev/console/runs) and settings before taking further action. |
 
-The app reports `pending` until it sees a terminal outcome. Poll every few seconds with a deadline. Stop on `succeeded`, `cancelled`, `failed` or `timed_out`. Only success can include validated output. Avoid sending private responses to a shared cache.
+### How do I poll after FastAPI returns 202?
+
+An accepted POST returns `Location` with the same revision path, plus `Retry-After: 5`. Wait five seconds, then GET that path as the same signed-in user. A 200 response can still contain `pending`. Follow its next delay until the state changes or you reach your deadline.
+
+For a browser client, copy [the wait helper](wait-for-forecast.mjs) beside your app code. Call it only for the 202 response from an approved POST. Build the expected path from the revision you submitted, including any deployment prefix. The example assumes a same-origin app with no prefix.
+
+```js
+import { waitForForecast } from "./wait-for-forecast.mjs"
+
+const path = "/forecasts/" + encodeURIComponent(revision)
+const status = await waitForForecast(acceptedResponse, path, {
+  timeoutMs: 60_000,
+  signal: controller.signal
+})
+if (status.state === "succeeded") showForecast(status.result)
+```
+
+Here `controller` is an `AbortController` owned by your view. Call `controller.abort()` when the user leaves. This stops the wait. The job can still finish. On return, read the saved revision with GET. If the state is `unconfirmed`, reconcile the original request before asking for another approval.
+
+The helper never submits a job. It stops on an error, a redirect, lost access or a nonpending state. Show a result only on `succeeded`. Handle a timeout or failed read separately from a failed job. Keep private responses out of shared caches.
+
+From the repository root, run the client tests on Node 24. They simulate the clock and HTTP responses. The FastAPI app itself needs no Node installation.
+
+```sh
+node --test python/wait-for-forecast.test.mjs
+```
 
 ## Verify a free hosted export from Python
 
