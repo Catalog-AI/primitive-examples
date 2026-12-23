@@ -126,6 +126,12 @@ Run `node first-export/app.mjs work weekly` in a second terminal. Repeat the fir
 
 In a trusted local Node.js or Next.js app, import `requestCsv` and `csvStatus` from [the helper](https://github.com/primitivesystemsdev/node-background-worker/blob/2359c1d48204250d4141705fb67a5c6d4002a7b4/first-export/app.mjs). Return HTTP 202 for a pending receipt. Keep the worker in a separate process on the same persistent disk. For multiple users, [check who owns the request before serving it](https://github.com/primitivesystemsdev/nextjs-background-jobs).
 
+## Queue a report from a React Router action
+
+[Create a React Router 8 app](../examples/react-router-worker/README.md) that suggests text colors for a palette. A single contrast check fits a normal request. Finding the nearest replacement across many pairs takes more work.
+
+With the sample palette, queue a report and bookmark its URL. Stop the dev server, run `npm run work` once and restart the app. The bookmark should show 22 proposed changes. Submit the same palette from the original browser. With no other work waiting, the next worker should return `idle`.
+
 ## Run a monthly export in Solid 2
 
 [Review the template in our fork](https://github.com/primitivesystemsdev/templates/tree/34c78357d8407b1ba05752ef53b03aeabf210e5d/solid-v2/with-background-job). You can use this revision while [the upstream proposal](https://github.com/solidjs/templates/pull/375) is under review. Use Node 24.20+ on 24.x and pnpm 10.14.0 in a directory where you can create a new app.
