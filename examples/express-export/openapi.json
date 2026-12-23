@@ -1,0 +1,263 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Express CSV export",
+    "version": "1.0.0",
+    "description": "Save a monthly CSV export, check it and download it. The host application authenticates the caller before these routes run, so this document declares no security scheme. Every key belongs to the signed-in user. The local demo treats every caller as one user and is not an authentication example."
+  },
+  "servers": [
+    { "url": "/", "description": "The origin of the application that mounts the router at /exports." }
+  ],
+  "paths": {
+    "/exports/{key}": {
+      "parameters": [{ "$ref": "#/components/parameters/Key" }],
+      "put": {
+        "operationId": "saveExport",
+        "summary": "Save an export request or repeat it safely",
+        "description": "The first request saves the month under this user's key. While the row exists, repeating the same key and month returns the same export. If the reply is lost, read the key with getExport before retrying.",
+        "requestBody": {
+          "required": true,
+          "description": "At most 1,024 bytes. A missing body or another Content-Type returns 400.",
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ExportRequest" },
+              "example": { "month": "2026-11" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "This export was already saved and is complete.",
+            "headers": {
+              "Cache-Control": { "$ref": "#/components/headers/CacheControl" },
+              "Location": { "$ref": "#/components/headers/Location" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/CompletedExport" } }
+            }
+          },
+          "202": {
+            "description": "The export is saved and pending. A repeated request also returns 202 until a worker finishes. There is no Retry-After header.",
+            "headers": {
+              "Cache-Control": { "$ref": "#/components/headers/CacheControl" },
+              "Location": { "$ref": "#/components/headers/Location" }
+            },
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/PendingExport" } }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "409": {
+            "description": "This user's key already has a different month. The saved export is unchanged.",
+            "headers": { "Cache-Control": { "$ref": "#/components/headers/CacheControl" } },
+            "content": {
+              "text/plain": { "schema": { "type": "string" }, "example": "Conflict" }
+            }
+          },
+          "413": {
+            "description": "The body is larger than 1,024 bytes. Express sends its default HTML error page.",
+            "headers": { "Cache-Control": { "$ref": "#/components/headers/CacheControl" } },
+            "content": { "text/html": { "schema": { "type": "string" } } }
+          },
+          "415": {
+            "description": "The JSON body uses an unsupported charset or content encoding. Express sends its default HTML error page.",
+            "headers": { "Cache-Control": { "$ref": "#/components/headers/CacheControl" } },
+            "content": { "text/html": { "schema": { "type": "string" } } }
+          },
+          "503": { "$ref": "#/components/responses/Busy" }
+        }
+      },
+      "get": {
+        "operationId": "getExport",
+        "summary": "Read the saved status",
+        "description": "This request never starts work. Check that the returned month matches your request, then read status. Pending and complete exports both return 200.",
+        "responses": {
+          "200": {
+            "description": "The export is pending or complete. There is no Location or Retry-After header.",
+            "headers": { "Cache-Control": { "$ref": "#/components/headers/CacheControl" } },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Export" },
+                "examples": {
+                  "pending": { "value": { "status": "pending", "month": "2026-11" } },
+                  "succeeded": {
+                    "value": {
+                      "status": "succeeded",
+                      "month": "2026-11",
+                      "rows": 100000,
+                      "bytes": 2377880,
+                      "sha256": "0521686ea4ff8ff6890666933705c377ba11b5cbc4a9bc39f91a015d6b43b10e"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "503": { "$ref": "#/components/responses/Busy" }
+        }
+      }
+    },
+    "/exports/{key}/file": {
+      "parameters": [{ "$ref": "#/components/parameters/Key" }],
+      "get": {
+        "operationId": "downloadExport",
+        "summary": "Download the completed CSV",
+        "responses": {
+          "200": {
+            "description": "The UTF-8 CSV. The server checks its byte count and SHA-256 digest before sending it. Hash the raw bytes if you compare them with the status response.",
+            "headers": {
+              "Cache-Control": { "$ref": "#/components/headers/CacheControl" },
+              "Content-Disposition": {
+                "description": "An attachment filename that contains the export month.",
+                "required": true,
+                "schema": { "type": "string" },
+                "example": "attachment; filename=export-2026-11.csv"
+              }
+            },
+            "content": { "text/csv": { "schema": { "type": "string" } } }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": {
+            "description": "The export is still pending. There is no Retry-After header.",
+            "headers": { "Cache-Control": { "$ref": "#/components/headers/CacheControl" } },
+            "content": {
+              "text/plain": { "schema": { "type": "string" }, "example": "Conflict" }
+            }
+          },
+          "500": {
+            "description": "The stored file is missing or does not match its byte count or digest. No CSV is sent. Keep the key and investigate the stored export.",
+            "headers": { "Cache-Control": { "$ref": "#/components/headers/CacheControl" } },
+            "content": {
+              "text/plain": { "schema": { "type": "string" }, "example": "Internal Server Error" }
+            }
+          },
+          "503": { "$ref": "#/components/responses/Busy" }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "Key": {
+        "name": "key",
+        "in": "path",
+        "required": true,
+        "description": "A key the client chooses for one export. Keep it for retries, status checks and the download. Another user can use the same key for a separate export.",
+        "schema": { "type": "string", "pattern": "^[a-zA-Z0-9_-]{1,64}$" },
+        "example": "november"
+      }
+    },
+    "headers": {
+      "CacheControl": {
+        "description": "Clients and shared caches must not store the response.",
+        "required": true,
+        "schema": { "type": "string", "enum": ["private, no-store"] }
+      },
+      "Location": {
+        "description": "The status path for this export. Resolve it against the request URL.",
+        "required": true,
+        "schema": { "type": "string", "pattern": "^/exports/[a-zA-Z0-9_-]{1,64}$" },
+        "example": "/exports/november"
+      },
+      "RetryAfter": {
+        "description": "Seconds to wait before retrying. This server sends 1.",
+        "required": true,
+        "schema": { "type": "integer", "minimum": 1 },
+        "example": 1
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "The key or request body is invalid. Failed validation returns plain text. Malformed JSON or malformed percent encoding in the key returns Express's default HTML error page.",
+        "headers": { "Cache-Control": { "$ref": "#/components/headers/CacheControl" } },
+        "content": {
+          "text/plain": { "schema": { "type": "string" }, "example": "Bad Request" },
+          "text/html": { "schema": { "type": "string" } }
+        }
+      },
+      "Unauthorized": {
+        "description": "The host application supplied no signed-in user. The router sends no WWW-Authenticate header.",
+        "headers": { "Cache-Control": { "$ref": "#/components/headers/CacheControl" } },
+        "content": {
+          "text/plain": { "schema": { "type": "string" }, "example": "Unauthorized" }
+        }
+      },
+      "NotFound": {
+        "description": "The signed-in user has no export under this key. The response does not reveal whether another user has one.",
+        "headers": { "Cache-Control": { "$ref": "#/components/headers/CacheControl" } },
+        "content": {
+          "text/plain": { "schema": { "type": "string" }, "example": "Not Found" }
+        }
+      },
+      "Busy": {
+        "description": "The database is busy or its connection has an open transaction. Wait, then repeat the same request. After a PUT, do not assume that nothing was saved.",
+        "headers": {
+          "Cache-Control": { "$ref": "#/components/headers/CacheControl" },
+          "Retry-After": { "$ref": "#/components/headers/RetryAfter" }
+        },
+        "content": {
+          "text/plain": { "schema": { "type": "string" }, "example": "Service Unavailable" }
+        }
+      }
+    },
+    "schemas": {
+      "Month": {
+        "type": "string",
+        "description": "A four-digit year and a month from 01 to 12.",
+        "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+      },
+      "ExportRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["month"],
+        "properties": {
+          "month": { "$ref": "#/components/schemas/Month" }
+        }
+      },
+      "PendingExport": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "month"],
+        "properties": {
+          "status": { "type": "string", "enum": ["pending"] },
+          "month": { "$ref": "#/components/schemas/Month" }
+        }
+      },
+      "CompletedExport": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "month", "rows", "bytes", "sha256"],
+        "properties": {
+          "status": { "type": "string", "enum": ["succeeded"] },
+          "month": { "$ref": "#/components/schemas/Month" },
+          "rows": { "type": "integer", "minimum": 0 },
+          "bytes": { "type": "integer", "minimum": 1 },
+          "sha256": {
+            "type": "string",
+            "description": "The lowercase hexadecimal SHA-256 digest of the CSV bytes.",
+            "pattern": "^[a-f0-9]{64}$"
+          }
+        }
+      },
+      "Export": {
+        "oneOf": [
+          { "$ref": "#/components/schemas/PendingExport" },
+          { "$ref": "#/components/schemas/CompletedExport" }
+        ],
+        "discriminator": {
+          "propertyName": "status",
+          "mapping": {
+            "pending": "#/components/schemas/PendingExport",
+            "succeeded": "#/components/schemas/CompletedExport"
+          }
+        }
+      }
+    }
+  }
+}
