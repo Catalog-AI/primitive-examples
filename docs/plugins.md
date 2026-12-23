@@ -58,6 +58,8 @@ Try asking “Start the worker before I approve the forecast. Can I stop FastAPI
 
 Use [this skill](../skills/first-node-csv-worker/SKILL.md) for [a first worker in an empty folder](first-worker.md#start-without-a-function), a CSV export or an [existing TypeScript or JavaScript calculation](../examples/own-function/README.md). Save a SQLite request, close the caller and check the stored result before retrying. If a request fails, stop. An older result can still exist under that ID. Retry with the same input bytes or choose a fresh ID for different input. In a new project, you can [test an invoice API](first-worker.md#recover-a-lost-http-reply) by dropping a reply, then reading the completed result. The 0.8.0 CLI supports Node 24.20+ on 24.x or 26.3+ on 26.x. Keep 0.6.x queues on Node 24. Installing the skill copies one guide. You decide when to [create the worker](first-worker.md#keep-a-worker-you-can-edit).
 
+Using Copilot CLI? [Install the Node guide from a checkout or verify the copy Copilot sees](#check-the-node-guide-in-copilot-cli).
+
 From a trusted project, preview the guide with [GitHub CLI](https://cli.github.com/manual/gh_skill_preview). Use version 2.94.0 for the metadata check. Set `client` to match your editor.
 
 - [Cursor](https://cursor.com/docs/context/skills) (`cursor`), [OpenCode](https://opencode.ai/docs/skills/) (`opencode`), Codex (`codex`) and GitHub Copilot (`github-copilot`) share one project copy in `.agents/skills/first-node-csv-worker/`.
@@ -112,6 +114,50 @@ node examples/verify-skills.mjs --offline --gh-installed "$stage" "$skill@$rev" 
 Review the staged `$stage/.agents/skills/first-node-csv-worker/SKILL.md`. Back up the old file outside the project, replace only that file in the chosen client's folder and repeat the project check. If verification fails, restore the backup. Leave other skills alone.
 
 For a plain copy instead, see the [skills CLI commands](../README.md#install-the-first-nodejs-worker-skill-in-your-project).
+
+## Check the Node guide in Copilot CLI
+
+GitHub CLI installs the guide in `.agents/skills/`. [Copilot CLI checks
+`.github/skills/` first](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference#skill-locations).
+That can leave an older guide in use even when the GitHub CLI copy passes verification.
+
+From the root of a trusted project, point `examples` at a reviewed checkout of
+this repository. Start by checking for an existing `first-node-csv-worker`.
+
+```sh
+examples=../examples
+copilot skill list
+```
+
+If the guide is already installed, skip to verification. For a fresh project
+with no copy, review [the single Markdown file](../skills/first-node-csv-worker/SKILL.md)
+from [skills-v1.8.0](https://github.com/primitivesystemsdev/examples/blob/skills-v1.8.0/skills/first-node-csv-worker/SKILL.md).
+Use [Copilot's project install](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference#managing-skills-non-interactively)
+with the **file**. Passing a directory registers a custom source instead.
+
+```sh
+copilot skill add --project "$examples/skills/first-node-csv-worker/SKILL.md"
+```
+
+Verify the copy Copilot lists before invoking it. The check reads the list
+locally and compares the project file with the reviewed source or the pinned
+GitHub CLI installation above. It runs no worker or model.
+
+```sh
+copilot skill list --json | node "$examples/examples/verify-skills.mjs" --offline --copilot-worker
+```
+
+Expect one enabled project guide under `.github/skills/` or `.agents/skills/`.
+Use the unmodified guide, the [offline ZIP](offline-skills.md) with its
+license under `.agents/`, or the pinned GitHub CLI 2.94.0 copy. GitHub CLI’s
+`--from-local` adds a machine-specific path, so that copy will fail this check.
+If the check fails, inspect `/skills info first-node-csv-worker` in Copilot
+and review any duplicate, disabled or changed copy before proceeding.
+The CLI listing cannot confirm what an existing session has loaded.
+
+In a fresh session, try `/first-node-csv-worker` and ask to test the
+[0.8.0 invoice example](first-worker.md#recover-a-lost-http-reply) after a
+lost HTTP reply. Ask to see the commands before any downloads or file creation.
 
 ## Use a worker in Kiro CLI
 

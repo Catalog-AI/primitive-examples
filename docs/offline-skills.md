@@ -6,12 +6,12 @@ When signed in, use the pinned GitHub CLI instructions for [Node](plugins.md#bui
 
 ## Choose one guide
 
-On a connected machine, check [the skills-v1.7.0 release](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.7.0). Stop if the tag or selected asset is missing.
+On a connected machine, check [the skills-v1.8.0 release](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.8.0). Stop if the tag or selected asset is missing.
 
 | Task | ZIP to transfer | Set `skill` to |
 | --- | --- | --- |
-| Run a TypeScript function or retry a CSV export | `first-node-csv-worker-1.7.0.zip` | `first-node-csv-worker` |
-| Finish a Python forecast after FastAPI stops | `first-fastapi-worker-1.7.0.zip` | `first-fastapi-worker` |
+| Run a TypeScript function or retry a CSV export | `first-node-csv-worker-1.8.0.zip` | `first-node-csv-worker` |
+| Finish a Python forecast after FastAPI stops | `first-fastapi-worker-1.8.0.zip` | `first-fastapi-worker` |
 
 Check the repository owner, release and source before trusting the download. Run `shasum -a 256` with the ZIP filename. Compare its digest with its row in `SKILLS-SHA256SUMS`. The separate `SHA256SUMS` covers the plugin. Record the approved digest through a trusted channel independent of the transfer. A digest confirms matching bytes. A checksum traveling with a ZIP cannot establish who published it.
 
@@ -22,7 +22,7 @@ Place the selected ZIP beside the project folder. From the project root, set the
 ```sh
 skill=first-node-csv-worker
 expected=REPLACE_WITH_APPROVED_ZIP_SHA256
-archive="$PWD/../$skill-1.7.0.zip"
+archive="$PWD/../$skill-1.8.0.zip"
 check_worker_zip() {
   printf '%s  %s\n' "$expected" "$archive" | shasum -a 256 -c - &&
   test "$(unzip -Z1 "$archive")" = "$(printf '%s\n' "$skill/LICENSE" "$skill/SKILL.md")" || {
@@ -76,6 +76,9 @@ Require `Both files match.` before use. To check later, repeat the first block w
 Clients that read `.agents/skills/` can use this project copy. In a Git project, GitHub CLI 2.94.0 can show placement with `gh skill list --scope project --agent codex --json skillName,pinned`. Expect the selected name and `pinned: false`. This copy has no GitHub tracking metadata or automatic updates. For a newer version, review its release and compare any local edits before replacing files.
 
 ## Find the skill in your editor
+
+For the Node guide in Copilot CLI, [check which copy the CLI lists](plugins.md#check-the-node-guide-in-copilot-cli).
+An older copy in `.github/skills/` can take priority over the one you just copied.
 
 Open the project that contains `.agents/skills/`. The `skills@1.11.0` CLI can miss this shared copy when filtering by `junie` or `windsurf`. Check in the client before installing another copy.
 

@@ -17,17 +17,17 @@ This runs on one machine with Python 3.11+ and SQLite. No account, hosted job or
 ## Start from one verified wheel
 
 To create the editable project without Git or a package install, download
-[the Python wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-c1ec99da/primitive_fastapi_forecast_demo-0.0.0-py3-none-any.whl)
+[the Python wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-db3a27de/primitive_fastapi_forecast_demo-0.0.0-py3-none-any.whl)
 to an empty private directory outside other projects. Open that directory in Bash
 or Zsh with `shasum` and CPython 3.11+ with SQLite. Review the
-[pinned source](https://github.com/primitivesystemsdev/examples/tree/c1ec99da0d883ec3ce7ecaab2c431cf63a4a36ea/python)
+[pinned source](https://github.com/primitivesystemsdev/examples/tree/db3a27deae01b0d5a84c44f75953ffe00c5deb88/python)
 before running it. Use a trusted copy of these instructions. SHA-256
 detects a damaged download. It cannot establish who published it.
 
 ```sh
 wheel=primitive_fastapi_forecast_demo-0.0.0-py3-none-any.whl
 check_forecast_wheel() {
-  printf '%s  %s\n' '00358ed3420eab492c4c9426ca729d3f9b2cb6158b3b03f7204c4a166bdfc2ef' "$wheel" | shasum -a 256 -c -
+  printf '%s  %s\n' 'c4546ccfcb13d163fe56141fc0017ef5c3bf761082884775e7db217ca7f622fe' "$wheel" | shasum -a 256 -c -
 }
 check_forecast_wheel &&
   PYTHONPATH="./$wheel" python3 -BPS -c 'from first_worker.scaffold import main; main()' my-worker
@@ -39,6 +39,10 @@ and starts no job. After success, open `my-worker/README.md`. Follow
 **Run the worker without HTTP** for an offline trial, or use the FastAPI
 steps to install dependencies. Both paths save private data in
 `first-worker.sqlite`. Use a separate project for each.
+
+This wheel adds [local receipt recovery](PROJECT.md#recover-a-missing-local-receipt).
+The older Git pins below do not include that command. If you used the
+previous wheel, [recover in your original project](https://github.com/primitivesystemsdev/examples/releases/tag/python-worker-db3a27de).
 
 If you prefer uvx, keep the variable and function above and replace the
 last two lines with this command. uvx can download the API dependencies
