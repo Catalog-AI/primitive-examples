@@ -133,6 +133,8 @@ The sample uses a fixed ASCII subset, built-in PDF fonts and integer cents with 
 
 ## Check the TypeScript job before deployment
 
+If your app can't keep a worker running, [check the hosted path offline](hosted.md). Lose a submission reply, reopen the app and compare the returned file with the approved 50-page PDF. Choose a revision containing `check-hosted.mjs`.
+
 If you already have [primitivectl](https://primitivesystems.dev/docs/install), run this in the same directory. It only checks the build.
 
 ```sh
