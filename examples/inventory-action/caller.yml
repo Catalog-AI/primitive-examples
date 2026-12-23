@@ -1,0 +1,68 @@
+# Copy into .github/workflows/ and replace each REVIEWED_SHA with a reviewed full commit.
+name: Check inventory report
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Submit can spend Primitive credit. Read checks the saved receipt once.
+        type: choice
+        required: true
+        default: preview
+        options: [preview, submit, read]
+permissions: {}
+jobs:
+  preview:
+    if: inputs.mode == 'preview'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24.20.0
+          package-manager-cache: false
+      - uses: primitivesystemsdev/examples/examples/inventory-action@REVIEWED_SHA
+
+  submit:
+    if: inputs.mode == 'submit' && github.ref == 'refs/heads/main'
+    environment: inventory-submit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    outputs:
+      run-id: ${{ steps.start.outputs.run-id }}
+    steps:
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24.20.0
+          package-manager-cache: false
+      - id: start
+        uses: primitivesystemsdev/examples/examples/inventory-action@REVIEWED_SHA
+        with:
+          mode: submit
+          approve-submit: 'true'
+          target: ${{ vars.INVENTORY_TARGET }}
+          version: ${{ vars.INVENTORY_VERSION }}
+          api-key: ${{ secrets.INVENTORY_SUBMIT_KEY }}
+
+  read:
+    needs: submit
+    if: >-
+      ${{ !cancelled() && github.ref == 'refs/heads/main' &&
+          (inputs.mode == 'read' || needs.submit.result == 'success') }}
+    environment: inventory-read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24.20.0
+          package-manager-cache: false
+      - id: check
+        uses: primitivesystemsdev/examples/examples/inventory-action@REVIEWED_SHA
+        with:
+          mode: read
+          target: ${{ vars.INVENTORY_TARGET }}
+          version: ${{ vars.INVENTORY_VERSION }}
+          api-key: ${{ secrets.INVENTORY_READ_KEY }}
+          run-id: ${{ inputs.mode == 'read' && vars.SAVED_INVENTORY_RUN || needs.submit.outputs.run-id }}
+      - if: steps.check.outputs.verified == 'true'
+        run: echo "Verified the completed inventory report."
