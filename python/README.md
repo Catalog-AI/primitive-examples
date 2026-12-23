@@ -79,6 +79,8 @@ python3 -m venv .venv
 
 ### How do I poll after FastAPI returns 202?
 
+For a dashboard with its own result updater, [stream saved changes with EventSource](forecast_events/README.md).
+
 An accepted POST returns `Location` with the same revision path, plus `Retry-After: 5`. Wait five seconds, then GET that path as the same signed-in user. A 200 response can still contain `pending`. Follow its next delay until the state changes or you reach your deadline.
 
 For a browser client, copy [the wait helper](wait-for-forecast.mjs) beside your app code. Call it only for the 202 response from an approved POST. Build the expected path from the revision you submitted, including any deployment prefix. The example assumes a same-origin app with no prefix.
