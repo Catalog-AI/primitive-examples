@@ -6,6 +6,8 @@ Save the stock revision and a private request key in the app database **before**
 
 Use this pattern when a Python server calls an existing TypeScript calculation. For small models, run them locally. For work that needs Python libraries, a GPU or live database access, use a worker with those capabilities. [FastAPI's background tasks](https://fastapi.tiangolo.com/tutorial/background-tasks/#caveat) work well for small tasks in the serving process. Primitive runs isolated JavaScript and TypeScript with [bounded JSON and no outbound network](https://primitivesystems.dev/limits).
 
+Building a Solara dashboard? [Recover a forecast after restarting the server](#how-can-a-solara-app-resume-a-forecast-after-a-restart).
+
 Using Django admin? [Wait for commit before submitting and export selected reports as CSV](stock_reports/README.md). [Download one saved report with Django Ninja](stock_reports/README.md#download-one-report-with-django-ninja).
 
 ## Reproduce the lost reply offline
@@ -85,6 +87,56 @@ From the repository root, run the client tests on Node 24. They simulate the clo
 ```sh
 node --test python/wait-for-forecast.test.mjs
 ```
+
+## How can a Solara app resume a forecast after a restart?
+
+Opening the [panel](solara_forecast.py) reads SQLite. Starting a forecast, recovering
+a missing receipt and checking a known run each take a separate click. A stale
+**Start forecast** button in another tab cannot approve recovery.
+
+In a fresh Python 3.14 environment with SQLite, run these commands from the
+repository root. After installation the four headless tests work offline.
+
+```sh
+cd python
+python -m pip install --only-binary=:all: solara-ui==1.69.1 'solara-server[starlette]==1.69.1'
+python -B test_solara_forecast.py
+```
+
+To try the [single-shop simulation](solara_demo.py), stay in that directory.
+It creates a private `solara-demo.sqlite` once and refuses to overwrite it.
+The browser may need network access for UI assets. No Primitive account, key
+or hosted job is involved.
+
+```sh
+python -m solara_demo init
+SOLARA_TELEMETRY_MIXPANEL_ENABLE=false python -m solara run solara_demo --host 127.0.0.1 --no-open
+```
+
+1. Open the printed local URL. Click **Start forecast**. The simulated service
+   accepts the job and drops the reply. Stop the server once **Recover receipt** appears.
+2. Run `python -m solara_demo work` while the server is down. This separate
+   process computes demand for 100,000 months.
+3. Repeat only the server command and reopen the page. Click **Recover receipt**
+   within an hour, then **Check result**. Expect 49,415 months with a stockout.
+   Reopen again to read that saved result.
+
+For a [development project](#connect-a-development-project), keep the simulation
+separate. Mount the panel inside your authenticated server app with the saved
+stock revision and the [Inventory client](inventory_api.py) for that shop.
+
+```python
+from solara_forecast import Forecast
+
+Forecast(database, revision, reader=current_owner, approve=authorize_forecast,
+         get_api=lambda: api)
+```
+
+Resolve the owner from the current server session on each call. Show the cost
+before approval. Require `authorize_forecast(owner, revision, recovering)` to
+return `True` only for that specific action. Both start and recovery can spend
+credit if no run exists. After an hour, check Runs before proceeding. Keep the
+database and credentials server-side. The hosted calculation runs TypeScript.
 
 ## How can a Pydantic AI tool request a forecast and check it in another chat?
 
