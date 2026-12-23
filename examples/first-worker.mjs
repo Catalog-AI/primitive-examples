@@ -7,12 +7,15 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 
-const usage = `Usage: primitive-first-worker [--json | --init | --run-free-sample | --help]
+const usage = `Usage: primitive-first-worker [--json | --check-input | --init | --run-free-sample | --help]
 
 Stops a local worker after it saves a CSV, retries it with the same request ID,
 then repeats the exercise with a changed ID. Needs Node 24.20+ on the 24.x line.
 
   --json  Print one JSON observation for CI
+  --check-input
+          Read one synthetic JSON value from stdin offline (262144 bytes max).
+          Print only byte counts or a diagnostic. Never save or submit the sample.
   --init  Create a new first-export directory with the SQLite worker and tests
   --help  Print this help without running anything
 
@@ -22,7 +25,7 @@ then repeats the exercise with a changed ID. Needs Node 24.20+ on the 24.x line.
           The client requests cleanup when it has a trial token.
           Every other option stays offline.
 
-Exit codes: 0 success, 1 exercise or sample failed, 2 bad arguments`;
+Exit codes: 0 success, 1 exercise, sample or input check failed, 2 bad arguments`;
 
 const script = fileURLToPath(new URL("./worker-crash.mjs", import.meta.url));
 const guide = "https://github.com/primitivesystemsdev/examples/blob/main/docs/first-worker.md";
@@ -91,9 +94,19 @@ function installStarter() {
 }
 
 const args = process.argv.slice(2);
-if (args.length > 1 || (args.length === 1 && !["--json", "--init", "--run-free-sample", "--help"].includes(args[0]))) {
+if (args.length > 1 || (args.length === 1 && !["--json", "--check-input", "--init", "--run-free-sample", "--help"].includes(args[0]))) {
   console.error(`Unexpected arguments.\n\n${usage}`);
   process.exitCode = 2;
+} else if (args[0] === "--check-input") {
+  try {
+    const { checkStdinSample } = await import("./check-job-input.mjs");
+    const result = await checkStdinSample();
+    console.log(JSON.stringify(result));
+    if (!result.ok) process.exitCode = 1;
+  } catch {
+    console.log(JSON.stringify({ ok: false, error: { code: "read", message: "Could not check stdin." } }));
+    process.exitCode = 1;
+  }
 } else if (args[0] === "--init") {
   try {
     installStarter();

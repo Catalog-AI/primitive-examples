@@ -7,3 +7,6 @@ export function checkJobInput(bytes: Buffer):
 
 /** Throws on a failed check. The returned value is private and still needs schema validation. */
 export function parseJobInput(bytes: Buffer): unknown;
+
+/** Check one bounded stdin sample. Also rejects integers outside the safe range. */
+export function checkStdinSample(): Promise<ReturnType<typeof checkJobInput>>;

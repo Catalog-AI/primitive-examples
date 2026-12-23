@@ -19,10 +19,11 @@ function tempDir(t) {
 const tempKey = process.platform === "win32" ? "TEMP" : "TMPDIR";
 
 // Run from an unrelated directory and check that it stays empty.
-function run(t, args = [], script = command, scratch = tmpdir()) {
+function run(t, args = [], script = command, scratch = tmpdir(), input) {
   const cwd = tempDir(t);
   const result = spawnSync(process.execPath, [script, ...args], {
     cwd,
+    input,
     encoding: "utf8",
     env: { [tempKey]: scratch, FIRST_WORKER_CANARY: canary },
     timeout: 70_000,
@@ -84,6 +85,44 @@ export const failureMessage = (error) =>
   );
   return { script, marker, log };
 }
+
+test("--check-input uses only stdin and never runs either worker", (t) => {
+  const { script, log, marker } = withHostedMock(t);
+  copyFileSync(new URL("./check-job-input.mjs", import.meta.url), join(dirname(script), "check-job-input.mjs"));
+  const check = (input) => {
+    const result = run(t, ["--check-input"], script, tmpdir(), input);
+    assert.equal(result.stderr, "");
+    const summary = JSON.parse(result.stdout);
+    assert.equal(result.status, summary.ok ? 0 : 1);
+    return summary;
+  };
+
+  const sample = JSON.stringify({ [canary]: "9007199254740993", amount: 1.25 });
+  assert.deepEqual(check(sample + "\n"), {
+    ok: true, fileBytes: sample.length + 1, serializedBytes: sample.length,
+    remainingBytes: 262144 - sample.length,
+  });
+  for (const [input, code] of [
+    [`{"${canary}":9007199254740993}`, "number"],
+    ["9007199254740992", "unsafe_integer"],
+    ["1.00000000000000001", "number"],
+    [`{"${canary}":}`, "syntax"],
+    ['{"sku":1,"sku":2}', "duplicate"],
+    ["{} {}", "syntax"],
+    [Buffer.from([0xff]), "encoding"],
+  ]) {
+    const summary = check(input);
+    assert.equal(summary.error.code, code);
+    assert.doesNotMatch(JSON.stringify(summary), /900719925474099|1\.00000000000000001|sku/);
+  }
+  const limit = JSON.stringify("é".repeat(131071));
+  assert.equal(check(limit).remainingBytes, 0);
+  assert.equal(check(limit + "\n").error.code, "file_size");
+  assert.equal(run(t, ["--check-input", canary], script).status, 2);
+  assert.equal(run(t, ["--check-input", "--save", canary], script).status, 2);
+  assert.equal(existsSync(log), false);
+  assert.equal(existsSync(marker), false);
+});
 
 test("--json prints one stable observation from the real exercise", (t) => {
   const result = run(t, ["--json"]);
@@ -235,7 +274,7 @@ test("offline options never import the hosted client", (t) => {
 test("--run-free-sample with anything else runs nothing", (t) => {
   const { script, marker, log } = withHostedMock(t);
   const flag = "--run-free-sample";
-  const combinations = ["--json", "--init", "--help", flag, canary, ""].flatMap((other) => [[flag, other], [other, flag]]);
+  const combinations = ["--json", "--check-input", "--init", "--help", flag, canary, ""].flatMap((other) => [[flag, other], [other, flag]]);
   for (const args of [...combinations, [flag + "=true"], [flag + " "]]) {
     const result = run(t, args, script);
     assert.equal(result.status, 2);

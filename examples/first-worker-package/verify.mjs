@@ -1,0 +1,92 @@
+// Trusted checkout only. Node 24.20.0, npm 11.19.0 and macOS or Linux tar.
+// node verify.mjs [--tarball /path/to/download.tgz] [--sha256 <reviewed digest>]
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { hash } from "node:crypto";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { parseArgs } from "node:util";
+import pkg from "./manifest.json" with { type: "json" };
+
+const { values } = parseArgs({ options: { tarball: { type: "string" }, sha256: { type: "string" } } });
+const root = new URL("../../", import.meta.url);
+const cli = "examples/first-worker.mjs";
+const starter = [
+  "README.md", "worker.mjs", "worker.test.mjs", "verify-job.mjs", "check-result.mjs",
+  "check-result-sdk.mjs", "jobs/csv-export.ts", "jobs/csv-export.json",
+];
+const files = [
+  cli, "examples/check-job-input.mjs", "examples/worker-crash.mjs", "examples/hosted-export.mjs",
+  ...starter.map(name => "examples/first-export/" + name),
+];
+assert.equal(process.version, "v24.20.0");
+assert.equal(pkg.name, "@primitivesystemsdev/first-worker");
+assert.equal(pkg.license, "MIT");
+assert.notEqual(pkg.private, true);
+assert.equal(pkg.engines.node, ">=24.20.0 <25");
+assert.equal(pkg.publishConfig.access, "public");
+assert.deepEqual(pkg.bin, { "primitive-first-worker": cli });
+assert.deepEqual(pkg.files.toSorted(), files.toSorted());
+for (const key of ["scripts", "dependencies", "devDependencies", "optionalDependencies", "peerDependencies"]) {
+  assert(!(key in pkg), "Unexpected " + key);
+}
+
+const dir = mkdtempSync(join(tmpdir(), "verify-first-worker-"));
+try {
+  const env = {
+    PATH: process.env.PATH, HOME: dir, TMPDIR: dir, LC_ALL: "C",
+    npm_config_offline: "true", npm_config_ignore_scripts: "true", npm_config_update_notifier: "false",
+    npm_config_userconfig: join(dir, "user.npmrc"), npm_config_globalconfig: join(dir, "global.npmrc"),
+  };
+  const run = (cmd, ...args) => execFileSync(cmd, args, { cwd: dir, env, timeout: 90000 });
+  writeFileSync(join(dir, "package.json"), '{"name":"local-smoke","private":true}');
+  assert.equal(run("npm", "--version").toString().trim(), "11.19.0");
+  const archive = join(dir, `primitivesystemsdev-first-worker-${pkg.version}.tgz`);
+  run(process.execPath, join(import.meta.dirname, "pack.mjs"));
+  const bytes = readFileSync(archive);
+  const digest = hash("sha256", bytes);
+  if (values.sha256 !== undefined) assert.equal(digest, values.sha256);
+  if (values.tarball !== undefined) {
+    assert(bytes.equals(readFileSync(values.tarball)), "Tarball differs from the local build");
+  }
+  // The first field and final path are common to BSD and GNU tar for these filenames.
+  const entries = run("tar", "-tvzf", archive).toString().trimEnd().split("\n");
+  const expected = new Map([
+    ["package.json", new URL("./manifest.json", import.meta.url)],
+    ["README.md", new URL("./README.md", import.meta.url)],
+    ["LICENSE", new URL("LICENSE", root)],
+    ...files.map(name => [name, new URL(name, root)]),
+  ]);
+  for (const line of entries) {
+    const path = line.split(/\s+/).at(-1);
+    const name = path.slice("package/".length);
+    assert(path.startsWith("package/") && expected.has(name), "Unexpected entry " + path);
+    assert.equal(line.slice(0, 10), name === cli ? "-rwxr-xr-x" : "-rw-r--r--", name);
+    assert(run("tar", "-xOzf", archive, path).equals(readFileSync(expected.get(name))), name);
+    expected.delete(name);
+  }
+  assert.deepEqual([...expected.keys()], [], "Missing archive files");
+
+  run("npm", "install", "--offline", "--ignore-scripts", "--no-audit", "--no-fund", "--no-save", archive);
+  const bin = join(dir, "node_modules/.bin/primitive-first-worker");
+  const result = JSON.parse(run(bin, "--json"));
+  assert.equal(result.csvsEqual, true);
+  assert.deepEqual(result.cases.map(c => [c.requestId, c.records, c.rows]), [
+    ["same", 1, 100000], ["changed", 2, 100000],
+  ]);
+  const input = execFileSync(bin, ["--check-input"], {
+    cwd: dir, env, timeout: 10000, input: '{"orderId":"9007199254740993"}',
+  });
+  assert.equal(JSON.parse(input).ok, true);
+  run(bin, "--init");
+  for (const name of starter) {
+    assert(readFileSync(join(dir, "first-export", name)).equals(
+      readFileSync(new URL("examples/first-export/" + name, root))
+    ), name);
+  }
+  run(process.execPath, "--test", "--test-concurrency=1", "first-export/worker.test.mjs");
+  console.log(pkg.name, pkg.version, digest, "offline checks passed");
+} finally {
+  rmSync(dir, { recursive: true, force: true });
+}
