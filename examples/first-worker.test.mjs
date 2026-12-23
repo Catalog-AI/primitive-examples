@@ -124,6 +124,26 @@ test("--check-input uses only stdin and never runs either worker", (t) => {
   assert.equal(existsSync(marker), false);
 });
 
+test("a generated request explains rejected input without printing it or opening the queue", (t) => {
+  const cwd = tempDir(t);
+  writeFileSync(join(cwd, "job.mjs"), "export const echo = input => input;");
+  const init = spawnSync(process.execPath, [command, "--init", "--from", "./job.mjs#echo"], {
+    cwd, env: {}, encoding: "utf8", timeout: 10_000,
+  });
+  assert.equal(init.status, 0, init.stderr);
+  const worker = join(cwd, "first-job", "worker.mjs");
+  for (const [input, message] of [
+    [`{"${canary}":1,\n  "${canary}":2}`, "Line 2, column 3. Give each field a unique name in this object."],
+    [`{"${canary}":}`, "Use one JSON value without a byte order mark or trailing commas."],
+  ]) {
+    const result = run(t, ["request", "demo-1"], worker, tmpdir(), input);
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+    assert.equal(result.stderr, message + "\n");
+  }
+  assert.equal(existsSync(join(cwd, "first-job", "requests.sqlite")), false);
+});
+
 test("--json prints one stable observation from the real exercise", (t) => {
   const result = run(t, ["--json"]);
   assert.equal(result.status, 0, result.stderr);
@@ -202,14 +222,83 @@ test("--init refuses a workspace redirect without writing to either directory", 
   const cwd = tempDir(t);
   const chosen = join(cwd, "reports");
   mkdirSync(chosen);
-  const result = spawnSync(process.execPath, [command, "--init"], {
-    cwd, encoding: "utf8", timeout: 10_000,
-    env: { npm_lifecycle_event: "npx", INIT_CWD: chosen },
-  });
-  assert.equal(result.status, 1);
-  assert.match(result.stderr, /--workspaces=false/);
+  for (const args of [[], ["--example"]]) {
+    const result = spawnSync(process.execPath, [command, "--init", ...args], {
+      cwd, encoding: "utf8", timeout: 10_000,
+      env: { npm_lifecycle_event: "npx", INIT_CWD: chosen },
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /--workspaces=false/);
+  }
   assert.deepEqual(readdirSync(cwd), ["reports"]);
   assert.deepEqual(readdirSync(chosen), []);
+});
+
+test("--init --example previews and queues an editable report in a private project", (t) => {
+  const cwd = tempDir(t);
+  const invoke = (dir, args, input) => {
+    const child = spawnSync(process.execPath, args, { cwd: dir, input, env: {}, encoding: "utf8", timeout: 10_000 });
+    assert.equal(child.status, 0, child.stderr);
+    return child.stdout;
+  };
+  const setup = invoke(cwd, [command, "--init", "--example"]);
+  assert.match(setup, /cd invoice-worker[\s\S]*preview < sample.json[\s\S]*request demo-1[\s\S]*work-next[\s\S]*result demo-1/);
+  assert.deepEqual(readdirSync(cwd), ["invoice-worker"]);
+  const app = join(cwd, "invoice-worker");
+  assert.deepEqual(readdirSync(app).sort(), ["first-job", "report.mts", "sample.json"]);
+  const worker = "first-job/worker.mjs";
+  const sample = readFileSync(join(app, "sample.json"));
+  const db = join(app, "first-job", "requests.sqlite");
+  const guide = readFileSync(join(app, "first-job", "README.md"), "utf8");
+  assert.ok(guide.includes("inside `invoice-worker/`"));
+  assert.ok(guide.includes("`./invoice-worker/first-job/client.mjs`"));
+  assert.doesNotMatch(guide, /app package that owns|From the parent directory/);
+  assert.match(guide, /import\("\.\/report\.mts"\)/);
+  assert.equal(existsSync(db), false);
+  const preview = invoke(app, [worker, "preview"], sample);
+  assert.equal(preview, '{"count":3,"total":250}\n');
+  assert.equal(existsSync(db), false);
+  assert.deepEqual(JSON.parse(invoke(app, [worker, "request", "demo-1"], sample)),
+    { id: "demo-1", status: "pending" });
+  assert.equal(JSON.parse(invoke(app, [worker, "work-next"])).id, "demo-1");
+  assert.equal(invoke(app, [worker, "result", "demo-1"]), preview);
+
+  const entry = join(app, "report.mts");
+  writeFileSync(entry, "export const buildReport = (amounts: number[]) => amounts.length;\n");
+  invoke(app, [command, "--init", "--from", "./report.mts#buildReport", "--name", "v2"]);
+  assert.equal(invoke(app, ["first-job-v2/worker.mjs", "preview"], sample), "3\n");
+  assert.equal(invoke(app, [worker, "result", "demo-1"]), preview);
+});
+
+test("--example needs exactly --init --example and refuses occupied destinations", (t) => {
+  const cwd = tempDir(t);
+  const path = join(cwd, "invoice-worker");
+  const cli = (...args) => spawnSync(process.execPath, [command, ...args], {
+    cwd, env: {}, encoding: "utf8", timeout: 10_000,
+  });
+  for (const args of [["--example"], ["--init", "--example", "--name", "v2"],
+    ["--init", "--example", "--from", "./report.mts#buildReport"]]) {
+    assert.equal(cli(...args).status, 2);
+  }
+  assert.deepEqual(readdirSync(cwd), []);
+  writeFileSync(path, "existing");
+  assert.equal(cli("--init", "--example").status, 1);
+  assert.equal(readFileSync(path, "utf8"), "existing");
+  rmSync(path);
+  mkdirSync(path);
+  assert.equal(cli("--init", "--example").status, 1);
+  assert.deepEqual(readdirSync(path), []);
+});
+
+test("--init --example refuses live and dangling links", { skip: process.platform === "win32" }, (t) => {
+  const outside = tempDir(t);
+  for (const target of [outside, join(outside, "missing")]) {
+    const cwd = tempDir(t);
+    symlinkSync(target, join(cwd, "invoice-worker"));
+    const result = spawnSync(process.execPath, [command, "--init", "--example"], { cwd, env: {}, timeout: 10_000 });
+    assert.equal(result.status, 1);
+    assert.deepEqual(readdirSync(outside), []);
+  }
 });
 
 test("--init installs a standalone worker once, leaving existing files alone", (t) => {

@@ -1,6 +1,6 @@
 // Keep this file beside worker.mjs in the generated first-job directory.
 // Authorize the caller first. Supply the original JSON bytes and a stable ID.
-// Only a separate work-next process imports or calls the calculation.
+// This client never imports or calls the calculation. Run work-next separately.
 import { execFile } from "node:child_process";
 import { hash } from "node:crypto";
 import { fileURLToPath } from "node:url";

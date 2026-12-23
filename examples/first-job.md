@@ -18,6 +18,20 @@ node --input-type=module -e '
 '
 ```
 
+## Preview a result before saving a request
+
+If your generated worker supports `preview`, you can try one small synthetic input from the app root. **This executes your function.** Review the entry, its imports and their top-level code first. This is normal Node execution with your shell environment, file permissions and network access. Use only trusted code you can safely repeat.
+
+```sh
+node first-job/worker.mjs preview < sample.json
+```
+
+The worker checks the input and entry file before importing your module. It prints the JSON result when the process finishes its work. Preview itself never opens the queue or saves a receipt. A later `work-next` runs the calculation again.
+
+- The worker reports errors without printing the input or raw exception. The result, Node warnings (including file paths) and your own logs can still reveal data.
+- Preview has no timeout. Return a value instead of calling `process.exit()`. Close timers and connections or press Ctrl-C to stop. `serve` runs each pickup with a deadline and an empty environment.
+- For an input check without executing code from your project, the first-worker CLI’s `--check-input` option also flags integers outside JavaScript’s safe range.
+
 ## Use a second function or change this one
 
 Before saving a new ID, `request` checks the entry file against `job.json` without importing it. If the file changed or went missing, an exact retry of a saved request can still recover its receipt. The check covers only the entry file. Keep its dependencies stable too.
@@ -34,7 +48,7 @@ Use small, synthetic data. From the parent directory, save a request, then close
 node first-job/worker.mjs request demo-1 < sample.json
 ```
 
-Reopen that directory in a new terminal. Review the entry module, its dependencies and its top-level code first. Of the worker commands, only `work-next` loads the module. Your code runs with your normal Node permissions and environment and can print its own output. Use a pure calculation without logging, credentials, network requests or outside effects.
+Reopen that directory in a new terminal. Review the entry module, its dependencies and its top-level code first. Of the worker commands, only `preview` and `work-next` load the module. Your code runs with your normal Node permissions and environment and can print its own output. Use a pure calculation without logging, credentials, network requests or outside effects.
 
 ```sh
 node first-job/worker.mjs work-next

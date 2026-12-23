@@ -1,20 +1,47 @@
 # A background worker for a Node.js function
 
-What happens if a worker saves an export and stops before it can acknowledge
-the request? Try the same retry twice, once with a stable ID and once with a
-new ID. Then create a small SQLite worker you can edit.
+Save a request in SQLite, let the caller exit and finish the job in a
+separate Node process. Start with the small example below or
+[use a function you already have](#run-a-function-from-your-app).
 
-Use Node 24.20 or later on the 24.x line and npm 11. npm downloads
-the package on first use. The local exercise runs offline without an account,
-an API key or the SDK.
+Use Node 24.20 or later on the 24.x line and npm 11. npm downloads the
+package on first use. The local worker needs no account, API key or server.
+
+## Run your first TypeScript job
+
+In a private directory, create an editable report with three synthetic invoice amounts.
 
 ```sh
-npm exec --ignore-scripts --package=@primitivesystemsdev/first-worker@0.5.0 -- primitive-first-worker --json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.6.0 --init --example
+cd invoice-worker
 ```
 
-Check that the command exits successfully. Both retries produce the same
-100,000-row CSV. A stable request ID leaves one database record. Changing the
-ID leaves two. This check uses a temporary directory.
+The command refuses an existing `invoice-worker/`. Pick a fresh directory if needed.
+Review `report.mts` and `first-job/job.json`.
+Preview runs the function with your permissions and prints its answer
+without saving a request. Then save the same input as `demo-1`.
+
+```sh
+node first-job/worker.mjs preview < sample.json
+node first-job/worker.mjs request demo-1 < sample.json
+```
+
+The receipt says `pending`. Close the terminal. Open a new one inside
+`invoice-worker/` and run
+
+```sh
+node first-job/worker.mjs work-next
+node first-job/worker.mjs result demo-1
+```
+
+Expect the same 23 bytes as the preview, `{"count":3,"total":250}`.
+The total is in cents. Keep a sum this small inline in a real app.
+Use a worker for a longer calculation that needs to finish after the caller exits.
+
+The [generated guide](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-job.md)
+covers the client and foreground worker. Use the copy in `first-job/README.md`
+for this example’s paths. Finish pending work before editing `report.mts`,
+then [create a separate queue](#when-you-edit-your-function).
 
 ## Run a function from your app
 
@@ -32,14 +59,14 @@ runs top-level code. Review the module and its dependencies first.
 Choose a small synthetic `sample.json` that your calculation understands.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.5.0 --init --from ./src/report.ts#buildReport
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.6.0 --init --from ./src/report.ts#buildReport
 node first-job/worker.mjs request report-1 < sample.json
 ```
 
 Open another terminal in the same directory. The worker needs no request ID.
-Review `first-job/job.json` and your code before starting it. Of the worker
-commands, only `work-next` imports your function. Your module and its
-dependencies run with your normal permissions. The worker can repeat a
+Review `first-job/job.json` and your code before starting it. Here,
+`work-next` imports your function. Your module and its dependencies run with
+your normal permissions. The worker can repeat a
 calculation after interruption, so leave email, payments and other external
 effects out of the function.
 
@@ -98,8 +125,8 @@ if (reply.ok) {
 }
 ```
 
-Each call starts a short Node process on the same machine. Only `work-next`
-runs the calculation. Keep the original ID and input bytes. An `unknown`
+Each call starts a short Node process on the same machine. Use `work-next`
+to run the calculation. Keep the original ID and input bytes. An `unknown`
 outcome can mean the request was saved before the reply was lost or that
 another request already uses this ID. Repeating the same request checks the
 bytes. A status lookup alone cannot do that. `not_started` means the helper
@@ -157,7 +184,7 @@ For a second function or a revised report, review the code and use an
 unused name. This example creates `first-job-v2` beside `first-job`.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.5.0 --init --from ./src/report.ts#buildReport --name v2
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.6.0 --init --from ./src/report.ts#buildReport --name v2
 node first-job-v2/worker.mjs request report-3 < sample.json
 node first-job-v2/worker.mjs work-next --id report-3
 node first-job-v2/worker.mjs result report-3
@@ -175,8 +202,8 @@ numbers or merge fields. Use synthetic data. To reuse the pinned package,
 run these commands in a Bash or Zsh terminal.
 
 ```sh
-printf '%s' '{"orderId":9007199254740993}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.5.0 -- primitive-first-worker --check-input
-printf '%s' '{"orderId":"9007199254740993"}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.5.0 -- primitive-first-worker --check-input
+printf '%s' '{"orderId":9007199254740993}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.6.0 -- primitive-first-worker --check-input
+printf '%s' '{"orderId":"9007199254740993"}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.6.0 -- primitive-first-worker --check-input
 ```
 
 The first exits 1 with a `number` error. The second exits 0 with byte
@@ -189,12 +216,26 @@ Supply one UTF-8 JSON value. Both the original and reserialized input must
 fit in 262144 bytes. The command prints no sample values, accepts no file
 path and never saves or submits the data. Check your job schema separately.
 
+## Test a crash without creating a project
+
+What happens if a worker saves an export and stops before it can acknowledge
+the request? Try the same retry twice, once with a stable ID and once with a
+new ID. Then create a small SQLite worker you can edit.
+
+```sh
+npm exec --ignore-scripts --package=@primitivesystemsdev/first-worker@0.6.0 -- primitive-first-worker --json
+```
+
+Check that the command exits successfully. Both retries produce the same
+100,000-row CSV. A stable request ID leaves one database record. Changing the
+ID leaves two. This check uses a temporary directory.
+
 ## Keep a worker
 
 From the directory where you want to create a new `first-export` folder, run
 
 ```sh
-npm exec --workspaces=false --ignore-scripts --package=@primitivesystemsdev/first-worker@0.5.0 -- primitive-first-worker --init
+npm exec --workspaces=false --ignore-scripts --package=@primitivesystemsdev/first-worker@0.6.0 -- primitive-first-worker --init
 cd first-export
 node --test worker.test.mjs
 node worker.mjs request november 2026-11

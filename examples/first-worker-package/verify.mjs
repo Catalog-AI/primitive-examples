@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { hash } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
@@ -140,6 +140,27 @@ try {
   });
   assert.equal(run(process.execPath, revised, "result", "sum-3").toString(), "6\n");
   assert.equal(run(process.execPath, job, "result", "sum-1").toString(), "5\n");
+  // Preview the packaged example without saving a request or advancing a pending one.
+  run(bin, "--init", "--example");
+  const app = join(dir, "invoice-worker");
+  const sample = readFileSync(join(app, "sample.json"));
+  const example = (args, input) => execFileSync(process.execPath, args, { cwd: app, env, timeout: 10000, input });
+  const report = '{"count":3,"total":250}';
+  const preview = () => assert.equal(example([job, "preview"], sample).toString(), report + "\n");
+  preview();
+  assert(!readdirSync(app, { recursive: true }).some(name => name.includes("requests.sqlite")), "Preview saved a queue");
+  assert.deepEqual(JSON.parse(example([job, "pending"])), { ids: [], more: false });
+  assert.equal(example(["--input-type=module", "-e", `import { buildReport } from "./report.mts";
+    import sample from "./sample.json" with { type: "json" };
+    console.log(JSON.stringify(await buildReport(sample)));`]).toString(), report + "\n");
+  assert.deepEqual(JSON.parse(example([job, "request", "demo-1"], sample)), { id: "demo-1", status: "pending" });
+  preview();
+  assert.deepEqual(JSON.parse(example([job, "pending"])), { ids: ["demo-1"], more: false });
+  const built = { id: "demo-1", status: "succeeded", bytes: 23, sha256: hash("sha256", report) };
+  assert.deepEqual(JSON.parse(example([job, "work-next"])), built);
+  assert.equal(example([job, "result", "demo-1"]).toString(), report + "\n");
+  assert.deepEqual(JSON.parse(example(["--input-type=module", "-e", `import { readJobStatus } from "./first-job/client.mjs";
+    console.log(JSON.stringify(await readJobStatus("demo-1")));`])), { ok: true, receipt: built });
   console.log(pkg.name, pkg.version, digest, "offline checks passed");
 } finally {
   rmSync(dir, { recursive: true, force: true });
