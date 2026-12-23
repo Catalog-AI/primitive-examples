@@ -1,4 +1,3 @@
-import csv
 import json
 from dataclasses import asdict
 from datetime import timedelta
@@ -8,12 +7,12 @@ from django.contrib import admin, messages
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.http import HttpResponse
 from django.utils import timezone
 
 from forecasts import _validated_output
 from inventory_api import Stopped, require
 
+from .csv_response import report_csv
 from .models import StockReport
 
 
@@ -108,17 +107,7 @@ class StockReportAdmin(admin.ModelAdmin):
     @admin.action(permissions=["view"], description="Download completed forecasts as CSV")
     def download(self, request, queryset):
         rows = self.selected(request, queryset)
-        if any(row.state != "succeeded" for row in rows):
+        try:
+            return report_csv(rows)
+        except Stopped:
             self.message_user(request, "Select completed reports only.", messages.ERROR)
-            return
-        response = HttpResponse(content_type="text/csv", headers={
-            "Content-Disposition": 'attachment; filename="stock-reports.csv"',
-            "Cache-Control": "private, no-store",
-        })
-        writer = csv.writer(response)
-        writer.writerow(["item", "captured", "stock", "trials", "stockouts", "shortfall"])
-        for row in rows:
-            data = row.output
-            writer.writerow([row.item, row.captured.isoformat(), row.stock, data["trials"],
-                             data["stockouts"], data["totalShortfall"]])
-        return response

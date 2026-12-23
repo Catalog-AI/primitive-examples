@@ -22,6 +22,37 @@ item,captured,stock,trials,stockouts,shortfall
 42,2026-01-01T00:00:00+00:00,300,100000,49415,1319085
 ```
 
+## Download one report with Django Ninja
+
+For an API client, the same URL returns a saved status or a private CSV. Try the [optional router](ninja_api.py) from `python/` using the environment above.
+
+```sh
+../.venv/bin/python -m pip install --only-binary=:all: django-ninja==1.8.0
+../.venv/bin/python -B -m django test stock_reports.ninja_tests --settings=stock_reports.test_settings -v 2
+```
+
+The [tests](ninja_tests.py) lose a submission reply, retry the same report in admin and compare the API download with the admin CSV. Only the local fixture receives Jobs requests.
+
+To use it in an existing Django Ninja API, register the router before mounting `api.urls`.
+
+```python
+from stock_reports.ninja_api import router
+
+api.add_router("/reports", router)
+```
+
+With the API mounted at `/api/`, request `GET /api/reports/{report_id}/download` using your Django session. Use the saved report's primary key. The route checks the owner, staff status and current view or change permission on each request.
+
+| Response | What to do |
+| --- | --- |
+| `202` JSON, `pending` | Use **Check one forecast** in admin to update the saved result. |
+| `200` CSV | Save the attachment. Its columns match the admin download. |
+| `409` JSON, `ready` or `unconfirmed` | Check the saved row. For an uncertain submission inspect Runs before deciding whether to retry. |
+| `409` JSON, `failed`, `cancelled`, `timed_out` or `invalid` | Stop and inspect the report. No CSV is available. |
+| `401` or `404` | Sign in or check access to this report. |
+
+The GET only reads Django. Repeating it never submits, retries or checks a remote job.
+
 ## Use it in a development app
 
 1. Keep `stock_reports`, [forecasts.py](../forecasts.py) and [inventory_api.py](../inventory_api.py) on your Python import path. Add `stock_reports` to the installed apps of a Django project with admin, authentication, CSRF protection and messages enabled. Use the project's settings and default database. The bundled test settings are for isolated tests only.
