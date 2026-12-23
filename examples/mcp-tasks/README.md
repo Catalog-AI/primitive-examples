@@ -123,3 +123,35 @@ node ../first-worker.mjs --init --from './risk.ts#runRisk'
 Use one trusted operator and one private disk. This sample has no login.
 Closing the client leaves the request in SQLite. Only the separate worker
 runs the simulation.
+
+### Resume a report from Python
+
+After the one-time queue setup above, use Python 3.11+ with the official
+[MCP SDK](https://github.com/modelcontextprotocol/python-sdk) (`mcp`, tested
+with 1.25.0). Keep Node on `PATH`. Each [client](stock_client.py) command
+starts a local stdio server and closes it before returning.
+
+Discover the tools, then run `request` only if you approve the simulation.
+
+```sh
+python stock_client.py tools
+python stock_client.py request
+```
+
+Save the returned ID. If the status is `pending`, quit the app and run
+the worker in another terminal from `examples/mcp-tasks`.
+
+```sh
+node first-job/worker.mjs work-next --id stock-320
+```
+
+Read from a fresh process. Expect `report.shortages` of `26805`.
+
+```sh
+python stock_client.py read stock-320
+```
+
+In an async app, import `stock` from `stock_client` and call
+`await stock("read", saved_id)`. Check `status` before using `report`.
+The helper raises `RuntimeError` on a tool error (`isError`). A 30-second
+client timeout leaves the outcome unknown. Reading never resubmits.
