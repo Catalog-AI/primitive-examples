@@ -29,6 +29,7 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 | Goal | Start here |
 | --- | --- |
 | Build a Node.js worker without a framework | [Create a SQLite export worker from the terminal](docs/first-worker.md#keep-a-worker-you-can-edit) · [Inspect the code](examples/first-export/worker.mjs) |
+| Will an accepted job finish without a client retry? | [Test pickup in a fresh process before submitting again](docs/first-worker.md#will-the-job-finish-if-the-customer-never-retries) |
 | Start a worker in a dev container | [Open the template](https://github.com/primitivesystemsdev/node-background-worker) · [Generate it locally](examples/devcontainers/README.md) |
 | Finish an export after closing a Solid 2 tab | [Set up the monthly CSV app and run its worker in another terminal](docs/first-worker.md#run-a-monthly-export-in-solid-2) |
 | Run a worker from Nx Console | [Read current SQLite status after each step](docs/first-worker.md#run-the-worker-from-nx-console) |

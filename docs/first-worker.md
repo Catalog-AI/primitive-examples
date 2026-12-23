@@ -101,6 +101,22 @@ Each command runs in a separate process. The worker [finds the first pending req
 
 Prefer GitHub? With Git installed, use `npm exec --workspaces=false --ignore-scripts --yes --package=github:primitivesystemsdev/examples#de4078e1823e2624322a10f493e94342027293ef -- primitive-first-worker --init` for the same starter from source.
 
+## Will the job finish if the customer never retries?
+
+Pause the worker, submit an export and close the client after the server accepts it. A new worker should find the pending job on its own. Repeating the request first can recreate a missing job and make the test pass.
+
+With Node 24.20+ on the 24.x line, run this from the examples repository root.
+
+```sh
+node --test examples/verify-pickup.test.mjs
+```
+
+Expect four passing tests. Each command runs in a separate process against a temporary SQLite database. The [first check](../examples/verify-pickup.mjs) reads the saved bytes before retrying. The three controls prove the check catches a lost request, a wrong file and extra work queued by a retry.
+
+To test your own worker, adapt the [four functions](../examples/verify-pickup.test.mjs) in a disposable test project. Use a fresh store, synthetic input and a known result digest. Let the submitting process exit before pickup. Give the worker the store location and leave it to discover the job ID. For an HTTP API, save the original status URL and read it before repeating the POST.
+
+This checks the final file and number of saved results. Two processes could still repeat the calculation. Test external effects such as sending email separately.
+
 ## See what happens when the worker stops
 
 With Node 24.20+ on the 24.x line, run this from the examples checkout. It needs no packages, network or account.
