@@ -85,6 +85,8 @@ The replay returns 202 even though the job finished. The change gets
 Press Ctrl-C in the first terminal to remove the socket. The saved invoice stays in
 `invoice-worker/first-job/requests.sqlite`. A fresh directory gives you an empty queue.
 
+Calling from Python? [Check the status code and the generated model](../python-invoice-client/README.md#handle-both-get-success-codes) for a pending or finished invoice.
+
 Prefer TypeScript? [Generate a client from the OpenAPI contract](../invoice-openapi/README.md#generate-a-typescript-client) and try both GET responses.
 
 ## Use it in an existing Node server

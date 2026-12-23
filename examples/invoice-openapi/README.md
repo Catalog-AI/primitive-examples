@@ -18,7 +18,14 @@ calls its Web handler, runs the real worker and reads the saved result. It
 checks the response examples, headers and data shapes without starting a server,
 installing packages or opening an existing queue.
 
+Calling from Python? [Generate a Python client](../python-invoice-client/README.md) and try a 1,000-item invoice over a private Unix socket.
+
 ## Generate a TypeScript client
+
+This example pins openapi-typescript and openapi-fetch. Their
+[maintainers have stopped new releases](https://github.com/openapi-ts/openapi-typescript/blob/7e922d10e2972f101bae2e9bf6128a1b4a1a7157/README.md).
+If you already use another generator, [start with the contract](#use-the-contract)
+and check how your client handles both 202 and 200.
 
 Start in the repository root in Bash or Zsh on macOS or Linux with npm 11.
 These commands copy the contract into a fresh folder, generate an unedited
