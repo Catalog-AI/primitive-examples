@@ -152,9 +152,14 @@ test("verify the FastAPI guide and its pinned GitHub metadata", (t) => {
     ].join("\n");
   }
   const previous = new URL("./fixtures/first-fastapi-worker-1.3.0.txt", import.meta.url);
-  const installed = render(file, rev, "82d2662d35f3321ffb36dd73153da7bdfe163e6d");
-  for (const pin of ["50db53f8d287480c61f5c3dd571ea19a34c8548e", "fd1b56840aad172ef34a35e027b53aaaa49294f1"]) {
-    writeFileSync(file, render(previous, pin, "be6190cc8e673dd48fa73b319e5187cfb8991e65"));
+  const waitGuide = new URL("./fixtures/first-fastapi-worker-1.4.0.txt", import.meta.url);
+  const installed = render(file, rev, "ec76cd3af23e59e2813c28c0413591e203389ba9");
+  for (const [fixture, pin, tree] of [
+    [previous, "50db53f8d287480c61f5c3dd571ea19a34c8548e", "be6190cc8e673dd48fa73b319e5187cfb8991e65"],
+    [previous, "fd1b56840aad172ef34a35e027b53aaaa49294f1", "be6190cc8e673dd48fa73b319e5187cfb8991e65"],
+    [waitGuide, "6a5f6e8ae0cab8fb157c0d2899f8afd0b7b78ff3", "82d2662d35f3321ffb36dd73153da7bdfe163e6d"],
+  ]) {
+    writeFileSync(file, render(fixture, pin, tree));
     const earlier = run(name + "@" + pin);
     assert.equal(earlier.status, 0, earlier.stderr);
     assert.notEqual(run(selected).status, 0, "A previous install cannot stand in for the current pin");
