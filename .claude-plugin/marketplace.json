@@ -10,9 +10,19 @@
       "source": "./plugins/primitive-systems",
       "description": "Choose a first TypeScript worker for Next.js, check delivery deadlines, estimate retry costs and investigate duplicate exports.",
       "version": "1.0.4"
+    },
+    {
+      "name": "first-worker",
+      "source": "./skills",
+      "description": "Build a Node.js CSV export that survives a restart or save a receipt for an approved Vercel AI SDK tool call.",
+      "skills": [
+        "./first-node-csv-worker",
+        "./approved-job-receipt"
+      ],
+      "license": "MIT"
     }
   ],
   "metadata": {
-    "description": "TypeScript background jobs, retry diagnosis and usage estimates for Next.js."
+    "description": "Plan TypeScript jobs, diagnose retries, build Node.js CSV workers and track approved AI SDK tool calls."
   }
 }
