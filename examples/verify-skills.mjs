@@ -30,7 +30,9 @@ const worker160Ref = "6f426ade07cccdab13e992e48a5dd99c4f54a741";
 const worker160 = implementation + "@" + worker160Ref;
 const worker161Ref = "d92ffdf158c1d4b8489da6ce2666380d10ac131e";
 const worker161 = implementation + "@" + worker161Ref;
-const workerRef = "dc3d891089a99230e4cf12d26c458ae566381e9a";
+const worker170Ref = "dc3d891089a99230e4cf12d26c458ae566381e9a";
+const worker170 = implementation + "@" + worker170Ref;
+const workerRef = "3a580cbc86d1ae1593cc221f2b6396f962a45d27";
 const pinnedWorker = implementation + "@" + workerRef;
 const legacyTag = implementation + "@skills-v1.0.1";
 const forecast = "first-fastapi-worker";
@@ -85,6 +87,13 @@ const githubCopies = new Map([
   }],
   [pinnedWorker, {
     ref: workerRef,
+    source: "1bb2031f4ec4594289dd3bd6c14ef9598c8330af5dc06a74a9a6a3ca89410bf0",
+    installed: "545254c79e8d25633337d9008f2d80f8bb796279798620cbfd7d8558f224a79e",
+    size: 10603,
+  }],
+  [worker170, {
+    ref: worker170Ref,
+    fixture: "1.7.0",
     source: "1ab2085a0d84f9d45926a73e9a673535f08243d76e45f57ddf394a499665b9ab",
     installed: "c524872b0a11a9fb14b2add798f7ded0f9816d590728eb434e9b8b74dd263672",
     size: 9898,
@@ -188,13 +197,13 @@ if (selection?.startsWith(forecast + "@")) {
     : new URL("./fixtures/first-fastapi-worker-" + copy.fixture + ".txt", import.meta.url));
   await checkCopies(forecast, bytes, "sha256:" + hash("sha256", bytes));
 }
-if ([implementation, legacyTag, previousWorker, releaseWorker, worker140, worker150, worker160, worker161, pinnedWorker].includes(selection)) {
+if ([implementation, legacyTag, previousWorker, releaseWorker, worker140, worker150, worker160, worker161, worker170, pinnedWorker].includes(selection)) {
   const dir = new URL("../skills/" + implementation + "/", import.meta.url);
   assert.deepEqual(await readdir(dir), ["SKILL.md"]);
   // Keep verifying earlier installs against their released source.
-  const bytes = await readFile(selection === pinnedWorker
-    ? new URL("SKILL.md", dir)
-    : new URL(`./fixtures/${implementation}-${copy.fixture}.txt`, import.meta.url));
+  const bytes = await readFile(copy.fixture
+    ? new URL(`./fixtures/${implementation}-${copy.fixture}.txt`, import.meta.url)
+    : new URL("SKILL.md", dir));
   await checkCopies(implementation, bytes, "sha256:" + hash("sha256", bytes));
 }
 const skills = offline ? [] : JSON.parse(await read(index + "/index.json")).skills;
