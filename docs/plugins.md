@@ -52,7 +52,7 @@ From a trusted project, preview the guide with [GitHub CLI](https://cli.github.c
 - Claude Code (`claude-code`) uses `.claude/skills/first-node-csv-worker/`.
 
 ```sh
-rev=3ef71ca704c01729cf5f52e17029252ef7c1c2fc
+rev=b96c2c8d94c9c7cdaf73ae0279e6864da6e80b3a
 skill=first-node-csv-worker
 client=codex
 gh skill preview primitivesystemsdev/examples "skills/$skill@$rev"
@@ -66,7 +66,7 @@ gh skill install primitivesystemsdev/examples "skills/$skill" --pin "$rev" --sco
 
 Run `gh skill list --scope project --agent "$client"` to check placement. If your editor shows a different guide, check for another `first-node-csv-worker` in `.cursor/skills`, `.opencode/skills` or `.claude/skills`.
 
-The guide includes a small TypeScript function, a sample input and the expected result for an empty project. With `--pin`, `gh skill update` skips this skill. In a new session, try “Show how to pick up my report after the caller exits. Use synthetic data and compare the saved result with the expected answer.”
+Try the TypeScript example in an empty project. The guide covers one job, a worker that keeps running while the app restarts and reading the result from a later request. With `--pin`, `gh skill update` skips this skill. In a new session, try “Show how to pick up my report after the caller exits. Use synthetic data and compare the saved result with the expected answer.”
 
 To check the installed guide and GitHub metadata, run this from an up-to-date checkout of the examples, replacing `../my-app` with your project. Keep the same shell for the variables above. To remove a fresh install, undo just the directory it created.
 
@@ -78,6 +78,7 @@ For an earlier GitHub CLI install, check its original selector in place of `"$sk
 
 | Installed from | Selector |
 | --- | --- |
+| The Node guide in `skills-v1.4.0` | `"$skill@3ef71ca704c01729cf5f52e17029252ef7c1c2fc"` |
 | The Node guide in `skills-v1.2.0` and `skills-v1.3.0` | `"$skill@264ef394656c39d15d70ad373f37b7743a7a31be"` |
 | The commit in the `skills-v1.1.0` guide | `"$skill@8f6e0a1c22a05813a5874589dac04fca12fd3eb0"` |
 | The commit in the `skills-v1.0.1` guide | `"$skill"` |
