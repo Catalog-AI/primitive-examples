@@ -99,12 +99,18 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
   const ref140 = "3ef71ca704c01729cf5f52e17029252ef7c1c2fc";
   assert.ok(guide.includes(ref140));
   const old = installed(guide140, ref140, "ce0a4a839e56888114d9c560313fcd58211ee9f5", true);
-  const current = installed(file, rev, "30c26e858cdd2ab0964edb6592fced5d1ee8e63c", true);
+  const guide150 = new URL("./fixtures/first-node-csv-worker-1.5.0.txt", import.meta.url);
+  const ref150 = "b96c2c8d94c9c7cdaf73ae0279e6864da6e80b3a";
+  assert.ok(guide.includes(ref150));
+  const from150 = installed(guide150, ref150, "30c26e858cdd2ab0964edb6592fced5d1ee8e63c", true);
+  const current = installed(file, rev, "ccfaa43df58a09b5ba8cab2898fda323058fa9f9", true);
+  writeFileSync(file, from150.replace("first-worker@0.5.0", "first-worker@0.6.0"));
+  assert.match(run(name + "@" + ref150).stderr, /differs from/);
   writeFileSync(file, old.replace("first-worker@0.4.0", "first-worker@0.5.0"));
   assert.match(run(name + "@" + ref140).stderr, /differs from/);
   writeFileSync(file, installed(file, releasedRef, releasedTree, true));
   assert.notEqual(run(name + "@" + releasedRef).status, 0);
-  writeFileSync(file, current.replace("first-worker@0.5.0", "first-worker@0.4.0"));
+  writeFileSync(file, current.replace("first-worker@0.6.0", "first-worker@0.5.0"));
   assert.match(run(selected).stderr, /differs from/);
   // New contents with the old pin and tree must still be rejected.
   writeFileSync(file, installed(guide140, previousRef, pinnedTree, true));
@@ -116,6 +122,7 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
     [name + "@" + previousRef, installed(pinned, previousRef, pinnedTree, true)],
     [name + "@" + releasedRef, installed(released, releasedRef, releasedTree, true)],
     [name + "@" + ref140, old],
+    [name + "@" + ref150, from150],
     [selected, current],
   ]) {
     writeFileSync(file, text);
