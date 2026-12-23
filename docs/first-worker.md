@@ -2,7 +2,18 @@
 
 A customer clicks **Export**, closes the tab and returns after a deploy. They should find their file. Start by saving the request and its owner before returning HTTP 202. Keep the request ID stable across retries.
 
-If the work can finish comfortably in the request, keep it there. A Node worker thread helps when a calculation blocks the event loop. If the work must survive the app stopping, save it somewhere the next process can find.
+Keep quick work in the request. If a calculation blocks the event loop and can stop with the app, consider a [Node worker thread](#would-a-worker-thread-be-enough). If a job runner you already operate can meet the deadline, start there.
+
+## Where will the worker run?
+
+| What you have | First test |
+| --- | --- |
+| A Node app on one machine with persistent disk | [Save a TypeScript request](#move-a-typescript-function-out-of-the-request), stop the caller and start the worker. On a VPS, keep one worker running with [systemd](../examples/own-function/systemd/README.md) or [PM2](../examples/own-function/pm2/README.md). |
+| A FastAPI app on one machine | [Generate a Python worker](../python/first_worker/README.md#create-an-editable-project). Stop FastAPI after the 202 and fetch the forecast at the same URL after restart. |
+| A serverless route and a long, self-contained TypeScript calculation | [Check the hosted limits](#choose-where-the-job-runs). With approval, [run a free export](hosted-export.md#try-the-export-without-cloning-the-repo) and verify the file after a retry. |
+| A job that has to query a live database or call an API while it runs | [Choose a networked runtime](compare.md). Time the reads separately before moving the calculation. |
+
+A local SQLite queue needs the app and worker to share the same persistent disk. It cannot recover requests from a discarded serverless filesystem. A hosted Primitive job runs a separately deployed bundle.
 
 ## Try a worker without cloning this repository
 
