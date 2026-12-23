@@ -7,20 +7,20 @@ Use Node 24.20+ on the 24.x line in a private local directory. The worker uses s
 ## Request a report and close the terminal
 
 ```sh
-node --test worker.test.mjs
-node worker.mjs request november 2026-11
+node --test worker.test.mjs &&
+node worker.mjs request november 2026-11 &&
 node worker.mjs status november
 ```
 
-The request creates `first-export.sqlite` and reports `pending`. Use a stable ID for a particular request. Repeating the first request is safe. Changing its month while keeping the same ID fails.
+The request creates `first-export.sqlite` and reports `pending`. Use a stable ID for a particular request. Repeating the first request is safe. Changing its month while keeping the same ID fails. Stop if the request fails. Looking up that ID alone can show a previous export.
 
 ## Finish the work in another process
 
 From the same directory, run
 
 ```sh
-node worker.mjs work november
-node worker.mjs status november
+node worker.mjs work november &&
+node worker.mjs status november &&
 node worker.mjs work november
 ```
 
@@ -37,10 +37,10 @@ To save a copy, choose a new filename. In Bash or Zsh, the following command ref
 Suppose the app saved the request and stopped before it could tell the worker which ID to use. The worker can find the oldest pending row in the same SQLite file.
 
 ```sh
-node worker.mjs request december 2026-12
-node worker.mjs request january 2027-01
-node worker.mjs work-next
-node worker.mjs work-next
+node worker.mjs request december 2026-12 &&
+node worker.mjs request january 2027-01 &&
+node worker.mjs work-next &&
+node worker.mjs work-next &&
 node worker.mjs work-next
 ```
 
@@ -57,8 +57,8 @@ Run the original tests before editing. If you plan to compare the TypeScript ver
 For a two-row export, set `rowCount` to `2` in `worker.mjs` and use a fresh ID. A completed ID still returns its saved result after a code change.
 
 ```sh
-node worker.mjs request small 2027-02
-node worker.mjs work small
+node worker.mjs request small 2027-02 &&
+node worker.mjs work small &&
 node worker.mjs csv small
 ```
 

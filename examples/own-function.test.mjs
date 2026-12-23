@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { appendFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, sep } from "node:path";
+import { dirname, join, sep } from "node:path";
 import { test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -212,6 +212,54 @@ for (const [extension, type] of [["ts", "module"], ["mjs", "module"], ["mts", "c
     printed(job(app, ["work-next"]), { status: "idle" });
   });
 }
+
+test("the printed shell walkthrough works on the requested ID and stops if the input changes", { skip: windows }, t => {
+  const { app, marker } = makeApp(t);
+  const setup = passed(init(app)).stdout;
+  const commands = setup.split("\n").filter(line => line.startsWith("  node first-job/")).join("\n");
+  assert.match(commands, /work-next --id demo-1/);
+  const replay = () => spawnSync("/bin/sh", ["-c", commands], {
+    cwd: app, env: { PATH: dirname(process.execPath) }, encoding: "utf8", timeout: 15_000,
+  });
+  passed(job(app, ["request", "other"], '{"values":[1]}'));
+  writeFileSync(join(app, "sample.json"), '{"values":[2,3]}');
+  assert.deepEqual(JSON.parse(passed(replay()).stdout.trim().split("\n").at(-1)), {
+    label: "Résumé ✓", total: 5,
+  });
+  printed(job(app, ["status", "other"]), { status: "pending" });
+
+  writeFileSync(join(app, "sample.json"), '{"values":[4,5]}');
+  const conflict = replay();
+  assert.equal(conflict.status, 1, conflict.stdout);
+  assert.equal(conflict.stdout, "");
+  assert.equal(readFileSync(marker, "utf8"), "imported\n");
+  printed(job(app, ["status", "other"]), { status: "pending" });
+});
+
+test("the generated Node walkthrough stops on conflicting input before pickup or retrieval", { skip: windows }, t => {
+  const { app, marker } = makeApp(t, "mts", "commonjs");
+  passed(init(app, "./src/report.mts#buildReport"));
+  const guide = readFileSync(join(app, "first-job", "README.md"), "utf8").split("## Queue work from Node")[1];
+  const [queue, reader, commands] = [...guide.matchAll(/```(?:js|sh)\n([\s\S]*?)\n```/g)].map(m => m[1]);
+  writeFileSync(join(app, "queue.mjs"), queue);
+  writeFileSync(join(app, "read-result.mjs"), reader);
+  const replay = () => spawnSync("/bin/sh", ["-c", commands], {
+    cwd: app, env: { PATH: dirname(process.execPath) }, encoding: "utf8", timeout: 15_000,
+  });
+
+  const input = '{"values":[2,3]}';
+  passed(job(app, ["request", "demo-1"], input));
+  writeFileSync(join(app, "sample.json"), '{"values":[4,5]}');
+  const conflict = replay();
+  assert.equal(conflict.status, 1, conflict.stdout);
+  assert.deepEqual(JSON.parse(conflict.stdout), { ok: false, outcome: "unknown" });
+  assertPending(app);
+  assert.equal(existsSync(marker), false);
+
+  writeFileSync(join(app, "sample.json"), input);
+  const lines = passed(replay()).stdout.trim().split("\n");
+  assert.deepEqual(JSON.parse(lines.at(-1)), { ok: true, value: { label: "Résumé ✓", total: 5 } });
+});
 
 // The control for .mts. Node reads the same source as CommonJS when it is .ts.
 test("a .ts ES module in a commonjs app does not load and stays pending", (t) => {
