@@ -109,7 +109,7 @@ calculation stays pending and can block later requests.
 ## Compare the same report with the TypeScript SDK
 
 This optional check uses the [SDK job](src/latency.ts) and the original
-[src/report.ts](src/report.ts). From a fresh `examples/own-function`,
+[src/report.ts](src/report.ts). From `examples/own-function`,
 install the public SDK in this directory only. The install needs npm registry
 access. The tests run offline without an account or a key.
 
@@ -124,6 +124,21 @@ cancellation before the calculation starts. The job accepts 1 to 1,000 durations
 between 0 and 3,600,000 ms. The same range applies to the budget.
 The job also rejects a region containing only whitespace, which the manifest
 length limits alone would accept.
+
+## Would the SDK job return the same result for a saved request?
+
+After finishing `sample-1` and installing the SDK above, review the job and its imports. From the directory that owns `first-job/`, use the original JSON file, including its final newline.
+
+```sh
+node compare-saved.mjs sample-1 latency < sample.json
+node --test compare-saved.check.mjs
+```
+
+Expect `"matchesSavedResult":true` and 64 bytes. The [comparison](compare-saved.mjs) reads that request without processing another queued request. It checks the input, original function digest, saved result, manifest and SDK parser. It runs the SDK job locally once and prints only the receipt summary. The [tests](compare-saved.check.mjs) show a useful difference. The local function accepts 1,001 durations. The SDK job caps them at 1,000.
+
+For your own trusted app, copy `compare-saved.mjs` into its root. Replace `sample-1` with a completed ID and `latency` with the name of your reviewed `NAME.ts` job and `NAME.json` manifest beside the original TypeScript function. Use a pure return value, synthetic input and a parser that preserves the input. This check supports closed records with all fields required, booleans and explicitly bounded numbers, integers, strings and arrays. It has a 30-second local cap. The job runs with your filesystem permissions.
+
+A match covers one input. Keep the worker local if it meets your deadline. If the work needs to finish while that machine is off, validate the bundle below before considering a hosted run.
 
 ## Validate the bundle offline
 
