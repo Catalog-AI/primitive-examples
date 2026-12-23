@@ -7,6 +7,7 @@ import plugin from "./index.js";
 import { checkJobInput, parseJobInput } from "primitive-background-job-examples/check-job-input";
 import packaged from "primitive-background-job-examples/server";
 import manifest from "primitive-background-job-examples/package.json" with { type: "json" };
+import worker from "../../examples/first-worker-package/manifest.json" with { type: "json" };
 
 test("the Git package exposes the same tool and includes its shared checker", () => {
   assert.equal(packaged, plugin);
@@ -16,6 +17,9 @@ test("the Git package exposes the same tool and includes its shared checker", ()
     "examples/check-job-input.d.mts",
     "examples/first-worker.mjs",
     "examples/function-worker.mjs",
+    "examples/own-function/serve.mjs",
+    "examples/function-client.mjs",
+    "examples/function-client.d.mts",
     "examples/first-job.md",
     "examples/hosted-export.mjs",
     "examples/worker-crash.mjs",
@@ -28,6 +32,13 @@ test("the Git package exposes the same tool and includes its shared checker", ()
     "examples/first-export/jobs/csv-export.ts",
     "examples/first-export/jobs/csv-export.json",
   ]);
+});
+
+test("the Git package includes the worker command and its npm payload", () => {
+  assert.equal(manifest.bin["primitive-first-worker"], worker.bin["primitive-first-worker"]);
+  for (const file of worker.files) {
+    assert.ok(manifest.files.includes(file), `The Git package omits ${file}`);
+  }
 });
 
 test("the installed server can use the checked value without reopening the sample", () => {
