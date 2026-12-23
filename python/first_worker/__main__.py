@@ -3,6 +3,7 @@
 import argparse
 import json
 import secrets
+import signal
 import socket
 import sqlite3
 import sys
@@ -11,7 +12,7 @@ from contextlib import closing
 from http.client import HTTPConnection, HTTPException
 from pathlib import Path
 
-from forecasts import _validated_output, connect, refresh
+from forecasts import _validated_output, connect, current, refresh
 from inventory_api import Stopped
 
 from . import local
@@ -65,10 +66,36 @@ def serve(*, background=False):
             return
 
 
-def work_approved():
+def _wait_for_approval(db, revision, deadline):
+    """Watch one local revision. Only the caller can approve it."""
+    print(
+        "Waiting for local approval. Press Ctrl+C to stop.", file=sys.stderr, flush=True
+    )
+    # Approval records intent and the receipt in separate transactions.
+    # We started at ready, so an unconfirmed state can be in flight.
+    while time.monotonic() < deadline:
+        state = current(db, 1, revision)["state"]
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
+        if state not in ("ready", "unconfirmed"):
+            return
+        time.sleep(min(0.5, remaining))
+    print(
+        "Approval wait expired. This worker started nothing. Check status.",
+        file=sys.stderr,
+    )
+    raise SystemExit(3)
+
+
+def work_approved(*, wait_for_approval=None):
     """Resume the same local request even if the API has stopped."""
     job = local.LocalJob(DATABASE)
     with closing(connect(DATABASE)) as db:
+        if wait_for_approval is not None:
+            deadline = time.monotonic() + wait_for_approval
+            # Avoid the default five-second lock wait during a short watch.
+            db.execute("PRAGMA busy_timeout = 100")
         session = db.execute("SELECT revision FROM demo_session").fetchone()
         if session is None:
             raise SystemExit("Run 'serve' in this directory first.")
@@ -76,6 +103,9 @@ def work_approved():
         # Use the same shop and receipt checks as GET. A background callback
         # might already have finished before the terminal worker starts.
         forecast = refresh(db, job, 1, revision)
+        if wait_for_approval is not None and forecast["state"] == "ready":
+            _wait_for_approval(db, revision, deadline)
+            forecast = refresh(db, job, 1, revision)
         if forecast["state"] == "pending":
             local.work(DATABASE, revision)
             forecast = refresh(db, job, 1, revision)
@@ -170,6 +200,10 @@ def wait_for_result(seconds):
     raise SystemExit(3)
 
 
+def _stop_worker(signum, frame):
+    raise SystemExit(128 + signum)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("action", choices=("serve", "approve-local", "work", "status"))
@@ -187,21 +221,39 @@ def main():
         help="With status, check until a final state (default: 60 seconds). Print "
         "only the result. Exit 0 on success, 3 at the deadline, 1 on other stops.",
     )
+    parser.add_argument(
+        "--wait-for-approval",
+        type=int,
+        metavar="SECONDS",
+        help="With work, wait 1 to 3600 seconds for one local approval. "
+        "Never submit. Exit 3 if the wait expires.",
+    )
     args = parser.parse_args()
     action = args.action
     if args.background_tasks and action != "serve":
         parser.error("--background-tasks requires serve")
     if args.wait is not None and (action != "status" or not 1 <= args.wait <= 3600):
         parser.error("--wait requires status and 1 to 3600 seconds")
+    if args.wait_for_approval is not None and (
+        action != "work" or not 1 <= args.wait_for_approval <= 3600
+    ):
+        parser.error("--wait-for-approval requires work and 1 to 3600 seconds")
     if action == "serve":
         serve(background=args.background_tasks)
     elif not DATABASE.is_file():
         raise SystemExit("Run 'serve' in this directory first.")
     elif action == "work":
+        if args.wait_for_approval:
+            previous = signal.signal(signal.SIGTERM, _stop_worker)
         try:
-            print(json.dumps(work_approved()))
+            print(json.dumps(work_approved(wait_for_approval=args.wait_for_approval)))
+        except KeyboardInterrupt:
+            raise SystemExit(130) from None
         except (sqlite3.Error, Stopped):
             raise SystemExit("Check the local database and current forecast.") from None
+        finally:
+            if args.wait_for_approval:
+                signal.signal(signal.SIGTERM, previous)
     elif args.wait is not None:
         try:
             wait_for_result(args.wait)

@@ -50,6 +50,16 @@ uv run python -m first_worker serve
 
 In another terminal in `my-worker`, run `uv run python -m first_worker status`. Follow the generated README to approve one forecast and finish it after shutdown. Edit `first_worker/app.py` to add your own routes.
 
+### Include the PDF script
+
+From the root of a checkout that includes the option, generate a fresh
+project with `uvx --isolated --from ./python primitive-forecast-init --with-pdf stock`.
+This adds `forecast_pdf.py` and ignores the generated `stock-risk.pdf` in Git.
+Follow the generated README to [start the worker before approval](PROJECT.md#start-the-worker-before-approval)
+or [export a finished report](PROJECT.md#save-a-pdf-with-the-api-stopped).
+The app still has the same dependencies. For an older project,
+[add the script separately](../forecast_pdf/README.md#add-one-file).
+
 ### Keep local edits with Copier
 
 Use [Copier](https://copier.readthedocs.io/en/stable/) with pip if you want to merge later template changes into your own Git project. Review [copier.yml](../../copier.yml) and the [tested template](https://github.com/primitivesystemsdev/examples/tree/413bce5ad749ee6f9542f24f99edb1efc0f61e5d/python). In Bash or Zsh, start outside existing workspaces.
@@ -117,6 +127,29 @@ Restart `.venv/bin/python -m first_worker serve` in terminal 1. In terminal 2, u
 ```
 
 The path stays the same even though the server picks a new loopback port. Expect `succeeded` with 49,415 stockout months and 1,319,085 units of total unmet demand. If you lose the POST response, check status first. An `unconfirmed` request needs review before any explicit retry.
+
+## Start the worker before approval
+
+From a checkout where `python3 -m first_worker work --help` lists
+`--wait-for-approval`, start the API as above and check that the forecast
+is `ready`. In a separate terminal in the same `python` directory, run
+
+```sh
+python3 -m first_worker work --wait-for-approval 60
+```
+
+Leave it open. When ready, approve once from terminal 2. The worker reads
+SQLite locally, so the API can stop after the 202.
+It prints the result JSON and exits after this one revision. A completed
+revision returns its saved result. Keep `--background-tasks` off and run
+only one worker.
+
+Choose 1 to 3,600 seconds to observe approval. The calculation can finish later.
+Exit 3 means this worker started nothing before the deadline. Check status
+before deciding whether to run `work` again. Ctrl+C or SIGTERM stops the
+worker. It never approves or retries. Older pinned projects still support
+the original `work` step. The separate `status --wait` command only reads
+HTTP status.
 
 ## Can FastAPI BackgroundTasks pick up the job?
 

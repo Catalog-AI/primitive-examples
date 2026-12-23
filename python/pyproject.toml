@@ -24,6 +24,7 @@ only-include = [
     "first_worker/local.py",
     "first_worker/scaffold.py",
     "first_worker/PROJECT.md",
+    "forecast_pdf/forecast_pdf.py",
     "forecast_routes.py",
     "forecasts.py",
     "inventory_api.py",

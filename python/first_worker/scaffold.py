@@ -16,7 +16,7 @@ APP_FILES = (
 )
 
 
-def project_files():
+def project_files(*, with_pdf=False):
     package = distribution("primitive-fastapi-forecast-demo")
     files = {name: package.locate_file(name).read_bytes() for name in APP_FILES}
     license_text = package.read_text("licenses/LICENSE")
@@ -32,17 +32,27 @@ classifiers = ["Private :: Do Not Upload"]
 requires-python = {json.dumps(package.metadata["Requires-Python"])}
 dependencies = {json.dumps(package.requires)}
 """.encode()
+    if with_pdf:
+        script = package.locate_file("forecast_pdf/forecast_pdf.py")
+        files["forecast_pdf.py"] = script.read_bytes()
+        files[".gitignore"] += b"stock-risk.pdf\n"
     return files
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("directory", type=Path)
-    folder = parser.parse_args().directory
+    parser.add_argument(
+        "--with-pdf",
+        action="store_true",
+        help="Include forecast_pdf.py. Only building a PDF needs ReportLab.",
+    )
+    args = parser.parse_args()
+    folder = args.directory
     if folder.parent != Path(".") or folder.name in ("", ".."):
         parser.error("Choose a new folder name in the current directory.")
 
-    files = project_files()
+    files = project_files(with_pdf=args.with_pdf)
     try:
         folder.mkdir(mode=0o700)
     except FileExistsError:
