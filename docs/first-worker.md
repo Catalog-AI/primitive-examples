@@ -41,6 +41,12 @@ The tests call the handler with Web `Request` objects and use a temporary SQLite
 
 [Connect the handler to your server](../examples/invoice-job/route.md) using the signed-in owner's ID. After a lost reply, repeat the POST with the same owner, ID and amounts in order. A 409 confirms a conflict. Do not poll that ID for a new invoice. A 503 means the save is unconfirmed. Send the same POST again. A GET by ID alone could return an older result.
 
+### Serve the invoice from your app
+
+With a plain Node server, [connect the handler to node:http](../examples/invoice-http/README.md#use-it-in-an-existing-node-server). You can [try the HTTP flow with curl](../examples/invoice-http/README.md#try-it-with-curl) over a private socket before adding a public route. Your app authenticates the caller on POST and GET.
+
+If your team generates clients, [try the invoice OpenAPI contract](../examples/invoice-openapi/README.md#generate-a-typescript-client). A successful GET can mean the job is still pending (202) or the total is available (200).
+
 ### Save an invoice request
 
 The tests leave your queue untouched. To keep a request, stay in `invoice-worker/`. Check the input without running the function. Expect `"ok":true` for `[50, 75, 125]`. This checks JSON and number precision. For example, `[-1]` is valid JSON but the report rejects negative amounts.

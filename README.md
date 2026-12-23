@@ -17,6 +17,8 @@ node --test route.test.mjs
 
 The [recovery test](docs/first-worker.md#recover-a-lost-http-reply) drops a reply and reads the saved result from another process. It uses a temporary queue. To keep a request, [finish one invoice after a restart](docs/first-worker.md#save-an-invoice-request).
 
+Using an existing API? [Connect a plain Node server and try it with curl](examples/invoice-http/README.md), or [generate a TypeScript client](examples/invoice-openapi/README.md#generate-a-typescript-client) that handles both pending and completed results.
+
 **Have a function you want to run after the caller exits?** [Try it with a TypeScript report](examples/own-function/README.md). The test below saves one request in SQLite, lets another process find it and checks every byte against the direct call. From this checkout, use Node 24.20+ on 24.x. No install or account required.
 
 ```sh
