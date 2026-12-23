@@ -13,6 +13,15 @@ jobs:
         with:
           node-version: 24.20.0
           package-manager-cache: false
+      - name: Verify the report worker's systemd user unit without starting a service
+        run: |
+          set -eu
+          root="$(mktemp -d "$RUNNER_TEMP/report app.XXXXXX")"
+          cp -R examples/own-function/src "$root/"
+          cd "$root"
+          node "$GITHUB_WORKSPACE/examples/first-worker.mjs" --init --from './src/report.ts#buildReport'
+          node "$GITHUB_WORKSPACE/examples/own-function/systemd/unit.mjs" > report-worker.service
+          XDG_RUNTIME_DIR="$(mktemp -d)" systemd-analyze --user verify "$root/report-worker.service"
       - run: npm test
       - run: node --test examples/hosted-export.test.mjs
       - run: node examples/compare-cost.mjs
