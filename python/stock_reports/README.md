@@ -1,0 +1,60 @@
+# Export a staff member's stock forecasts from Django admin
+
+A buyer selects a saved stock count, authorizes a forecast and returns later for the CSV. If a surrounding transaction rolls back, no submission leaves Django. The CSV can combine completed snapshots but must belong to one signed-in user.
+
+## Try the admin actions offline
+
+From the repository root with Python 3.12+ and SQLite, run the following in a fresh environment.
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install --only-binary=:all: Django==6.1.4
+cd python
+../.venv/bin/python -B -m django test stock_reports --settings=stock_reports.test_settings -v 2
+```
+
+The tests submit real admin forms through Django's test client. A local fixture supplies the Jobs responses. No server, login, key or network is needed after installation. The tests lose a reply, repeat the same request, check a completed calculation and read the CSV. They also change permissions before commit, roll back a transaction and try adding a second owner's row to an export.
+
+A successful row for item 42 has these columns. The capture time varies.
+
+```csv
+item,captured,stock,trials,stockouts,shortfall
+42,2026-01-01T00:00:00+00:00,300,100000,49415,1319085
+```
+
+## Use it in a development app
+
+1. Keep `stock_reports`, [forecasts.py](../forecasts.py) and [inventory_api.py](../inventory_api.py) on your Python import path. Add `stock_reports` to the installed apps of a Django project with admin, authentication, CSRF protection and messages enabled. Use the project's settings and default database. The bundled test settings are for isolated tests only.
+2. Generate and review the app's migration with `python manage.py makemigrations stock_reports`, then apply it to your development database with `python manage.py migrate`.
+3. To run the [TypeScript inventory job](../../jobs/inventory.ts), follow the [development project setup](../README.md#connect-a-development-project) and check the estimate. In your server settings, construct the client from the reviewed version and a read and run key. The tests inject a fixture in its place.
+
+```python
+import os
+
+from inventory_api import Inventory, Target
+
+INVENTORY_API = Inventory(
+    Target(os.environ["INVENTORY_WORKSPACE"], os.environ["INVENTORY_PROJECT"],
+           os.environ["INVENTORY_VERSION"]),
+    os.environ["JOBS_API_KEY"],
+)
+```
+
+Capture the approved owner's stock from your own database in the transaction that records the count. The app must check access to the item. Each call creates a new snapshot and independent request key. Keep the saved report ID with the count and reuse it for recovery.
+
+```python
+from stock_reports.models import StockReport
+
+report = StockReport.capture(owner=request.user, item=42, stock=300)
+```
+
+Treat each snapshot as immutable. Keep corrections in new rows. The report is historical, so its capture time matters. Ownership here is the staff user. Applications with team membership or delegated access need to check those permissions again on each operation.
+
+## Run, recover and download
+
+- Grant view access to staff who can download their completed reports. Grant change access only to those allowed to spend project credit. The admin offers no form for editing a snapshot.
+- Select **one** row and choose **Start or retry one forecast**. Only the stock, seed and trial count go into the calculation. The private request key is sent separately. A new run can consume credit.
+- **Check one forecast** reads an existing run. If the state is `unconfirmed`, inspect Runs first. Only retry the same row within an hour when a late start is acceptable. An unconfirmed request may already be running.
+- Select up to 120 completed rows and choose **Download completed forecasts as CSV**. A mixed selection containing an unavailable row is refused. Django builds the file locally from validated numbers.
+
+[transaction.on_commit](https://docs.djangoproject.com/en/6.1/topics/db/transactions/#performing-actions-after-commit) discards the callback on rollback. The callback runs synchronously after commit and can add request latency. A process exit can prevent it from running. Inspect the saved row before retrying. For guaranteed unattended dispatch, use a durable outbox and reconciler. For small calculations, keep the computation local.

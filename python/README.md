@@ -6,6 +6,8 @@ Save the stock revision and a private request key in the app database **before**
 
 Use this pattern when a Python server calls an existing TypeScript calculation. For small models, run them locally. For work that needs Python libraries, a GPU or live database access, use a worker with those capabilities. [FastAPI's background tasks](https://fastapi.tiangolo.com/tutorial/background-tasks/#caveat) work well for small tasks in the serving process. Primitive runs isolated JavaScript and TypeScript with [bounded JSON and no outbound network](https://primitivesystems.dev/limits).
 
+Using Django admin? [Wait for commit before submitting and export selected reports as CSV](stock_reports/README.md).
+
 ## Reproduce the lost reply offline
 
 From a checkout of this repository, run the [standard library tests](test_forecasts.py) with Python 3.11 or later and SQLite support. No account, network, Node installation or payment is needed.
