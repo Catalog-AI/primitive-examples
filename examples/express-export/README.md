@@ -2,6 +2,8 @@
 
 An Express 5 route saves a month in SQLite before returning HTTP 202. Stop Express and let the [generated worker](../first-worker-package/README.md) find the request. Restart the API and download the result with the original request key.
 
+Building a client? [Import the OpenAPI 3.1 contract](CONTRACT.md) to try the three routes. If the API stops before you get a reply, check the saved key before sending another request.
+
 ## Watch the worker finish after Express exits
 
 Use Node 24.20+ on 24.x and npm 11. From the repository root run
