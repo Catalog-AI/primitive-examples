@@ -1,0 +1,23 @@
+{
+  "name": "nest-schedule-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test dist/schedule.test.js"
+  },
+  "engines": { "node": ">=24.20.0 <25" },
+  "dependencies": {
+    "@nestjs/common": "12.7.6",
+    "@nestjs/core": "12.7.6",
+    "@nestjs/locks": "1.0.1",
+    "@nestjs/schedule": "12.0.5",
+    "@primitivesystemsdev/sdk": "0.2.1",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "typescript": "5.9.3"
+  }
+}

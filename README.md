@@ -80,6 +80,7 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 | Let a customer close the tab and download a report after a deploy | [Next.js SaaS Starter and Postgres proof](saas-starter/README.md) · [Owner-only downloads](docs/private-downloads.md) |
 | Run a 20-minute TypeScript job twice a month | [Cloud Run Jobs and Primitive Systems, including a private CSV](docs/typescript-cloud-run-jobs.md) |
 | Save a CPU-intensive Node.js calculation to Postgres | [Reject an outdated forecast and let only one of two retries write](docs/inventory.md#save-a-background-job-result-to-postgres) |
+| What if my NestJS cron job loses the reply? | [Hand off a packing forecast between two schedulers without an automatic retry](examples/nest-schedule/README.md) |
 | Recover missed daily reports after a cron outage | [Replay three dated forecasts, lose a reply and check the complete CSV](docs/daily-inventory.md) · [Handle duplicate Vercel Cron requests](docs/daily-inventory.md#how-do-i-call-this-from-vercel-cron) |
 | Check a long-running report from GitHub Actions | [Preview an inventory CSV offline, hand off the run ID and verify the result in a later job](examples/inventory-action/README.md) |
 | Run a Monte Carlo inventory simulation | [Check 100,000 synthetic months and estimate a longer run](docs/inventory.md) |
