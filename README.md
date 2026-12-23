@@ -5,7 +5,7 @@
 **Building your first background worker?** [Try a TypeScript invoice route](docs/first-worker.md#start-without-a-function) that returns HTTP 202 before a worker finishes. Start in an empty private folder with Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. npm downloads the CLI. No checkout, account or web server required.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.1 --init --example &&
 cd invoice-worker
 ```
 
@@ -28,7 +28,7 @@ node --test examples/own-function/worker.test.mjs
 To use your own code, choose a trusted, pure ESM export. Replace the path and name below with yours. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Run this from the package that owns the file. npm downloads the CLI on first use.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.0 --init --from ./src/report.ts#buildReport
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.1 --init --from ./src/report.ts#buildReport
 ```
 
 This creates `first-job/` without importing your function or editing your caller. If setup succeeds, [save one request and finish it in another terminal](docs/first-worker.md#save-and-finish-one-request). For a retry, send the same ID and identical JSON bytes. Use a new ID for changed input.
@@ -249,7 +249,7 @@ For a pinned copy, review the [1.0.4 plugin ZIP and SHA-256 checksum](https://gi
 
 [Review the Node skill](skills/first-node-csv-worker/SKILL.md). Start with the editable TypeScript example, your own function or a CSV export. For Python, [install the FastAPI skill](docs/plugins.md#try-a-first-fastapi-worker).
 
-**For a specific version**, [preview and install the pinned Node guide](docs/plugins.md#build-a-first-csv-export-worker) with GitHub CLI. Without a GitHub login on the project machine, [copy one guide from the 1.7.0 release](docs/offline-skills.md).
+**For a specific version**, [preview and install the pinned Node guide](docs/plugins.md#build-a-first-csv-export-worker) with GitHub CLI. Without a GitHub login on the project machine, [transfer one reviewed guide offline](docs/offline-skills.md).
 
 **For a project copy with the skills CLI**, select the repository and skill by name. This gets the current guide from GitHub. Check for an existing copy first. Run this from a trusted project, changing `codex` to your client.
 

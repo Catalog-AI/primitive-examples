@@ -15,49 +15,61 @@ The sample worker is a Python process on the same machine as FastAPI.
 
 ## Run the sample
 
-Use Python 3.11+, uv and Git. [Review the pinned source](https://github.com/primitivesystemsdev/examples/tree/835102e4cc923c1a227e8373bdd17cffe2340f5c/python) and check that the developer wants to download it and install the dependencies. The commit pins the example source only. Start in a private directory outside the app and any uv workspace. Use a new name if `my-worker` exists. Run each step separately and stop if it fails. If the developer wants a PDF, insert `--with-pdf` before `my-worker` in the first command. The first build installs ReportLab separately.
+For an existing request, [recover in the original project](#recover-without-a-second-request). For a new sample on macOS or Linux, use Python 3.11+ with SQLite, uv, `shasum` and Bash or Zsh.
+
+Confirm the developer wants to download the sample and install dependencies. Review the [source](https://github.com/primitivesystemsdev/examples/tree/db3a27deae01b0d5a84c44f75953ffe00c5deb88/python). Download [the wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-db3a27de/primitive_fastapi_forecast_demo-0.0.0-py3-none-any.whl) into a new private directory outside the app and any uv workspace. From there, check it against this trusted guide. Stop on failure. For a PDF, put `--with-pdf` before `my-worker`.
 
 ```sh
-uvx --isolated --from 'git+https://github.com/primitivesystemsdev/examples.git@835102e4cc923c1a227e8373bdd17cffe2340f5c#subdirectory=python' primitive-forecast-init my-worker
-cd my-worker
+wheel=primitive_fastapi_forecast_demo-0.0.0-py3-none-any.whl
+printf '%s  %s\n' 'c4546ccfcb13d163fe56141fc0017ef5c3bf761082884775e7db217ca7f622fe' "$wheel" |
+  shasum -a 256 -c - &&
+  env -u PYTHONPATH -u PYTHONHOME uvx --isolated --from "./$wheel" primitive-forecast-init my-worker
 ```
 
-If the app only needs a Python function, skip FastAPI. Follow “Run the worker without HTTP” in the generated `README.md`. Save the revision before asking for approval. With approval, run the worker after the caller exits, then read the result using that revision. Stop here. Use a fresh directory to try the HTTP example because both paths use the same SQLite file.
+After setup succeeds, open `my-worker` in both terminals. Keep `first-worker.sqlite` private. It holds both local grants. For Python without a server, follow “Run the worker without HTTP” in the generated README and stop here. Use a fresh project for each path.
 
-For FastAPI, confirm the developer wants to start a local server. To use the separate worker, run the following command in the first terminal. For the [BackgroundTasks test](#test-backgroundtasks), use the command in that section instead.
+For FastAPI, install once in the new project. Use `.venv/bin/python` throughout this walkthrough, even if the generator suggests `uv run`.
 
 ```sh
-uv run python -m first_worker serve
+uv venv .venv &&
+  uv pip install --python .venv/bin/python --only-binary :all: -r pyproject.toml
 ```
 
-Keep `first-worker.sqlite` private because it holds both demo grants.
-
-For a worker that starts before approval, use [Wait for one approval](#wait-for-one-approval) below instead of the manual pickup. Otherwise, in a second terminal in `my-worker`, run `status` and expect `ready` with 300 units. Run `approve-local` only when the developer approves this synthetic calculation.
+With permission to start the local API, run this in terminal 1. For the [BackgroundTasks test](#test-backgroundtasks), use that section’s server command instead.
 
 ```sh
-uv run python -m first_worker status
-uv run python -m first_worker approve-local
+.venv/bin/python -E -m first_worker serve
 ```
 
-Expect HTTP 202 and note the `Location`. Wait at least five seconds. Run `status` at the same path. A GET can return HTTP 200 while the body still says `pending`. Check the state. Stop the API with Ctrl+C, then run the worker.
+In terminal 2, wait for startup and check the stock.
 
 ```sh
-uv run python -m first_worker work
+.venv/bin/python -E -m first_worker status
 ```
 
-Start `serve` again in the first terminal. Wait for the API to start and honor the last `Retry-After` before running `status` in the second. Require `succeeded` at the original path with 49,415 stockouts and 1,319,085 units of unmet demand. Stop the demo server when done. If the result differs, investigate before sending another request.
+Require `ready` with 300 units. Save the GET path and its last segment, the revision, **before approval**. For a worker that starts first, follow [Wait for one approval](#wait-for-one-approval) instead. Otherwise run the next command once, only with the developer’s approval for this calculation.
+
+```sh
+.venv/bin/python -E -m first_worker approve-local
+```
+
+Expect HTTP 202 with the same path in `Location`. For a lost or uncertain reply, switch to [recovery](#recover-without-a-second-request). Wait for `Retry-After` (five seconds), then repeat `status`. For manual pickup, require HTTP 200 with `pending`. Stop the API with Ctrl+C and run this in terminal 2.
+
+```sh
+.venv/bin/python -E -m first_worker work
+```
+
+Restart `serve` in terminal 1. Check `status` after the last retry interval. Require `succeeded` at the saved path with 49,415 stockouts and 1,319,085 units of unmet demand. Stop the demo server.
 
 ## Wait for one approval
 
-Keep the API running without `--background-tasks`. In a second terminal in `my-worker`, check that `uv run python -m first_worker status` says `ready` for 300 units. Start one worker.
+After saving the ready revision, leave the API running without `--background-tasks`. In terminal 2, run
 
 ```sh
-uv run python -m first_worker work --wait-for-approval 60
+.venv/bin/python -E -m first_worker work --wait-for-approval 60
 ```
 
-Show the stock count to the developer. Only with approval, run `uv run python -m first_worker approve-local` in a third terminal in the project. Keep the 202 status path. The worker can finish after the API stops. Exit 3 means the wait expired. Check status before deciding whether to start a worker again. Never approve twice to restart pickup.
-
-After the worker exits, restart the API if needed. Honor `Retry-After` and require `succeeded` at the same path with 49,415 stockouts and 1,319,085 units of unmet demand. Stop the demo server when done.
+Only after the developer approves, run `.venv/bin/python -E -m first_worker approve-local` once in a third terminal in the project. Check the 202 path. If the reply is lost, follow [recovery](#recover-without-a-second-request). Worker exit 3 means pickup timed out. Check status before starting another worker. Never approve twice to restart pickup. Verify the same result as above.
 
 ## Save an optional PDF
 
@@ -65,29 +77,34 @@ For the original stock example with `--with-pdf`, wait for success and the worke
 
 ## Wait from a script
 
-Plain `status` checks once. If a worker is already picking up the approved job, leave the API running, wait for the last `Retry-After` interval to pass and run this from the project.
+With the API and a worker running, honor the last `Retry-After`, then run
 
 ```sh
-uv run python -m first_worker status --wait 60
+.venv/bin/python -E -m first_worker status --wait 60
 ```
 
-It sends a GET immediately and uses the server’s delay for later checks. It never schedules or runs work. Keep `approve-local` out of the script.
-
-- Exit 0 prints just the result JSON to stdout. Check the same two numbers.
-- Exit 3 means there was no final answer in the polling window. Check again without approving another job.
-- Exit 1 means the API was unreachable or the response needs attention. Check `status` before continuing.
+This only sends GETs. Exit 0 prints the result JSON. Exit 3 means the deadline passed. Exit 1 needs review. Never put approval in the polling script.
 
 ## Recover without a second request
 
-- If the API stopped, the request stays in SQLite. `work` runs without the API. Restart `serve` before using `status`. Restarting rotates the read grant, so start any interrupted `--wait` again.
-- If the worker stopped before saving, the request stays `pending`. Run `work` again. It starts from the beginning.
-- If the approval reply was lost, check `status` before approving again. Stop and review if it says `unconfirmed`.
+Stop the API and worker. Return to the **original** FastAPI project. Substitute its original interpreter for `.venv/bin/python` if different. Never replace files or approve again to recover a reply.
 
-`status` never runs the calculation, even with `--wait`. `work` finishes a pending request or returns its saved result. SQLite holds the state and the developer starts the worker. This sample has no automatic restart.
+Check `.venv/bin/python -E -m first_worker --help`. If `receipt` is missing, restart the API, use the original `status` command and stop for review on `unconfirmed`. Otherwise run
+
+```sh
+.venv/bin/python -E -m first_worker receipt
+```
+
+This reads the saved state without refreshing it. Require the revision saved before approval. Stop if it differs, approval is uncertain or any command fails.
+
+- For `succeeded`, stop pickup. Restart the API and use `status` to read the result.
+- For `pending`, skip recovery. With the worker stopped, run `.venv/bin/python -E -m first_worker work` once, then restart the API and check `status`.
+- Only for `unconfirmed` with verified approval and unchanged files, replace `REVISION` with that exact revision and run `.venv/bin/python -E -m first_worker receipt --recover REVISION`. This links an existing acceptance. Exit 0 can mean it was already linked. Follow the returned state above. If recovery fails, stop.
+- For `ready` after an uncertain approval or any other state, stop and review.
 
 ## Test BackgroundTasks
 
-In a fresh project, run `uv run python -m first_worker serve --background-tasks` instead of plain `serve` and approve once as above. Wait at least five seconds, then run `status` or `status --wait`. Expect success after the callback completes without running `work` yourself. Stop the server when done.
+In a fresh project with the same environment setup, run `.venv/bin/python -E -m first_worker serve --background-tasks` instead of plain `serve` and approve once as above. Wait at least five seconds, then run `status` or `status --wait`. Expect success after the callback completes without running `work` yourself. Stop the server when done.
 
 The callback runs in the API process. An abrupt stop can lose it, and restarting the API won't resume it. If it is still pending after the callback stopped, run `work` to finish the saved request. Ctrl+C may wait for the callback, so it doesn't test a crash. Keep sustained CPU work out of the API process.
 
@@ -102,7 +119,7 @@ Older projects may have no saved calculation version. Use their original reviewe
 Before starting the API in a new project, open `first_worker/local.py`. Use `-B` when trying a known input to avoid writing a Python cache between edits.
 
 ```sh
-uv run python -B -c '
+.venv/bin/python -E -B -c '
 from first_worker.local import calculate
 print(calculate(300))'
 ```
@@ -114,3 +131,11 @@ Expect 100,000 trials, 49,415 stockouts and 1,319,085 units of unmet demand. Cha
 The example validates three integer fields for this forecast. It is specific to that calculation. Read `forecasts.py` and `forecast_routes.py` before adapting it to a different input or result. Agree on the changes before editing the app. Keep its database, auth and review process. Replace both demo grants with an owner check on every read and approval for the exact request. Save the request before returning 202 and decide who runs the worker.
 
 Two workers can repeat a calculation, so keep external effects out. No hosted run is needed. Report what ran, the files changed and what remains untested.
+
+## Reproduce the earlier Git project
+
+Only to reproduce the [older sample](https://github.com/primitivesystemsdev/examples/tree/835102e4cc923c1a227e8373bdd17cffe2340f5c/python), substitute this for the wheel setup. It requires Git and lacks `receipt`.
+
+```sh
+uvx --isolated --from 'git+https://github.com/primitivesystemsdev/examples.git@835102e4cc923c1a227e8373bdd17cffe2340f5c#subdirectory=python' primitive-forecast-init my-worker
+```

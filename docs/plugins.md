@@ -23,7 +23,7 @@ For an [editable app](../python/first_worker/README.md#create-an-editable-projec
 In a trusted project, preview the skill using GitHub CLI 2.94.0. Set `client` to `codex`, `github-copilot`, `cursor`, `opencode`, `claude-code` or [`kiro-cli`](#use-a-worker-in-kiro-cli).
 
 ```sh
-rev=25fed65ceb413ca22fd320588ea12ecb456d1f66
+rev=534e444b6ec5ee6e6693484d974293cac0628af3
 skill=first-fastapi-worker
 client=codex
 gh skill preview primitivesystemsdev/examples "skills/$skill@$rev"
@@ -46,6 +46,7 @@ For a previous install, keep `rev` set to its original full commit. Open the rel
 
 | Earlier FastAPI guide | Commit |
 | --- | --- |
+| Editable Python project from Git | [`25fed65c`](https://github.com/primitivesystemsdev/examples/tree/25fed65ceb413ca22fd320588ea12ecb456d1f66/skills/first-fastapi-worker) |
 | Worker that waits for approval and an optional PDF | [`148c67dd`](https://github.com/primitivesystemsdev/examples/tree/148c67ddc86b4c6aad49a8094ce1ce98913b7b82/skills/first-fastapi-worker) |
 | Standalone Python worker | [`6c2f9ded`](https://github.com/primitivesystemsdev/examples/tree/6c2f9ded1c57ded2e94e6a9c85f4452219f444d8/skills/first-fastapi-worker) |
 | Bounded status wait | [`6a5f6e8a`](https://github.com/primitivesystemsdev/examples/tree/6a5f6e8ae0cab8fb157c0d2899f8afd0b7b78ff3/skills/first-fastapi-worker) |
@@ -53,6 +54,8 @@ For a previous install, keep `rev` set to its original full commit. Open the rel
 | First FastAPI guide | [`50db53f8`](https://github.com/primitivesystemsdev/examples/tree/50db53f8d287480c61f5c3dd571ea19a34c8548e/skills/first-fastapi-worker) |
 
 Try asking “Start the worker before I approve the forecast. Can I stop FastAPI after the 202 and still download the PDF? Show the steps before installing anything.” On a status check, HTTP 200 can still mean `pending`. Check the body for `succeeded` and compare the result with the direct call.
+
+If the approval reply is lost, [check the local receipt](../skills/first-fastapi-worker/SKILL.md#recover-without-a-second-request) in the original project. Keep the revision you saved before approval. Stop if it changed or if you cannot confirm approval.
 
 ## Build a first CSV export worker
 
@@ -69,7 +72,7 @@ From a trusted project, preview the guide with [GitHub CLI](https://cli.github.c
 - [Kiro CLI](#use-a-worker-in-kiro-cli) (`kiro-cli`) uses `.kiro/skills/first-node-csv-worker/`.
 
 ```sh
-rev=3a580cbc86d1ae1593cc221f2b6396f962a45d27
+rev=534e444b6ec5ee6e6693484d974293cac0628af3
 skill=first-node-csv-worker
 client=codex
 gh skill preview primitivesystemsdev/examples "skills/$skill@$rev"
@@ -95,6 +98,7 @@ For an earlier GitHub CLI install, check its original selector in place of `"$sk
 
 | Installed from | Selector |
 | --- | --- |
+| The Node guide in `skills-v1.8.0` | `"$skill@3a580cbc86d1ae1593cc221f2b6396f962a45d27"` |
 | The Node guide in `skills-v1.7.0` | `"$skill@dc3d891089a99230e4cf12d26c458ae566381e9a"` |
 | The Node guide in `skills-v1.6.1` | `"$skill@d92ffdf158c1d4b8489da6ce2666380d10ac131e"` |
 | The Node guide in `skills-v1.6.0` | `"$skill@6f426ade07cccdab13e992e48a5dd99c4f54a741"` |
@@ -133,7 +137,7 @@ copilot skill list
 
 If the guide is already installed, skip to verification. For a fresh project
 with no copy, review [the single Markdown file](../skills/first-node-csv-worker/SKILL.md)
-from [skills-v1.8.0](https://github.com/primitivesystemsdev/examples/blob/skills-v1.8.0/skills/first-node-csv-worker/SKILL.md).
+from [the pinned commit](https://github.com/primitivesystemsdev/examples/blob/534e444b6ec5ee6e6693484d974293cac0628af3/skills/first-node-csv-worker/SKILL.md).
 Use [Copilot's project install](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference#managing-skills-non-interactively)
 with the **file**. Passing a directory registers a custom source instead.
 
@@ -158,7 +162,7 @@ and review any duplicate, disabled or changed copy before proceeding.
 The CLI listing cannot confirm what an existing session has loaded.
 
 In a fresh session, try `/first-node-csv-worker` and ask to test the
-[0.8.0 invoice example](first-worker.md#recover-a-lost-http-reply) after a
+[0.8.1 invoice example](first-worker.md#recover-a-lost-http-reply) after a
 lost HTTP reply. Ask to see the commands before any downloads or file creation.
 
 ## Use a worker in Kiro CLI

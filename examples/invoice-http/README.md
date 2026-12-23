@@ -31,7 +31,7 @@ pwd
 
 If you only copied `server.mjs`, put it in a new private directory. From there,
 with npm 11 and permission to download the package, run
-`npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.0 --init --example`
+`npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.1 --init --example`
 instead of the checkout commands.
 
 After setup succeeds, stay beside `server.mjs`. Review `invoice-worker/report.mts`
