@@ -1,0 +1,11 @@
+{
+  "id": "first-worker",
+  "version": "1.0.0",
+  "name": "First background worker with Node.js and SQLite",
+  "description": "For an empty folder. Save an export request, close the terminal and finish the CSV in a new process. Includes an editable worker and offline tests in first-export/.",
+  "documentationURL": "https://github.com/primitivesystemsdev/examples/tree/main/examples/devcontainers",
+  "licenseURL": "https://github.com/primitivesystemsdev/examples/blob/main/LICENSE",
+  "publisher": "Primitive Systems",
+  "keywords": ["background worker", "CSV export", "retries", "idempotency"],
+  "platforms": ["Node.js", "SQLite"]
+}
