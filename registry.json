@@ -1,0 +1,56 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "primitive-examples",
+  "homepage": "https://github.com/primitivesystemsdev/examples",
+  "items": [
+    {
+      "name": "ai-sdk-chat",
+      "type": "registry:item",
+      "title": "Approve an inventory simulation in AI SDK Chat",
+      "description": "Ask once, run a local SQLite worker and reopen the result. Requires an AI SDK 7 React app. Reserve an empty inventory-chat/ directory first.",
+      "files": [
+        {
+          "path": "examples/ai-sdk-chat/.gitignore",
+          "type": "registry:file",
+          "target": "~/inventory-chat/.gitignore"
+        },
+        {
+          "path": "LICENSE",
+          "type": "registry:file",
+          "target": "~/inventory-chat/LICENSE"
+        },
+        {
+          "path": "examples/ai-sdk-chat/README.md",
+          "type": "registry:file",
+          "target": "~/inventory-chat/README.md"
+        },
+        {
+          "path": "examples/ai-sdk-chat/InventoryApproval.tsx",
+          "type": "registry:file",
+          "target": "~/inventory-chat/InventoryApproval.tsx"
+        },
+        {
+          "path": "examples/ai-sdk-chat/approval.ts",
+          "type": "registry:file",
+          "target": "~/inventory-chat/approval.ts"
+        },
+        {
+          "path": "examples/ai-sdk-chat/inventory.ts",
+          "type": "registry:file",
+          "target": "~/inventory-chat/inventory.ts"
+        },
+        {
+          "path": "examples/ai-sdk-chat/demo.mjs",
+          "type": "registry:file",
+          "target": "~/inventory-chat/demo.mjs"
+        },
+        {
+          "path": "examples/ai-sdk-chat/check.mjs",
+          "type": "registry:file",
+          "target": "~/inventory-chat/check.mjs"
+        }
+      ],
+      "docs": "Use Node 24.20+ on 24.x. Run node inventory-chat/demo.mjs ask, inspect the input, then choose approve or deny instead of ask. Use work to finish an approved calculation and read to reopen it. See inventory-chat/README.md to wire the React panel."
+    }
+  ]
+}
