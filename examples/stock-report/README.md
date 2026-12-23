@@ -52,6 +52,8 @@ Return a stable shop ID or `null` from `activeShopId(request)`. On each request,
 
 POST the revision URL without a body. Retry a lost reply with the same URL and shop. GET the Location for pending (202) or the private JSON attachment (200). Repeating a completed POST redirects there (303). A 503 means the save or read could not be confirmed. A missing job and a failed status read look alike. GET never starts work.
 
+For a tab that stays open, [show when the report is ready](EVENTS.md) without another POST.
+
 Keep `first-job-stock/` on private, persistent storage on one host. Requests wait until a worker runs. Use one [foreground worker](../first-job.md#keep-a-worker-running) for automatic pickup. Calculations can repeat after interruption. Keep the code and counts stable while jobs are pending.
 
 This handler calls the generated client directly. For routes that accept JSON from the caller, the [shadcn adapter](../own-function/INSTALL.md#connect-your-app) includes its own sample client alongside your generated queue.
