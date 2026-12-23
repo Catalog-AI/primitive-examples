@@ -1,0 +1,47 @@
+name: Verify an inventory report
+description: Preview a seeded simulation locally, submit one approved job, or check a saved receipt once.
+inputs:
+  mode:
+    description: preview (offline), submit or read
+    default: preview
+  stock:
+    description: Units on hand, 0 to 10000
+    default: '300'
+  target:
+    description: Approved workspace ID, project ID and environment separated by slashes
+  version:
+    description: Approved active inventory-report version ID
+  api-key:
+    description: Scoped Primitive project key from a protected environment, omitted for preview
+  approve-submit:
+    description: Explicitly allow a potentially billable submission on workflow_dispatch
+    default: 'false'
+  run-id:
+    description: Saved Primitive receipt ID, required only for read
+outputs:
+  run-id:
+    description: Accepted run ID for a subsequent read
+    value: ${{ steps.report.outputs.run-id }}
+  status:
+    description: preview or the current job status
+    value: ${{ steps.report.outputs.status }}
+  verified:
+    description: True only after verifying the completed hosted CSV
+    value: ${{ steps.report.outputs.verified }}
+  sha256:
+    description: Expected SHA-256 of the fixed-format summary CSV
+    value: ${{ steps.report.outputs.sha256 }}
+runs:
+  using: composite
+  steps:
+    - id: report
+      shell: bash
+      env:
+        REPORT_MODE: ${{ inputs.mode }}
+        REPORT_STOCK: ${{ inputs.stock }}
+        REPORT_TARGET: ${{ inputs.target }}
+        REPORT_VERSION: ${{ inputs.version }}
+        REPORT_KEY: ${{ inputs.api-key }}
+        REPORT_APPROVE: ${{ inputs.approve-submit }}
+        REPORT_RUN: ${{ inputs.run-id }}
+      run: node "$GITHUB_ACTION_PATH/index.mjs"
