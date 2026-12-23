@@ -152,6 +152,13 @@ try {
       readFileSync(new URL("examples/invoice-job/" + name, root))
     ), name);
   }
+  // A CommonJS server must be able to load the same route as an ESM server.
+  execFileSync(process.execPath, ["--input-type=commonjs", "-e", `
+    const assert = require("node:assert/strict");
+    assert.equal(typeof require("./route.mjs").handleInvoiceRequest, "function");
+    assert.equal(typeof require("./first-job/client.mjs").requestJobChecked, "function");
+  `], { cwd: app, env, timeout: 10000 });
+  assertNoQueue("Loading the handler saved a request");
   // Run the installed route test once. It must leave the generated queue alone.
   execFileSync(process.execPath, ["--test", "route.test.mjs"], { cwd: app, env, timeout: 90000 });
   assertNoQueue("The route test saved to the real queue");
