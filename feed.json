@@ -13,6 +13,186 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/12bdbc0a99f0342bbcc62c8108ff7438d001f32f",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/12bdbc0a99f0342bbcc62c8108ff7438d001f32f/examples/stock-report/README.md",
+      "title": "Can two shops use the same report URL in Hono?",
+      "content_text": "Keep the stock count private to the shop. Save one request per revision, stop the app and download the report after a separate Node process finishes.",
+      "date_published": "2026-12-23T16:08:01Z",
+      "tags": [
+        "hono",
+        "typescript",
+        "sqlite"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/38ee0cafe5da94bbf82b033e68cc2936e5983873",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/38ee0cafe5da94bbf82b033e68cc2936e5983873/python/forecast_events/README.md",
+      "title": "What if a FastAPI report finishes while the dashboard is closed?",
+      "content_text": "Start with polling for a single report. For a dashboard, reconnect with EventSource and read the saved result without repeating the work.",
+      "date_published": "2026-12-23T16:03:50Z",
+      "tags": [
+        "fastapi",
+        "server-sent-events",
+        "python"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/21c9c49b24266171ca82c0ecb169f4d8a9cea6cf",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/21c9c49b24266171ca82c0ecb169f4d8a9cea6cf/examples/telegram-worker/README.md",
+      "title": "Run a Telegram bot and a report worker with Docker Compose",
+      "content_text": "Try a staffing request without a bot token. Run the worker separately and ask for the same report after restarting the caller.",
+      "date_published": "2026-12-23T15:59:59Z",
+      "tags": [
+        "telegram",
+        "docker-compose",
+        "nodejs"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/2ab0a83fa4f364f59836122d196aeb8c0487f247",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/2ab0a83fa4f364f59836122d196aeb8c0487f247/examples/own-function/INSTALL.md",
+      "title": "Add a second report to a shadcn app",
+      "content_text": "Keep the first queue intact. Give the second function its own input checks, result reader and queue, then try both reports as two different users.",
+      "date_published": "2026-12-23T15:42:16Z",
+      "tags": [
+        "shadcn",
+        "hono",
+        "typescript"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/597f1479aa62c4cc52d4d2faff13563b3ec8f24d",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/597f1479aa62c4cc52d4d2faff13563b3ec8f24d/examples/own-function/pm2/README.md",
+      "title": "How do I run a worker alongside my app in PM2?",
+      "content_text": "Start a single worker on a Linux VPS. Check what happens to the current report when PM2 asks the worker to stop.",
+      "date_published": "2026-12-23T15:38:52Z",
+      "tags": [
+        "pm2",
+        "vps",
+        "nodejs"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/42d7ca7dd8b34e8453148fbd9b636790e2f85d81",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/42d7ca7dd8b34e8453148fbd9b636790e2f85d81/python/nushell_receipts/README.md",
+      "title": "Why can two results still leave a forecast missing?",
+      "content_text": "Two SQLite exports overlap. Find the duplicate and the missing request with the Primitive module in nu_scripts.",
+      "date_published": "2026-12-23T15:25:06Z",
+      "tags": [
+        "nushell",
+        "python",
+        "sqlite"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/187993da2a061b81ba46b5039eb4762a51b37b40",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/187993da2a061b81ba46b5039eb4762a51b37b40/examples/discord-report/README.md",
+      "title": "Get a standings CSV after the Discord interaction expires",
+      "content_text": "Acknowledge the command, count the possible outcomes of 15 matches in a separate process and collect the file through a fresh command.",
+      "date_published": "2026-12-23T15:17:19Z",
+      "tags": [
+        "discord",
+        "nodejs",
+        "csv"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/9bc610dbfb406e87b58f4e79dc3ed3fd7f40ec26",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/9bc610dbfb406e87b58f4e79dc3ed3fd7f40ec26/examples/own-function/systemd/README.md",
+      "title": "Keep a local report worker running with systemd",
+      "content_text": "Preview a user service on Linux. Keep the database outside the deploy directory and check that an accepted report finishes without another web request.",
+      "date_published": "2026-12-23T15:03:14Z",
+      "tags": [
+        "systemd",
+        "vps",
+        "sqlite"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/38e545f6ab01541523346a5e35d29e4907dc1a9a",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/38e545f6ab01541523346a5e35d29e4907dc1a9a/examples/first-job.md",
+      "title": "How does a saved job start if nobody retries the request?",
+      "content_text": "Run a foreground worker on macOS or Linux. Stop it during one calculation, then inspect the requests that still need work.",
+      "date_published": "2026-12-23T14:49:30Z",
+      "tags": [
+        "nodejs",
+        "typescript",
+        "sqlite"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/31fa405de28f54f0b190fd38340d456c6dcaa7bc",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/31fa405de28f54f0b190fd38340d456c6dcaa7bc/examples/workflow-job-report/README.md",
+      "title": "Which GitHub Actions steps took the longest?",
+      "content_text": "Save a completed workflow job, lose the HTTP response and replay the delivery. Recover the same report after the receiver exits.",
+      "date_published": "2026-12-23T14:23:27Z",
+      "tags": [
+        "github-actions",
+        "webhooks",
+        "nodejs"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/edbea581c98b182b4e67a704d72abcfd428372dc",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/edbea581c98b182b4e67a704d72abcfd428372dc/python/slack_stock/README.md",
+      "title": "Finish a stock comparison after the Slack bot stops",
+      "content_text": "Save two scenarios from a single slash command. Check progress after a restart and limit the result to the original user and workspace.",
+      "date_published": "2026-12-23T13:32:22Z",
+      "tags": [
+        "slack",
+        "python",
+        "sqlite"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/2995c16ef314401e49cb1b90af7319bbccf3f641",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/2995c16ef314401e49cb1b90af7319bbccf3f641/python/forecast_pdf/README.md",
+      "title": "Generate a PDF after FastAPI stops",
+      "content_text": "Finish an approved forecast in another process. Reopen the database in a new terminal and retrieve the same PDF bytes.",
+      "date_published": "2026-12-23T13:00:24Z",
+      "tags": [
+        "fastapi",
+        "pdf",
+        "python"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/5e0d173d44660fad5ed676a5127571c912e5362e",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/5e0d173d44660fad5ed676a5127571c912e5362e/docs/hosted-export.md",
+      "title": "Did a hosted worker write the CSV twice?",
+      "content_text": "Review the free sample before starting a real job. Check the 200 synthetic rows and the saved file after the worker crashes and retries.",
+      "date_published": "2026-12-23T12:53:01Z",
+      "tags": [
+        "typescript",
+        "csv",
+        "retries"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/c836479ad42633ed999cfce18f777519248a932a",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/c836479ad42633ed999cfce18f777519248a932a/python/marimo_stock/README.md",
+      "title": "Can I close a marimo notebook while a forecast runs?",
+      "content_text": "Save two stock levels and close the notebook. Complete the forecasts in a terminal and compare them in a new session.",
+      "date_published": "2026-12-23T12:47:54Z",
+      "tags": [
+        "marimo",
+        "python",
+        "sqlite"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/708ae8403abca45acf64bc3fa5983c0482e46424",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/708ae8403abca45acf64bc3fa5983c0482e46424/examples/react-router-worker/README.md",
+      "title": "Run a contrast check after a React Router action returns",
+      "content_text": "Queue a palette, stop the app and reopen the report at its original URL. Preview a replacement for text that needs more contrast.",
+      "date_published": "2026-12-23T12:17:27Z",
+      "tags": [
+        "react-router",
+        "accessibility",
+        "typescript"
+      ]
+    },
+    {
       "id": "https://github.com/primitivesystemsdev/examples/commit/50db53f8d287480c61f5c3dd571ea19a34c8548e",
       "url": "https://github.com/primitivesystemsdev/examples/blob/50db53f8d287480c61f5c3dd571ea19a34c8548e/skills/first-fastapi-worker/SKILL.md",
       "title": "Does FastAPI need a separate worker for my calculation?",
