@@ -62,12 +62,14 @@ If a calculation needs to outlive the machine that received the request, [compar
 
 The [optional job](jobs/csv-export.ts) runs the same calculation and streams the CSV to an artifact. SQLite stays in the app. The job receives only the month, uses a fixed synthetic account and returns the artifact ID. The hosted runtime has no internet access.
 
-To compare the two versions offline, use a **fresh generated starter** outside an existing package or workspace. The starter has a private package manifest. The install command downloads the public SDK. Review the code before running it.
+Use a **fresh generated starter** with its own private `package.json`. Review the code, then run the following inside `first-export`. The install downloads the public SDK. The comparison runs offline.
 
 ```sh
-npm install --ignore-scripts --save-exact @primitivesystemsdev/sdk@0.2.0
+npm install --workspaces=false --ignore-scripts --save-exact @primitivesystemsdev/sdk@0.2.0 &&
 node --test verify-job.mjs
 ```
+
+For pnpm 11, replace the install command with `pnpm add --ignore-workspace --ignore-scripts --save-exact @primitivesystemsdev/sdk@0.2.0`. The workspace flag scopes this install to the starter. Keep the starter outside parent workspace patterns for lasting isolation. Even listing scripts with `pnpm run` can update a workspace lockfile.
 
 The [test](verify-job.mjs) runs the job in memory, compares the CSV against the same byte count and digest as the SQLite worker, and stops one stream midway. It makes no API calls. Repeat the check when changing either calculation.
 

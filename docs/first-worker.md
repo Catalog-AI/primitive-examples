@@ -21,13 +21,15 @@ For a script, append `--json`. Check for a zero exit code, `schemaVersion` 1 and
 To add a local starter, use a private working directory that has no `first-export` entry. Read the [worker](../examples/first-export/worker.mjs) and [tests](../examples/first-export/worker.test.mjs) before running it. Use the full commit ID in place of `main` to pin the version you reviewed.
 
 ```sh
-npm exec --ignore-scripts --yes --package=github:primitivesystemsdev/examples#main -- primitive-first-worker --init
-cd first-export
-node --test worker.test.mjs
-node worker.mjs request november 2026-11
-node worker.mjs work-next
+npm exec --workspaces=false --ignore-scripts --yes --package=github:primitivesystemsdev/examples#main -- primitive-first-worker --init &&
+cd first-export &&
+node --test worker.test.mjs &&
+node worker.mjs request november 2026-11 &&
+node worker.mjs work-next &&
 node worker.mjs status november
 ```
+
+The `--workspaces=false` flag keeps npm in the directory you chose. If your app uses npm or pnpm workspaces, choose a destination outside their package patterns. A matching `first-export/package.json` can make the starter a workspace member on the next install. Run the Node commands directly to leave the parent lockfile alone.
 
 Only `--init` creates a starter. It creates a new directory with the worker, tests, optional TypeScript job, private package manifest, README, license and Git ignore file. It refuses an existing destination. The SQLite worker uses Node alone. The optional [TypeScript version](../examples/first-export/README.md#try-the-same-export-as-a-typescript-job) uses the public SDK.
 

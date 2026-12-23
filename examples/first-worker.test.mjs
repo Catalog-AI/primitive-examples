@@ -155,6 +155,20 @@ test("a failed exercise reports no finding", (t) => {
   }
 });
 
+test("--init refuses a workspace redirect without writing to either directory", (t) => {
+  const cwd = tempDir(t);
+  const chosen = join(cwd, "reports");
+  mkdirSync(chosen);
+  const result = spawnSync(process.execPath, [command, "--init"], {
+    cwd, encoding: "utf8", timeout: 10_000,
+    env: { npm_lifecycle_event: "npx", INIT_CWD: chosen },
+  });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /--workspaces=false/);
+  assert.deepEqual(readdirSync(cwd), ["reports"]);
+  assert.deepEqual(readdirSync(chosen), []);
+});
+
 test("--init installs a standalone worker once, leaving existing files alone", (t) => {
   const cwd = tempDir(t);
   const path = join(cwd, "first-export");
