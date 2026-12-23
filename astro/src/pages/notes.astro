@@ -1,0 +1,18 @@
+---
+import { notes } from "../lib/notes.mjs";
+---
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8"/><meta name="viewport" content="width=device-width"/><title>Field notes</title></head>
+  <body>
+    <main>
+      <h1>Field notes</h1>
+      <ol>{notes.map(n => <li><strong>{n.title}</strong> · {n.tags.join(", ")}</li>)}</ol>
+      <a href="/">Return to link review</a>
+    </main>
+  </body>
+</html>
+<style>
+  body { background: #faf7ed; color: #163934; font: 1.1rem/1.8 system-ui; max-width: 39rem; margin: 9vh auto; padding: 1.5rem; }
+  a { color: inherit; }
+</style>

@@ -1,0 +1,16 @@
+{
+  "name": "astro-link-report",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24.20.0 <25" },
+  "scripts": {
+    "build": "astro build",
+    "test": "node check.mjs",
+    "start": "node serve.mjs"
+  },
+  "dependencies": {
+    "@astrojs/node": "11.2.2",
+    "@primitivesystemsdev/sdk": "0.2.0",
+    "astro": "7.5.3"
+  }
+}

@@ -1,0 +1,56 @@
+---
+import { actions } from "astro:actions";
+import { prepare, read } from "../lib/report.mjs";
+import { notes } from "../lib/notes.mjs";
+
+const result = Astro.getActionResult(actions.review);
+if (result?.data) return Astro.redirect("/", 303);
+Astro.response.headers.set("Cache-Control", "private, no-store");
+const row = await prepare(Astro.session, Astro.locals.jobs.target);
+const report = result?.error ? { state: "review" } : await read(row, Astro.locals.jobs);
+const { state, pair } = report;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Field notes · Link review</title>
+  </head>
+  <body>
+    <main>
+      <header>FIELD NOTES / EDITOR</header>
+      <h1>Which articles belong together?</h1>
+      <p>Compare {notes.length} articles by topic. Skip pairs that already link to each other.</p>
+      <section data-state={state}>
+        {state === "ready" && <p>Ready to check this edition.</p>}
+        {state === "uncertain" && <p>The receipt is missing. Recovery sends the original input and key again.</p>}
+        {["ready", "uncertain"].includes(state) &&
+          <form method="POST" action={actions.review}>
+            <button>{state === "ready" ? "Start link review" : "Recover this request"}</button>
+          </form>}
+        {state === "pending" && <p>Review in progress. You can leave this page.</p>}
+        {state === "done" && (pair ?
+          <><h2>{pair.left} ↔ {pair.right}</h2><p>Shared topics: {pair.tags.join(", ")}</p></> :
+          <p>No unlinked pair shares two topics.</p>)}
+        {state === "limited" && <p>Capacity limit reached. Stop and check the service before continuing.</p>}
+        {state === "stale" && <p>This edition or job target changed. The old result is unavailable.</p>}
+        {state === "stopped" && <p>Review stopped without a result.</p>}
+        {state === "review" && <p>Could not verify this report. Inspect the saved request before retrying.</p>}
+      </section>
+      <nav><a href="/">Check status</a> · <a href="/notes">Browse articles</a></nav>
+      <footer>{Astro.locals.jobs.label} · No articles are edited.</footer>
+    </main>
+  </body>
+</html>
+<style>
+  body { margin: 0; background: #faf7ed; color: #163934; font: 1.1rem/1.5 system-ui; }
+  main { max-width: 39rem; padding: 9vh 1.5rem; margin: auto; }
+  header, footer { font-size: .85rem; letter-spacing: .07em; }
+  h1 { font: 500 clamp(2.6rem, 7vw, 4rem)/1.05 Georgia, serif; margin: 1.2rem 0; }
+  section { background: #e3ebdf; padding: 1.25rem; margin: 2rem 0; }
+  section :first-child { margin-top: 0; }
+  button { background: #163934; color: white; padding: .7rem 1.1rem; border: none; cursor: pointer; font: inherit; }
+  a { color: #18504b; }
+  footer { margin-top: 3rem; }
+</style>
