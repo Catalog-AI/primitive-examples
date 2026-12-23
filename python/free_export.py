@@ -1,0 +1,246 @@
+"""Python 3.11+ standard library only. The CLI sends requests only with --run-free-sample."""
+
+import hashlib
+import http.client
+import json
+import re
+import ssl
+import sys
+import time
+import uuid
+
+HOST, JOB = "primitivesystems.dev", "/v1/jobs/worker-crash/runs"
+TOKEN = re.compile(r"[A-Za-z0-9_.-]{16,256}")
+ACTIVE = ("queued", "starting", "running", "retry_wait", "cancel_requested")
+TIMEOUT, POLLS, PAUSE, JSON_CAP, FILE_CAP = 15, 100, 5, 65536, 1048576
+EXPECTED_CSV = ("id,total\n" + "".join(f"{i},{i * 10}\n" for i in range(1, 201))).encode()
+OFFLINE_NOTE = (
+    "Offline by default. Review this file, then run python3 python/free_export.py "
+    "--run-free-sample to send one 200-row synthetic job, verify the download and request trial deletion."
+)
+
+
+# Messages are fixed strings plus an HTTP status. Paths, IDs, the token,
+# upstream bodies and raw exceptions never reach CLI output.
+class TrialError(Exception):
+    def __init__(self, reason, status=None, stage="trial"):
+        super().__init__(reason)
+        self.status, self.stage, self.revoked = status, stage, False
+        self.cleanup_limited = False
+
+
+def check(valid, reason):
+    if not valid:
+        raise TrialError(reason)
+
+
+def exact(value, expected):
+    return type(value) is type(expected) and value == expected
+
+
+def count(value, low, high):
+    return type(value) is int and low <= value <= high
+
+
+def is_id(value, prefix):
+    return type(value) is str and re.fullmatch(prefix + r"_[a-f0-9]{32}", value) is not None
+
+
+def obj(value):
+    return value if type(value) is dict else {}
+
+
+def items(value):
+    return value if type(value) is list else []
+
+
+def failure_message(error):
+    known = isinstance(error, TrialError)
+    status = error.status if known else None
+    if known and error.revoked:
+        cleanup = "Deletion requested and token revocation confirmed."
+    elif known and error.stage == "admission":
+        cleanup = "The client did not accept a trial token."
+    else:
+        cleanup = "Cleanup remains unconfirmed."
+    if status == 429 or (known and error.cleanup_limited):
+        return (
+            "Free trial verification incomplete (HTTP 429). A request or capacity limit was reached. "
+            f"{cleanup} Stop submitting jobs. Do not open a new trial, switch keys or buy credits to "
+            "retry. Run python3 python/test_free_export.py for simulated API checks and "
+            "report them as offline results. The hosted check is incomplete."
+        )
+    code = f" (HTTP {status})" if type(status) is int else ""
+    reason = f" {error}." if known else ""
+    return (
+        f"Free trial verification incomplete{code}.{reason} {cleanup} Do not resubmit blindly. "
+        "Check service status and trial capacity. Unclaimed access expires within one hour."
+    )
+
+
+def https_send(method, path, headers, body, cap):
+    """Send one request to the fixed origin with verified TLS, no proxy and no redirect handling."""
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.load_default_certs()
+    connection = http.client.HTTPSConnection(HOST, 443, timeout=TIMEOUT, context=context)
+    deadline = time.monotonic() + TIMEOUT
+    try:
+        connection.request(method, path, body=body, headers=headers)
+        reply, data = connection.getresponse(), bytearray()
+        while len(data) <= cap and (part := reply.read1(cap + 1 - len(data))):
+            data += part
+            if time.monotonic() > deadline:
+                raise TimeoutError("request deadline")
+        return reply.status, bytes(data)
+    finally:
+        connection.close()
+
+
+def parse(data):
+    try:
+        value = json.loads(data.decode("utf-8"))
+    except (ValueError, RecursionError):
+        raise TrialError("Response was not valid JSON") from None
+    check(type(value) is dict, "Response was not a JSON object")
+    return value
+
+
+def run_free_sample(send=None, wait=None, clock=time.monotonic):
+    """Run one hosted sample and return checks that contain no IDs and no token."""
+    send, wait = send or https_send, wait or time.sleep
+    token, routes = None, {JOB}
+
+    def call(method, path, body=None, key=None, anonymous=False, cap=JSON_CAP):
+        headers = {}
+        if token and not anonymous:
+            check(path in routes, "Refused to send the token to an unpinned route")
+            headers["Authorization"] = "Bearer " + token
+        if body is not None:
+            headers["Content-Type"] = "application/json"
+        if key:
+            headers["Idempotency-Key"] = key
+        try:
+            status, data = send(method, path, headers, body, cap)
+        except (OSError, http.client.HTTPException, ValueError):
+            raise TrialError("Network or TLS failure") from None
+        if status == 429:
+            raise TrialError("Rate or capacity limit", 429, "admission" if path == "/v1/trials" else "trial")
+        check(len(data) <= cap, "Response exceeded its size limit")
+        return status, data
+
+    def fetch(method, path, expected=200, **options):
+        status, data = call(method, path, **options)
+        if status != expected:
+            raise TrialError("Unexpected HTTP status", status)
+        return parse(data)
+
+    try:
+        trial = fetch("POST", "/v1/trials", 201, body=b"{}")
+        check(is_id(trial.get("id"), "tr") and type(trial.get("token")) is str
+              and TOKEN.fullmatch(trial["token"]), "Unexpected trial response")
+    except TrialError as error:
+        error.stage = "admission"
+        raise
+    token, trial_path = trial["token"], "/v1/trials/" + trial["id"]
+    routes.add(trial_path)
+
+    def verify():
+        check(exact(trial.get("chargeMicroUsd"), 0) and count(trial.get("remaining"), 1, 10),
+              "A free run is unavailable")
+        submission = {"body": b'{"input":{"rows":200}}', "key": str(uuid.uuid4())}
+        first = fetch("POST", JOB, 202, **submission)
+        check(is_id(first.get("id"), "run") and first.get("job") == "worker-crash"
+              and is_id(first.get("versionId"), "ver")
+              and isinstance(first.get("createdAt"), str) and first["createdAt"], "Unexpected receipt")
+
+        def same_run(response):
+            return all(response.get(k) == first[k] for k in ("id", "job", "versionId", "createdAt"))
+        # The second POST is a deliberate replay with the same key and body, never a second job.
+        replay = fetch("POST", JOB, 202, **submission)
+        check(same_run(replay), "Replay changed the run")
+        run_path = "/v1/runs/" + first["id"]
+        routes.update({run_path, run_path + "/evidence"})
+        for poll in range(POLLS):
+            run = fetch("GET", run_path)
+            check(same_run(run), "Unexpected run")
+            if exact(run.get("status"), "succeeded"):
+                break
+            check(run.get("status") in ACTIVE, "Run ended without success")
+            if poll + 1 < POLLS:
+                wait(PAUSE)
+        check(exact(run.get("status"), "succeeded") and exact(run.get("costMicroUsd"), 0),
+              "A free result was not confirmed")
+        proof = fetch("GET", run_path + "/evidence")
+        check(exact(proof.get("runId"), first["id"]) and exact(proof.get("status"), "succeeded")
+              and exact(proof.get("costMicroUsd"), 0), "Evidence mismatch")
+        codes = [obj(attempt).get("exitCode") for attempt in items(proof.get("attempts"))]
+        check(exact(proof.get("attemptCount"), 2) and len(codes) == 2
+              and exact(codes[0], 42) and exact(codes[1], 0), "Expected a crash and one retry")
+        v = obj(proof.get("verification"))
+        check(v.get("effect") == "fixture.export_committed"
+              and exact(v.get("verdict"), "one_confirmed") and exact(v.get("observedCount"), 1)
+              and exact(v.get("coverage"), "complete") and exact(v.get("missing"), []),
+              "A single write could not be verified")
+        files = items(run.get("artifacts"))
+        file = obj(files[0] if len(files) == 1 else None)
+        check(is_id(file.get("id"), "art") and file["id"] == obj(run.get("output")).get("artifactId")
+              and file.get("name") == "report.csv" and file.get("contentType") == "text/csv"
+              and count(file.get("size"), 1, FILE_CAP) and type(file.get("digest")) is str,
+              "Unexpected file metadata")
+        download = f"/v1/artifacts/{file['id']}/download"
+        routes.add(download)
+        denied, anonymous = call("GET", download, anonymous=True)
+        check(denied in (401, 403, 404, 410) and EXPECTED_CSV not in anonymous,
+              "Private download check failed")
+        status, data = call("GET", download, cap=file["size"])
+        check(status == 200, "Download failed")
+        sha256 = hashlib.sha256(data).hexdigest()
+        check(len(data) == file["size"] and exact(file["digest"], sha256), "Download integrity check failed")
+        # A worker can publish the right hash for the wrong rows, so compare the whole known report.
+        check(data == EXPECTED_CSV, "Unexpected CSV rows")
+        timing = {k: run[k] for k in ("queueMs", "executionMs") if count(run.get(k), 0, 10**9)}
+        return {
+            **({"backend": "fixture"} if trial.get("backend") == "fixture" else {}),
+            "rows": 200, "attempts": codes, "replayMatched": True, "writes": 1, "bytes": len(data),
+            "sha256": sha256, "anonymousStatus": denied, "costMicroUsd": 0, **timing,
+            "elapsedMs": round((clock() - start) * 1000),
+        }
+
+    start, error, result = clock(), None, None
+    try:
+        result = verify()
+    except TrialError as caught:
+        error = caught
+    finally:
+        try:
+            removed = fetch("DELETE", trial_path)
+            check(exact(removed.get("status"), "deleting") and exact(removed.get("id"), trial["id"]),
+                  "Deletion not confirmed")
+            expired, _ = call("GET", trial_path)
+            check(expired == 401, "Token revocation not confirmed")
+            revoked = True
+        except TrialError as caught:
+            error, revoked = error or caught, False
+            error.cleanup_limited = caught.status == 429
+        token = None
+    if error:
+        error.revoked = revoked
+        raise error
+    return {**result, "deletionRequested": True, "tokenRevoked": True}
+
+
+def main(argv=None):
+    args = sys.argv[1:] if argv is None else argv
+    if args != ["--run-free-sample"]:
+        print(OFFLINE_NOTE)
+        return 0 if args in ([], ["-h"], ["--help"]) else 2
+    try:
+        print(json.dumps(run_free_sample(), indent=2))
+        return 0
+    except Exception as error:
+        print(failure_message(error), file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
