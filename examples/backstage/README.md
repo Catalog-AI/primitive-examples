@@ -41,7 +41,21 @@ catalog:
 
 If the portal already reads GitHub, you can use `type: url` and set `target` to a commit permalink for [template.yaml](https://github.com/primitivesystemsdev/examples/blob/main/examples/backstage/template/template.yaml). Keep the same location rule.
 
-The regular task returns a source link and a command with the selected argument. The generated workspace is temporary. If your team changes the file, point the task's source link at your reviewed copy. The template has no publish or deployment step and never executes the worker on your portal.
+A regular task discards the generated workspace. Its first output links to the source and shows the selected command. If you change the file, point that link at your reviewed copy. This template never installs or runs the worker on the portal.
+
+## Offer a worker developers can keep
+
+The second output gives developers a separate SQLite project without a GitHub download. On their machine, npm fetches [the pinned package](../first-worker-package/README.md). The worker runs offline and keeps its CSV between processes. This single-user starter has no owner checks and ignores the portal's stop selection.
+
+For offline machines, run `npm pack --ignore-scripts @primitivesystemsdev/first-worker@0.1.1` on a connected machine. Review and distribute the archive. In the second output of `template.yaml`, replace the first command with the one below, keeping the trailing `&&` in the template.
+
+```sh
+npx --workspaces=false --ignore-scripts --offline --package="$PWD/primitivesystemsdev-first-worker-0.1.1.tgz" primitive-first-worker --init
+```
+
+Run the commands in Bash or Zsh from the directory containing the archive. The absolute path keeps npm from looking for the file in a parent package.
+
+Before rollout, run `node --test worker.test.mjs` inside the new `first-export` directory. To offer only the temporary exercise, remove the second entry from `spec.output.text`.
 
 ## What changes in an app?
 
