@@ -1,0 +1,21 @@
+{
+  "id": "de1e0000-0000-4000-8000-000000000001",
+  "name": "workflow_job",
+  "payload": {
+    "action": "completed",
+    "repository": { "id": 42 },
+    "workflow_job": {
+      "id": 98,
+      "name": "Test Node.js",
+      "status": "completed",
+      "conclusion": "failure",
+      "steps": [
+        { "number": 1, "name": "Check out repository", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T12:00:00Z", "completed_at": "2026-01-01T12:00:02Z" },
+        { "number": 2, "name": "Set up Node", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T12:00:02Z", "completed_at": "2026-01-01T12:00:06Z" },
+        { "number": 3, "name": "Run tests", "status": "completed", "conclusion": "failure", "started_at": "2026-01-01T12:00:06Z", "completed_at": "2026-01-01T12:01:19Z" },
+        { "number": 4, "name": "Upload coverage", "status": "completed", "conclusion": "skipped", "started_at": "2026-01-01T12:01:19Z", "completed_at": "2026-01-01T12:01:19Z" },
+        { "number": 5, "name": "Post checkout", "status": "completed", "conclusion": "success", "started_at": "2026-01-01T12:01:19Z", "completed_at": "2026-01-01T12:01:21Z" }
+      ]
+    }
+  }
+}

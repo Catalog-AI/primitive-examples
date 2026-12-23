@@ -45,6 +45,42 @@ of net growth**, then `{"status":"idle"}`. A fresh Fastify instance checks
 the [verified JSON attachment](../own-function/result.mts) before replaying
 the upload. The check also tries a different owner and one extra space.
 
+## Upload a CSV from a form
+
+If your build tool exports CSV, add [the optional POST route](src/routes/uploads.ts)
+to the same Fastify app. Finish the JSON exercise first so the worker is idle.
+In the same setup shell, from `report-api`, run
+
+```sh
+npm install --omit=dev --ignore-scripts --no-fund --no-audit --save-exact csv-parse@7.0.3
+cp "$recipe/src/routes/uploads.ts" src/routes/
+node check.mjs save --csv
+node first-job/worker.mjs work-next
+node check.mjs download --csv
+node first-job/worker.mjs work-next
+```
+
+[The check](check.mjs) creates a synthetic file in memory with Node's
+`FormData`. It sends the form through Fastify without opening a port. A
+duplicate asset in the last row gets 400. The valid file gets 202. The app
+exits, then the worker compares the builds. A new app downloads the same
+report showing 800 bytes of growth. It uploads the same bytes as `renamed.csv`.
+Expect the same report and an idle queue.
+
+For your own form, authorize the session and check the user's permission to
+upload before reading the body. Use the same server-side `reportOwner` on
+upload and download. After approval, POST `multipart/form-data` to
+`/bundle-reports` with one file field named `sizes` and no other fields.
+Use the exact header `file,before,after`, one unique asset per row and
+one to ten digits per byte count. The UTF-8 CSV and converted JSON must
+each fit within 64 KiB.
+The entire form is limited to 72 KiB. The asset limits below also apply.
+
+Keep the returned `Location` and GET it to collect the report. SQLite keeps
+the asset names and sizes. The upload filename is ignored. Retry a lost reply
+with the same file bytes. The file digest in the URL stays the same across
+multipart boundaries. Changing even a line ending creates a different request.
+
 ## Connect your app
 
 - Set `request.reportOwner` in an earlier authentication hook from a stable,
