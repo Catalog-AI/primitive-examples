@@ -17,6 +17,7 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 | Goal | Start here |
 | --- | --- |
 | Add a first background worker to a Next.js app | [Start with a private CSV, a retry and a download after restart](https://github.com/primitivesystemsdev/nextjs-background-jobs) |
+| A Vercel Workflow lost the receipt for a background job | [Retry the submit and wake a sleeping workflow locally](workflow-devkit/README.md) |
 | Add a first worker to a Hono API | [Return HTTP 202, recover a lost receipt and check who can read the result](hono/README.md) |
 | Add a long-running tool to Vercel AI SDK 7 | [Approve a simulation and recover its status across chat sessions](ai-sdk-worker/README.md) |
 | Check an existing background job in a Dify workflow | [Branch on the run status and opt in to JSON results](dify/README.md) |
