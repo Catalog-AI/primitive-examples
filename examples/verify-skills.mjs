@@ -182,6 +182,7 @@ const githubCopies = new Map([
     size: 3560,
   }],
 ]);
+const synced = mode === "--synced-worker";
 const copilot = mode === "--copilot-worker";
 const github = mode === "--gh-installed";
 const selection = github ? targets.shift() : undefined;
@@ -190,7 +191,10 @@ if (github) {
   clients.set("kiro-cli", ".kiro");
   for (const client of ["github-copilot", "cursor", "opencode"]) clients.set(client, ".agents");
 }
-if (copilot) {
+if (synced) {
+  assert(offline && args.length === 1, "From the project root, use --offline --synced-worker");
+  await checkSyncedWorker();
+} else if (copilot) {
   assert(offline && args.length === 1, "From the project root, use --offline --copilot-worker");
   await checkCopilotWorker();
 } else if (args.length) {
@@ -230,7 +234,7 @@ if ([implementation, legacyTag, previousWorker, releaseWorker, worker140, worker
 const skills = offline ? [] : JSON.parse(await read(index + "/index.json")).skills;
 if (!offline) assert.deepEqual(skills.map(s => s.name).sort(), Object.keys(aliases).sort());
 for (const [name, alias] of Object.entries(aliases)) {
-  if (copilot || (github && selection !== name)) continue;
+  if (synced || copilot || (github && selection !== name)) continue;
   const dir = new URL("../skills/" + name + "/", import.meta.url);
   assert.deepEqual(await readdir(dir), ["SKILL.md"]);
   const bytes = await readFile(new URL("SKILL.md", dir));
@@ -298,6 +302,36 @@ async function skillFile(root, folder, name, target, allowArchive = false) {
       "The license differs from the reviewed skill archive");
   }
   return { file: join(installed, "SKILL.md"), archive };
+}
+
+// A frozen sync can reuse a locally edited SKILL.md without comparing its bytes.
+async function checkSyncedWorker() {
+  async function manifest(path) {
+    const stat = await lstat(path);
+    assert(stat.isFile() && stat.size < 4 * 1024 * 1024, "Expected a regular " + path + " under 4 MiB");
+    const text = await readFile(path, "utf8");
+    try { return JSON.parse(text); } catch { assert.fail("Invalid JSON in " + path); }
+  }
+  const source = "primitivesystemsdev/examples";
+  const declared = (await manifest("package.json"))?.skills;
+  assert(Array.isArray(declared) && declared.some(s => s?.source === source && s.ref === workerRef &&
+    Array.isArray(s.skills) && s.skills.length === 1 && s.skills[0] === implementation),
+  "Expected the pinned worker declaration in package.json");
+  const lock = await manifest("skills-lock.json");
+  const row = lock?.skills?.[implementation];
+  assert(lock?.version === 2 && row?.via === "." && row.sourceType === "github" && row.source === source &&
+    row.ref === workerRef && row.commit === workerRef && row.skillPath === "skills/" + implementation + "/SKILL.md",
+  "Expected the pinned worker source in skills-lock.json");
+
+  const { file } = await skillFile(".", ".agents", implementation, "skills sync");
+  const pin = githubCopies.get(pinnedWorker);
+  assert((await lstat(file)).size <= pin.size, "Worker guide exceeds the reviewed size");
+  const bytes = await readFile(file);
+  assert(hash("sha256", bytes) === pin.source, "The synced worker guide differs from the reviewed file");
+  // skills 1.12.2 hashes each path, byte length and body. This guide is a single LF file.
+  const entry = Buffer.concat([Buffer.from("SKILL.md\0" + bytes.length + "\0"), bytes]);
+  assert(hash("sha256", entry) === row.computedHash, "Worker content differs from skills-lock.json");
+  console.log("Verified the synced worker guide at", file);
 }
 
 // Check the copy Copilot lists. A pinned .agents install can be shadowed by .github.
