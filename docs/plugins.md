@@ -19,7 +19,7 @@ For an [editable app](../python/first_worker/README.md#create-an-editable-projec
 In a trusted project, preview the skill using GitHub CLI 2.94.0. Choose one of `codex`, `github-copilot`, `cursor`, `opencode` or `claude-code`.
 
 ```sh
-rev=148c67ddc86b4c6aad49a8094ce1ce98913b7b82
+rev=25fed65ceb413ca22fd320588ea12ecb456d1f66
 skill=first-fastapi-worker
 client=codex
 gh skill preview primitivesystemsdev/examples "skills/$skill@$rev"
@@ -38,7 +38,15 @@ To verify the whole file, including GitHub's metadata, keep the same shell and s
 node examples/verify-skills.mjs --offline --gh-installed ../my-app "$skill@$rev" "$client"
 ```
 
-For a previous install, keep `rev` set to the original pin. Both the [first FastAPI guide](https://github.com/primitivesystemsdev/examples/tree/50db53f8d287480c61f5c3dd571ea19a34c8548e/skills/first-fastapi-worker) and the [skills-v1.3.0 release commit](https://github.com/primitivesystemsdev/examples/tree/fd1b56840aad172ef34a35e027b53aaaa49294f1/skills/first-fastapi-worker) still verify. Those guides use the single status check. The [pin for the bounded wait](https://github.com/primitivesystemsdev/examples/tree/6a5f6e8ae0cab8fb157c0d2899f8afd0b7b78ff3/skills/first-fastapi-worker) also remains available. The [earlier standalone Python guide](https://github.com/primitivesystemsdev/examples/tree/6c2f9ded1c57ded2e94e6a9c85f4452219f444d8/skills/first-fastapi-worker) still verifies.
+For a previous install, keep `rev` set to its original full commit. Open the relevant revision below to review it. For a pending request, keep the project that created it. [Check how the calculation is saved](../python/first_worker/PROJECT.md#if-the-calculation-changes) before upgrading.
+
+| Earlier FastAPI guide | Commit |
+| --- | --- |
+| Worker that waits for approval and an optional PDF | [`148c67dd`](https://github.com/primitivesystemsdev/examples/tree/148c67ddc86b4c6aad49a8094ce1ce98913b7b82/skills/first-fastapi-worker) |
+| Standalone Python worker | [`6c2f9ded`](https://github.com/primitivesystemsdev/examples/tree/6c2f9ded1c57ded2e94e6a9c85f4452219f444d8/skills/first-fastapi-worker) |
+| Bounded status wait | [`6a5f6e8a`](https://github.com/primitivesystemsdev/examples/tree/6a5f6e8ae0cab8fb157c0d2899f8afd0b7b78ff3/skills/first-fastapi-worker) |
+| Release `skills-v1.3.0` | [`fd1b5684`](https://github.com/primitivesystemsdev/examples/tree/fd1b56840aad172ef34a35e027b53aaaa49294f1/skills/first-fastapi-worker) |
+| First FastAPI guide | [`50db53f8`](https://github.com/primitivesystemsdev/examples/tree/50db53f8d287480c61f5c3dd571ea19a34c8548e/skills/first-fastapi-worker) |
 
 Try asking “Start the worker before I approve the forecast. Can I stop FastAPI after the 202 and still download the PDF? Show the steps before installing anything.” On a status check, HTTP 200 can still mean `pending`. Check the body for `succeeded` and compare the result with the direct call.
 
