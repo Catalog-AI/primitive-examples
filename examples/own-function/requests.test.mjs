@@ -1,7 +1,7 @@
 // Run with Node 24.20+ on the 24.x line: node --test requests.test.mjs
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
@@ -72,6 +72,34 @@ async function expectReply(response, status, body, location = null) {
 const pending = { status: "pending" };
 const succeeded = { status: "succeeded" };
 const unavailable = { error: "status_unavailable" };
+
+test("an installed handler uses the selected app queue for saves, status and downloads", async () => {
+  await generatedApp("bound/report-worker"); // The installed sample has its own first-job.
+  process.chdir("..");
+  const { bindReportWorker } = await load("report-worker/requests.mts");
+  const accepts = value => Array.isArray(value) && value.length > 0 && value.every(Number.isSafeInteger);
+  const path = "/reports/total";
+  await assert.rejects(bindReportWorker("first-job", accepts)); // No fallback to the sample.
+  await assert.rejects(bindReportWorker("report-worker/first-job", accepts), TypeError);
+  await assert.rejects(bindReportWorker("first-job"), TypeError);
+
+  writeFileSync("totals.mts", "export function total(ns: number[]) { return ns.reduce((a, b) => a + b, 0); }");
+  const init = [source("../first-worker.mjs"), "--init", "--from", "./totals.mts#total"];
+  run(...init);
+  run(...init, "--name", "next");
+  const current = await bindReportWorker("first-job", accepts);
+  const next = await bindReportWorker("first-job-next", accepts);
+  await expectReply(await next(post(path, "[1,2]"), " "), 401, { error: "unauthenticated" });
+  await expectReply(await next(post(path, sample), "user-a"), 400, { error: "invalid_report" });
+  await expectReply(await current(post(path, "[1,2]"), "user-a"), 202, pending, path);
+  await expectReply(await next(post(path, "[3,4]"), "user-a"), 202, pending, path);
+  run("first-job-next/worker.mjs", "work-next");
+  await expectReply(await current(get(path), "user-a"), 202, pending);
+  await expectReply(await next(get(path), "user-a"), 200, succeeded);
+  await expectReply(await next(get(path + "/result"), "user-b"), 503, unavailable);
+  assert.equal(await (await next(get(path + "/result"), "user-a")).json(), 7);
+  assert.equal(existsSync("report-worker/first-job/requests.sqlite"), false);
+});
 
 test("keeps two users' jobs separate under the same report ID", async () => {
   const handle = await generatedApp("two-users");

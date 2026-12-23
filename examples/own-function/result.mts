@@ -8,12 +8,20 @@ export type SucceededReceipt = { id: string; status: "succeeded"; bytes: number;
 export type Result = { ok: true; bytes: Uint8Array<ArrayBuffer> } | { ok: false };
 
 const runFile = promisify(execFile);
-const worker = fileURLToPath(new URL("./first-job/worker.mjs", import.meta.url));
+const sample = new URL("./first-job/", import.meta.url);
 const maxBytes = 262_144;
+
+// Match the sibling directories created by --init --from, including --name.
+export function workerDirectory(directory: string) {
+  if (typeof directory !== "string" || !/^first-job(?:-[a-z0-9][a-z0-9-]{0,31})?$/.test(directory)) {
+    throw new TypeError("Use first-job or the first-job-NAME directory created by --init --from.");
+  }
+  return new URL(`../${directory}/`, import.meta.url);
+}
 
 export async function readResult(
   receipt: SucceededReceipt,
-  options?: { timeoutMs?: number },
+  options?: { timeoutMs?: number; directory?: string | undefined },
 ): Promise<Result> {
   try {
     const { id, status, bytes, sha256 } = receipt;
@@ -25,6 +33,8 @@ export async function readResult(
         !Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 60_000) {
       return { ok: false };
     }
+    const root = options?.directory === undefined ? sample : workerDirectory(options.directory);
+    const worker = fileURLToPath(new URL("worker.mjs", root));
     const { stdout } = await runFile(process.execPath, [worker, "result", id], {
       cwd: import.meta.dirname,
       encoding: "buffer",

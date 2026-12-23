@@ -1,8 +1,8 @@
 # Run your report worker
 
 These files save a report request, run `buildReport` in a separate Node process
-and return the result to its owner. Start with the included sample, then
-replace the function with your own.
+and return the result to its owner. Try the sample or
+[connect your existing function](#connect-your-app).
 
 Use Node 24.20+ on 24.x. From the app root, review the installed code and
 `report-worker/first-job/job.json` before running anything. The worker and
@@ -57,31 +57,42 @@ the sample or the function, so use your own route from then on.
 
 ## Connect your app
 
-Keep the sample intact. Initialization pins the entry file. Editing
-`report.mts` after setup will stop pending work from running. To adapt the
-example, copy the source files into a new directory, leaving `first-job/`
-behind. Change `report.mts` and the input check in `requests.mts` **before**
-initializing that separate worker with npm 11. From the new directory, run
+Keep `report-worker/` intact. Use your app's own queue alongside it. If
+`first-job/` already points to your reviewed function, skip initialization.
+Otherwise, from the app root, adapt this path and export name. This downloads
+the generator with npm 11 and creates `first-job/` without running your code.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.3.0 --init --from ./report.mts#buildReport
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.4.0 --init --from ./src/report.ts#buildReport
 ```
 
-This step downloads the package. Check the new job configuration. Use a
-trusted, pure function with JSON input and output up to 256 KiB each.
-An interrupted calculation can run more than once.
+If `first-job/` belongs to another function, append `--name next` to create
+`first-job-next/`. Use that directory in the binding and worker command.
 
-Pass a standard `Request` to the handler from your route.
+Review the generated `job.json`. Use a trusted, pure function that runs in native
+Node, with JSON input and output up to 256 KiB each. The entry file is pinned.
+Keep its imports unchanged too. An interrupted calculation can run twice.
+
+Bind the queue once at startup. Supply a synchronous input check that returns
+true only for values your function accepts. For example, if
+`buildReport` accepts a nonempty array of integers, an existing Hono app
+can mount the handler after its authentication middleware.
 
 ```ts
-import { handleReportRequest } from "./report-worker/requests.mts";
+import { bindReportWorker } from "./report-worker/requests.mts";
 
-const response = await handleReportRequest(request, session.userId);
+const reports = await bindReportWorker("first-job", value =>
+  Array.isArray(value) && value.length > 0 && value.every(Number.isSafeInteger)
+);
+app.on(["GET", "POST"], ["/reports/:id", "/reports/:id/result"], c =>
+  reports(c.req.raw, c.get("userId"))
+);
 ```
 
-Adjust the import path for your route file. Take the user ID from your
-server-side session and never from the request. Another user asking for the
-same report ID cannot read this result.
+Choose the queue in server code. Other Node frameworks can
+call `reports(request, session.userId)` with a Web `Request`. Always use a
+stable ID from a verified server session. A different user can reuse the same
+report ID without seeing the first user's result.
 
 | Request | Purpose |
 | --- | --- |
@@ -89,23 +100,27 @@ same report ID cannot read this result.
 | `GET /reports/:id` | Read the status |
 | `GET /reports/:id/result` | Download the finished report |
 
-Choose the report ID before the first POST. After a lost reply, send the same
-bytes to the same path.
-
-Your app does not start the worker. Run this command from a process you manage
-on the same machine. Each run handles at most one request, oldest first.
+For the integer example, POST `[6,7,5]` as `application/json` to `/reports/test-1`.
+Expect 202 on the first save. If the reply gets lost, retry the same path and
+bytes. From the app root, run the worker separately. It handles at most one
+request, oldest first, even if the web app has stopped.
 
 ```sh
-node report-worker/first-job/worker.mjs work-next
+node first-job/worker.mjs work-next
 ```
 
-Run the handler in a native Node process with access to the same private
-directory. Bundling or splitting the app across machines can separate it
-from the worker. Set request limits and authenticate users in your app.
+Reopen the app and GET `/reports/test-1/result` as the same user. Expect 202
+while pending, then 200 with your function's JSON. A missing receipt or a
+failed read returns 503. Use a new ID for different input.
+
+Use native Node with the same private disk for the web app and worker.
+Bundling or splitting them across machines can break the file paths.
+Set request limits in your app.
 
 ## Keep your work
 
-Keep `report-worker/first-job/requests.sqlite` and its sidecar files private.
+Keep `first-job/requests.sqlite`, the sample's separate database under
+`report-worker/first-job/` and their sidecar files private.
 The included Git rules ignore them. Check that `git status` excludes your data
 before committing any code. Replacing or deleting the directory can lose
 saved jobs. Start with a new directory for a fresh install.
