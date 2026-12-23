@@ -13,6 +13,7 @@ function check(t, ...clients) {
   t.after(() => rmSync(project, { recursive: true, force: true }));
   for (const dir of [".agents", ".claude"]) cpSync(source, join(project, dir, "skills"), { recursive: true });
   return {
+    project,
     dir: join(project, ".agents", "skills", "primitive-background-jobs"),
     run: (skill, targets = clients) => spawnSync(process.execPath,
       [verify, "--offline", ...(skill ? ["--gh-installed", project, skill] : ["--installed", project]), ...targets],
@@ -65,8 +66,21 @@ test("reject linked directories and invalid client names", (t) => {
   assert.match(check(t, "unknown").run().stderr, /Use --offline/);
 });
 
+function checkKiroCopy(project, run, name, selected) {
+  const shared = join(project, ".agents", "skills", name, "SKILL.md");
+  const file = join(project, ".kiro", "skills", name, "SKILL.md");
+  cpSync(shared, file);
+  const result = run(selected, ["kiro-cli"]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(result.stdout.includes("kiro-cli " + name + " matches"));
+  // A valid shared copy must not mask an edit in Kiro's own directory.
+  writeFileSync(file, readFileSync(file, "utf8").replace("github-pinned:", "github-edited:"));
+  assert.match(run(selected, ["kiro-cli"]).stderr, /differs from/);
+  assert.match(run(undefined, ["kiro-cli"]).stderr, /Use --offline/);
+}
+
 test("verify only the requested worker revision including GitHub CLI metadata", (t) => {
-  const { dir, run } = check(t, "github-copilot");
+  const { dir, run, project } = check(t, "github-copilot");
   const name = "first-node-csv-worker";
   const file = join(dir, "..", name, "SKILL.md");
   const guide = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
@@ -148,6 +162,7 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
     assert.match(run(selector).stderr, /differs from/);
   }
   writeFileSync(file, current);
+  checkKiroCopy(project, run, name, selected);
   for (const client of ["cursor", "opencode"]) {
     const result = run(selected, [client]);
     assert.equal(result.status, 0, result.stderr);
@@ -161,7 +176,7 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
 });
 
 test("verify the FastAPI guide and its pinned GitHub metadata", (t) => {
-  const { dir, run } = check(t, "codex");
+  const { dir, run, project } = check(t, "codex");
   const name = "first-fastapi-worker";
   const file = join(dir, "..", name, "SKILL.md");
   const guide = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
@@ -201,6 +216,7 @@ test("verify the FastAPI guide and its pinned GitHub metadata", (t) => {
   const result = run(selected);
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /codex first-fastapi-worker matches/);
+  checkKiroCopy(project, run, name, selected);
   assert.notEqual(run(name).status, 0);
   writeFileSync(file, installed.replace("github-pinned:", "github-edited:"));
   assert.match(run(selected).stderr, /differs from/);

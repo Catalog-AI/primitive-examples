@@ -160,6 +160,7 @@ const github = mode === "--gh-installed";
 const selection = github ? targets.shift() : undefined;
 const copy = githubCopies.get(selection);
 if (github) {
+  clients.set("kiro-cli", ".kiro");
   for (const client of ["github-copilot", "cursor", "opencode"]) clients.set(client, ".agents");
 }
 if (args.length) {
