@@ -84,9 +84,96 @@ function assertPending(app) {
   assert.equal(result.stdout, "");
 }
 
+function rejectedPreview(result, message) {
+  failed(result);
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, "");
+  assert.match(result.stderr, message);
+  assert.doesNotMatch(result.stderr, /own function |report\.mjs|worker\.mjs|still pending|saved status/);
+}
+
+test("preview prints the same JSON as result without creating or changing the queue", t => {
+  const { app, marker } = makeApp(t);
+  const input = JSON.stringify({ values: [2, 3], note: canary });
+  passed(init(app));
+  const directory = join(app, "first-job");
+  const database = join(directory, "requests.sqlite");
+  const files = readdirSync(directory);
+  const preview = value => passed(job(app, ["preview"], value)).stdout;
+  const expected = preview(input);
+  assert.equal(expected, '{"label":"Résumé ✓","total":5}\n');
+  assert.equal(readFileSync(marker, "utf8"), "imported\n");
+  assert(!existsSync(database));
+  assert.deepEqual(readdirSync(directory), files);
+
+  passed(job(app, ["request", "demo-1"], input));
+  const pending = readFileSync(database);
+  assert.equal(preview('{"values":[40,2]}'), '{"label":"Résumé ✓","total":42}\n');
+  assert.deepEqual(readFileSync(database), pending);
+  assertPending(app);
+
+  passed(job(app, ["work-next"]));
+  const done = readFileSync(database);
+  assert.equal(preview(input), expected);
+  assert.deepEqual(readFileSync(database), done);
+  assert.equal(passed(job(app, ["result", "demo-1"])).stdout, expected);
+});
+
+test("preview rejects extra arguments, invalid bytes and changed entries before import", t => {
+  const { app, marker, entry } = makeApp(t);
+  const input = '{"values":[1]}';
+  passed(init(app));
+  rejectedPreview(job(app, ["preview", "demo-1"], input), /without other arguments/);
+  for (const [value, issue] of [
+    ["", /Use one JSON value/],
+    [`{"${canary}":1,}`, /Use one JSON value/],
+    [`{"${canary}":1,\n  "${canary}":2}`, /Line 2, column 3\. Give each field a unique name/],
+    ['{"values":[9007199254740993]}', /This number would change/],
+    [Buffer.from([0x22, 0xff, 0x22]), /UTF-8/],
+    [JSON.stringify("x".repeat(262143)), /within 256 KiB/],
+  ]) rejectedPreview(job(app, ["preview"], value), issue);
+
+  const original = readFileSync(entry);
+  appendFileSync(entry, "// changed\n");
+  rejectedPreview(job(app, ["preview"], input), /entry file changed/);
+  rmSync(entry);
+  rejectedPreview(job(app, ["preview"], input), /Could not calculate/);
+  if (!windows) {
+    const target = join(app, "original.ts");
+    writeFileSync(target, original);
+    symlinkSync(target, entry);
+    rejectedPreview(job(app, ["preview"], input), /without symbolic links/);
+  }
+  assert(!existsSync(marker));
+  assert(!existsSync(join(app, "first-job", "requests.sqlite")));
+});
+
+for (const [name, code, issue] of [
+  ["failed import", 'import "./missing.mjs"', /could not load the job module/],
+  ["non-function", "export const report = 5", /must be a function/],
+  ["throw", "export function report(note) { throw Error(note) }", /Could not calculate/],
+  ["rejection", "export const report = note => Promise.reject(Error(note))", /Could not calculate/],
+  ["unsettled promise", "export const report = () => new Promise(() => {})", /never finished/],
+  ["detached throw", "export function report(note) { setImmediate(() => { throw Error(note) }); return 2 }", /outside the awaited call/],
+  ["early exit", "export const report = () => process.exit(0)", /exited before printing a result/],
+  ["missing result", "export const report = () => undefined", /Return plain JSON/],
+  ["lossy result", "export const report = () => new Date(0)", /Return plain JSON/],
+  ["oversized result", "export const report = () => 'x'.repeat(262144)", /within 256 KiB/],
+]) {
+  test(`preview reports ${name} without exposing input or printing a result`, t => {
+    const { app, entry } = makeApp(t, "mjs");
+    writeFileSync(entry, code);
+    passed(init(app, "./src/report.mjs#report"));
+    const result = job(app, ["preview"], JSON.stringify(canary));
+    rejectedPreview(result, issue);
+    assert.match(result.stderr, /Preview saved no request/);
+    assert(!existsSync(join(app, "first-job", "requests.sqlite")));
+  });
+}
+
 // Each command is a new process, so work-next always resumes a saved request.
 for (const [extension, type] of [["ts", "module"], ["mjs", "module"], ["mts", "commonjs"]]) {
-  test(`a .${extension} function in a ${type} app is imported only by work-next and its output is saved`, (t) => {
+  test(`a .${extension} function in a ${type} app stays unloaded until work-next runs the saved request`, (t) => {
     const { root, app, marker, entry } = makeApp(t, extension, type);
     const files = () => readdirSync(root, { recursive: true })
       .filter((name) => !(name + sep).startsWith(join("my app", "first-job") + sep)).sort();
@@ -478,6 +565,7 @@ test("a named worker runs the revised function in its own directory", async t =>
   const guide = readFileSync(join(dir, "README.md"), "utf8");
   assert.match(guide, /from "\.\/first-job-v2\/client\.mjs"/);
   assert.doesNotMatch(guide, /first-job\//);
+  assert.ok(guide.includes("node first-job-v2/worker.mjs preview < sample.json"));
   const { requestJob, readJobStatus } = await import(pathToFileURL(join(dir, "client.mjs")));
   const queued = await requestJob("same", Buffer.from(input));
   assert.deepEqual(queued, { ok: true, receipt: { id: "same", status: "pending" } });
@@ -485,6 +573,8 @@ test("a named worker runs the revised function in its own directory", async t =>
   assert.deepEqual(await readJobStatus("same"), queued);
   assert.equal(readFileSync(marker, "utf8"), "imported\n");
   const next = (...args) => run(app, [join(dir, "worker.mjs"), ...args]);
+  printed(run(app, [join(dir, "worker.mjs"), "preview"], { input }), { label: "revised", total: 5 });
+  assert.deepEqual(await readJobStatus("same"), queued);
   printed(next("work-next"), { status: "succeeded" });
   printed(next("result", "same"), { label: "revised" });
   printed(job(app, ["result", "same"]), { label: "Résumé ✓" });

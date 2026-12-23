@@ -5,9 +5,10 @@
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const usage = `Usage: primitive-first-worker [--json | --check-input | --init [--from ./file.ts#exportName [--name LABEL]] | --run-free-sample | --help]
+const usage = `Usage: primitive-first-worker [--json | --check-input | --init [--example | --from ./file.ts#exportName [--name LABEL]] | --run-free-sample | --help]
 
 Stops a local worker after it saves a CSV, retries it with the same request ID,
 then repeats the exercise with a changed ID. Needs Node 24.20+ on the 24.x line.
@@ -17,9 +18,11 @@ then repeats the exercise with a changed ID. Needs Node 24.20+ on the 24.x line.
           Read one synthetic JSON value from stdin offline (262144 bytes max).
           Print only byte counts or a diagnostic. Never save or submit the sample.
   --init  Create a new first-export directory with the SQLite worker and tests
+  --init --example
+          Create invoice-worker with a TypeScript function, sample input and worker.
   --init --from ./src/report.ts#buildReport
           Create first-job for your trusted .ts, .mts or .mjs function.
-          Only work-next imports it. Review the code before running it.
+          Review your code before running preview or work-next. Both import it.
           Request a job from Node with first-job/client.mjs.
           On macOS or Linux, keep picking up requests in the foreground
           with node first-job/worker.mjs serve after reviewing your code.
@@ -66,12 +69,16 @@ function runCase(requestId, flags, records) {
   return { requestId, exits, records, rows, sha256 };
 }
 
+function functionGuide(directory) {
+  return readFileSync(new URL("./first-job.md", import.meta.url), "utf8").replaceAll("first-job/", directory + "/");
+}
+
 // Create one directory directly under the app. An occupied name, including
 // a symlink, must fail before we open anything in it.
 // Write the adapter without loading app code, opening a database or reading a sample.
-async function installFunction(spec, directory) {
+async function writeFunction(root, spec, directory, readme) {
   const { describeJob, moduleHint } = await import("./function-worker.mjs");
-  const config = describeJob(process.cwd(), spec);
+  const config = describeJob(root, spec);
   const files = [
     ["job.json", JSON.stringify(config, null, 2) + "\n"],
     ["worker.mjs", readFileSync(new URL("./function-worker.mjs", import.meta.url))],
@@ -79,15 +86,21 @@ async function installFunction(spec, directory) {
     ["client.mjs", readFileSync(new URL("./function-client.mjs", import.meta.url))],
     ["client.d.mts", readFileSync(new URL("./function-client.d.mts", import.meta.url))],
     ["check-job-input.mjs", readFileSync(new URL("./check-job-input.mjs", import.meta.url))],
-    ["README.md", readFileSync(new URL("./first-job.md", import.meta.url), "utf8").replaceAll("first-job/", directory + "/")],
+    ["README.md", readme],
     ["LICENSE", readFileSync(new URL("../LICENSE", import.meta.url))],
     [".gitignore", "*.sqlite*\n*.jsonl\n.env*\nnode_modules/\n"],
   ];
-  mkdirSync(directory, { mode: 0o700 });
+  const target = join(root, directory);
+  mkdirSync(target, { mode: 0o700 });
   for (const [name, data] of files) {
-    writeFileSync(directory + "/" + name, data, { flag: "wx", mode: 0o600 });
+    writeFileSync(join(target, name), data, { flag: "wx", mode: 0o600 });
   }
-  console.log(`Created ${directory}. Review job.json and your code before running work-next.${moduleHint(spec)}
+  return moduleHint(spec);
+}
+
+async function installFunction(spec, directory) {
+  const hint = await writeFunction(process.cwd(), spec, directory, functionGuide(directory));
+  console.log(`Created ${directory}. Review job.json and your code before running preview or work-next.${hint}
 Use a private directory and a small, synthetic input. From this directory, run
 
   node ${directory}/worker.mjs request demo-1 < sample.json
@@ -95,12 +108,60 @@ Use a private directory and a small, synthetic input. From this directory, run
   node ${directory}/worker.mjs status demo-1
   node ${directory}/worker.mjs result demo-1
 
-To queue a request and read its result from Node, see ${directory}/README.md.
+For an optional preview that runs your function without saving, see ${directory}/README.md.
+That guide also shows how to queue and read a result from Node.
 To keep working on macOS or Linux, run node ${directory}/worker.mjs serve
 from this directory. The default time limit is 30 seconds per call.`);
 }
 
-async function installStarter(spec, directory) {
+// Use a .mts entry even inside a CommonJS project. Keep the example independent
+// of any existing app, package manager or first-job directory.
+async function installExample() {
+  const root = "invoice-worker";
+  const readme = functionGuide("first-job")
+    .replaceAll("./src/report.ts", "./report.mts")
+    .replace("Run from the app package that owns the entry.",
+      "Run every command inside `invoice-worker/`, the app root for this guide. " +
+      "Keep `report.mts`, `sample.json` and `first-job/` together. " +
+      "From an HTTP handler one level above, import `./invoice-worker/first-job/client.mjs`. " +
+      "Map each user’s local request ID to a unique queue ID and reuse it on retries.")
+    .replace("From the parent directory,", "From `invoice-worker/`,");
+  mkdirSync(root, { mode: 0o700 });
+  const create = { flag: "wx", mode: 0o600 };
+  writeFileSync(join(root, "report.mts"), `// Synthetic invoice amounts in cents. Keep a sum this small inline in a real app.
+export function buildReport(cents: number[]) {
+  if (!Array.isArray(cents) || !cents.length ||
+      !cents.every(n => Number.isSafeInteger(n) && n >= 0)) {
+    throw new Error("Use whole, nonnegative amounts in cents.");
+  }
+  const total = cents.reduce((sum, n) => sum + n, 0);
+  if (!Number.isSafeInteger(total)) throw new Error("Total exceeds the safe integer range.");
+  return { count: cents.length, total };
+}
+`, create);
+  writeFileSync(join(root, "sample.json"), "[50, 75, 125]\n", create);
+  await writeFunction(root, "./report.mts#buildReport", "first-job", readme);
+  console.log(`Created invoice-worker without running the report or saving any requests.
+
+  cd invoice-worker
+
+Review report.mts and first-job/job.json. Preview runs the function with
+your normal permissions. Expect {"count":3,"total":250} in cents.
+
+  node first-job/worker.mjs preview < sample.json
+  node first-job/worker.mjs request demo-1 < sample.json
+
+The caller exits after saving. In a second terminal in invoice-worker, run
+
+  node first-job/worker.mjs work-next
+  node first-job/worker.mjs result demo-1
+
+To edit report.mts, finish pending work first. After editing, rerun this
+installer here with --init --from ./report.mts#buildReport --name v2.
+Use first-job-v2 for the new code. See first-job/README.md for details.`);
+}
+
+async function installStarter(spec, directory, example) {
   // npm exec can move from a subdirectory to the containing workspace root.
   // Use INIT_CWD only to detect that change, never as a destination.
   const { npm_lifecycle_event, INIT_CWD } = process.env;
@@ -109,6 +170,7 @@ async function installStarter(spec, directory) {
     process.exitCode = 1;
     return;
   }
+  if (example) return installExample();
   if (spec !== undefined) return installFunction(spec, directory);
   const files = [
     "worker.mjs", "worker.test.mjs", "README.md",
@@ -135,9 +197,10 @@ async function installStarter(spec, directory) {
 }
 
 const args = process.argv.slice(2);
+const example = args.length === 2 && args[0] === "--init" && args[1] === "--example";
 const named = args.length === 5 && args[3] === "--name" && /^[a-z0-9][a-z0-9-]{0,31}$/.test(args[4]);
 const custom = args[0] === "--init" && args[1] === "--from" && (args.length === 3 || named);
-if ((!custom && args.length > 1) || (args.length === 1 && !["--json", "--check-input", "--init", "--run-free-sample", "--help"].includes(args[0]))) {
+if ((!custom && !example && args.length > 1) || (args.length === 1 && !["--json", "--check-input", "--init", "--run-free-sample", "--help"].includes(args[0]))) {
   console.error(`Unexpected arguments.\n\n${usage}`);
   process.exitCode = 2;
 } else if (args[0] === "--check-input") {
@@ -153,7 +216,7 @@ if ((!custom && args.length > 1) || (args.length === 1 && !["--json", "--check-i
 } else if (args[0] === "--init") {
   const directory = named ? `first-job-${args[4]}` : "first-job";
   try {
-    await installStarter(args[2], directory);
+    await installStarter(args[2], directory, example);
   } catch (error) {
     if (error.code === "EEXIST") {
       console.error(custom

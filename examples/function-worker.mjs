@@ -1,16 +1,22 @@
-// Copied beside job.json by --init --from. Only work-next imports your code.
+// Copied beside job.json by --init --from. Only preview and work-next import your code.
 // Use one trusted local project and a pure function. See the generated README.
 import { hash } from "node:crypto";
-import { lstatSync, readFileSync, statSync } from "node:fs";
+import { lstatSync, readFileSync, statSync, writeSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
-import { parseJobInput } from "./check-job-input.mjs";
+import { checkJobInput, parseJobInput } from "./check-job-input.mjs";
 
 const digest = (data) => hash("sha256", data);
 const safeId = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
-class Problem extends Error {}
+// A preview has no saved request, so some messages need their own wording there.
+class Problem extends Error {
+  constructor(message, previewMessage = message) {
+    super(message);
+    this.previewMessage = previewMessage;
+  }
+}
 
 // Resolve a project-relative entry without importing it or following a symlink.
 // This pins only the entry file. Its dependencies still belong to your app.
@@ -36,7 +42,7 @@ export function describeJob(root, spec) {
   return { spec, sha256: locate(root, spec).sha256 };
 }
 
-// Only work-next loads the entry. A .ts file can also be valid CommonJS.
+// Only preview and work-next load the entry. A .ts file can also be valid CommonJS.
 export function moduleHint(spec) {
   if (!spec.includes(".ts#")) return "";
   return '\nIf your .ts file uses ESM exports and its nearest package.json sets "type": "commonjs",\n' +
@@ -44,8 +50,12 @@ export function moduleHint(spec) {
     "Saved requests stay in their original queue.";
 }
 
-async function readInput() {
-  if (process.stdin.isTTY) throw new Problem("Pipe one JSON input into request.");
+function readConfig() {
+  return JSON.parse(readFileSync(new URL("./job.json", import.meta.url), "utf8"));
+}
+
+async function readInput(action) {
+  if (process.stdin.isTTY) throw new Problem(`Pipe one JSON input into ${action}.`);
   const chunks = [];
   let size = 0;
   for await (const chunk of process.stdin) {
@@ -54,10 +64,10 @@ async function readInput() {
     chunks.push(chunk);
   }
   const bytes = Buffer.concat(chunks);
-  try {
-    parseJobInput(bytes);
-  } catch {
-    throw new Problem("Check the original JSON with --check-input before retrying.");
+  const checked = checkJobInput(bytes);
+  if (!checked.ok) {
+    const { message, line, column } = checked.error;
+    throw new Problem(line === undefined ? message : `Line ${line}, column ${column}. ${message}`);
   }
   return bytes.toString("utf8");
 }
@@ -73,7 +83,11 @@ function receipt(row) {
 function reviewedEntry(config) {
   const entry = locate(dirname(import.meta.dirname), config.spec);
   if (entry.sha256 !== config.sha256) {
-    throw new Problem("The entry file changed. Restore the reviewed version to finish this request.");
+    throw new Problem(
+      "The entry file changed. Restore the reviewed version to finish this request.",
+      "The entry file changed. Restore the reviewed version or initialize a separate worker " +
+      "with --init --from FILE#EXPORT --name LABEL.",
+    );
   }
   return entry;
 }
@@ -89,30 +103,69 @@ function checkNewRequest(config) {
   }
 }
 
-async function calculate(config, row) {
-  if (row.binding !== JSON.stringify(config)) throw new Problem("The saved job definition changed.");
+async function calculate(config, input) {
   const entry = reviewedEntry(config);
-  // The caller explicitly runs work-next. This is normal Node execution with
-  // the caller's permissions. Never run a module you don't trust.
+  // The caller explicitly runs preview or work-next. This is normal Node execution
+  // with the caller's permissions. Never run a module you don't trust.
   let module;
   try {
     module = await import(pathToFileURL(entry.path).href);
   } catch {
-    throw new Problem(
+    const reason =
       "Node could not load the job module. Check ESM, dependencies and explicit file extensions. " +
-      "Node ignores tsconfig paths and bundler aliases. Check the saved status before retrying." +
-      moduleHint(config.spec),
-    );
+      "Node ignores tsconfig paths and bundler aliases.";
+    const hint = moduleHint(config.spec);
+    throw new Problem(`${reason} Check the saved status before retrying.${hint}`, reason + hint);
   }
   const fn = module[entry.name];
   if (typeof fn !== "function") throw new Problem("The selected export must be a function.");
-  const value = await fn(parseJobInput(Buffer.from(row.input)));
+  const value = await fn(parseJobInput(Buffer.from(input)));
   const result = JSON.stringify(value);
   if (result === undefined || Buffer.byteLength(result) > 262144 ||
       !isDeepStrictEqual(JSON.parse(result), value)) {
-    throw new Problem("Return plain JSON within 256 KiB. The request is still pending.");
+    throw new Problem(
+      "Return plain JSON within 256 KiB. The request is still pending.",
+      "Return plain JSON within 256 KiB.",
+    );
   }
   return result;
+}
+
+// Only the explicit preview command uses these process handlers. A valid
+// sample and an unchanged entry are required before importing app code.
+async function preview() {
+  const input = await readInput("preview");
+  const report = (reason) => writeSync(2, `${reason}\nPreview saved no request.\n`);
+  const stop = (reason) => {
+    report(reason);
+    process.exit(1);
+  };
+
+  // Wait for any scheduled callbacks before reporting success. Do not let
+  // Node print a detached error or the source of an unsettled top-level await.
+  let result;
+  let printed = false;
+  process.once("uncaughtException", () => stop("The job code raised an error outside the awaited call."));
+  process.once("beforeExit", () => {
+    if (result === undefined) stop("The module or function never finished. Check for an unsettled promise.");
+    if (!process.exitCode) {
+      console.log(result);
+      printed = true;
+    }
+  });
+  // An explicit process.exit(0) skips beforeExit. Require a printed result.
+  process.once("exit", (code) => {
+    if (code === 0 && !printed) {
+      process.exitCode = 1;
+      report("The job exited before printing a result.");
+    }
+  });
+  try {
+    result = await calculate(readConfig(), input);
+  } catch (error) {
+    stop(error instanceof Problem ? error.previewMessage :
+      "Could not calculate a result. Check the entry file, function and input fields.");
+  }
 }
 
 // Name the affected request without repeating its input or a raw thrown error.
@@ -133,11 +186,11 @@ async function run(args) {
   const withId = next || pending ? args.length === 3 && args[1] === (next ? "--id" : "--after") :
     args.length === 2 && ["request", "status", "result"].includes(action);
   if (!withoutId && !(withId && safeId.test(id))) {
-    throw new Problem("Use work-next [--id ID], pending [--after ID], request ID < sample.json, status ID, result ID or serve [--timeout-ms N].");
+    throw new Problem("Use preview < sample.json (runs your code), work-next [--id ID], pending [--after ID], request ID < sample.json, status ID, result ID or serve [--timeout-ms N].");
   }
-  const config = JSON.parse(readFileSync(new URL("./job.json", import.meta.url), "utf8"));
+  const config = readConfig();
   const binding = JSON.stringify(config);
-  const input = action === "request" ? await readInput() : null;
+  const input = action === "request" ? await readInput(action) : null;
   const readOnly = action === "status" || action === "result" || pending;
   const path = join(import.meta.dirname, "requests.sqlite");
   if (pending && !statSync(path, { throwIfNoEntry: false })) {
@@ -186,7 +239,8 @@ async function run(args) {
       // Workers can race, so use this only for repeatable calculations.
       let result;
       try {
-        result = await calculate(config, row);
+        if (row.binding !== binding) throw new Problem("The saved job definition changed.");
+        result = await calculate(config, row.input);
       } catch (error) {
         throw explain(error, row.id);
       }
@@ -209,7 +263,10 @@ async function run(args) {
 if (import.meta.main) {
   try {
     const args = process.argv.slice(2);
-    if (args[0] === "serve") {
+    if (args[0] === "preview") {
+      if (args.length !== 1) throw new Problem("Use preview < sample.json without other arguments.");
+      await preview();
+    } else if (args[0] === "serve") {
       // The loop starts this file again with work-next, one child at a time.
       const { serveInstalled } = await import("./_serve.mjs");
       await serveInstalled(args.slice(1));

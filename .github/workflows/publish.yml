@@ -30,8 +30,8 @@ env:
   RELEASE_REPO: primitivesystemsdev/examples
   RELEASE_REPO_ID: '1502382555'
   PACKAGE: '@primitivesystemsdev/first-worker'
-  VERSION: '0.5.0'
-  ARCHIVE: primitivesystemsdev-first-worker-0.5.0.tgz
+  VERSION: '0.6.0'
+  ARCHIVE: primitivesystemsdev-first-worker-0.6.0.tgz
   NODE_VERSION: '24.20.0'
   NPM_VERSION: '11.19.0'
   MODE: ${{ inputs.mode }}
