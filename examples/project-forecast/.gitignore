@@ -1,0 +1,5 @@
+jobs/engine/
+node_modules/
+project-forecast.sqlite*
+*.fcast.json
+!demo.fcast.json

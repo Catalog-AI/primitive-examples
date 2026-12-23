@@ -1,0 +1,57 @@
+{
+  "name": "project-forecast",
+  "timeoutSeconds": 180,
+  "maxAttempts": 1,
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "seed": { "type": "integer", "minimum": 1, "maximum": 2147483646 },
+      "caps": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 8,
+        "items": { "type": "number", "minimum": 1, "maximum": 100 }
+      },
+      "numberOfSimulations": { "type": "integer", "minimum": 2, "maximum": 100000 },
+      "numberOfTasks": { "type": "integer", "minimum": 1, "maximum": 10000 },
+      "tpSamples": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 520,
+        "items": { "type": "number", "minimum": 1, "maximum": 10000 }
+      },
+      "ltSamples": {
+        "type": "array",
+        "minItems": 0,
+        "maxItems": 256,
+        "items": { "type": "number", "minimum": 0, "maximum": 3650 }
+      },
+      "splitRateSamples": {
+        "type": "array",
+        "minItems": 0,
+        "maxItems": 32,
+        "items": { "type": "number", "minimum": 0.2, "maximum": 10 }
+      },
+      "risks": {
+        "type": "array",
+        "minItems": 0,
+        "maxItems": 16,
+        "items": {
+          "type": "object",
+          "properties": {
+            "likelihood": { "type": "integer", "minimum": 0, "maximum": 100 },
+            "lowImpact": { "type": "integer", "minimum": 0, "maximum": 1000 },
+            "highImpact": { "type": "integer", "minimum": 0, "maximum": 1000 }
+          },
+          "required": ["likelihood","lowImpact","highImpact"],
+          "additionalProperties": false
+        }
+      },
+      "totalContributors": { "type": "number", "minimum": 1, "maximum": 100 },
+      "minContributors": { "type": "number", "minimum": 1, "maximum": 100 },
+      "sCurveSize": { "type": "integer", "minimum": 0, "maximum": 50 }
+    },
+    "required": ["seed","caps","numberOfSimulations","numberOfTasks","tpSamples","ltSamples","splitRateSamples","risks","totalContributors","minContributors","sCurveSize"],
+    "additionalProperties": false
+  }
+}
