@@ -1,0 +1,24 @@
+// app/routes/webhooks.products.update.tsx, for a single installed test shop.
+import { isAbsolute, join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { authenticate } from "../shopify.server";
+import { priceAction } from "../price-action.server";
+
+const root = process.env.PRICE_WORKER_DIR;
+const app = process.env.PRICE_APP_LABEL;
+const shop = process.env.PRICE_SHOP;
+if (!root || !isAbsolute(root) || !app || !shop) {
+  throw new Error("Configure the private price worker folder, app label and shop.");
+}
+
+// Keep the generated client beside its worker and private SQLite file.
+// Resolving this server-controlled path at runtime avoids bundling that client.
+const url = pathToFileURL(join(root, "first-job", "client.mjs")).href;
+export const action = priceAction(
+  { app, shop },
+  authenticate.webhook,
+  async (...args) => {
+    const { requestJobChecked } = await import(/* @vite-ignore */ url);
+    return requestJobChecked(...args);
+  },
+);
