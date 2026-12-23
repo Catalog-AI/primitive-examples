@@ -98,6 +98,9 @@ The first pickup saves 100,000 rows. The second prints `{"status":"idle"}` on a 
 
 ## Add a local worker to an existing app with shadcn
 
+- For a Node HTTP handler and a background job, [install the report worker](../examples/own-function/README.md#install-the-report-in-an-existing-app). Run the sample from your app root and check the 64-byte download.
+- For a CSV export and a 100,000-row retry check, follow the steps below.
+
 Review the [registry item](https://github.com/primitivesystemsdev/node-background-worker/blob/2359c1d48204250d4141705fb67a5c6d4002a7b4/registry.json), [demo](https://github.com/primitivesystemsdev/node-background-worker/blob/2359c1d48204250d4141705fb67a5c6d4002a7b4/first-export/demo.mjs) and [app helper](https://github.com/primitivesystemsdev/node-background-worker/blob/2359c1d48204250d4141705fb67a5c6d4002a7b4/first-export/app.mjs). From an npm app root with `tsconfig.json` or `jsconfig.json`, use Bash or Zsh with Node 24.20+ on 24.x and npm 11.
 
 ```sh

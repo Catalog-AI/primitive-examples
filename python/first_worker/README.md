@@ -4,7 +4,11 @@ A shop has 300 units in stock. How often would it run out over 100,000 simulated
 
 This runs on one machine with Python 3.11+ and SQLite. No account, hosted job or queue service is needed.
 
-Before running either uvx command, open this README as a file on GitHub and [press Y to pin it](https://docs.github.com/en/repositories/working-with-files/using-files/getting-permanent-links-to-files). Review the code at that commit. Copy the 40 hexadecimal characters between `/blob/` and `/python/` in the URL. Replace `REVIEWED_SHA` with that full commit ID in both terminals.
+Both uvx commands below are pinned to one commit. [Review that exact Python source on GitHub](https://github.com/primitivesystemsdev/examples/tree/c93eace533c088202966b0db428c80270dbafa5d/python) before running either one, then choose a starting point.
+
+- **[Try the CLI](#try-it-from-github-with-uv)** to run the forecast now. It keeps the local database in your working directory.
+- **[Create an editable project](#create-an-editable-project)** to get a new folder with 11 files, including the FastAPI app and worker.
+- **Already have a Django admin app?** [Add stock reports to it](../stock_reports/README.md#use-it-in-a-development-app) and try a single local job.
 
 ## Try it from GitHub with uv
 
@@ -12,7 +16,7 @@ Use [uvx](https://docs.astral.sh/uv/guides/tools/) and Git to run the demo separ
 
 ```sh
 run_local_forecast() {
-  uvx --isolated --from 'git+https://github.com/primitivesystemsdev/examples.git@REVIEWED_SHA#subdirectory=python' primitive-forecast "$@"
+  uvx --isolated --from 'git+https://github.com/primitivesystemsdev/examples.git@c93eace533c088202966b0db428c80270dbafa5d#subdirectory=python' primitive-forecast "$@"
 }
 ```
 
@@ -28,7 +32,7 @@ The tool can fetch source and dependencies each time. The commit pins the exampl
 To keep and change the code, choose a **new** folder name outside existing workspaces. With uv and Git, run these commands from its parent.
 
 ```sh
-uvx --isolated --from 'git+https://github.com/primitivesystemsdev/examples.git@REVIEWED_SHA#subdirectory=python' primitive-forecast-init my-worker
+uvx --isolated --from 'git+https://github.com/primitivesystemsdev/examples.git@c93eace533c088202966b0db428c80270dbafa5d#subdirectory=python' primitive-forecast-init my-worker
 cd my-worker
 uv run python -m first_worker serve
 ```
@@ -46,7 +50,7 @@ git sparse-checkout set python jobs
 git rev-parse HEAD
 ```
 
-Check that the printed commit matches the version you reviewed before continuing.
+This clone follows the default branch, so its commit can differ from the uvx pin. Review the code at the printed commit before continuing.
 
 ## Terminal 1 — serve the API
 
