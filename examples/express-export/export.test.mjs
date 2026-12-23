@@ -37,7 +37,7 @@ function setup(t) {
       const put = (month) => fetch(url, {
         method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ month }),
       });
-      await exercise({ db, put, status: () => fetch(url), file: () => fetch(url + "/file") });
+      await exercise({ db, put, status: () => fetch(url), file: (method = "GET") => fetch(url + "/file", { method }) });
     } finally {
       await new Promise(resolve => server.close(resolve));
       db.close();
@@ -107,6 +107,70 @@ test("two users can reuse a key without sharing an export", async (t) => {
   assert.equal(second.month, "2026-12");
   await asUser(alice, async ({ status }) => {
     assert.equal((await (await status()).json()).sha256, first.sha256);
+  });
+});
+
+test("a file that contradicts its receipt is never sent", async (t) => {
+  const { asUser, work } = setup(t);
+  await asUser(alice, async ({ put }) => assert.equal((await put("2026-11")).status, 202));
+  const saved = work();
+  await asUser(bob, async ({ put, file }) => {
+    assert.equal((await file()).status, 404);
+    assert.equal((await put("2026-12")).status, 202);
+  });
+  const other = work();
+
+  await asUser(alice, async ({ db, status, file }) => {
+    // Only the disposable database from setup() changes, one row at a time.
+    const change = (set, ...values) => {
+      assert.equal(db.prepare(`UPDATE exports SET ${set} WHERE id = ?`).run(...values, saved.id).changes, 1);
+    };
+    const intact = async () => {
+      const head = await file("HEAD");
+      assert.equal(head.status, 200);
+      assert.equal(head.headers.get("content-length"), String(saved.bytes));
+      const response = await file();
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get("content-type"), "text/csv; charset=utf-8");
+      const csv = await response.bytes();
+      assert.equal(csv.length, saved.bytes);
+      assert.equal(hash("sha256", csv), saved.sha256);
+      return new TextDecoder().decode(csv);
+    };
+    const csv = await intact();
+    const wrong = `${csv[0] === "#" ? "!" : "#"}${csv.slice(1)}`;
+    assert.equal(Buffer.byteLength(wrong), saved.bytes);
+
+    for (const [name, set, ...values] of [
+      ["wrong body with the same byte count", "csv = ?", wrong],
+      ["truncated body", "csv = ?", csv.slice(0, 1000)],
+      ["missing file", "csv = NULL"],
+      ["byte count mismatch", "bytes = bytes + 1"],
+    ]) {
+      change(set, ...values);
+      const receipt = await (await status()).json();
+      assert.equal(receipt.status, "succeeded", name);
+      assert.equal(receipt.sha256, saved.sha256, name);
+      for (const method of ["GET", "HEAD"]) {
+        const response = await file(method);
+        assert.equal(response.status, 500, `${method} ${name}`);
+        assert.equal(response.headers.get("content-disposition"), null);
+        assert.match(response.headers.get("content-type"), /^text\/plain/);
+        assert.match(response.headers.get("cache-control"), /no-store/);
+        assert.equal(await response.text(), method === "GET" ? "Internal Server Error" : "");
+      }
+      change("csv = ?, bytes = ?", csv, saved.bytes);
+    }
+
+    // A row without a digest is still pending, even if it already has a body.
+    change("sha256 = NULL");
+    assert.equal((await file()).status, 409);
+    change("sha256 = ?", saved.sha256);
+    await intact();
+  });
+
+  await asUser(bob, async ({ file }) => {
+    assert.equal(hash("sha256", await (await file()).bytes()), other.sha256);
   });
 });
 
