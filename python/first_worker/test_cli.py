@@ -2,6 +2,7 @@
 
 import json
 import os
+import py_compile
 import subprocess
 import sys
 import tempfile
@@ -62,6 +63,15 @@ class LocalCallerTest(unittest.TestCase):
             self.assertIsNone(local.work(*args))
             calculate.assert_called_once_with(300)
         self.assertEqual(self.db.execute("SELECT count(*) FROM demo").fetchone()[0], 1)
+
+    def test_change_before_approval_leaves_the_revision_ready(self):
+        args = self.path, self.revision
+        with (
+            patch.object(local, "_source_digest", return_value=b"edited"),
+            self.assertRaises(local.CalculationChanged),
+        ):
+            local.approve(*args)
+        self.assertEqual(local.status(*args)["state"], "ready")
 
     def test_no_pickup_with_a_different_stock_count(self):
         local.approve(self.path, self.revision)
@@ -221,6 +231,56 @@ class WorkCommandTest(unittest.TestCase):
             self.assertEqual(local.work(self.path, self.revision), result)
         calculate.assert_called_once_with(300)
         self.assertEqual(self.work(), result)
+
+    def copy_and_approve(self):
+        package = self.path.parent / "first_worker"
+        package.mkdir()
+        for name in ("__init__.py", "__main__.py", "local.py"):
+            (package / name).write_bytes(
+                Path(local.__file__).with_name(name).read_bytes()
+            )
+        local.approve(self.path, self.revision)
+        return package / "local.py"
+
+    def test_only_the_original_calculation_can_finish_a_pending_job(self):
+        entry = self.copy_and_approve()
+        original = entry.read_bytes()
+        entry.write_bytes(original.replace(b"seed * 21", b"seed * 20"))
+        self.work(error="Calculation changed")
+        entry.write_bytes(original)
+        model = entry.with_name("model.py")
+        model.write_text("raise AssertionError('imported report')\n")
+        self.work(error="Calculation changed")
+        self.assertEqual(local.status(self.path, self.revision)["state"], "pending")
+
+        model.unlink()
+        self.assertEqual(self.work(), EXPECTED)
+        entry.write_bytes(original + b"# Edited after pickup\n")
+        self.assertEqual(self.work(), EXPECTED)
+
+    def test_same_size_edit_with_stale_bytecode_cannot_finish_a_pending_job(self):
+        entry = self.copy_and_approve()
+        original = entry.read_bytes()
+        entry.write_bytes(original.replace(b"seed * 21", b"seed * 20"))
+        os.utime(entry, (100, 100))
+        py_compile.compile(
+            str(entry),
+            doraise=True,
+            invalidation_mode=py_compile.PycInvalidationMode.TIMESTAMP,
+        )
+        entry.write_bytes(original)
+        os.utime(entry, (100, 100))
+        self.work(error="Stale Python cache")
+        self.assertEqual(local.status(self.path, self.revision)["state"], "pending")
+        os.utime(entry, (102, 102))
+        self.assertEqual(self.work(), EXPECTED)
+
+    def test_unversioned_pending_job_stays_pending(self):
+        local.approve(self.path, self.revision)
+        self.db.execute("DROP TABLE demo_source")
+        self.work(error="No saved calculation version")
+        self.assertEqual(local.status(self.path, self.revision)["state"], "pending")
+        self.assertIsNone(self.db.execute("SELECT answer FROM demo").fetchone()[0])
 
     def test_work_never_confirms_a_lost_reply(self):
         with self.assertRaises(Stopped):

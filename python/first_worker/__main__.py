@@ -118,6 +118,8 @@ def work_approved(*, wait_for_approval=None):
 
 def request(action):
     with closing(connect(DATABASE)) as db:
+        if action == "approve-local":
+            local.check_calculation(db)
         session = db.execute("SELECT * FROM demo_session").fetchone()
     path = "/forecasts/" + session["revision"]
     headers = {"Authorization": "Bearer " + session["reader"]}
@@ -239,7 +241,10 @@ def main():
     ):
         parser.error("--wait-for-approval requires work and 1 to 3600 seconds")
     if action == "serve":
-        serve(background=args.background_tasks)
+        try:
+            serve(background=args.background_tasks)
+        except local.CalculationChanged as error:
+            raise SystemExit(str(error)) from None
     elif not DATABASE.is_file():
         raise SystemExit("Run 'serve' in this directory first.")
     elif action == "work":
@@ -249,6 +254,8 @@ def main():
             print(json.dumps(work_approved(wait_for_approval=args.wait_for_approval)))
         except KeyboardInterrupt:
             raise SystemExit(130) from None
+        except local.CalculationChanged as error:
+            raise SystemExit(str(error)) from None
         except (sqlite3.Error, Stopped):
             raise SystemExit("Check the local database and current forecast.") from None
         finally:
@@ -266,6 +273,8 @@ def main():
     else:
         try:
             request(action)
+        except local.CalculationChanged as error:
+            raise SystemExit(str(error)) from None
         except (OSError, HTTPException):
             raise SystemExit(
                 "Start the API again and check status before retrying."

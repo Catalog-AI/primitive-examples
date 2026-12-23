@@ -1,11 +1,21 @@
 """One synthetic shop and one deterministic job. Shared by FastAPI, Solara and Django."""
 
+import hashlib
 import json
 import secrets
 from contextlib import closing
+from importlib.machinery import SourceFileLoader
+from importlib.util import cache_from_source
 from pathlib import Path
 
-from forecasts import _validated_output, connect, initialize, record_stock, refresh, start
+from forecasts import (
+    _validated_output,
+    connect,
+    initialize,
+    record_stock,
+    refresh,
+    start,
+)
 from inventory_api import Stopped, Target
 
 TARGET = Target("ws_" + "1" * 32, "prj_" + "2" * 32, "ver_" + "3" * 32)
@@ -31,11 +41,63 @@ def calculate(stock):
     return {"trials": 100000, "stockouts": count, "totalShortfall": shortfall}
 
 
+class CalculationChanged(Stopped):
+    """A pending calculation needs the original project."""
+
+
+def _source_digest():
+    # Only the two files in the editable example. Never import the user's report here.
+    entry = Path(__file__)
+    model = entry.with_name("model.py")
+    source = entry.read_bytes()
+    if model.is_file():
+        source += b"\0" + model.read_bytes()
+    return hashlib.sha256(source).digest()
+
+
+_LOADED_SOURCE = _source_digest()
+
+
+def _reviewed_source():
+    if _source_digest() != _LOADED_SOURCE:
+        raise CalculationChanged("Calculation changed. Restore the files and restart.")
+    # A same-size edit within one second can leave Python using old bytecode.
+    # Compare the importer's code with the files without running the calculation.
+    for name in ("local", "model"):
+        path = Path(__file__).with_name(name + ".py")
+        if not path.is_file() or not Path(cache_from_source(str(path))).is_file():
+            continue
+        loader = SourceFileLoader(f"{__package__}.{name}", str(path))
+        current = loader.source_to_code(path.read_bytes(), str(path))
+        if loader.get_code(loader.name) != current:
+            raise CalculationChanged(
+                "Stale Python cache. Restart from a clean copy of the same source."
+            )
+    return _LOADED_SOURCE
+
+
+def check_calculation(db):
+    if not db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='demo_source'"
+    ).fetchone():
+        raise CalculationChanged(
+            "No saved calculation version. Use the original project for this request."
+        )
+    saved = db.execute("SELECT digest FROM demo_source").fetchone()
+    if not saved or saved[0] != _LOADED_SOURCE:
+        raise CalculationChanged(
+            "Calculation changed. Restore the original files and restart the worker."
+        )
+    _reviewed_source()
+
+
 def init(database):
     """Prepare one private shop and return its stock revision without starting work."""
+    digest = _reviewed_source()
     database.touch(mode=0o600, exist_ok=False)
     with closing(connect(database)) as db:
         initialize(db)
+        db.execute("CREATE TABLE demo_source AS SELECT ? AS digest", (digest,))
         revision = record_stock(db, 1, 1, 300, TARGET)
         db.execute(
             "CREATE TABLE demo (key TEXT PRIMARY KEY, stock INTEGER, "
@@ -70,6 +132,9 @@ class LocalJob:
         self.lose_reply = lose_reply
 
     def estimate(self):
+        # Check before start records intent, so a mismatch leaves the request ready.
+        with closing(_open(self.database)) as db:
+            check_calculation(db)
         return {"available": True}
 
     def _submit_prechecked(self, stock, key):
@@ -125,7 +190,9 @@ def work(database, revision=None, *, receipt=None):
             ).fetchone()
             if job is None:
                 return
+        check_calculation(db)
         result = calculate(job["stock"])
+        check_calculation(db)
         saved = db.execute(
             "UPDATE demo SET answer=? WHERE run=? AND answer IS NULL",
             (_validated_output(result, job["stock"]), job["run"]),
