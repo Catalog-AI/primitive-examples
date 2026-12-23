@@ -16,6 +16,8 @@ npm downloads the package on first use. The worker runs offline with temporary S
 
 For a script, append `--json`. Check for a zero exit code, `schemaVersion` 1 and two cases. Each should show the first attempt exiting with 42 and its retry exiting with 0. The two record counts should be 1 and 2. Treat a failed check as inconclusive.
 
+To check the same retry on a hosted worker, [review the free 200-row sample](hosted-export.md#try-the-export-without-cloning-the-repo). Get permission before using shared capacity.
+
 ## Move a TypeScript function out of the request
 
 The [example function](../examples/own-function/README.md) summarizes 20 request durations. It finds a p95 of 260 ms and two requests over 200 ms. A report this small can stay in the request. Use it to see how a slower one could finish after the caller exits.
