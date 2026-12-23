@@ -77,10 +77,9 @@ async function read(path) {
 if ([implementation, legacyTag, pinnedWorker].includes(selection)) {
   const dir = new URL("../skills/" + implementation + "/", import.meta.url);
   assert.deepEqual(await readdir(dir), ["SKILL.md"]);
-  // The original unqualified check and the 1.0.1 tag both refer to the CSV-only guide.
-  const bytes = await readFile(selection === pinnedWorker
-    ? new URL("SKILL.md", dir)
-    : new URL("./fixtures/first-node-csv-worker-1.0.1.txt", import.meta.url));
+  // The 1.1.0 guide matches workerRef. Keep verifying released bytes as the skill evolves.
+  const version = selection === pinnedWorker ? "1.1.0" : "1.0.1";
+  const bytes = await readFile(new URL(`./fixtures/${implementation}-${version}.txt`, import.meta.url));
   await checkCopies(implementation, bytes, "sha256:" + hash("sha256", bytes));
 }
 const skills = offline ? [] : JSON.parse(await read(index + "/index.json")).skills;

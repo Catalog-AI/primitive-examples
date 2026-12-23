@@ -87,7 +87,12 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
       title, "---", ...body,
     ].join("\n");
   }
-  const current = installed(file, rev, "5a30a269b0165c245e6418b22733c451701bf05e", true);
+  const pinned = new URL("./fixtures/first-node-csv-worker-1.1.0.txt", import.meta.url);
+  const pinnedTree = "5a30a269b0165c245e6418b22733c451701bf05e";
+  const current = installed(pinned, rev, pinnedTree, true);
+  // The working guide must not pass as the pinned one even with copied metadata.
+  writeFileSync(file, installed(file, rev, pinnedTree, true));
+  assert.notEqual(run(selected).status, 0);
   const tree = "cdd892107764604ecbd5835b84d93f368ba1a4f0";
   for (const [selector, text] of [
     [name, installed(previous, "fec546c12838c6d315748eb86bcc35762f2ba2db", tree)],
