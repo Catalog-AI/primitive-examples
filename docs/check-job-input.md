@@ -32,7 +32,7 @@ For a local macOS or Linux project, review the plugin and checker in a trusted c
 }
 ```
 
-To use a [pinned Git source](https://opencode.ai/docs/plugins/) instead of an absolute path, review the [root package](../package.json) and the files in its `files` list at the same commit. Use `github:primitivesystemsdev/examples#<commit>` as the plugin entry, replacing `<commit>` with that full 40-character revision. OpenCode downloads the package. Keep the repository root as the target. Selecting only `opencode/job-input` leaves out the shared checker.
+To use a [pinned Git source](https://opencode.ai/docs/plugins/) instead of an absolute path, review the [root package](../package.json) and the files in its `files` list at the same commit. For the [reviewed example](https://github.com/primitivesystemsdev/examples/tree/a44b0808d809cc0c1244759cea0aabd43a35beea), use `github:primitivesystemsdev/examples#a44b0808d809cc0c1244759cea0aabd43a35beea` as the plugin entry. OpenCode downloads the package. Keep the repository root as the target. Selecting only `opencode/job-input` leaves out the shared checker.
 
 If you use [Extension Manager](https://github.com/PixelQubed/opencode-extension-manager/blob/main/docs/sources.md#git-sources), the same repository and revision work as a custom Git source. Check the pinned commit in the install dialog. The examples package version does not identify the revision.
 
@@ -42,10 +42,10 @@ The tool checks the session location and [read permission](https://opencode.ai/d
 
 ### Use the same check in your Node server
 
-OpenCode checks a synthetic sample. Your server still needs to check the actual request before a JSON parser can round an ID or overwrite a duplicate field. If you want the same checker in your app, install the reviewed Git revision separately in that app. OpenCode keeps its own plugin installation. Replace `<commit>` with the full revision that exports `./check-job-input`.
+OpenCode checks a synthetic sample. Your server still needs to check the actual request before a JSON parser can round an ID or overwrite a duplicate field. If you want the same checker in your app, install the reviewed Git revision separately in that app. OpenCode keeps its own plugin installation. The revision below exports `./check-job-input` and its TypeScript declarations.
 
 ```sh
-npm install --ignore-scripts 'github:primitivesystemsdev/examples#<commit>'
+npm install --ignore-scripts 'github:primitivesystemsdev/examples#a44b0808d809cc0c1244759cea0aabd43a35beea'
 ```
 
 Give the server a bounded Buffer of the original UTF-8 bytes (at most 262,144 bytes). This local example requires no key and sends nothing.

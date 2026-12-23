@@ -1,0 +1,44 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: first-csv-worker
+  title: Test a first background worker with a private CSV
+  description: Generate a local Node.js exercise. Stop a worker before or after it saves a CSV, retry the request and check who can read the result.
+  tags: [nodejs, sqlite, background-jobs, primitive-systems]
+spec:
+  owner: group:default/primitive-systems
+  type: example
+  parameters:
+    - title: Interrupt the first delivery
+      required: [stop]
+      properties:
+        stop:
+          title: When should the worker exit?
+          type: string
+          enum: [before-write, after-write]
+          default: after-write
+          description: The retry should find either an empty request or a finished CSV. Both runs should finish with one saved file.
+  steps:
+    - id: render
+      name: Prepare the offline worker
+      action: fetch:template
+      input:
+        url: ./content
+        values:
+          stop: ${{ parameters.stop }}
+  output:
+    text:
+      - title: Run the worker locally
+        content: |
+          Review and save [first-export.mjs](https://github.com/primitivesystemsdev/examples/blob/main/examples/backstage/template/content/first-export.mjs) or use your team's reviewed copy.
+          With Node 24.20+ on the 24.x line, run
+
+          ```sh
+          node first-export.mjs ${{ parameters.stop }}
+          ```
+
+          Expect exit codes 42 and 0, one saved CSV, 4,107 verified bytes and a denied read for a second owner.
+          Backstage only prepared the exercise. Your machine runs it.
+    links:
+      - title: Try the Next.js app with a lost HTTP response
+        url: https://github.com/primitivesystemsdev/nextjs-background-jobs/tree/v0.1.0

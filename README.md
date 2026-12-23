@@ -1,6 +1,8 @@
-# Primitive Systems · TypeScript background jobs for Next.js
+# Primitive Systems · TypeScript background jobs for web apps
 
 [Primitive Systems](https://primitivesystems.dev/) runs managed TypeScript background jobs. A Next.js route submits JSON and returns a run ID. The worker can finish after the web server restarts. When the customer comes back, your app checks ownership before serving private artifacts such as a CSV.
+
+**[Adding your first worker?](docs/first-worker.md)** Run `node examples/check.mjs` with Node 24.20+ on the 24.x line. A worker commits a CSV and crashes. See why a retry can create two records even when both files have the same hash. No install, network or account required.
 
 **[Use the Next.js starter](https://github.com/primitivesystemsdev/nextjs-background-jobs)** for a private CSV export that survives a lost reply and a worker restart. Run the full recovery test locally without an account. If you already have a backend, [see the TypeScript SDK](https://github.com/primitivesystemsdev/typescript-sdk).
 
@@ -17,6 +19,7 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 | Goal | Start here |
 | --- | --- |
 | Add a first background worker to a Next.js app | [Start with a private CSV, a retry and a download after restart](https://github.com/primitivesystemsdev/nextjs-background-jobs) |
+| Offer a first Node.js worker in Backstage | [Stop a CSV worker before or after the write and check what the retry saved](examples/backstage/README.md) |
 | Will a FastAPI background task survive a crash? | [Stop a local app after HTTP 202 and recover a forecast across two restarts](python/README.md#do-fastapi-backgroundtasks-survive-a-server-restart) · [Poll after 202](python/README.md#how-do-i-poll-after-fastapi-returns-202) |
 | Start a worker from a SvelteKit form action | [Handle duplicate tabs and recover a saved reorder plan after restart](sveltekit/README.md) |
 | Start a job from a TanStack Start server function | [Recover a dropped reply and reload the forecast in the same session](tanstack-start/README.md) |

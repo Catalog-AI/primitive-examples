@@ -3,6 +3,6 @@
   "url": "https://context7.com/primitivesystemsdev/examples",
   "public_key": "pk_EqYD3IFDSDpCfJ7YEE6PP",
   "projectTitle": "Primitive Systems examples for Next.js background jobs",
-  "description": "Run TypeScript jobs from Next.js or FastAPI. Measure idle BullMQ queries on Postgres, compare worker pools and Payload batches, test duplicate pg-boss requests, and prevent stale Graphile Worker reports. Add a local forecast to an Open SaaS app with Wasp. Check retry costs offline, recover a lost submission reply and deliver private CSV files.",
-  "folders": ["docs", "saas-starter", "nextjs", "python", "queue-bridge", "examples/pg-boss-recovery", "examples/bullmq-postgres-idle", "examples/statement-pdf", "worker-pilot", "examples/graphile-report", "examples/payload-batches", "examples/wasp-forecast"]
+  "description": "Add a first TypeScript background job to a web app. Run a worker locally, save a request before HTTP 202, recover a lost receipt and deliver a private CSV. Includes Next.js, FastAPI, Hono, SvelteKit, Astro, Nuxt and TanStack Start examples, a Backstage template and queue comparisons.",
+  "folders": ["docs", "saas-starter", "nextjs", "python", "queue-bridge", "examples/backstage", "examples/pg-boss-recovery", "examples/bullmq-postgres-idle", "examples/statement-pdf", "worker-pilot", "examples/graphile-report", "examples/payload-batches", "examples/wasp-forecast", "hono", "tanstack-start", "sveltekit", "nuxt", "astro", "workflow-devkit", "ai-sdk-worker"]
 }
