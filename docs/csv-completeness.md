@@ -15,6 +15,29 @@ node --test examples/csv-receipt.test.mjs
 
 Both sample exports have 2,000 rows. The second repeats invoice 1,000 and loses invoice 2,000. In the second result, `countMatches` is true, `matches` is false and `firstDifference` spans data rows 769–1,024. Those are the boundaries of the first affected group. Further groups may differ.
 
+## Does saving the largest ID freeze a SQLite export?
+
+No. It gives you a place to stop. A customer can still edit or delete an invoice you haven't read yet.
+
+Run the [SQLite example](../examples/export-snapshot.mjs) from the same checkout. It uses a temporary database and two connections. After the first 1,000 invoices, the second connection makes one change.
+
+```sh
+node examples/export-snapshot.mjs
+node --test examples/export-snapshot.test.mjs
+```
+
+| How the worker reads | Change between pages | Rows | Bytes | Matches the original |
+| --- | --- | ---: | ---: | --- |
+| By position with `OFFSET` | Insert an earlier ID | 2,000 | 72,907 | No |
+| After the last ID, up to the original maximum | Insert an earlier ID | 2,000 | 72,907 | Yes |
+| Same ID range | Edit invoice 1,500 | 2,000 | 72,907 | No |
+| Same ID range | Delete invoice 1,500 | 1,999 | 72,870 | No |
+| Same ID range in one read transaction | Each change, tested separately | 2,000 | 72,907 | Yes |
+
+The edit changes a total to `99.99`. It takes up the same space. Comparing the contents flags rows 1,281–1,536 even though the row and byte counts match.
+
+For a [first local worker](first-worker.md), decide which moment the report represents. This example reads the version visible at the first query in the transaction. If the report needs to reflect the moment the user clicked Export, save a stable source version with the request. Keep database reads in your app or on a worker with database access. Finish the transaction before uploading the file.
+
 ## Check a download before publishing it
 
 1. Get an independent source CSV from an approved, stable snapshot. Use the same tenant, filters, column order, text formatting and unique sort order as the requested report. If you only have the download, you cannot establish which rows were supposed to be there.
