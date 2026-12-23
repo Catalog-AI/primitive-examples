@@ -1,6 +1,7 @@
 // Stop Express after it saves an export, finish the work, then restart it.
 // Run `node restart.mjs` after `npm ci --ignore-scripts`. Everything is local.
 import assert from "node:assert/strict";
+import { resumeExport } from "./poll.mjs";
 import { spawn } from "node:child_process";
 import { hash } from "node:crypto";
 import { once } from "node:events";
@@ -66,6 +67,19 @@ async function request(url, status, options = {}) {
   return response;
 }
 
+// The browser resolves paths against the page origin. In Node use this listener.
+function resume(server) {
+  return resumeExport({
+    key: "november", month, maxPolls: 1, signal: stop.signal,
+    fetch(path, options) {
+      assert.equal(options.method, "GET");
+      const url = new URL(path, server.url);
+      assert.equal(url.href, server.url);
+      return fetch(url, options);
+    },
+  });
+}
+
 const root = mkdtempSync(join(tmpdir(), "express-restart-"));
 try {
   const cli = import.meta.resolve("@primitivesystemsdev/first-worker/examples/first-worker.mjs");
@@ -80,6 +94,7 @@ try {
   assert.equal(saved.headers.get("location"), "/exports/november");
   assert.deepEqual(await saved.json(), { status: "pending", month });
   console.log(`Saved      server pid ${first.child.pid} returned HTTP 202, pending`);
+  assert.deepEqual(await resume(first), { status: "pending", reason: "budget-elapsed" });
   await stopServer(first);
   console.log(`Stopped    server pid ${first.child.pid} exited on SIGTERM`);
 
@@ -89,9 +104,10 @@ try {
   console.log(`Finished   worker pid ${worker.pid} saved ${expected.rows} rows with the server stopped`);
 
   const second = await startServer(root);
-  assert.deepEqual(await (await request(second.url, 200)).json(), expected);
+  const recovered = await resume(second);
+  assert.deepEqual(recovered, { ...expected, status: "ready", href: "/exports/november/file" });
   console.log(`Recovered  server pid ${second.child.pid} found the same key with GET, no second PUT`);
-  const csv = await (await request(`${second.url}/file`, 200)).bytes();
+  const csv = await (await request(new URL(recovered.href, second.url), 200)).bytes();
   const download = { bytes: csv.length, sha256: hash("sha256", csv) };
   assert.partialDeepStrictEqual(expected, download, `Download mismatch: ${JSON.stringify(download)}`);
   console.log(`Verified   ${download.bytes} downloaded bytes, SHA-256 ${download.sha256}`);

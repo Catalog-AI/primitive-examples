@@ -51,6 +51,33 @@ curl -fsS "$URL/file" | wc -c
 
 Expect `succeeded`, 100,000 rows and 2,377,880 bytes. Stop the server again. Another `npm run work-next` reports `idle`. The CSV stays in `first-export/first-export.sqlite`. Keep the folder private.
 
+## Resume from a browser tab
+
+Keep the original key and month with the signed-in user's export history. A page on the same origin as the API can import [the status reader](poll.mjs). Serve that module with your client code. The local demo only serves the API.
+
+```js
+import { resumeExport } from "./poll.mjs";
+
+const controller = new AbortController();
+window.addEventListener("pagehide", () => controller.abort(), { once: true });
+
+const result = await resumeExport({
+  key: "november", month: "2026-11", signal: controller.signal,
+}).catch((error) => {
+  if (error !== controller.signal.reason) throw error;
+});
+if (result?.status === "ready") {
+  const link = document.createElement("a");
+  link.href = result.href;
+  link.textContent = `Download ${result.rows} rows`;
+  document.body.append(link);
+}
+```
+
+The reader only sends GET requests. It checks the returned month and receipt fields before offering the file. The SHA-256 describes the saved CSV. Verify the downloaded bytes separately, as in [the restart demo](restart.mjs).
+
+By default the reader stops after 30 checks or 60 seconds. A pending result lets the user check again later. On a 503, respect any returned `retryAfterMs` before resuming. For `missing`, check the account and key. For `failed`, handle the reported reason before retrying. Neither result starts new work. Aborting rejects with the signal's reason and leaves the export running.
+
 ## Mount the router
 
 Replace the demo identity with your app's authentication middleware. Use a stable string for `req.user.id` that includes the tenant when needed. Never take it from the request body. Mount [the router](exports.mjs) after authentication with `app.use("/exports", requireUser, exportRouter(db))`.

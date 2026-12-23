@@ -5,7 +5,7 @@
   "engines": { "node": ">=24.20.0 <25" },
   "scripts": {
     "starter": "primitive-first-worker --init",
-    "test": "node --test export.test.mjs",
+    "test": "node --test export.test.mjs poll.test.mjs",
     "work-next": "cd first-export && node worker.mjs work-next"
   },
   "dependencies": {
