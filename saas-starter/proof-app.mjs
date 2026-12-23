@@ -18,20 +18,34 @@ const files = {
   "lib/db/migrations/0000_soft_the_anarchist.sql":
     "5a710a65173f1c510ebe80d425fbaa0696bdc850f77be850e3bff22e5bcc5ebb",
 };
+
+// Give a stalled read one fresh deadline. Never retry a rejected source or digest.
+async function download(name) {
+  const url = `https://raw.githubusercontent.com/nextjs/saas-starter/${revision}/${name}`;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const signal = AbortSignal.timeout(20000);
+    try {
+      const response = await fetch(url, { redirect: "error", signal });
+      assert.equal(response.status, 200, name);
+      assert.ok(
+        !response.redirected && response.url === url,
+        `Unexpected source for ${name}`,
+      );
+      return Buffer.from(await response.arrayBuffer());
+    } catch (error) {
+      // Reading the body can reject with AbortError after the deadline fires.
+      if (!signal.aborted || !["TimeoutError", "AbortError"].includes(error?.name))
+        throw error;
+    }
+  }
+  throw new Error(`Timed out twice downloading ${name}`);
+}
+
 export async function prepare(app, checkout) {
   for (const [name, digest] of Object.entries(files)) {
-    let bytes;
-    if (checkout) {
-      bytes = await readFile(resolve(checkout, name));
-    } else {
-      const url = `https://raw.githubusercontent.com/nextjs/saas-starter/${revision}/${name}`;
-      const response = await fetch(url, {
-        redirect: "error",
-        signal: AbortSignal.timeout(20000),
-      });
-      assert.equal(response.status, 200, name);
-      bytes = Buffer.from(await response.arrayBuffer());
-    }
+    const bytes = checkout
+      ? await readFile(resolve(checkout, name))
+      : await download(name);
     assert.equal(hash("sha256", bytes), digest, name);
     await mkdir(dirname(join(app, name)), { recursive: true });
     await writeFile(join(app, name), bytes, { flag: "wx" });
