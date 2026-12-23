@@ -17,7 +17,7 @@ assert.equal(o.name, c.name);
 assert.equal(o.plugins.length, 1);
 assert.equal(c.plugins.length, 2);
 const worker = c.plugins[1];
-const workerSkills = ["first-node-csv-worker", "approved-job-receipt"];
+const workerSkills = ["first-node-csv-worker", "first-fastapi-worker", "approved-job-receipt"];
 assert.deepEqual(worker, {
   name: "first-worker",
   source: "./skills",
@@ -25,7 +25,7 @@ assert.deepEqual(worker, {
   skills: workerSkills.map(name => "./" + name),
   license: "MIT",
 });
-assert.match(worker.description, /CSV.*AI SDK/);
+assert.match(worker.description, /CSV.*FastAPI.*AI SDK/);
 for (const plugin of [cc, o.plugins[0], c.plugins[0]]) assert.equal(plugin.name, cfg.name);
 for (const item of [cc, c.plugins[0]]) {
   assert.equal(item.version, cfg.version);
@@ -65,6 +65,12 @@ for (const name of workerSkills) {
   assert.match(text, /^---\nname: [\w-]+\n(?:license: MIT\n)?description: .+\n---\n/);
   assert.doesNotMatch(text, /!\x60/);
   assert.ok(guide.includes("/" + worker.name + ":" + name));
+  if (name === "first-fastapi-worker") {
+    const setup = await readFile(new URL("python/first_worker/README.md", repo), "utf8");
+    const command = text.match(/^uvx --isolated --from 'git\+https:\/\/github\.com\/primitivesystemsdev\/examples\.git@[0-9a-f]{40}#subdirectory=python' primitive-forecast-init my-worker$/m);
+    assert.ok(command && setup.includes(command[0]), "Install the same reviewed project as the FastAPI guide");
+    assert.match(text, /HTTP 200.*pending/);
+  }
   if (name === "first-node-csv-worker") {
     const starter = await readFile(new URL("examples/first-export/worker.mjs", repo), "utf8");
     const edit = text.match(/Change `(\w+)` in `first-export\/worker\.mjs`/);
@@ -177,5 +183,5 @@ for (const [dir, files] of [[root, allowed], [skills, cached]]) {
   }
   assert.equal(files.size, 0);
 }
-console.log(worker.name, "2 Claude Code implementation skills, no hooks or servers");
+console.log(worker.name, workerSkills.length, "Claude Code implementation skills, no hooks or servers");
 console.log(cfg.name, cfg.version, "2 verified documentation skills, 1 public MCP server, no executables or hooks");
