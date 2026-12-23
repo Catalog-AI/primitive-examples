@@ -47,6 +47,8 @@ For your own function, run the same commands from the trusted ESM package that o
 
 This exercise stays on your machine. It doesn't deploy the function or submit a job to Primitive Systems, and you start the worker yourself. Your route still calls the function directly until you change it. When you do, save the request and its owner before replying, then check the owner before returning the result. [Choose where the job runs](#choose-where-the-job-runs) before using the hosted service.
 
+If the worker needs to survive losing the machine, [compare the same function with an SDK job](../examples/own-function/README.md#compare-the-same-report-with-the-typescript-sdk). Check its parser, cancellation and output locally, then verify the bundle before deciding whether to deploy it.
+
 ## Start a new Node.js project on GitHub
 
 Open the [Node background worker template](https://github.com/primitivesystemsdev/node-background-worker) and choose **Use this template → Create a new repository**. Clone your copy. The local worker uses Node 24.20+ on 24.x and SQLite. There are no dependencies to install.
