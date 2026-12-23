@@ -15,6 +15,8 @@ test("the Git package exposes the same tool and includes its shared checker", ()
     "examples/check-job-input.mjs",
     "examples/check-job-input.d.mts",
     "examples/first-worker.mjs",
+    "examples/function-worker.mjs",
+    "examples/first-job.md",
     "examples/hosted-export.mjs",
     "examples/worker-crash.mjs",
     "examples/first-export/worker.mjs",
