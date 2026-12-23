@@ -181,16 +181,20 @@ async function run(args) {
   const action = args[0];
   const next = action === "work-next";
   const pending = action === "pending";
+  // requestJobChecked uses this action. It saves exactly like request, but reports
+  // a mismatch as JSON with exit code 0 so the client never has to read stderr.
+  const checked = action === "request-checked";
+  const request = checked || action === "request";
   const id = args[next || pending ? 2 : 1];
   const withoutId = args.length === 1 && (next || pending);
   const withId = next || pending ? args.length === 3 && args[1] === (next ? "--id" : "--after") :
-    args.length === 2 && ["request", "status", "result"].includes(action);
+    args.length === 2 && (request || action === "status" || action === "result");
   if (!withoutId && !(withId && safeId.test(id))) {
     throw new Problem("Use preview < sample.json (runs your code), work-next [--id ID], pending [--after ID], request ID < sample.json, status ID, result ID or serve [--timeout-ms N].");
   }
   const config = readConfig();
   const binding = JSON.stringify(config);
-  const input = action === "request" ? await readInput(action) : null;
+  const input = request ? await readInput(action) : null;
   const readOnly = action === "status" || action === "result" || pending;
   const path = join(import.meta.dirname, "requests.sqlite");
   if (pending && !statSync(path, { throwIfNoEntry: false })) {
@@ -198,7 +202,7 @@ async function run(args) {
     return { ids: [], more: false };
   }
   // Avoid creating even an empty queue when the very first request is stale.
-  const newDatabase = action === "request" && !statSync(path, { throwIfNoEntry: false });
+  const newDatabase = request && !statSync(path, { throwIfNoEntry: false });
   if (newDatabase) checkNewRequest(config);
   const db = new DatabaseSync(path, { readOnly, timeout: 5000 });
   try {
@@ -215,7 +219,7 @@ async function run(args) {
       return { ids: rows.slice(0, 20).map(row => row.id), more: rows.length > 20 };
     }
     const get = db.prepare("SELECT * FROM requests WHERE id = ?");
-    if (action === "request") {
+    if (request) {
       // A replay must still recover its receipt when the source has moved.
       let saved = get.get(id);
       if (!saved) {
@@ -225,6 +229,8 @@ async function run(args) {
         saved = get.get(id);
       }
       if (saved.input !== input || saved.binding !== binding) {
+        // Say nothing about the saved input, its definition or whether it finished.
+        if (checked) return { id, status: "conflict" };
         throw new Problem("This ID already belongs to another request. Check the saved result first.");
       }
       return receipt(saved);

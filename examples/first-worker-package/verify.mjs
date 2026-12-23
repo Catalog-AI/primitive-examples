@@ -16,11 +16,13 @@ const starter = [
   "README.md", "worker.mjs", "worker.test.mjs", "verify-job.mjs", "check-result.mjs",
   "check-result-sdk.mjs", "jobs/csv-export.ts", "jobs/csv-export.json",
 ];
+const route = ["route.mjs", "route.test.mjs.template", "route.md"];
 const files = [
   cli, "examples/function-worker.mjs", "examples/own-function/serve.mjs", "examples/first-job.md",
   "examples/function-client.mjs", "examples/function-client.d.mts",
   "examples/check-job-input.mjs", "examples/worker-crash.mjs", "examples/hosted-export.mjs",
   ...starter.map(name => "examples/first-export/" + name),
+  ...route.map(name => "examples/invoice-job/" + name),
 ];
 assert.equal(process.version, "v24.20.0");
 assert.equal(pkg.name, "@primitivesystemsdev/first-worker");
@@ -140,15 +142,26 @@ try {
   });
   assert.equal(run(process.execPath, revised, "result", "sum-3").toString(), "6\n");
   assert.equal(run(process.execPath, job, "result", "sum-1").toString(), "5\n");
-  // Preview the packaged example without saving a request or advancing a pending one.
   run(bin, "--init", "--example");
   const app = join(dir, "invoice-worker");
+  const assertNoQueue = (message) => assert(
+    !readdirSync(app, { recursive: true }).some(name => name.includes("requests.sqlite")), message);
+  for (const name of route) {
+    const installed = name.replace(/\.template$/, "");
+    assert(readFileSync(join(app, installed)).equals(
+      readFileSync(new URL("examples/invoice-job/" + name, root))
+    ), name);
+  }
+  // Run the installed route test once. It must leave the generated queue alone.
+  execFileSync(process.execPath, ["--test", "route.test.mjs"], { cwd: app, env, timeout: 90000 });
+  assertNoQueue("The route test saved to the real queue");
+  // Preview the packaged example without saving a request or advancing a pending one.
   const sample = readFileSync(join(app, "sample.json"));
   const example = (args, input) => execFileSync(process.execPath, args, { cwd: app, env, timeout: 10000, input });
   const report = '{"count":3,"total":250}';
   const preview = () => assert.equal(example([job, "preview"], sample).toString(), report + "\n");
   preview();
-  assert(!readdirSync(app, { recursive: true }).some(name => name.includes("requests.sqlite")), "Preview saved a queue");
+  assertNoQueue("Preview saved a queue");
   assert.deepEqual(JSON.parse(example([job, "pending"])), { ids: [], more: false });
   assert.equal(example(["--input-type=module", "-e", `import { buildReport } from "./report.mts";
     import sample from "./sample.json" with { type: "json" };

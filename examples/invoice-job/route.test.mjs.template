@@ -1,0 +1,103 @@
+// Run in the generated invoice-worker directory with node --test route.test.mjs
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, renameSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, test } from "node:test";
+import { pathToFileURL } from "node:url";
+
+// Copy code by name so your own queue and its saved requests stay where they are.
+const jobFiles = ["_serve.mjs", "check-job-input.mjs", "client.mjs", "job.json", "worker.mjs"];
+const app = realpathSync(mkdtempSync(join(tmpdir(), "invoice-route-")));
+after(() => rmSync(app, { recursive: true, force: true }));
+mkdirSync(join(app, "first-job"), { mode: 0o700 });
+for (const name of ["report.mts", "route.mjs", ...jobFiles.map((file) => `first-job/${file}`)]) {
+  copyFileSync(join(import.meta.dirname, name), join(app, name));
+}
+
+function run(...args) {
+  const child = spawnSync(process.execPath, args, { cwd: app, encoding: "utf8", timeout: 30_000 });
+  assert.equal(child.status, 0, child.error?.message ?? child.stderr);
+  return child.stdout.trim();
+}
+const workNext = () => run("first-job/worker.mjs", "work-next");
+
+// Each call runs in a fresh process. A lost reply never reaches the caller.
+const consumer = `
+  import { handleInvoiceRequest } from "./route.mjs";
+  const [owner, path, job, loseReply] = JSON.parse(process.argv[1]);
+  const init = job && {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: typeof job === "string" ? job : JSON.stringify(job),
+  };
+  const response = await handleInvoiceRequest(new Request("https://app.example" + path, init), owner);
+  if (!loseReply) {
+    const [location, cache] = ["location", "cache-control"].map((name) => response.headers.get(name));
+    console.log(JSON.stringify({ status: response.status, body: await response.json(), location, cache }));
+  }
+`;
+const dispatch = (...call) => run("--input-type=module", "-e", consumer, JSON.stringify(call));
+const send = (...call) => JSON.parse(dispatch(...call));
+const expected = (status, body, location = null) => ({ status, body, location, cache: "no-store" });
+
+test("rejects bad requests without saving anything", async () => {
+  const { handleInvoiceRequest } = await import(pathToFileURL(join(app, "route.mjs")).href);
+  const post = async (body, owner = "alice", type = "application/json") => {
+    const init = { method: "POST", headers: { "content-type": type }, body, duplex: "half" };
+    return (await handleInvoiceRequest(new Request("https://app.example/invoices", init), owner)).status;
+  };
+  const amounts = ["", '"50"', "-1", "1.5", "1e2", "1.00000000000000000001", "100000001", "1" + ",1".repeat(1000)];
+  for (const body of [
+    "", "null", "[]", '{"id":"a"}', '{"id":["a"],"cents":[1]}', '{"id":"Not Valid","cents":[1]}',
+    '{"id":"a","cents":[1],"owner":"bob"}', ...amounts.map((list) => `{"id":"a","cents":[${list}]}`),
+  ]) assert.equal(await post(body), 400, body.slice(0, 80));
+
+  const valid = '{"id":"a","cents":[1]}';
+  assert.equal(await post(valid, ""), 401);
+  assert.equal(await post(valid, "alice", "text/plain"), 415);
+  let chunks = 0;
+  const endless = new ReadableStream({ pull(stream) { chunks++; stream.enqueue(new Uint8Array(4096)); } });
+  assert.equal(await post(endless), 413);
+  assert.ok(chunks < 10);
+  assert.deepEqual(readdirSync(join(app, "first-job")).sort(), jobFiles); // No queue file exists.
+});
+
+test("finishes each owner's job after the requesting process exits", () => {
+  const job = { id: "november", cents: [50, 75, 125] };
+  const accepted = send("alice", "/invoices", job);
+  assert.deepEqual(accepted, expected(202, { statusUrl: "/invoices/november" }, "/invoices/november"));
+  const { statusUrl } = accepted.body;
+  const conflict = expected(409, { error: "id_conflict" });
+  const unknown = expected(503, { status: "unknown" });
+  const pending = expected(202, { status: "pending" });
+  const done = (count, total) => expected(200, { status: "succeeded", result: { count, total } });
+
+  // Ignore JSON layout, but keep the order of the amounts.
+  assert.deepEqual(send("alice", "/invoices", '{"cents": [50, 75, 125], "id": "november"}'), accepted);
+  assert.deepEqual(send("alice", "/invoices", { ...job, cents: [1] }), conflict);
+  assert.deepEqual(send("alice", statusUrl), pending);
+  assert.deepEqual(send("bob", statusUrl), unknown);
+  workNext();
+  assert.deepEqual(send("alice", statusUrl), done(3, 250));
+  assert.deepEqual(send("alice", "/invoices", { ...job, cents: [125, 75, 50] }), conflict);
+  assert.deepEqual(send("bob", statusUrl), unknown);
+
+  // An unreadable definition cannot confirm a conflict, even for a completed ID.
+  const config = join(app, "first-job", "job.json");
+  renameSync(config, config + ".away");
+  try {
+    assert.deepEqual(send("alice", "/invoices", job), expected(503, { error: "save_unknown" }));
+  } finally {
+    renameSync(config + ".away", config);
+  }
+
+  // Bob loses the reply. The worker finishes before Bob repeats the POST.
+  const second = { ...job, cents: [7] };
+  assert.equal(dispatch("bob", "/invoices", second, true), "");
+  assert.equal(JSON.parse(workNext()).status, "succeeded");
+  assert.deepEqual(send("bob", "/invoices", second), accepted);
+  assert.deepEqual(send("bob", statusUrl), done(1, 7));
+  assert.deepEqual(send("alice", statusUrl), done(3, 250));
+  assert.equal(workNext(), '{"status":"idle"}'); // The retry and conflicts added no jobs.
+});

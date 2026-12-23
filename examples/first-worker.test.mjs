@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -181,6 +181,7 @@ test("--help and bad arguments do not start the exercise", (t) => {
   const help = run(t, ["--help"], script);
   assert.equal(help.status, 0);
   assert.match(help.stdout, /^Usage: primitive-first-worker/);
+  assert.match(help.stdout, /--init --example\n[\s\S]*route\.mjs[\s\S]*route\.md[\s\S]*node --test route\.test\.mjs/);
   assert.equal(help.stderr, "");
   for (const args of [["--unknown"], [canary], [""], ["--json", "--json"], ["--json", "--help"]]) {
     const result = run(t, args, script);
@@ -244,10 +245,16 @@ test("--init --example previews and queues an editable report in a private proje
     return child.stdout;
   };
   const setup = invoke(cwd, [command, "--init", "--example"]);
-  assert.match(setup, /cd invoice-worker[\s\S]*preview < sample.json[\s\S]*request demo-1[\s\S]*work-next[\s\S]*result demo-1/);
+  assert.match(setup, /cd invoice-worker[\s\S]*preview < sample.json[\s\S]*request demo-1[\s\S]*work-next[\s\S]*result demo-1[\s\S]*route\.mjs[\s\S]*route\.md[\s\S]*node --test route\.test\.mjs/);
   assert.deepEqual(readdirSync(cwd), ["invoice-worker"]);
   const app = join(cwd, "invoice-worker");
-  assert.deepEqual(readdirSync(app).sort(), ["first-job", "report.mts", "sample.json"]);
+  assert.deepEqual(readdirSync(app).sort(), ["first-job", "report.mts", "route.md", "route.mjs", "route.test.mjs", "sample.json"]);
+  // The package verifier runs route.test.mjs. Here, check only the copies.
+  for (const name of ["route.mjs", "route.test.mjs", "route.md"]) {
+    const source = name === "route.test.mjs" ? name + ".template" : name;
+    assert.deepEqual(readFileSync(join(app, name)), readFileSync(new URL("./invoice-job/" + source, import.meta.url)));
+    if (process.platform !== "win32") assert.equal(statSync(join(app, name)).mode & 0o777, 0o600);
+  }
   const worker = "first-job/worker.mjs";
   const sample = readFileSync(join(app, "sample.json"));
   const db = join(app, "first-job", "requests.sqlite");
