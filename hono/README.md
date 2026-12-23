@@ -1,0 +1,56 @@
+# Add a first background job to a Hono API
+
+How much work would queue up if a service handled 70 requests per minute? Submit that one number, return HTTP 202 and collect a capacity report later. The HTTP handler never runs the simulation.
+
+## Try it locally
+
+Use Node 24.20 or later on the 24.x line. From the examples root, run
+
+```sh
+cd hono
+npm ci --ignore-scripts
+npm run demo
+```
+
+Only installation needs internet access. No account, service key, Redis or hosted job is needed. [The demo](demo.ts) calls the mounted Hono routes with [app.request](https://hono.dev/docs/guides/testing). The published TypeScript SDK talks to a temporary HTTP server on loopback. A worker thread runs [the calculation](jobs/capacity.ts). The demo closes the server and removes its temporary SQLite database.
+
+Expect **1,036 overloaded days and a peak backlog of 281 requests**. Every synthetic day starts empty. Each minute brings 0 to 100 requests, then the service handles up to 70. We count a day once if the backlog exceeds two minutes of capacity. The fixed seed gives every candidate the same arrivals across 10,000 days. This checks the worker handoff. Measure real traffic before planning capacity.
+
+## Follow one request
+
+Generate a UUID once in the caller. Persist it before sending the request. The demo covers these outcomes in order.
+
+| Action | Expected behavior |
+| --- | --- |
+| POST `/capacity/:id` with `{"perMinute":70}` | Save the owner, input, target and idempotency key in one SQLite insert. The fixture returns 429. The SDK makes no automatic retry. |
+| Retry explicitly after the wait | The fixture accepts the job and drops the reply. The API returns 503. Keep the UUID. |
+| Reopen SQLite and repeat the same POST | HTTP 202 with a run ID and a Location header. A changed input or target gives 409. |
+| Repeat a confirmed POST | HTTP 200 with the saved receipt. No further submission. |
+| GET the Location | The owner sees queued, then the checked result. Another account gets 404 and a signed-out user gets 401. A mismatched report gives 502. |
+
+A GET can also return 409 while a request is unconfirmed. Repeat the original POST only if starting the work now is still acceptable. A lost reply could also mean the original request never arrived. A fresh UUID can incur another charge. On 429, stop, respect any Retry-After value and check capacity before deciding to try again. The example forwards a positive retry delay supplied in the provider's error body.
+
+## Connect an existing server
+
+[app.ts](app.ts) is the service adapter. Mount it in a Node Hono application with a trusted session lookup. The identity must come from your authentication system. Keep the project key on the server. The demo's simulated identity and loopback provider belong only in tests.
+
+```ts
+import { DatabaseSync } from "node:sqlite";
+import { Hono } from "hono";
+import { capacityApi } from "./app.ts";
+import { activeUserId } from "./your-session.ts";
+
+const app = new Hono();
+app.route("/capacity", capacityApi({
+  db: new DatabaseSync("capacity.sqlite"),
+  authenticate: activeUserId, // (request: Request) => Promise<string | null>
+  apiKey: process.env.JOBS_API_KEY!,
+  baseUrl: "https://primitivesystems.dev",
+  target: "my-project/development/capacity-v1",
+}));
+export default app;
+```
+
+For hosted execution, [install the signed CLI separately](../docs/validate-typescript.md) and install its pinned bundler in this app. From this directory, run `"$CLI" validate jobs/capacity.ts --json` with the absolute CLI path. Review [the manifest](jobs/capacity.json), [pricing](https://primitivesystems.dev/pricing), deployment plan and active job version before submitting work. Use a dedicated project key with only read and run permissions. Set a stable target for one project, environment and calculation revision. Reconcile unfinished requests before switching any of them.
+
+Keep SQLite on durable local storage for a single server. For replicas, use a shared database with equivalent uniqueness and conditional writes. Recheck membership on every request, protect cookie-based POSTs against CSRF, enforce quotas and set retention for saved requests. The input is one integer from 1 to 100. The job receives no user ID, credentials or traffic history.
