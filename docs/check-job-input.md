@@ -40,6 +40,40 @@ Save `{"orderId":9007199254740993}` as `primitive-input.example.json` in the Ope
 
 The tool checks the session location and [read permission](https://opencode.ai/docs/permissions/) before opening the file. It rejects links and never submits work. The summary can enter chat history. Keep private values out of the sample and prompt. Other tools may read project files independently. Use the standalone check below for private input.
 
+### Run the checked sample as a first background job
+
+Next, run a [TypeScript function](../examples/own-function/README.md) after its caller exits. In Bash or Zsh with Node 24.20+ on 24.x, start at the root of a clean checkout. Copy the function and its 20 synthetic durations to a temporary directory, then check the input.
+
+```sh
+repo="$PWD" &&
+trial="$(mktemp -d "${TMPDIR:-/tmp}/worker.XXXXXXXX")" &&
+mkdir "$trial/src" &&
+cp examples/own-function/src/report.ts "$trial/src/" &&
+cp examples/own-function/sample.json "$trial/primitive-input.example.json" &&
+cd "$trial" &&
+cmp "$repo/examples/own-function/sample.json" primitive-input.example.json &&
+node "$repo/examples/check-job-input.mjs" < primitive-input.example.json &&
+pwd
+```
+
+To repeat the check in OpenCode, open the printed directory as a project with the plugin entry above and call `primitive_check_job_input`. Expect the same summary. Back in this terminal, compare the bytes again and save the request.
+
+```sh
+cmp "$repo/examples/own-function/sample.json" primitive-input.example.json &&
+node "$repo/examples/first-worker.mjs" --init --from './src/report.ts#buildReport' &&
+node first-job/worker.mjs request sample-1 < primitive-input.example.json
+```
+
+`cmp` prints nothing when the bytes match. The request prints a `pending` receipt and exits. Close this terminal and open a second one in the printed directory.
+
+```sh
+node first-job/worker.mjs status sample-1
+node first-job/worker.mjs work-next
+node first-job/worker.mjs result sample-1
+```
+
+The first status is still `pending` because the plugin only reads the sample. You start the job with `work-next`. Expect `succeeded`, then a report with a p95 of 260 ms and two requests over budget. For your own function, [check that Node can load the module](../examples/first-job.md#check-the-module-before-saving-a-request) first. In your app, keep the usual authorization checks and [save the request with its owner](first-worker.md#move-a-typescript-function-out-of-the-request) before replying.
+
 ### Use the same check in your Node server
 
 OpenCode checks a synthetic sample. Your server still needs to check the actual request before a JSON parser can round an ID or overwrite a duplicate field. If you want the same checker in your app, install the reviewed Git revision separately in that app. OpenCode keeps its own plugin installation. The revision below exports `./check-job-input` and its TypeScript declarations.

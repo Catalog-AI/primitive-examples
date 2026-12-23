@@ -54,11 +54,14 @@ const githubCopies = new Map([
 const github = mode === "--gh-installed";
 const selection = github ? targets.shift() : undefined;
 const copy = githubCopies.get(selection);
-if (github) clients.set("github-copilot", ".agents");
+if (github) {
+  for (const client of ["github-copilot", "cursor", "opencode"]) clients.set(client, ".agents");
+}
 if (args.length) {
   assert(offline && (github ? copy : mode === "--installed") && project && targets.length &&
     targets.every(t => clients.has(t)) && new Set(targets.map(t => clients.get(t))).size === targets.length,
-  "Use --offline --installed PATH or --offline --gh-installed PATH SKILL[@REV] followed by one client per directory (codex or github-copilot, claude-code)");
+  "Use --offline --installed PATH or --offline --gh-installed PATH SKILL[@REV] " +
+    `followed by one client per directory (${[...clients.keys()].join(", ")})`);
 }
 async function read(path) {
   const response = await fetch(site + path, {

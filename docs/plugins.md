@@ -14,7 +14,10 @@ The two checklists help with workload selection and retry analysis using public 
 
 Use [this skill](../skills/first-node-csv-worker/SKILL.md) for a CSV export or an [existing TypeScript or JavaScript calculation](../examples/own-function/README.md). Save a SQLite request, close the caller and check the stored result before retrying. Installing the skill copies one guide. You decide when to [create the worker](first-worker.md#keep-a-worker-you-can-edit).
 
-From a trusted project, preview the guide with [GitHub CLI](https://cli.github.com/manual/gh_skill_preview). Use version 2.94.0 to match the metadata check below. Choose `codex`, `github-copilot` or `claude-code`.
+From a trusted project, preview the guide with [GitHub CLI](https://cli.github.com/manual/gh_skill_preview). Use version 2.94.0 for the metadata check. Set `client` to match your editor.
+
+- [Cursor](https://cursor.com/docs/context/skills) (`cursor`), [OpenCode](https://opencode.ai/docs/skills/) (`opencode`), Codex (`codex`) and GitHub Copilot (`github-copilot`) share one project copy in `.agents/skills/first-node-csv-worker/`.
+- Claude Code (`claude-code`) uses `.claude/skills/first-node-csv-worker/`.
 
 ```sh
 rev=8f6e0a1c22a05813a5874589dac04fca12fd3eb0
@@ -23,11 +26,13 @@ client=codex
 gh skill preview primitivesystemsdev/examples "skills/$skill@$rev"
 ```
 
-Look for **Run a Node.js calculation or CSV export after a restart**. To [install that revision](https://cli.github.com/manual/gh_skill_install), use the client you selected above. Codex and GitHub Copilot share `.agents/skills/first-node-csv-worker/`. Install once for that folder. Claude Code uses `.claude/skills/first-node-csv-worker/`. If the destination exists, skip the fresh install and follow the upgrade steps below.
+Look for **Run a Node.js calculation or CSV export after a restart**. [Install](https://cli.github.com/manual/gh_skill_install) once per directory. If the guide is already there, skip installation and verify the existing copy below.
 
 ```sh
 gh skill install primitivesystemsdev/examples "skills/$skill" --pin "$rev" --scope project --agent "$client"
 ```
+
+Run `gh skill list --scope project --agent "$client"` to check placement. If your editor shows a different guide, check for another `first-node-csv-worker` in `.cursor/skills`, `.opencode/skills` or `.claude/skills`.
 
 With `--pin`, `gh skill update` skips this skill. In a new session, try “Show how to pick up my report after the caller exits. Use synthetic data and compare the saved result with the expected answer.”
 

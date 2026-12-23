@@ -205,6 +205,8 @@ For a pinned copy, review the [1.0.4 plugin ZIP and SHA-256 checksum](https://gi
 
 ### Build a first CSV worker with Claude Code or GitHub Copilot
 
+Using Cursor, OpenCode, Codex or Copilot? [Install the pinned guide once for all four](docs/plugins.md#build-a-first-csv-export-worker). In OpenCode you can also [check a sample and run the function in a fresh terminal](docs/check-job-input.md#run-the-checked-sample-as-a-first-background-job).
+
 [Review the standalone skill](skills/first-node-csv-worker/SKILL.md). Start with a function from your app or a CSV export. Check the saved result before repeating the request. The [versioned release](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.1.0) includes checksums and a pinned GitHub CLI install.
 
 In Claude Code, [install both implementation skills for this checkout](docs/plugins.md#build-a-worker-in-claude-code) to build a CSV export or save a receipt for an approved tool call.
