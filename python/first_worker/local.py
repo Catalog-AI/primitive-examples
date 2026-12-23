@@ -1,4 +1,4 @@
-"""One synthetic shop and one deterministic job. Shared by FastAPI and Solara."""
+"""One synthetic shop and one deterministic job. Shared by FastAPI, Solara and Django."""
 
 import json
 import secrets
@@ -55,10 +55,20 @@ class LocalJob:
         return {"status": "succeeded", "output": json.loads(answer)}
 
 
-def work(database, revision=None):
-    """Run the seeded demand model on one eligible request."""
+def work(database, revision=None, *, receipt=None):
+    """Run one synthetic forecast, optionally restricted to a revision or receipt."""
     with closing(connect(database)) as db:
-        if revision is None:
+        if receipt is not None:
+            if revision is not None:
+                raise ValueError("Choose a revision or a receipt")
+            job = db.execute(
+                """SELECT * FROM demo WHERE key=:key AND run=:run
+                   AND stock=:stock AND answer IS NULL""",
+                receipt,
+            ).fetchone()
+            if job is None:
+                return
+        elif revision is None:
             job = db.execute("SELECT * FROM demo WHERE answer IS NULL").fetchone()
             if job is None:
                 raise SystemExit("No waiting forecast")
@@ -89,7 +99,7 @@ def work(database, revision=None):
             (json.dumps(result), job["run"]),
         )
         if not saved.rowcount:
-            if revision is not None:
+            if revision is not None or receipt is not None:
                 return
             raise SystemExit("Another worker already saved this result")
         return result

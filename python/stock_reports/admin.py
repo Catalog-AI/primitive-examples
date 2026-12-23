@@ -53,7 +53,7 @@ def process(selected, *, submit):
 
 @admin.register(StockReport)
 class StockReportAdmin(admin.ModelAdmin):
-    list_display = ("item", "stock", "captured", "state")
+    list_display = ("id", "item", "stock", "captured", "state")
     list_display_links = None
     actions = ("start", "refresh", "download")
 

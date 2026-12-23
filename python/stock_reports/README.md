@@ -10,10 +10,10 @@ From the repository root with Python 3.12+ and SQLite, run the following in a fr
 python3 -m venv .venv
 .venv/bin/python -m pip install --only-binary=:all: Django==6.1.4
 cd python
-../.venv/bin/python -B -m django test stock_reports --settings=stock_reports.test_settings -v 2
+../.venv/bin/python -B -m stock_reports.restart_demo
 ```
 
-The tests submit real admin forms through Django's test client. A local fixture supplies the Jobs responses. No server, login, key or network is needed after installation. The tests lose a reply, repeat the same request, check a completed calculation and read the CSV. They also change permissions before commit, roll back a transaction and try adding a second owner's row to an export.
+The [demo](restart_demo.py) creates a temporary Django project with `startproject`. A synthetic buyer approves a report through Django's admin test client. The process exits with the report still pending. A separate `manage.py` command runs 100,000 trials. A fresh Django process checks the result and downloads the buyer's CSV. Both SQLite files disappear when the demo exits. After installation this needs no server, account, network or key.
 
 A successful row for item 42 has these columns. The capture time varies.
 
@@ -21,6 +21,29 @@ A successful row for item 42 has these columns. The capture time varies.
 item,captured,stock,trials,stockouts,shortfall
 42,2026-01-01T00:00:00+00:00,300,100000,49415,1319085
 ```
+
+Run the [tests](tests.py) for lost replies, permission changes, rollback and selecting the right job when two are waiting.
+
+```sh
+../.venv/bin/python -B -m django test stock_reports --settings=stock_reports.test_settings -v 2
+```
+
+## Pick up one report in a local project
+
+Use a fresh development project with synthetic data, `DEBUG=True` and private, persistent local storage. Follow steps 1 and 2 under [development setup](#use-it-in-a-development-app). Keep [first_worker](../first_worker/local.py) on the same import path. In this project's settings, choose the local calculation and skip the hosted setup in step 3.
+
+```python
+from first_worker.local import LocalJob
+
+INVENTORY_API = LocalJob(BASE_DIR / "local-jobs.sqlite3")
+```
+
+1. Run `python manage.py local_forecast --init` once before approving any reports. Keep the jobs file alongside the Django database. Never share these files with another project.
+2. [Capture a stock count](#capture-a-stock-count) for a staff member with change permission. In admin, select that report and choose **Start or retry one forecast**. Wait for `pending` and note its ID. You can now stop Django.
+3. Run `python manage.py local_forecast --report 1` with the ID you noted. The command matches the request key, run and stock. It leaves other waiting jobs alone.
+4. Reopen admin and choose **Check one forecast**, then **Download completed forecasts as CSV**. If pickup was interrupted, check first. Only repeat the command for a pending report.
+
+The [worker](management/commands/local_forecast.py) refuses a hosted client. Each invocation computes at most one matching local report. Two workers can repeat the calculation. Use this demo only for repeatable local work without external effects. A production app needs its own dispatch and recovery policy.
 
 ## Download one report with Django Ninja
 
@@ -70,6 +93,8 @@ INVENTORY_API = Inventory(
     os.environ["JOBS_API_KEY"],
 )
 ```
+
+### Capture a stock count
 
 Capture the approved owner's stock from your own database in the transaction that records the count. The app must check access to the item. Each call creates a new snapshot and independent request key. Keep the saved report ID with the count and reuse it for recovery.
 

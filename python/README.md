@@ -12,7 +12,7 @@ Starting a FastAPI app? [Accept a job, stop the API and finish the forecast in a
 
 Building a Solara dashboard? [Recover a forecast after restarting the server](#how-can-a-solara-app-resume-a-forecast-after-a-restart).
 
-Using Django admin? [Wait for commit before submitting and export selected reports as CSV](stock_reports/README.md). [Download one saved report with Django Ninja](stock_reports/README.md#download-one-report-with-django-ninja).
+Using Django admin? [Approve a stock forecast, stop Django and collect the CSV after a local worker finishes](stock_reports/README.md). [Download one saved report with Django Ninja](stock_reports/README.md#download-one-report-with-django-ninja).
 
 ## Reproduce the lost reply offline
 
