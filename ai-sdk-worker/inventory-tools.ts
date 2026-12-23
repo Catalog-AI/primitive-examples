@@ -63,6 +63,72 @@ export function prepare(
   return id;
 }
 
+// Like prepare, but safe when the browser retries after losing the reply.
+// The app creates actionId once per deliberate user action and resends it.
+// A retry must match everything saved the first time. A used action ID never
+// gets a second request, even if its saved request has since been removed.
+export function prepareOnce(
+  db: DatabaseSync,
+  owner: string,
+  target: Target,
+  input: unknown,
+  actionId: string,
+) {
+  if (!owner) throw new Error('Sign in first');
+  const action = label.parse(actionId);
+  const bound = targetSchema.parse(target);
+  const parsed = parameters.parse(input);
+  if (db.isTransaction) throw new Error('Autocommit required');
+  // Lock before reading, so concurrent retries cannot both see an unused ID.
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    ensureTable(db);
+    db.exec(`CREATE TABLE IF NOT EXISTS inventory_actions (
+      owner TEXT NOT NULL, action_id TEXT NOT NULL,
+      request_id TEXT NOT NULL UNIQUE,
+      PRIMARY KEY (owner, action_id)
+    )`);
+    const used = db
+      .prepare(
+        `SELECT request_id FROM inventory_actions
+          WHERE owner = ? AND action_id = ?`,
+      )
+      .get(owner, action);
+    const id = used
+      ? String(used.request_id)
+      : prepare(db, owner, bound, parsed);
+    if (used) {
+      const same = db
+        .prepare(
+          `SELECT id FROM inventory_bound_requests
+            WHERE id = ? AND owner = ? AND project = ? AND environment = ?
+            AND inventory_version = ? AND budget_revision = ? AND payload = ?`,
+        )
+        .get(
+          id,
+          owner,
+          bound.project,
+          bound.environment,
+          bound.inventoryVersion,
+          bound.budgetRevision,
+          JSON.stringify(parsed),
+        );
+      if (!same) throw new Error('Action already used');
+    } else {
+      db.prepare(
+        `INSERT INTO inventory_actions (owner, action_id, request_id)
+          VALUES (?, ?, ?)`,
+      ).run(owner, action, id);
+    }
+    db.exec('COMMIT');
+    return id;
+  } catch (error) {
+    // SQLite may already have rolled back, for example when the disk is full.
+    if (db.isTransaction) db.exec('ROLLBACK');
+    throw error;
+  }
+}
+
 // Bind these values on the server. Never expose them as model arguments.
 // currentTarget must return live server config, not a copy saved with the chat.
 // It is called again on every read and approval, so an old closure sees changes.
