@@ -2,7 +2,7 @@
 // GET /reports/:id/result returns the owner's verified JSON once the worker finishes.
 import { Buffer } from "node:buffer";
 import { createHash } from "node:crypto";
-import { readJobStatus, requestJob } from "./first-job/client.mjs";
+import * as sampleClient from "./first-job/client.mjs";
 
 const maxBytes = 262_144;
 
@@ -47,9 +47,31 @@ async function readBody(request: Request): Promise<Buffer | undefined> {
  * Pass a stable, opaque userId from your server-side auth, never from the request.
  * The caller chooses the report ID before its first POST and keeps it for retries.
  */
-export async function handleReportRequest(request: Request, userId: string): Promise<Response> {
+export function handleReportRequest(request: Request, userId: string): Promise<Response> {
+  return handle(request, userId, sampleClient, isReportInput);
+}
+
+const loadReader = (): Promise<typeof import("./result.mts")> =>
+  import(new URL("./result.mts", import.meta.url).href);
+
+// Bind once at startup. Choose the queue in app code, never from a request.
+export async function bindReportWorker(directory: string, accepts: (value: unknown) => boolean) {
+  if (typeof accepts !== "function") throw new TypeError("Supply an input validator.");
+  const reader = await loadReader();
+  const root = reader.workerDirectory(directory);
+  const client: typeof sampleClient = await import(new URL("client.mjs", root).href);
+  return (request: Request, userId: string) => handle(request, userId, client, accepts, directory);
+}
+
+async function handle(
+  request: Request,
+  userId: string,
+  { requestJob, readJobStatus }: typeof sampleClient,
+  accepts: (value: unknown) => boolean,
+  directory?: string,
+): Promise<Response> {
   // Without this check, callers with no user ID would all share one owner.
-  if (typeof userId !== "string" || !userId) return reply(401, { error: "unauthenticated" });
+  if (typeof userId !== "string" || !userId.trim()) return reply(401, { error: "unauthenticated" });
 
   const route = /^\/reports\/([a-z0-9][a-z0-9-]{0,63})(\/result)?$/.exec(new URL(request.url).pathname);
   if (!route) return reply(404, { error: "not_found" });
@@ -69,9 +91,8 @@ export async function handleReportRequest(request: Request, userId: string): Pro
     if (!read.ok) return reply(503, { error: "status_unavailable" });
     if (!download || read.receipt.status === "pending") return progress(read.receipt.status);
 
-    // Load the native TypeScript file only for a finished download.
-    const reader: typeof import("./result.mts") = await import(new URL("./result.mts", import.meta.url).href);
-    const result = await reader.readResult(read.receipt);
+    const reader = await loadReader();
+    const result = await reader.readResult(read.receipt, { directory });
     if (!result.ok) return reply(503, { error: "result_unavailable" });
     return new Response(result.bytes, {
       headers: {
@@ -94,7 +115,7 @@ export async function handleReportRequest(request: Request, userId: string): Pro
     input = await readBody(request);
     if (!input) return reply(413, { error: "too_large" });
     const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(input);
-    if (!isReportInput(JSON.parse(text))) return reply(400, { error: "invalid_report" });
+    if (accepts(JSON.parse(text)) !== true) return reply(400, { error: "invalid_report" });
   } catch {
     return reply(400, { error: "invalid_report" });
   }

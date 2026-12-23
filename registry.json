@@ -124,7 +124,7 @@
           "target": "~/report-worker/first-job/job.json"
         }
       ],
-      "docs": "Read report-worker/README.md. Run node report-worker/report-demo.mjs request, then repeat with work and download. The worker is included. Keep the local SQLite database private."
+      "docs": "See report-worker/README.md to bind your generated first-job with bindReportWorker. To try the separate sample, run node report-worker/report-demo.mjs request, then repeat with work and download. Keep both SQLite databases private."
     }
   ]
 }
