@@ -1,0 +1,11 @@
+{
+  "name": "vercel-queue-export-check",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24.20.0 <25" },
+  "scripts": { "test": "node --test consumer.test.mjs" },
+  "dependencies": {
+    "@primitivesystemsdev/sdk": "0.2.2",
+    "@vercel/queue": "0.12.1"
+  }
+}
