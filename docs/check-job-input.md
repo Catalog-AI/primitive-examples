@@ -16,6 +16,26 @@ printf '%s\n' '{"orderId":"9007199254740993"}' | node examples/check-job-input.m
 
 Expect exit 0 and byte counts. Keys, input values, source snippets and filenames stay out of the summary. The optional location uses one-based lines and Unicode code points. An error without a location applies to the file as a whole.
 
+## Check a sample in OpenCode
+
+Before wiring a first worker into your app, try a synthetic request with a large order ID. The optional [OpenCode V2 plugin](../opencode/job-input/index.js) reads one fixed file and passes the original bytes to the same checker. It has no package dependencies. Test the tool locally from the examples root without starting OpenCode or a model.
+
+```sh
+node --test opencode/job-input/index.test.js
+```
+
+For a local macOS or Linux project, review the plugin and checker in a trusted checkout. Keep them together. To opt in, add the plugin directory to [`opencode.json`](https://opencode.ai/docs/plugins/) in your project. Use the actual absolute path and keep any existing entries. The example uses the V2 server API and was checked with the `@opencode/plugin` 2.6.7 loader.
+
+```json
+{
+  "plugins": ["/absolute/path/to/examples/opencode/job-input"]
+}
+```
+
+Save `{"orderId":9007199254740993}` as `primitive-input.example.json` in the OpenCode project directory. The tool `primitive_check_job_input` takes no arguments. Expect `number` at line 1, column 12. If the job accepts string IDs, change the sample to `{"orderId":"9007199254740993"}` and check again. Expect `ok: true` and byte counts.
+
+The tool checks the session location and [read permission](https://opencode.ai/docs/permissions/) before opening the file. It rejects links and never submits work. The summary can enter chat history. Keep private values out of the sample and prompt. Other tools may read project files independently. Use the standalone check below for private input.
+
 ## Check a real file once
 
 ```sh
