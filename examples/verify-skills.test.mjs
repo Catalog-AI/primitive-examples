@@ -103,14 +103,20 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
   const ref150 = "b96c2c8d94c9c7cdaf73ae0279e6864da6e80b3a";
   assert.ok(guide.includes(ref150));
   const from150 = installed(guide150, ref150, "30c26e858cdd2ab0964edb6592fced5d1ee8e63c", true);
-  const current = installed(file, rev, "ccfaa43df58a09b5ba8cab2898fda323058fa9f9", true);
+  const guide160 = new URL("./fixtures/first-node-csv-worker-1.6.0.txt", import.meta.url);
+  const ref160 = "6f426ade07cccdab13e992e48a5dd99c4f54a741";
+  assert.ok(guide.includes(ref160));
+  const from160 = installed(guide160, ref160, "ccfaa43df58a09b5ba8cab2898fda323058fa9f9", true);
+  const current = installed(file, rev, "a11129137db4ff0e8e84553c3ce23b20880106d2", true);
+  writeFileSync(file, from160.replace("first-worker@0.6.0", "first-worker@0.6.1"));
+  assert.match(run(name + "@" + ref160).stderr, /differs from/);
   writeFileSync(file, from150.replace("first-worker@0.5.0", "first-worker@0.6.0"));
   assert.match(run(name + "@" + ref150).stderr, /differs from/);
   writeFileSync(file, old.replace("first-worker@0.4.0", "first-worker@0.5.0"));
   assert.match(run(name + "@" + ref140).stderr, /differs from/);
   writeFileSync(file, installed(file, releasedRef, releasedTree, true));
   assert.notEqual(run(name + "@" + releasedRef).status, 0);
-  writeFileSync(file, current.replace("first-worker@0.6.0", "first-worker@0.5.0"));
+  writeFileSync(file, current.replace("first-worker@0.6.1", "first-worker@0.6.0"));
   assert.match(run(selected).stderr, /differs from/);
   // New contents with the old pin and tree must still be rejected.
   writeFileSync(file, installed(guide140, previousRef, pinnedTree, true));
@@ -123,6 +129,7 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
     [name + "@" + releasedRef, installed(released, releasedRef, releasedTree, true)],
     [name + "@" + ref140, old],
     [name + "@" + ref150, from150],
+    [name + "@" + ref160, from160],
     [selected, current],
   ]) {
     writeFileSync(file, text);
