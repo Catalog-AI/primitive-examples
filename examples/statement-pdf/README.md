@@ -6,13 +6,13 @@ Use one immutable snapshot, keep the page order fixed and leave automatic creati
 
 ## Get just the statement example
 
-Already have this checkout? Skip to [the local demo](#run-the-interrupted-worker). Otherwise, start in an empty folder or beside your app. Use Bash or Zsh and Git with sparse checkout support (tested with Git 2.50.1 and 2.54.0). This downloads [one reviewed revision](https://github.com/primitivesystemsdev/examples/tree/479762b3d345107b92522ab3c782da20aa823495/examples/statement-pdf) into a new private folder and verifies each file without running the project.
+Already have this checkout? Skip to [the local demo](#run-the-interrupted-worker). Otherwise, start in an empty folder or beside your app. Use Bash or Zsh and Git with sparse checkout support (tested with Git 2.50.1 and 2.54.0). This downloads [one reviewed revision](https://github.com/primitivesystemsdev/examples/tree/dbf803471e25886af01fd79d1c69627af1eeb479/examples/statement-pdf) into a new private folder and verifies each file without running the project.
 
 ```sh
 (
   set -o pipefail
   umask 077
-  pin=479762b3d345107b92522ab3c782da20aa823495
+  pin=dbf803471e25886af01fd79d1c69627af1eeb479
   mkdir statement-demo &&
   cd ./statement-demo &&
   git init -q &&
@@ -21,6 +21,7 @@ Already have this checkout? Skip to [the local demo](#run-the-interrupted-worker
   git sparse-checkout set --no-cone '/LICENSE' '/examples/statement-pdf/' &&
   git -c core.autocrlf=false checkout --detach "$pin" &&
   test -f examples/statement-pdf/local.mts &&
+  test -f examples/statement-pdf/check-hosted.mjs &&
   git ls-tree -r "$pin" -- LICENSE examples/statement-pdf |
   while read -r mode kind oid file; do
     test "$(git hash-object --no-filters "$file")" = "$oid" || exit 1
