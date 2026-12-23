@@ -2,15 +2,51 @@
 
 A shop has 300 units in stock. How often would it run out over 100,000 simulated months? Accept the request, stop FastAPI **before any worker starts**, then run the calculation and retrieve the result at the original status URL.
 
-This runs on one machine with Python 3.11+ and SQLite. Only installation needs internet access. No account, hosted job or queue service is needed.
+This runs on one machine with Python 3.11+ and SQLite. No account, hosted job or queue service is needed.
 
-Already have this repository? Start at terminal 1. For a small checkout, run these commands first.
+Before running either uvx command, open this README as a file on GitHub and [press Y to pin it](https://docs.github.com/en/repositories/working-with-files/using-files/getting-permanent-links-to-files). Review the code at that commit. Copy the 40 hexadecimal characters between `/blob/` and `/python/` in the URL. Replace `REVIEWED_SHA` with that full commit ID in both terminals.
+
+## Try it from GitHub with uv
+
+Use [uvx](https://docs.astral.sh/uv/guides/tools/) and Git to run the demo separately from your app's environment. In **both terminals**, open the same empty private directory outside your checkout. It will hold `first-worker.sqlite`, including both local grants. Define this helper in each Bash or Zsh session.
+
+```sh
+run_local_forecast() {
+  uvx --isolated --from 'git+https://github.com/primitivesystemsdev/examples.git@REVIEWED_SHA#subdirectory=python' primitive-forecast "$@"
+}
+```
+
+The tool can fetch source and dependencies each time. The commit pins the example source only. Keep the demo out of your app's dependencies because it includes top-level modules such as `forecasts`.
+
+1. In terminal 1, run `run_local_forecast serve`.
+2. In terminal 2, run `run_local_forecast status`. Expect `ready` with 300 units. To approve this synthetic calculation, run `run_local_forecast approve-local`. Check for HTTP 202 and a `Location`.
+3. Stop terminal 1's server with Ctrl+C. Run `run_local_forecast work` in terminal 2 while the API is down.
+4. Restart `run_local_forecast serve`. In terminal 2, at least five seconds after approval, run `run_local_forecast status`. Expect `succeeded` at the original path with 49,415 stockouts. If you lose the approval reply, check status before deciding to retry.
+
+## Create an editable project
+
+To keep and change the code, choose a **new** folder name outside existing workspaces. With uv and Git, run these commands from its parent.
+
+```sh
+uvx --isolated --from 'git+https://github.com/primitivesystemsdev/examples.git@REVIEWED_SHA#subdirectory=python' primitive-forecast-init my-worker
+cd my-worker
+uv run python -m first_worker serve
+```
+
+The first command writes [the project](PROJECT.md) without starting a job. It refuses existing destinations. The last command installs the app's dependencies and starts FastAPI. In another terminal in `my-worker`, run `uv run python -m first_worker status`. Follow the generated README to approve one forecast and finish it after shutdown. Edit `first_worker/app.py` to add your own routes.
+
+## Run from a checkout
+
+Only installation needs internet access for this route. Already have this repository? Start at terminal 1. For a small checkout, run these commands first.
 
 ```sh
 git clone --depth 1 --filter=blob:none --sparse https://github.com/primitivesystemsdev/examples.git forecast-demo
 cd forecast-demo
 git sparse-checkout set python jobs
+git rev-parse HEAD
 ```
+
+Check that the printed commit matches the version you reviewed before continuing.
 
 ## Terminal 1 — serve the API
 

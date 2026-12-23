@@ -53,7 +53,7 @@ def serve(*, background=False):
         )
         config = uvicorn.Config(app, ws="none", access_log=False, proxy_headers=False)
         print(
-            "Local simulation. In the other terminal run python -m first_worker status.",
+            "Local simulation. Run 'status' in this directory from a second terminal.",
             flush=True,
         )
         uvicorn.Server(config).run(sockets=[listener])
@@ -65,7 +65,7 @@ def work_approved():
     with closing(connect(DATABASE)) as db:
         session = db.execute("SELECT revision FROM demo_session").fetchone()
         if session is None:
-            raise SystemExit("Start python -m first_worker serve first")
+            raise SystemExit("Run 'serve' in this directory first.")
         revision = session["revision"]
         # Use the same shop and receipt checks as GET. A background callback
         # might already have finished before the terminal worker starts.
@@ -101,7 +101,7 @@ def request(action):
             raise SystemExit(1)
 
 
-if __name__ == "__main__":
+def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("action", choices=("serve", "approve-local", "work", "status"))
     parser.add_argument(
@@ -116,7 +116,7 @@ if __name__ == "__main__":
     if action == "serve":
         serve(background=args.background_tasks)
     elif not DATABASE.is_file():
-        raise SystemExit("Start python -m first_worker serve first")
+        raise SystemExit("Run 'serve' in this directory first.")
     elif action == "work":
         try:
             print(json.dumps(work_approved()))
@@ -129,3 +129,7 @@ if __name__ == "__main__":
             raise SystemExit(
                 "Start the API again and check status before retrying."
             ) from None
+
+
+if __name__ == "__main__":
+    main()

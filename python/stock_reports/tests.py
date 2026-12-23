@@ -1,12 +1,18 @@
 import csv
+import tempfile
+import uuid
+from io import StringIO
+from pathlib import Path
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
+from django.core.management import call_command, CommandError
 from django.db import connection, transaction
 from django.test import TransactionTestCase
 from django.urls import reverse
 
+from first_worker import local
 from test_forecasts import ANSWER, RUN, Fixture
 
 from .models import StockReport
@@ -109,3 +115,47 @@ class StockReportTest(TransactionTestCase):
         self.row.refresh_from_db()
         self.assertEqual(self.row.state, "pending")
         self.assertEqual(self.action("download", self.row).status_code, 302)
+
+    def test_local_worker_requires_explicit_demo_settings(self):
+        folder = self.enterContext(tempfile.TemporaryDirectory())
+        api = local.LocalJob(Path(folder) / "jobs.sqlite3")
+        for debug, client in [(False, api), (True, self.jobs.api), (True, None)]:
+            with self.settings(DEBUG=debug, INVENTORY_API=client), self.assertRaises(CommandError):
+                call_command("local_forecast", "--init")
+        self.assertFalse(api.database.exists())
+        self.assertFalse(self.jobs.calls)
+
+    def test_local_worker_matches_the_saved_request_not_the_first_job(self):
+        folder = self.enterContext(tempfile.TemporaryDirectory())
+        api = local.LocalJob(Path(folder) / "jobs.sqlite3", lose_reply=True)
+        self.enterContext(self.settings(DEBUG=True, INVENTORY_API=api))
+        call_command("local_forecast", "--init", stdout=StringIO())
+        first = StockReport.capture(self.user, 11, 100)
+        self.action("start", first)  # Saved locally, but the reply was lost.
+        api.lose_reply = False
+        second = StockReport.capture(self.user, 42, 300)
+        self.action("start", second)
+        second.refresh_from_db()
+
+        def work(report):
+            call_command("local_forecast", "--report", str(report.pk), stdout=StringIO())
+
+        with self.assertRaises(CommandError):
+            call_command("local_forecast", "--init")
+        with self.assertRaises(CommandError):
+            work(first)
+        rows = StockReport.objects.filter(pk=second.pk)
+        for field, value in [("stock", 301), ("run", RUN), ("request_key", uuid.uuid4())]:
+            rows.update(**{field: value})
+            with self.assertRaises(CommandError):
+                work(second)
+            rows.update(**{field: getattr(second, field)})
+        work(second)
+        with self.assertRaises(CommandError):
+            work(second)
+        self.action("refresh", second)
+        second.refresh_from_db()
+        self.assertEqual(second.output, ANSWER)
+        self.action("start", first)  # Recover the original receipt, still waiting.
+        first.refresh_from_db()
+        self.assertEqual(api.read(first.run), {"status": "queued"})

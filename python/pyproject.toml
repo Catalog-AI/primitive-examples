@@ -1,0 +1,34 @@
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "primitive-fastapi-forecast-demo"
+version = "0.0.0"
+description = "Run a local FastAPI forecast and pick it up after shutdown"
+requires-python = ">=3.11"
+classifiers = ["Private :: Do Not Upload"]
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = ["fastapi==0.168.3", "uvicorn==0.58.0"]
+
+[project.scripts]
+primitive-forecast = "first_worker.__main__:main"
+primitive-forecast-init = "first_worker.scaffold:main"
+
+[tool.hatch.build]
+only-include = [
+    "first_worker/__init__.py",
+    "first_worker/__main__.py",
+    "first_worker/app.py",
+    "first_worker/local.py",
+    "first_worker/scaffold.py",
+    "first_worker/PROJECT.md",
+    "forecast_routes.py",
+    "forecasts.py",
+    "inventory_api.py",
+]
+
+# Keep uv run in sibling examples independent of this demo.
+[tool.uv]
+managed = false
