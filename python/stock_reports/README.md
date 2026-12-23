@@ -2,6 +2,8 @@
 
 A buyer selects a saved stock count, authorizes a forecast and returns later for the CSV. If a surrounding transaction rolls back, no submission leaves Django. The CSV can combine completed snapshots but must belong to one signed-in user.
 
+Already have a Django admin app? [Add `stock_reports` to it](#use-it-in-a-development-app), then [finish one report with the local worker](#pick-up-one-report-in-a-local-project). You don't need a new project. The `primitive-forecast-init` command creates FastAPI projects only. [Review the pinned Django source](https://github.com/primitivesystemsdev/examples/tree/c93eace533c088202966b0db428c80270dbafa5d/python/stock_reports) before copying it. To see the flow first, run the disposable demo below.
+
 ## Try the admin actions offline
 
 From the repository root with Python 3.12+ and SQLite, run the following in a fresh environment.
@@ -30,7 +32,7 @@ Run the [tests](tests.py) for lost replies, permission changes, rollback and sel
 
 ## Pick up one report in a local project
 
-Use a fresh development project with synthetic data, `DEBUG=True` and private, persistent local storage. Follow steps 1 and 2 under [development setup](#use-it-in-a-development-app). Keep [first_worker](../first_worker/local.py) on the same import path. In this project's settings, choose the local calculation and skip the hosted setup in step 3.
+Use a development copy of your existing Django admin app, or a fresh project if you don't have one. Use synthetic data, `DEBUG=True` and private, persistent local storage. Follow steps 1 and 2 under [development setup](#use-it-in-a-development-app). Keep [first_worker](../first_worker/local.py) on the same import path. In this project's settings, choose the local calculation and skip the hosted setup in step 3.
 
 ```python
 from first_worker.local import LocalJob

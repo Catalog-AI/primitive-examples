@@ -13,6 +13,65 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/6c707067531dfcb5cb460b541d7c6bc80eafab07",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/6c707067531dfcb5cb460b541d7c6bc80eafab07/examples/own-function/README.md",
+      "title": "How can I add a background worker to an app with shadcn?",
+      "content_text": "Install a report route, worker and result checker together. Save a request, run only that report in a separate process and download the 64-byte result. An earlier request stays pending.",
+      "date_published": "2026-12-23T11:30:48Z",
+      "tags": [
+        "shadcn",
+        "nodejs",
+        "background-jobs"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/c93eace533c088202966b0db428c80270dbafa5d",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/c93eace533c088202966b0db428c80270dbafa5d/python/first_worker/README.md",
+      "title": "How do I start an editable FastAPI worker with uvx?",
+      "content_text": "Use primitive-forecast-init to create a new app. Stop FastAPI after HTTP 202, finish a stock forecast from the terminal and read it back at the original status URL.",
+      "date_published": "2026-12-23T11:21:56Z",
+      "tags": [
+        "fastapi",
+        "python",
+        "uvx"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/4b5528b510204636d82915d996e98a4731c8f0a1",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/4b5528b510204636d82915d996e98a4731c8f0a1/examples/own-function/README.md",
+      "title": "Can two people request a report called november?",
+      "content_text": "A Node route derives the job ID from the report name and the authenticated user. The download checks the saved receipt before returning either user’s JSON attachment.",
+      "date_published": "2026-12-23T11:18:39Z",
+      "tags": [
+        "typescript",
+        "sqlite",
+        "http"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/1c729b2eafccdf3f70ee3186ba161d8ae21552a8",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/1c729b2eafccdf3f70ee3186ba161d8ae21552a8/docs/plugins.md",
+      "title": "Can I check a pinned worker guide after an upgrade?",
+      "content_text": "Check files installed by GitHub CLI for Copilot, Codex, Claude Code, Cursor and OpenCode. Verify a previous pin before staging a replacement outside the project.",
+      "date_published": "2026-12-23T11:11:11Z",
+      "tags": [
+        "agent-skills",
+        "github-cli"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/9ef5c6bc63db935c5b7d45bc7b5eb0824f652a36",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/9ef5c6bc63db935c5b7d45bc7b5eb0824f652a36/examples/first-worker-package/README.md",
+      "title": "How do I queue a TypeScript function from Node?",
+      "content_text": "Generate the typed client with first-worker 0.3.0. Replay the original ID and JSON bytes after a lost reply, then page through a backlog without starting another calculation.",
+      "date_published": "2026-12-23T10:54:37Z",
+      "tags": [
+        "nodejs",
+        "typescript",
+        "npm"
+      ]
+    },
+    {
       "id": "https://github.com/primitivesystemsdev/examples/commit/16c6ca61db5150af430022f6fed0b6e0b88f2d07",
       "url": "https://github.com/primitivesystemsdev/examples/blob/16c6ca61db5150af430022f6fed0b6e0b88f2d07/docs/plugins.md",
       "title": "How do I pin a worker skill in GitHub Copilot, Claude Code or Codex?",

@@ -18,17 +18,16 @@ node --test worker.test.mjs
 
 If your app already uses shadcn, you can add the worker, typed HTTP handler
 and result reader together. From the app root, review the
-[13 files](../../registry.json) and [instructions](INSTALL.md) first.
+[13 files](https://github.com/primitivesystemsdev/examples/blob/6c707067531dfcb5cb460b541d7c6bc80eafab07/registry.json) and [instructions](https://github.com/primitivesystemsdev/examples/blob/6c707067531dfcb5cb460b541d7c6bc80eafab07/examples/own-function/INSTALL.md) first.
 Use Node 24.20+ on 24.x, npm 11 and Bash or Zsh. Keep the directory private.
 
 ```sh
 mkdir -m 700 report-worker &&
-npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add primitivesystemsdev/examples/report-worker --yes
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add primitivesystemsdev/examples/report-worker#6c707067531dfcb5cb460b541d7c6bc80eafab07 --yes
 ```
 
-The [GitHub installer](https://ui.shadcn.com/docs/registry/github) reads
-the default branch. To install a reviewed revision, append `#` and its full
-commit ID to the item address. If the directory exists or setup stops partway
+The [GitHub installer](https://ui.shadcn.com/docs/registry/github) uses
+the commit after `#`. If the directory exists or setup stops partway
 through, inspect it before continuing. Keep any saved requests.
 
 Review the installed code, then run these commands separately.
