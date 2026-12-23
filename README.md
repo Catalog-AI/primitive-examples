@@ -67,6 +67,7 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 | Generate a TanStack Start app with a first worker | [Finish a local CSV after restart and check its status page](examples/tanstack-worker/README.md) |
 | Start a job from a TanStack Start server function | [Recover a dropped reply and reload the forecast in the same session](tanstack-start/README.md) |
 | A Cloudflare Queues consumer runs out of CPU | [Resume a report from a D1 checkpoint and test a failed continuation](examples/cloudflare-queues/README.md) |
+| Vercel Queues delivered a report ticket twice | [Check a saved CSV and commit one summary](examples/vercel-queues/README.md) |
 | A Vercel Workflow lost the receipt for a background job | [Retry the submit and wake a sleeping workflow locally](workflow-devkit/README.md) |
 | Two Nitro tasks return the same report | [Save separate SQLite requests and pick up the second after a restart](examples/nitro-reports/README.md) |
 | Recover a price audit after a Nuxt restart | [Save the receipt before HTTP 202 and keep the report private to one session](nuxt/README.md) |
