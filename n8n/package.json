@@ -1,0 +1,51 @@
+{
+	"name": "n8n-nodes-primitive",
+	"version": "0.1.0",
+	"description": "Submit a reviewed Primitive job and resume a saved run in n8n",
+	"license": "MIT",
+	"homepage": "https://github.com/primitivesystemsdev/examples/tree/main/n8n",
+	"keywords": [
+		"n8n-community-node-package"
+	],
+	"author": {
+		"name": "Agentic Commerce Inc.",
+		"email": "hamish+primitive-support@getcatalog.ai"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/primitivesystemsdev/examples.git",
+		"directory": "n8n"
+	},
+	"scripts": {
+		"build": "n8n-node build",
+		"lint": "n8n-node lint",
+		"test": "node --test test/*.test.cjs"
+	},
+	"files": [
+		"dist/credentials/**/*.js",
+		"dist/nodes/**/*.js",
+		"dist/icons/*.svg"
+	],
+	"n8n": {
+		"n8nNodesApiVersion": 1,
+		"strict": true,
+		"credentials": [
+			"dist/credentials/PrimitiveApi.credentials.js"
+		],
+		"nodes": [
+			"dist/nodes/Primitive/Primitive.node.js"
+		]
+	},
+	"devDependencies": {
+		"@n8n/node-cli": "1.7.3",
+		"@n8n/tournament": "2.6.0",
+		"@types/node": "24.10.0",
+		"eslint": "9.39.4",
+		"n8n-workflow": "3.7.2",
+		"prettier": "3.8.3",
+		"typescript": "5.9.3"
+	},
+	"peerDependencies": {
+		"n8n-workflow": "*"
+	}
+}

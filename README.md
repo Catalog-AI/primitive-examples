@@ -32,6 +32,7 @@ Choose a job for a calculation with a fixed input and a result you can check. If
 | Return an MCP task while a worker runs | [Use the TypeScript SDK to start, poll and check a local simulation](examples/mcp-tasks/README.md) |
 | Add a long-running tool to Vercel AI SDK 7 | [Approve a simulation and recover its status across chat sessions](ai-sdk-worker/README.md) |
 | Did a retried worker write twice? | [Import a Node-RED flow to test a lost reply and missing write records](node-red/README.md) |
+| Can n8n check a background job after the workflow stops? | [Save a receipt and read it from the same self-hosted workflow](n8n/README.md) |
 | Check an existing background job in a Dify workflow | [Branch on the run status and opt in to JSON results](dify/README.md) |
 | Why does Postgres stay awake when my BullMQ queue is idle? | [Measure idle queries, scheduled starts and abandoned job recovery](examples/bullmq-postgres-idle/README.md) |
 | A Payload job waits after another handler finishes | [Compare shared and dedicated runners with a fixed batch](examples/payload-batches/README.md) |
@@ -215,6 +216,6 @@ Try asking “Can this Next.js route finish after the app restarts? Compare it w
 
 ## License
 
-The [MIT license](LICENSE) applies to the first-party example code and accompanying documentation in `examples/`, `jobs/`, `mpp/`, `nextjs/`, `python/`, `queue-bridge/`, `saas-starter/` and `skills/`. The [plugin license](plugins/primitive-systems/LICENSE) lists its six covered files. The [public TypeScript SDK](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/LICENSE) has its own MIT license.
+The [MIT license](LICENSE) applies to the first-party example code and accompanying documentation in `examples/`, `jobs/`, `mpp/`, `n8n/`, `nextjs/`, `python/`, `queue-bridge/`, `saas-starter/` and `skills/`. The [plugin license](plugins/primitive-systems/LICENSE) lists its six covered files. The [public TypeScript SDK](https://github.com/primitivesystemsdev/typescript-sdk/blob/main/LICENSE) has its own MIT license.
 
 These grants exclude branding, trademarks, the CLI, the hosted service and private platform code. Third-party code and dependencies retain their own licenses.
