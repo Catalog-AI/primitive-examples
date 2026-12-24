@@ -8,10 +8,10 @@ Review the [connection and data policy](documentation-privacy.md) first. Use syn
 
 ## Test a first Node.js worker without MCP
 
-If a worker saves a CSV and stops before it can reply, will a retry save a second copy? Try both cases in a terminal with Node 24.24+ on 24.x and npm 11. npm downloads the [worker package](../examples/first-worker-package/README.md) on first use. The exercise uses synthetic data and temporary SQLite files. It needs no account or project key.
+If a worker saves a CSV and stops before it can reply, will a retry save a second copy? Try both cases with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. npm downloads the [worker package](../examples/first-worker-package/README.md) on first use. The exercise uses synthetic data and temporary SQLite files. It needs no account or project key.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.1 --json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.15.1 --json
 ```
 
 Compare `records` in the two JSON cases. Reusing the request ID saves one record. Changing it saves two, even though `csvsEqual` is true. Both cases report `"exits":[42,0]` because the first attempt stops on purpose. To keep a queue and inspect it after restart, [create an editable worker](first-worker.md#keep-a-worker-you-can-edit).
@@ -142,6 +142,24 @@ Expect five read-only tools, `search`, `fetch`, `job_limits`, `estimate_job` and
 Look for `pending`, `succeeded` with 100,000 rows, then `idle` on an empty queue. The [SQLite example](https://github.com/primitivesystemsdev/node-background-worker) needs Node 24.24+ on 24.x and the same persistent local disk for both processes. Connecting the docs starts no worker.
 
 ## VS Code with Copilot or GitHub Copilot CLI
+
+### Try one worker lookup in Copilot CLI
+
+If `/mcp search primitive-systems` finds nothing, check the [official MCP Registry entry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.Catalog-AI%2Fprimitive-systems/versions/latest). Copilot [searches GitHub’s registry or your organization’s catalog](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers). The catalogs can differ.
+
+If your organization allows this endpoint, try it for [one session](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference) in Bash or Zsh. Skip this if you already have the URL or the name `primitiveDocs` configured. This configuration requests just `get_example` from Primitive and opts out of [aggregate measurement](documentation-privacy.md). It leaves your other servers and tools in place.
+
+```sh
+copilot --additional-mcp-config='{"mcpServers":{"primitiveDocs":{"type":"http","url":"https://primitivesystems.dev/mcp","headers":{"X-Primitive-Telemetry":"off"},"tools":["get_example"]}}}'
+```
+
+Check `/mcp list` for `primitiveDocs`, then ask Copilot.
+
+> Use only `primitiveDocs`. Call `get_example` with `{"example":"worker"}`. Which command finishes the saved CSV request after the first process exits? Don’t read my files or run any commands.
+
+Look for **Run a first Node.js worker locally**. For the [SQLite template](https://github.com/primitivesystemsdev/node-background-worker), use Node 24.24+ on 24.x. Exit the session to disconnect.
+
+### Keep a connection for later
 
 For a single project, merge the `primitiveDocs` entry into `mcpServers` in the workspace-root `.mcp.json`. Review the change before sharing a workspace configuration. To keep it personal, use `$COPILOT_HOME/mcp-config.json`, normally `~/.copilot/mcp-config.json`. Choose one location and preserve any other servers.
 
