@@ -42,6 +42,8 @@ To verify the whole file, including GitHub's metadata, keep the same shell and s
 node examples/verify-skills.mjs --offline --gh-installed ../my-app "$skill@$rev" "$client"
 ```
 
+If you installed without `--pin` and the file has `github-ref: refs/tags/skills-v1.10.0` with no `github-pinned` field, replace `"$skill@$rev"` in the check above with `"first-fastapi-worker@skills-v1.10.0"`.
+
 For a previous install, keep `rev` set to its original full commit. Open the relevant revision below to review it. For a pending request, keep the project that created it. [Check how the calculation is saved](../python/first_worker/PROJECT.md#if-the-calculation-changes) before upgrading.
 
 | Earlier FastAPI guide | Commit |
@@ -74,13 +76,15 @@ From a trusted project, preview the guide with [GitHub CLI](https://cli.github.c
 - [Kiro CLI](#use-a-worker-in-kiro-cli) (`kiro-cli`) uses `.kiro/skills/first-node-csv-worker/`.
 
 ```sh
-rev=534e444b6ec5ee6e6693484d974293cac0628af3
+rev=68d77cadbb8e95343736f5e047e7ab6310befa3d
 skill=first-node-csv-worker
 client=codex
 gh skill preview primitivesystemsdev/examples "skills/$skill@$rev"
 ```
 
-Look for **Run a Node.js calculation or CSV export after a restart**. [Install](https://cli.github.com/manual/gh_skill_install) once per directory. If the guide is already there, skip installation and verify the existing copy below.
+Look for **Run a Node.js calculation or CSV export after a restart**. GitHub CLI 2.94.0 can wrap the preview at 80 columns, even inside `first-worker`. Copy commands from the [reviewed source](https://github.com/primitivesystemsdev/examples/blob/68d77cadbb8e95343736f5e047e7ab6310befa3d/skills/first-node-csv-worker/SKILL.md).
+
+[Install](https://cli.github.com/manual/gh_skill_install) once per directory. If the guide is already there, skip installation and verify the existing copy below.
 
 ```sh
 gh skill install primitivesystemsdev/examples "skills/$skill" --pin "$rev" --scope project --agent "$client"
@@ -96,10 +100,13 @@ To check the installed guide and GitHub metadata, run this from an up-to-date ch
 node examples/verify-skills.mjs --offline --gh-installed ../my-app "$skill@$rev" "$client"
 ```
 
+If you installed without `--pin` and the file has `github-ref: refs/tags/skills-v1.10.0` with no `github-pinned` field, replace `"$skill@$rev"` in the check above with `"first-node-csv-worker@skills-v1.10.0"`.
+
 For an earlier GitHub CLI install, check its original selector in place of `"$skill@$rev"` before upgrading.
 
 | Installed from | Selector |
 | --- | --- |
+| The Node guide in `skills-v1.9.0` | `"$skill@534e444b6ec5ee6e6693484d974293cac0628af3"` |
 | The Node guide in `skills-v1.8.0` | `"$skill@3a580cbc86d1ae1593cc221f2b6396f962a45d27"` |
 | The Node guide in `skills-v1.7.0` | `"$skill@dc3d891089a99230e4cf12d26c458ae566381e9a"` |
 | The Node guide in `skills-v1.6.1` | `"$skill@d92ffdf158c1d4b8489da6ce2666380d10ac131e"` |
@@ -125,15 +132,15 @@ For a plain copy instead, see the [skills CLI commands](../README.md#install-the
 
 ## Pin the Node guide in package.json
 
-If your team uses [`skills sync`](https://github.com/vercel-labs/skills/blob/248fea646fa7fdc2ebee05b7c083550047bc884b/docs/commands.md#skills-sync), you can share a reviewed worker guide without a GitHub login. SDK 0.2.2 and first-worker 0.8.1 ship without it. Neither package is needed to install the guide.
+If your team uses [`skills sync`](https://github.com/vercel-labs/skills/blob/248fea646fa7fdc2ebee05b7c083550047bc884b/docs/commands.md#skills-sync), you can share a reviewed worker guide without a GitHub login. SDK 0.2.2 and first-worker 0.9.0 ship without it. Neither package is needed to install the guide.
 
-Review [the pinned file](https://github.com/primitivesystemsdev/examples/blob/534e444b6ec5ee6e6693484d974293cac0628af3/skills/first-node-csv-worker/SKILL.md). In a trusted project without an existing copy, merge this field into `package.json`. Keep other entries.
+Review [the pinned file](https://github.com/primitivesystemsdev/examples/blob/68d77cadbb8e95343736f5e047e7ab6310befa3d/skills/first-node-csv-worker/SKILL.md). In a trusted project without an existing copy, merge this field into `package.json`. Keep other entries.
 
 ```json
 {
   "skills": [{
     "source": "primitivesystemsdev/examples",
-    "ref": "534e444b6ec5ee6e6693484d974293cac0628af3",
+    "ref": "68d77cadbb8e95343736f5e047e7ab6310befa3d",
     "skills": ["first-node-csv-worker"]
   }]
 }
@@ -156,6 +163,8 @@ From the project root, run the [standalone verifier](../examples/verify-skills.m
 node ../verify-skills.mjs --offline --synced-worker
 ```
 
+For an existing `skills-v1.9.0` project, append `534e444b6ec5ee6e6693484d974293cac0628af3` after `--synced-worker`. The declaration, lock and file must all match that revision.
+
 Stop on a mismatch. Open `/skills` in Droid and check that **Effective** shows this copy as **Enabled**. Ask to preview the invoice total and compare it with the saved result after the caller exits. Confirm any downloads or execution separately.
 
 ## Check the Node guide in Copilot CLI
@@ -174,7 +183,7 @@ copilot skill list
 
 If the guide is already installed, skip to verification. For a fresh project
 with no copy, review [the single Markdown file](../skills/first-node-csv-worker/SKILL.md)
-from [the pinned commit](https://github.com/primitivesystemsdev/examples/blob/534e444b6ec5ee6e6693484d974293cac0628af3/skills/first-node-csv-worker/SKILL.md).
+from [the pinned commit](https://github.com/primitivesystemsdev/examples/blob/68d77cadbb8e95343736f5e047e7ab6310befa3d/skills/first-node-csv-worker/SKILL.md).
 Use [Copilot's project install](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference#managing-skills-non-interactively)
 with the **file**. Passing a directory registers a custom source instead.
 
@@ -190,8 +199,10 @@ GitHub CLI installation above. It runs no worker or model.
 copilot skill list --json | node "$examples/examples/verify-skills.mjs" --offline --copilot-worker
 ```
 
+To check a retained `skills-v1.9.0` copy, append `534e444b6ec5ee6e6693484d974293cac0628af3` after `--copilot-worker`.
+
 Expect one enabled project guide under `.github/skills/` or `.agents/skills/`.
-Use the unmodified guide, the [offline ZIP](offline-skills.md) with its
+Use the pinned guide, the matching [offline ZIP](offline-skills.md) with its
 license under `.agents/`, or the pinned GitHub CLI 2.94.0 copy. GitHub CLI’s
 `--from-local` adds a machine-specific path, so that copy will fail this check.
 If the check fails, inspect `/skills info first-node-csv-worker` in Copilot
@@ -199,7 +210,7 @@ and review any duplicate, disabled or changed copy before proceeding.
 The CLI listing cannot confirm what an existing session has loaded.
 
 In a fresh session, try `/first-node-csv-worker` and ask to test the
-[0.8.1 invoice example](first-worker.md#recover-a-lost-http-reply) after a
+[0.9.0 invoice example](first-worker.md#recover-a-lost-http-reply) after a
 lost HTTP reply. Ask to see the commands before any downloads or file creation.
 
 ## Use a worker in Kiro CLI

@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const verify = fileURLToPath(new URL("verify-skills.mjs", import.meta.url));
 const source = new URL("../skills", import.meta.url);
+const ref190 = "534e444b6ec5ee6e6693484d974293cac0628af3";
 const releasedNode = new URL("./fixtures/first-node-csv-worker-1.9.0.txt", import.meta.url);
 function check(t, ...clients) {
   const project = mkdtempSync(join(tmpdir(), "skill-copies-"));
@@ -67,6 +68,25 @@ test("reject linked directories and invalid client names", (t) => {
   assert.match(check(t, "unknown").run().stderr, /Use --offline/);
 });
 
+const tagRef = "refs/tags/skills-v1.10.0";
+
+function checkTagCopy(file, run, name, pinned, tagged, guide) {
+  const selector = name + "@skills-v1.10.0";
+  assert.ok(guide.includes('"' + selector + '"'));
+  assert.notEqual(run(selector).status, 0, "A pinned install cannot stand in for a tag");
+  writeFileSync(file, tagged);
+  const result = run(selector);
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(result.stdout.includes(name + " GitHub CLI " + tagRef));
+  assert.notEqual(run(pinned).status, 0, "A tag cannot stand in for a pinned install");
+  assert.notEqual(run(name).status, 0, "Never infer a tag from the file");
+  assert.notEqual(run(name + "@skills-v1.10.1").status, 0);
+  writeFileSync(file, tagged.replace(tagRef, "refs/tags/skills-v1.10.1"));
+  assert.match(run(selector).stderr, /differs from/);
+  writeFileSync(file, tagged.replace("github-tree-sha:", "github-tree-bad:"));
+  assert.match(run(selector).stderr, /differs from/);
+}
+
 function checkKiroCopy(project, run, name, selected) {
   const shared = join(project, ".agents", "skills", name, "SKILL.md");
   const file = join(project, ".kiro", "skills", name, "SKILL.md");
@@ -103,22 +123,24 @@ test("check the declared source, sync lock and actual worker copy independently"
   const [{ source, ref }] = pkg.skills;
   const row = {
     source, ref, sourceType: "github", commit: ref, via: ".", skillPath: "skills/" + name + "/SKILL.md",
-    computedHash: "fbfc984e58170346efd7d62efd7cdc44f462fa93563cc01b13772624d686a7b2",
+    computedHash: "1ac4deb125fdabc892cacf7c1533b7dbc2719eaea1d5a8fe422865307fd3171e",
   };
   const writeLock = () => writeFileSync(join(project, "skills-lock.json"),
     JSON.stringify({ version: 2, skills: { [name]: row } }));
-  const verifyCopy = () => spawnSync(process.execPath, [verify, "--offline", "--synced-worker"],
+  const verifyCopy = (...args) => spawnSync(process.execPath, [verify, "--offline", "--synced-worker", ...args],
     { cwd: project, encoding: "utf8" });
   writeFileSync(join(project, "package.json"), JSON.stringify(pkg));
   writeLock();
   const file = join(project, ".agents", "skills", name, "SKILL.md");
-  assert.notEqual(verifyCopy().status, 0, "The new source cannot satisfy the previous sync lock");
-  cpSync(releasedNode, file);
   const result = verifyCopy();
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /Verified the synced worker guide/);
   const dir = join(project, ".agents", "skills", name);
   const original = readFileSync(file, "utf8");
+  assert.notEqual(verifyCopy(ref190).status, 0);
+  assert.notEqual(verifyCopy("unreviewed").status, 0);
+  cpSync(releasedNode, file);
+  assert.match(verifyCopy().stderr, /differs from the reviewed file/);
   writeFileSync(file, original.replace("Node.js", "Node.JS"));
   assert.match(verifyCopy().stderr, /differs from the reviewed file/);
   writeFileSync(file, original);
@@ -131,6 +153,18 @@ test("check the declared source, sync lock and actual worker copy independently"
   row.commit = "0".repeat(40);
   writeLock();
   assert.match(verifyCopy().stderr, /pinned worker source/);
+  pkg.skills[0].ref = ref190;
+  writeFileSync(join(project, "package.json"), JSON.stringify(pkg));
+  assert.match(verifyCopy(ref190).stderr, /pinned worker source/);
+  Object.assign(row, {
+    ref: ref190, commit: ref190,
+    computedHash: "fbfc984e58170346efd7d62efd7cdc44f462fa93563cc01b13772624d686a7b2",
+  });
+  writeLock();
+  assert.notEqual(verifyCopy(ref190).status, 0, "New bytes cannot satisfy the 1.9.0 lock");
+  cpSync(releasedNode, file);
+  assert.equal(verifyCopy(ref190).status, 0);
+  assert.notEqual(verifyCopy().status, 0, "Never infer the pin from an older project");
   writeFileSync(join(project, "package.json"), '{"skills":[]}');
   assert.match(verifyCopy().stderr, /pinned worker declaration/);
   writeFileSync(join(project, "package.json"), '{"not-public"');
@@ -139,8 +173,8 @@ test("check the declared source, sync lock and actual worker copy independently"
   assert.doesNotMatch(invalid.stderr, /not-public/);
 });
 
-function copilotList(project, input) {
-  return spawnSync(process.execPath, [verify, "--offline", "--copilot-worker"], {
+function copilotList(project, input, ...args) {
+  return spawnSync(process.execPath, [verify, "--offline", "--copilot-worker", ...args], {
     cwd: project, encoding: "utf8", input: typeof input === "string" ? input : JSON.stringify(input),
   });
 }
@@ -151,8 +185,8 @@ test("require an enabled project worker in Copilot's list without echoing other 
   const path = join(".agents", "skills", name);
   const item = { name, path, enabled: true, source: "project" };
   const file = join(project, path, "SKILL.md");
-  assert.notEqual(copilotList(project, [item]).status, 0);
-  cpSync(releasedNode, file);
+  assert.notEqual(copilotList(project, [item], ref190).status, 0);
+  assert.notEqual(copilotList(project, [item], "unreviewed").status, 0);
   const result = copilotList(project, [{ name: "unrelated" }, item]);
   assert.equal(result.status, 0, result.stderr);
   for (const input of [
@@ -172,14 +206,18 @@ test("Copilot accepts the reviewed offline ZIP layout and rejects a changed or l
   const { project } = check(t, "github-copilot");
   const name = "first-node-csv-worker";
   const path = join(".agents", "skills", name);
-  const listed = () => copilotList(project, [{ name, path, enabled: true, source: "project" }]);
+  const listed = (...args) => copilotList(project, [{ name, path, enabled: true, source: "project" }], ...args);
   const license = join(project, path, "LICENSE");
   const original = new URL("../skills/LICENSE", import.meta.url);
-  cpSync(releasedNode, join(project, path, "SKILL.md"));
   cpSync(original, license);
   const result = listed();
   assert.equal(result.status, 0, result.stderr);
+  cpSync(releasedNode, join(project, path, "SKILL.md"));
+  assert.notEqual(listed().status, 0);
+  assert.equal(listed(ref190).status, 0);
   writeFileSync(license, Buffer.alloc(readFileSync(original).length));
+  assert.notEqual(listed(ref190).status, 0);
+  cpSync(new URL("../skills/first-node-csv-worker/SKILL.md", import.meta.url), join(project, path, "SKILL.md"));
   assert.notEqual(listed().status, 0);
   rmSync(license);
   symlinkSync(original, license);
@@ -243,9 +281,15 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
   assert.ok(guide.includes(ref180));
   const from180 = installed(guide180, ref180, tree180, true);
   const tree190 = "16da1ae796b3bdf19b6338dd43a9ec41b4386c11";
-  const current = installed(releasedNode, rev, tree190, true);
-  writeFileSync(file, installed(file, rev, tree190, true));
-  assert.notEqual(run(selected).status, 0, "The updated guide cannot stand in for 1.9.0");
+  const from190 = installed(releasedNode, ref190, tree190, true);
+  assert.ok(guide.includes('"$skill@' + ref190 + '"'));
+  const currentTree = "405269fed826745f7ea31188d0f714c23eab8a2e";
+  const current = installed(file, rev, currentTree, true);
+  const tagged = installed(file, tagRef, currentTree);
+  writeFileSync(file, installed(file, ref190, tree190, true));
+  assert.notEqual(run(name + "@" + ref190).status, 0, "New bytes must fail under the 1.9.0 pin");
+  writeFileSync(file, installed(releasedNode, rev, currentTree, true));
+  assert.notEqual(run(selected).status, 0, "Old bytes must fail under the new pin");
   writeFileSync(file, installed(file, ref180, tree180, true));
   assert.notEqual(run(name + "@" + ref180).status, 0, "The updated guide cannot stand in for 1.8.0");
   writeFileSync(file, installed(file, ref170, tree170, true));
@@ -264,7 +308,9 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
   assert.match(run(name + "@" + ref170).stderr, /differs from/);
   writeFileSync(file, from180.replace("first-worker@0.8.0", "first-worker@0.7.0"));
   assert.match(run(name + "@" + ref180).stderr, /differs from/);
-  writeFileSync(file, current.replace("first-worker@0.8.1", "first-worker@0.8.0"));
+  writeFileSync(file, from190.replace("first-worker@0.8.1", "first-worker@0.8.0"));
+  assert.match(run(name + "@" + ref190).stderr, /differs from/);
+  writeFileSync(file, current.replace("first-worker@0.9.0", "first-worker@0.8.1"));
   assert.match(run(selected).stderr, /differs from/);
   // New contents with the old pin and tree must still be rejected.
   writeFileSync(file, installed(guide140, previousRef, pinnedTree, true));
@@ -281,6 +327,7 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
     [name + "@" + ref161, from161],
     [name + "@" + ref170, from170],
     [name + "@" + ref180, from180],
+    [name + "@" + ref190, from190],
     [selected, current],
   ]) {
     writeFileSync(file, text);
@@ -292,16 +339,25 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
     assert.match(run(selector).stderr, /differs from/);
   }
   writeFileSync(file, current);
+  checkTagCopy(file, run, name, selected, tagged, guide);
+  writeFileSync(file, current);
   // A verified GitHub CLI install can coexist with different bytes under .github.
   const native = join(project, ".github", "skills", name, "SKILL.md");
-  const listed = path => copilotList(project, [{ name, path, source: "project", enabled: true }]);
+  const listed = (path, ...args) => copilotList(project, [{ name, path, source: "project", enabled: true }], ...args);
   cpSync(guide170, native);
   assert.equal(run(selected).status, 0);
   assert.match(listed(native).stderr, /different worker guide/);
   assert.equal(listed(file).status, 0);
   cpSync(releasedNode, native);
+  assert.notEqual(listed(native).status, 0);
+  assert.equal(listed(native, ref190).status, 0);
+  writeFileSync(file, from190);
+  assert.equal(listed(file, ref190).status, 0);
+  assert.notEqual(listed(file).status, 0);
+  writeFileSync(file, current);
+  cpSync(new URL("../skills/first-node-csv-worker/SKILL.md", import.meta.url), native);
   assert.equal(listed(native).status, 0);
-  writeFileSync(native, readFileSync(native, "utf8").replace("first-worker@0.8.1", "first-worker@0.8.0"));
+  writeFileSync(native, readFileSync(native, "utf8").replace("first-worker@0.9.0", "first-worker@0.8.1"));
   assert.match(listed(native).stderr, /different worker guide/);
   checkKiroCopy(project, run, name, selected);
   for (const client of ["cursor", "opencode"]) {
@@ -324,12 +380,12 @@ test("verify the FastAPI guide and its pinned GitHub metadata", (t) => {
   const [, rev] = guide.match(/rev=([a-f0-9]{40})\nskill=first-fastapi-worker/);
   const selected = name + "@" + rev;
   assert.notEqual(run(selected).status, 0, "An unpinned copy must not pass");
-  function render(path, rev, tree) {
+  function render(path, rev, tree, pin = true) {
     const [, title, description, , , ...body] = readFileSync(path, "utf8").split("\n");
     return [
       "---", description, "metadata:",
       "    github-path: skills/first-fastapi-worker",
-      "    github-pinned: " + rev,
+      ...(pin ? ["    github-pinned: " + rev] : []),
       "    github-ref: " + rev,
       "    github-repo: https://github.com/primitivesystemsdev/examples",
       "    github-tree-sha: " + tree,
@@ -344,7 +400,9 @@ test("verify the FastAPI guide and its pinned GitHub metadata", (t) => {
   const editableRef = "25fed65ceb413ca22fd320588ea12ecb456d1f66";
   const editableTree = "f513b73173b37370de759fe22c846aeb89eff524";
   assert.ok(guide.includes(editableRef));
-  const installed = render(file, rev, "a6742a98676c8886ee70a7af8a922b01e50faa47");
+  const currentTree = "a6742a98676c8886ee70a7af8a922b01e50faa47";
+  const installed = render(file, rev, currentTree);
+  const tagged = render(file, tagRef, currentTree, false);
   writeFileSync(file, render(file, editableRef, editableTree));
   assert.notEqual(run(name + "@" + editableRef).status, 0);
   for (const [fixture, pin, tree] of [
@@ -364,6 +422,8 @@ test("verify the FastAPI guide and its pinned GitHub metadata", (t) => {
   const result = run(selected);
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /codex first-fastapi-worker matches/);
+  checkTagCopy(file, run, name, selected, tagged, guide);
+  writeFileSync(file, installed);
   checkKiroCopy(project, run, name, selected);
   assert.notEqual(run(name).status, 0);
   writeFileSync(file, installed.replace("github-pinned:", "github-edited:"));
