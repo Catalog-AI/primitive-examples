@@ -99,6 +99,9 @@ state=$(mktemp -d "$HOME/report-demo.XXXXXX") &&
   python3 -EBS -m report_jobs init "$REPORT_DB"
 ```
 
+For a dashboard trial, [add the report buttons](full-stack-client.md)
+and follow that guide instead of sending the manual POST below.
+
 Read the disposable user's ID from [`GET /api/v1/users/me`](https://github.com/fastapi/full-stack-fastapi-template/blob/7578e890e346fad139e34ce8900fd6b72ef7ccb1/backend/app/api/routes/users.py#L124-L126).
 Only after approving that user and batch, set `REPORT_APPROVED_OWNER` to
 that UUID in the development server's environment. Start the backend with
