@@ -18,6 +18,8 @@ Expect exit 0 and byte counts. Keys, input values, source snippets and filenames
 
 ## Check a sample in OpenCode
 
+Need help adding the worker itself? [Give OpenCode a project skill](plugins.md#add-a-first-worker-in-opencode-v2) to save and recover a first job. You can skip the input plugin.
+
 Before wiring a first worker into your app, try a synthetic request with a large order ID. The optional [OpenCode V2 plugin](../opencode/job-input/index.js) reads one fixed file and passes the original bytes to the same checker. OpenCode supplies the host API. The check needs no separate dependencies. Test the tool locally from the examples root without starting OpenCode or a model.
 
 ```sh
