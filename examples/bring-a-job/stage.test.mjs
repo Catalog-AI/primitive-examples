@@ -11,7 +11,7 @@ const here = import.meta.dirname;
 const source = readFileSync(join(here, "../own-function/src/report.ts"));
 const sample = readFileSync(join(here, "../own-function/sample.json"), "utf8");
 
-function fixture(t, { separate = false, code = source, input = sample } = {}) {
+function fixture(t, { separate = false, code = source, input = sample, ext = "ts", pkg } = {}) {
   const cwd = mkdtempSync(join(tmpdir(), "bring-job-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   const call = (args, bytes, ok = true) => {
@@ -21,16 +21,18 @@ function fixture(t, { separate = false, code = source, input = sample } = {}) {
     assert.equal(result.status, ok ? 0 : 1, result.stderr);
     return ok ? result.stdout : result.stderr;
   };
-  const file = join(cwd, "report.ts");
+  const file = join(cwd, "report." + ext);
   writeFileSync(file, code);
-  call([join(here, "../first-worker.mjs"), "--init", "--from", "./report.ts#buildReport",
+  if (pkg) writeFileSync(join(cwd, "package.json"), pkg);
+  call([join(here, "../first-worker.mjs"), "--init", "--from", `./report.${ext}#buildReport`,
     ...(separate ? ["--separate-state"] : [])]);
   const worker = "first-job/worker.mjs";
   if (separate) call([worker, "prepare-state"]);
   call([worker, "request", "sample-1"], input);
   const stage = join(cwd, "review");
   return {
-    file, stage, worker: join(cwd, worker),
+    cwd, file, stage, worker: join(cwd, worker),
+    check: () => call(["--experimental-vm-modules", join(here, "check-entry.mjs")]),
     database: join(cwd, "first-job", separate ? "state" : "", "requests.sqlite"),
     finish: () => call([worker, "work-next", "--id", "sample-1"]),
     make: (ok = true, bytes = input) =>
@@ -79,6 +81,45 @@ test("separate state requires a finished match and the original entry", t => {
   writeFileSync(f.file, source);
   f.make();
   assert.equal(JSON.parse(f.replay()).matchesSavedResult, true);
+});
+
+test("stage a finished .mts job in a CommonJS app without running it again", t => {
+  const code = "// São Paulo 📦\r\n" +
+    'const log = (step: string) => process.getBuiltinModule("node:fs").appendFileSync("runs.log", step);\r\n' +
+    'log("load ");\r\n' +
+    'export function buildReport({ n }: { n: number }) { log("run "); return { doubled: n * 2 }; }';
+  const f = fixture(t, { ext: "mts", pkg: '{"type":"commonjs"}\n', code, input: '{"n":21}' });
+  f.finish();
+  const originals = [f.file, f.database, join(f.cwd, "package.json"), join(f.cwd, "first-job/job.json")];
+  const read = () => originals.map(file => readFileSync(file));
+  const runs = () => readFileSync(join(f.cwd, "runs.log"), "utf8");
+  const before = read();
+  assert.equal(runs(), "load run ");
+
+  writeFileSync(f.file, code + "\n");
+  assert.match(f.make(false), /single-file \.ts or \.mts calculation/);
+  assert(!existsSync(f.stage));
+  writeFileSync(f.file, code);
+
+  assert.match(f.check(), /Static ESM link passed/);
+  f.make();
+  assert.equal(runs(), "load run ");
+  const jobs = join(f.stage, "jobs");
+  assert.deepEqual(readdirSync(jobs).sort(), ["calculation.ts", "measure.json", "measure.ts"]);
+  assert.deepEqual(readFileSync(join(jobs, "calculation.ts")), Buffer.from(code));
+  const proof = JSON.parse(readFileSync(join(f.stage, "comparison.json")));
+  assert.equal(proof.sourceSha256, hash("sha256", code));
+
+  assert.deepEqual(JSON.parse(f.replay()), { mode: "local", matchesSavedResult: true, job: "measure" });
+  assert.equal(runs(), "load run load run ");
+  assert.deepEqual(read(), before);
+});
+
+test("still refuse to stage a completed .mjs entry", t => {
+  const f = fixture(t, { ext: "mjs", code: "export const buildReport = () => true;" });
+  f.finish();
+  assert.match(f.make(false), /single-file \.ts or \.mts calculation/);
+  assert(!existsSync(f.stage));
 });
 
 test("reject unsupported input and a calculation that depends on its location", t => {

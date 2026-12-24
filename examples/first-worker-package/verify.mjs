@@ -17,7 +17,7 @@ const starter = [
   "check-result-sdk.mjs", "jobs/csv-export.ts", "jobs/csv-export.json",
 ];
 const route = ["route.mjs", "route.test.mjs.template", "route.md"];
-const bring = ["forecast.ts", "forecast-sample.json", "sample.mjs", "stage.mjs", "replay.mjs", "check-preview.mjs"];
+const bring = ["forecast.ts", "forecast-sample.json", "sample.mjs", "stage.mjs", "replay.mjs", "check-entry.mjs", "check-preview.mjs"];
 const files = [
   cli, "examples/function-worker.mjs", "examples/own-function/serve.mjs", "examples/first-job.md",
   "examples/function-client.mjs", "examples/function-client.d.mts",
@@ -247,7 +247,10 @@ try {
   });
   const refused = (args, input, message) => assert.throws(() => local(bin, args, input), (error) =>
     noCounts(error) && error.stderr.toString().includes(message));
+  assert.match(local(bin, ["--check-entry", "./total.ts#total"]).toString(), /Static ESM link passed/);
+  assert.deepEqual(readdirSync(staging), ["total.ts"]);
   local(bin, ["--init", "--from", "./total.ts#total"]);
+  assert.match(local(bin, ["--check-entry"]).toString(), /Static ESM link passed/);
   const original = '{"a":2,"b":3}';
   assert.deepEqual(JSON.parse(local(process.execPath, [job, "request", "total-1"], original)), {
     id: "total-1", status: "pending",
@@ -271,6 +274,29 @@ try {
     "VALIDATE_JSON is missing or unreadable.");
   assert(readFileSync(join(staging, saved[0])).equals(queued), "Staging changed the queue");
   assert.deepEqual(summary(staging, job), { pending: 0, completed: 1 });
+  // CommonJS apps can stage an ESM TypeScript file without renaming it or changing package type.
+  const common = join(dir, "common");
+  mkdirSync(common, { mode: 0o700 });
+  const metadata = '{"private":true,"type":"commonjs"}';
+  writeFileSync(join(common, "package.json"), metadata);
+  const source = readFileSync(join(staging, "total.ts"));
+  writeFileSync(join(common, "total.mts"), source);
+  const inCommon = (args, input) => execFileSync(bin, args, {
+    cwd: common, env, timeout: 30000, input, stdio: "pipe",
+  });
+  inCommon(["--init", "--from", "./total.mts#total"]);
+  assert.match(inCommon(["--check-entry"]).toString(), /Static ESM link passed/);
+  execFileSync(process.execPath, [job, "request", "total-1"], { cwd: common, env, input: original, timeout: 10000 });
+  runIn(common, job, "work-next", "--id", "total-1");
+  inCommon(stage, original);
+  assert.deepEqual(readFileSync(join(common, "review/jobs/calculation.ts")), source);
+  assert.equal(JSON.parse(inCommon(["--compare-job", "review"], original)).matchesSavedResult, true);
+  assert.equal(readFileSync(join(common, "package.json"), "utf8"), metadata);
+  assert.deepEqual(summary(common, job), { pending: 0, completed: 1 });
+  // The example uses a top-level array. Only object inputs can be staged.
+  assert.throws(() => example([bin, "--stage-job", "demo-1", "measure", "review"], sample),
+    error => noCounts(error) && error.stderr.toString().includes("Use an object of numbers"));
+  assert(!readdirSync(app).includes("review"));
   // A new npm user can compare the installed sample without a checkout or account.
   run(bin, "--init", "--forecast");
   const project = join(dir, "forecast-worker");

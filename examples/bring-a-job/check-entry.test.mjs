@@ -74,8 +74,24 @@ test("catch a missing value export, a type-only export and an unsupported entry"
   assert.match(check(1, [spec]), /strip and parse/);
   writeFileSync(file, Buffer.from([255]));
   assert.match(check(1, [spec]), /UTF-8/);
-  writeFileSync(join(cwd, "report.mts"), source);
-  assert.match(check(1, ["./report.mts#report"]), /one .ts file/);
+  for (const [ext, problem] of [
+    ["mjs", /one \.ts or \.mts file/], ["cts", /symbolic links/], ["d.mts", /symbolic links/],
+  ]) {
+    writeFileSync(join(cwd, "report." + ext), source);
+    assert.match(check(1, [`./report.${ext}#report`]), problem);
+  }
+});
+
+test("link a .mts entry in a CommonJS app without evaluating or changing it", t => {
+  const { cwd, check } = fixture(t);
+  const files = [["package.json", '{"type":"commonjs"}\n'], ["report.mts", source]];
+  for (const [name, data] of files) writeFileSync(join(cwd, name), data);
+  const output = check(0, ["./report.mts#report"]);
+  assert.match(output, /Static ESM link passed/);
+  assert.ok(output.includes(hash("sha256", source)));
+  assert.match(check(1, ["./report.mts#missing"]), /selected export/);
+  for (const [name, data] of files) assert.equal(readFileSync(join(cwd, name), "utf8"), data);
+  assert.deepEqual(readdirSync(cwd).sort(), ["package.json", "report.mts", "src"]);
 });
 
 test("compare the saved entry bytes without a worker or queue", t => {

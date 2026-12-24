@@ -30,8 +30,8 @@ env:
   RELEASE_REPO: primitivesystemsdev/examples
   RELEASE_REPO_ID: '1502382555'
   PACKAGE: '@primitivesystemsdev/first-worker'
-  VERSION: '0.18.0'
-  ARCHIVE: primitivesystemsdev-first-worker-0.18.0.tgz
+  VERSION: '0.19.0'
+  ARCHIVE: primitivesystemsdev-first-worker-0.19.0.tgz
   NODE_VERSION: '24.24.0'
   NPM_VERSION: '11.21.3'
   MODE: ${{ inputs.mode }}
@@ -102,6 +102,7 @@ jobs:
             examples/bring-a-job/stage.mjs
             examples/bring-a-job/sample.mjs
             examples/bring-a-job/replay.mjs
+            examples/bring-a-job/check-entry.mjs
             examples/bring-a-job/check-preview.mjs
             examples/bring-a-job/forecast.ts
             examples/bring-a-job/forecast-sample.json

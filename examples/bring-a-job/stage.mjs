@@ -108,12 +108,13 @@ try {
   step = "The saved JSON result exceeds the hosted 64 KiB limit. Try a smaller sample.";
   if (receipt.bytes > 65536) throw new Error();
 
-  step = "Restore the original single-file .ts calculation and its job.json.";
+  step = "Restore the original single-file .ts or .mts calculation and its job.json.";
   const binding = JSON.parse(readFileSync("first-job/job.json", "utf8"));
   const { spec, sha256 } = describeJob(process.cwd(), binding.spec);
   const [file, fn] = spec.split("#");
   const code = readFileSync(file);
-  if (!file.endsWith(".ts") || sha256 !== binding.sha256 || hash("sha256", code) !== sha256) throw new Error();
+  // The staged package is ESM, so .mts source keeps its meaning as calculation.ts.
+  if (!/\.m?ts$/.test(file) || sha256 !== binding.sha256 || hash("sha256", code) !== sha256) throw new Error();
 
   step = "Use an object of numbers, short strings or booleans. Arrays need 1–1,000 numbers or flat records with matching keys and types.";
   const { entry, manifest } = adapt(name, fn, sample);

@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { checkStdinSample, workerRuntimeError } from "./check-job-input.mjs";
 
 const hostedGuide = "https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#try-the-export-without-cloning-the-repo";
-const usage = `Usage: primitive-first-worker [--json | --check-input | --size DEADLINE_MS MAX_SLOTS [--demo] | --init [(--example | --forecast | --from ./file.ts#exportName [--name LABEL]) [--separate-state]] | --stage-job ... | --compare-job ... | --check-preview ... | --run-free-sample | --help]
+const usage = `Usage: primitive-first-worker [--json | --check-input | --size DEADLINE_MS MAX_SLOTS [--demo] | --init [(--example | --forecast | --from ./file.ts#exportName [--name LABEL]) [--separate-state]] | --check-entry [./path/to/file.mts#exportName] | --stage-job ... | --compare-job ... | --check-preview ... | --run-free-sample | --help]
 
 A local queue needs one private disk that survives restarts, shared by the app
 and worker. A serverless app's disk is disposable and can lose the queue.
@@ -32,10 +32,11 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           Create invoice-worker with a TypeScript function, sample input and worker.
           Includes route.mjs, a POST and GET handler to call from your own server.
           See route.md there. For an optional test, run node --test route.test.mjs.
+          Its sample is a JSON array, so the invoice cannot be staged.
   --init --forecast
           Create forecast-worker with a .ts calculation, sample input and worker.
           Setup never runs the forecast. Finish one request locally, then pass
-          its ID to --stage-job. The .mts invoice cannot be staged.
+          its ID to --stage-job.
   --init --from ./src/report.ts#buildReport
           Create first-job for your trusted .ts, .mts or .mjs function.
           Review your code first. check-module imports it without calling
@@ -59,10 +60,16 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           Add this last, after --init --example, --init --forecast or --init --from,
           to keep the queue in state/ inside the generated worker directory. Mount that folder,
           then run prepare-state once for a new queue. Never prepare on restart.
+  --check-entry [./path/to/file.mts#exportName]
+          Optional check before staging. Link a .ts or .mts export as ESM without
+          running it, loading its imports, writing files or uploading anything.
+          Omit the argument to check the entry in first-job/job.json.
+          Uses Node’s experimental VM modules. Check that the export is callable.
   --stage-job COMPLETED_ID JOB_NAME NEW_DIRECTORY < sample.json
           From your own trusted app root, run first-job/worker.mjs confirm
-          with the original synthetic bytes. Stage one self-contained .ts
-          calculation and a trial schema in a new private directory.
+          with the original synthetic bytes. Stage one self-contained .ts or .mts
+          calculation and a trial schema in a new private directory. In a
+          CommonJS app, use .mts. The sample must be a plain JSON object.
           The saved answer must fit in 64 KiB of UTF-8 JSON.
   --compare-job DIRECTORY < sample.json
           Review all staged files first. This executes your calculation locally
@@ -399,6 +406,7 @@ function hasLocalWorker() {
 }
 
 const trials = new Map([
+  ["--check-entry", { file: "check-entry.mjs", count: 1, flags: ["--experimental-vm-modules"] }],
   ["--stage-job", { file: "stage.mjs", count: 3 }],
   ["--compare-job", { file: "replay.mjs", count: 1 }],
   ["--check-preview", { file: "check-preview.mjs", count: 3 }],
@@ -419,7 +427,8 @@ const simple = !args.length || (args.length === 1 &&
   ["--json", "--check-input", "--init", "--run-free-sample", "--help"].includes(args[0]));
 // check-preview.mjs validates the limit so it can explain a bad value.
 const capped = args[0] === "--check-preview" && args.length === 6 && args[4] === "--max-credit-micro-usd";
-const validTrial = trial && (capped || args.length === trial.count + 1) &&
+const savedEntry = args[0] === "--check-entry" && args.length === 1;
+const validTrial = trial && (capped || savedEntry || args.length === trial.count + 1) &&
   args.slice(1, trial.count + 1).every(value => value && !value.startsWith("-"));
 if (!custom && !example && !forecast && (separate || (!simple && !validTrial && !sizing))) {
   console.error(`Unexpected arguments. Run primitive-first-worker --help for examples.\n\n${usage.split("\n", 1)[0]}`);
@@ -435,7 +444,7 @@ if (!custom && !example && !forecast && (separate || (!simple && !validTrial && 
   process.exitCode = 1;
 } else if (trial) {
   const file = fileURLToPath(new URL("./bring-a-job/" + trial.file, import.meta.url));
-  const child = spawnSync(process.execPath, [file, ...args.slice(1)], { stdio: "inherit", env: {} });
+  const child = spawnSync(process.execPath, [...(trial.flags ?? []), file, ...args.slice(1)], { stdio: "inherit", env: {} });
   if (child.status === null) console.error("Could not complete the local job command.");
   process.exitCode = child.status ?? 1;
 } else if (sizing) {

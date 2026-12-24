@@ -12,8 +12,8 @@ const usage = `From the app root with Node 24.24+ on 24.x or 26.15.1+ on 26.x:
   node --experimental-vm-modules /path/to/check-entry.mjs [./src/report.ts#buildReport]
 
 Omit the argument to check the entry recorded in first-job/job.json.
-Use the experimental flag for this optional check only. For a CommonJS app,
-try the .ts calculation in a separate, private ESM project.
+Use the experimental flag for this optional check only. In a CommonJS app,
+use .mts for a new TypeScript module with ESM exports.
 This links the selected export as ESM without running it or resolving imports.
 It cannot check dynamic import(), require(), runtime behavior or whether the export is callable.`;
 
@@ -38,8 +38,8 @@ function check(spec) {
     message = "Use the original ./path/to/file.ts#exportName in this app. Avoid symbolic links.";
     const { sha256 } = describeJob(process.cwd(), spec);
     const [file, name] = spec.split("#");
-    message = "Staging copies one .ts file. For .mts or .mjs, keep the worker local or try a separate ESM project.";
-    if (!file.endsWith(".ts")) throw Error();
+    message = "Staging copies one .ts or .mts file. Keep this .mjs worker local.";
+    if (!/\.m?ts$/.test(file)) throw Error();
     message = "The entry differs from first-job/job.json. Keep the original queue and check a new trial separately.";
     const bytes = readFileSync(file);
     if ((binding && binding.sha256 !== sha256) || hash("sha256", bytes) !== sha256) throw Error();

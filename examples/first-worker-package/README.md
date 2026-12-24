@@ -33,7 +33,7 @@ Want to know how many reports can finish in a minute?
 In a private directory, create an editable report with three synthetic invoice amounts.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.18.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.0 --init --example &&
 cd invoice-worker
 ```
 
@@ -74,7 +74,7 @@ You need no repository checkout, credential or deployment.
 Start in a private directory that has no `forecast-worker/` folder.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.18.0 --init --forecast &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.0 --init --forecast &&
 cd forecast-worker &&
 cat forecast.ts sample.json package.json first-job/job.json
 ```
@@ -196,7 +196,7 @@ Finish pending work before editing `report.mts`. After the edit, review
 your code and create a new queue from inside `invoice-worker/`.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.18.0 --init --from ./report.mts#buildReport --name v2
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.0 --init --from ./report.mts#buildReport --name v2
 ```
 
 If the original worker used `--separate-state`, add that flag after
@@ -221,10 +221,32 @@ paths and bundler aliases. Include the actual extension in relative imports
 such as `./lib/rows.ts`. The [module check](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-job.md#check-the-module-before-saving-a-request)
 runs top-level code. Review the module and its dependencies first.
 
+### Can this function run on its own?
+
+If you’re deciding whether to move a TypeScript calculation to a serverless
+app, check its imports before creating a queue. For example, in a CommonJS
+app with an ESM export in `src/report.mts`, run this from the app directory.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.0 --check-entry './src/report.mts#buildReport'
+```
+
+The check uses Node’s experimental VM modules in a separate process. It
+links the export without running your file or loading its imports. It reads
+the saved entry and checks its digest if you omit the path. It never opens
+the queue. If the check finds a runtime import or re-export, keep that job
+local or isolate the calculation in a new file.
+
+A successful check can’t tell you whether the export is callable or what
+it does at runtime. Review the source for dynamic imports, `require()`,
+side effects and dependencies on the file name before running it.
+
+### Create the worker
+
 Choose a small synthetic `sample.json` that your calculation understands.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.18.0 --init --from ./src/report.ts#buildReport
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.0 --init --from ./src/report.ts#buildReport
 ```
 
 Once you've reviewed the code, run this in the worker environment.
@@ -270,8 +292,11 @@ Once your request has succeeded, copy the calculation into a standalone job
 and check that it gives the same answer. You need no repository checkout or
 account, and the CLI uploads nothing.
 
-The calculation must be a named export from one self-contained `.ts` file.
-The editable `.mts` invoice won't work here. Use a synthetic JSON object with
+Use a named export from one self-contained `.ts` or `.mts` file. The review
+copy is always `jobs/calculation.ts` inside an ESM package. The original
+file stays where it is. [Check the entry](#can-this-function-run-on-its-own)
+first. The invoice example takes a top-level array, so keep it local.
+Staging needs a synthetic JSON object with
 numbers, booleans or strings of 1–100 UTF-16 code units. Arrays can hold
 1–1,000 numbers or 1–1,000 flat records with the same fields and types.
 For `{"parcels":[{"grams":350}]}`, each parcel needs exactly one numeric
@@ -297,7 +322,7 @@ For the [stock forecast](#forecast-stock-for-a-serverless-app), replace only
 ```sh
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/bring-job.XXXXXXXX") &&
 stage="$scratch/review" &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.18.0 --stage-job report-1 measure "$stage" < sample.json &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.0 --stage-job report-1 measure "$stage" < sample.json &&
 cat "$stage/jobs/"*
 ```
 
@@ -306,7 +331,7 @@ input schema. The next command runs this code with your filesystem
 permissions. Continue in the same terminal only if you trust every line.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.18.0 --compare-job "$stage" < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.0 --compare-job "$stage" < sample.json
 ```
 
 Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`.
@@ -318,7 +343,7 @@ For an optional offline build check with CLI 0.2.0, follow
 After validation and the dry run, use this command for the final comparison.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.18.0 --check-preview "$stage" "$scratch/validate.json" "$scratch/preview.json"
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.0 --check-preview "$stage" "$scratch/validate.json" "$scratch/preview.json"
 ```
 
 To check whether one run fits your budget, set a limit in microdollars. This
@@ -331,7 +356,7 @@ stale. The check reads local files only. It sets no spending cap and
 approves no run.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.18.0 --check-preview "$stage" "$scratch/validate.json" "$scratch/preview.json" --max-credit-micro-usd 10000
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.0 --check-preview "$stage" "$scratch/validate.json" "$scratch/preview.json" --max-credit-micro-usd 10000
 ```
 
 The same guide covers input rules and deployment.
@@ -344,7 +369,7 @@ on a volume. Start a new project for this. Keep existing queues with
 their original workers.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.18.0 --init --example --separate-state &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.0 --init --example --separate-state &&
   cd invoice-worker
 ```
 
@@ -601,7 +626,7 @@ to the installer command and [prepare a new volume](#keep-the-queue-on-a-docker-
 before requesting work. Keep the earlier volume for the original worker.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.18.0 --init --from ./src/report.ts#buildReport --name v2 &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.0 --init --from ./src/report.ts#buildReport --name v2 &&
 node first-job-v2/worker.mjs request report-3 < sample.json &&
 node first-job-v2/worker.mjs work-next --id report-3 &&
 node first-job-v2/worker.mjs result report-3
@@ -619,8 +644,8 @@ numbers or merge fields. Use synthetic data. To reuse the pinned package,
 run these commands in a Bash or Zsh terminal.
 
 ```sh
-printf '%s' '{"orderId":9007199254740993}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.18.0 -- primitive-first-worker --check-input
-printf '%s' '{"orderId":"9007199254740993"}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.18.0 -- primitive-first-worker --check-input
+printf '%s' '{"orderId":9007199254740993}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.19.0 -- primitive-first-worker --check-input
+printf '%s' '{"orderId":"9007199254740993"}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.19.0 -- primitive-first-worker --check-input
 ```
 
 The first exits 1 with a `number` error. The second exits 0 with byte
@@ -640,7 +665,7 @@ the request? Try the same retry twice, once with a stable ID and once with a
 new ID. Then create a small SQLite worker you can edit.
 
 ```sh
-npm exec --ignore-scripts --package=@primitivesystemsdev/first-worker@0.18.0 -- primitive-first-worker --json
+npm exec --ignore-scripts --package=@primitivesystemsdev/first-worker@0.19.0 -- primitive-first-worker --json
 ```
 
 Check that the command exits successfully. Both retries produce the same
@@ -652,7 +677,7 @@ ID leaves two. This check uses a temporary directory.
 From the directory where you want to create a new `first-export` folder, run
 
 ```sh
-npm exec --workspaces=false --ignore-scripts --package=@primitivesystemsdev/first-worker@0.18.0 -- primitive-first-worker --init &&
+npm exec --workspaces=false --ignore-scripts --package=@primitivesystemsdev/first-worker@0.19.0 -- primitive-first-worker --init &&
 cd first-export &&
 node --test worker.test.mjs &&
 node worker.mjs request november 2026-11 &&
@@ -691,7 +716,7 @@ Six reports arrive in ten seconds. Each customer wants a result within a
 minute of asking. Compare one through four concurrent jobs.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.18.0 --size 60000 4 --demo
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.0 --size 60000 4 --demo
 ```
 
 Look for `"firstOnTimeSlots":3`. At two slots one customer waits 62 seconds

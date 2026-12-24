@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { hash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -231,6 +232,7 @@ test("--init and trial commands refuse a workspace redirect without writing to e
   for (const args of [
     ["--init"], ["--init", "--example"], ["--init", "--forecast"], ["--stage-job", "one", "quote", "out"],
     ["--compare-job", "out"], ["--check-preview", "out", "local.json", "preview.json"],
+    ["--check-entry"], ["--check-entry", "./report.ts#report"],
   ]) {
     const result = spawnSync(process.execPath, [command, ...args], {
       cwd, encoding: "utf8", timeout: 10_000,
@@ -249,12 +251,15 @@ test("trial commands reject missing arguments, option mixing and extra operands 
   assert.match(help, /--stage-job COMPLETED_ID JOB_NAME NEW_DIRECTORY < sample\.json/);
   assert.match(help, /--compare-job DIRECTORY < sample\.json\n +Review/);
   assert.match(help, /--check-preview DIRECTORY VALIDATE_JSON PREVIEW_JSON/);
+  assert.match(help, /--check-entry \[\.\/path\/to\/file\.mts#exportName\]\n +Optional/);
   for (const args of [
     ["--stage-job"], ["--stage-job", "id", "name"], ["--stage-job", "id", "name", "--run-free-sample"],
     ["--stage-job", "id", "name", "output", "--separate-state"], ["--init", "--from", "--stage-job"],
     ["--compare-job"], ["--compare-job", ""], ["--compare-job", "--json"], ["--compare-job", "out", "extra"],
     ["--check-preview", "out", "validate"], ["--check-preview", "--help", "a", "b"],
     ["--check-preview", "out", "a", "b", "extra"],
+    ["--check-entry", ""], ["--check-entry", "--help"], ["--check-entry", canary, canary],
+    ["--check-entry", "--separate-state"], ["--check-entry", canary, "--separate-state"],
   ]) {
     const child = run(t, args, script);
     assert.equal(child.status, 2);
@@ -269,7 +274,7 @@ test("a trial forwards stdin, stdout, stderr and exit status without caller sett
   const dir = join(dirname(script), "bring-a-job");
   mkdirSync(dir);
   writeFileSync(join(dir, "replay.mjs"), `import { readFileSync } from "node:fs";
-if (process.env.FIRST_WORKER_CANARY) throw new Error("unexpected setting");
+if (process.env.FIRST_WORKER_CANARY || process.execArgv.length) throw new Error("unexpected setting");
 process.stdout.write(readFileSync(0));
 console.error(process.argv[2]);
 process.exitCode = 7;
@@ -278,7 +283,51 @@ process.exitCode = 7;
   assert.equal(result.status, 7);
   assert.equal(result.stdout, "original bytes\n");
   assert.equal(result.stderr, "trial files\n");
+
+  writeFileSync(join(dir, "check-entry.mjs"), `if (process.env.FIRST_WORKER_CANARY) throw new Error("unexpected setting");
+console.log(JSON.stringify([process.execArgv, process.argv.slice(2)]));
+`);
+  for (const operands of [[], ["./report.mts#report"]]) {
+    const entry = run(t, ["--check-entry", ...operands], script);
+    assert.equal(entry.status, 0, entry.stderr);
+    assert.deepEqual(JSON.parse(entry.stdout), [["--experimental-vm-modules"], operands]);
+  }
   assert.ok(!existsSync(log) && !existsSync(marker));
+});
+
+test("--check-entry checks a named or saved entry without running it, writing files or needing a worker", (t) => {
+  const cwd = tempDir(t);
+  const file = join(cwd, "report.ts");
+  const spec = "./report.ts#report";
+  // Evaluation would leave a file and then throw.
+  const source = `process.getBuiltinModule("node:fs").writeFileSync("loaded", "");
+export const report = (row: { units: number }) => row.units * 125;
+throw new Error("${canary}");
+`;
+  const check = (status, ...args) => {
+    const child = spawnSync(process.execPath, [command, "--check-entry", ...args], {
+      cwd, env: {}, encoding: "utf8", timeout: 10_000,
+    });
+    assert.equal(child.status, status, child.stderr);
+    assert.ok(!(child.stdout + child.stderr).includes(canary));
+    if (status) assert.equal(child.stdout, "");
+    return status ? child.stderr : child.stdout;
+  };
+  writeFileSync(file, source);
+  assert.match(check(0, spec), /Static ESM link passed/);
+  assert.match(check(1), /job\.json/);
+  assert.match(check(1, "./report.ts#missing"), /selected export/);
+  assert.match(check(1, `./${canary}.ts#report`), /Use the original/);
+  assert.deepEqual(readdirSync(cwd), ["report.ts"]);
+
+  mkdirSync(join(cwd, "first-job"));
+  writeFileSync(join(cwd, "first-job", "job.json"), JSON.stringify({ spec, sha256: hash("sha256", source) }));
+  assert.match(check(0), /Static ESM link passed/);
+  writeFileSync(file, `import "${canary}";\n${source}`);
+  assert.match(check(1), /differs/);
+  assert.match(check(1, spec), /package or alias/);
+  assert.deepEqual(readdirSync(cwd).sort(), ["first-job", "report.ts"]);
+  assert.deepEqual(readdirSync(join(cwd, "first-job")), ["job.json"]);
 });
 
 test("--stage-job refuses a linked app worker", { skip: process.platform === "win32" }, (t) => {
