@@ -17,6 +17,8 @@ const ref113 = "a4062eed725394187d71ed4c7b79816a1f7a12ce";
 const guide113 = name => new URL("./fixtures/" + name + "-1.13.0.txt", import.meta.url);
 const ref114 = "9151a0cc2e337bb39be06ed833c7dce0af6264a2";
 const ref115 = "e468c1d48883b3864a82cbc10b29fec8a86ce637";
+const ref116 = "79c181cd83125861446784131e7aca853a30f7d7";
+const guide116 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const guide115 = name => new URL("./fixtures/" + name + "-1.15.0.txt", import.meta.url);
 const guide114 = name => name === "first-node-csv-worker"
   ? new URL("./fixtures/" + name + "-1.14.0.txt", import.meta.url)
@@ -153,15 +155,16 @@ test("verify the current worker source separately from older pinned installs", t
   assert.notEqual(run().status, 0);
 });
 
-test("the 1.12.0 through 1.15.0 Node guides need explicit pins for sync and Copilot", t => {
+test("the 1.12.0 through 1.16.0 Node guides need explicit pins for sync and Copilot", t => {
   const docs = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
   for (const mode of ["--synced-worker", "--copilot-worker"]) {
-    assert.ok(docs.includes(mode + " " + ref115));
+    assert.ok(docs.includes(mode + " " + ref116));
   }
   checkWorkerPin(t, ref112, guide112, guide113, "1ed345a439d3a9a6c214d6c1344e9a8114b6febd1a250aaf2da241c7f6c8ea78");
   checkWorkerPin(t, ref113, guide113, guide112, "96f471306a84274e0f6eeebf8ea674b7f47c4e3b2af4c8479178818f567fa295");
   checkWorkerPin(t, ref114, guide114, guide113, "8a53de52935d5c3e92bcfb7ef83de45f985f04e9371d6dd966e1c662655cb209");
   checkWorkerPin(t, ref115, guide115, guide114, "66f030de88a1eab39c56f93c35dbcc525dfff8125ca739256956adaaf81e2ab3");
+  checkWorkerPin(t, ref116, guide116, guide115, "c54fbec148cb7723d0e0e166177111ebd00af2e2e2e62332216b78835cbc9674");
 });
 
 function checkWorkerPin(t, ref, guide, other, computedHash) {
@@ -205,7 +208,7 @@ test("check the declared source, sync lock and actual worker copy independently"
   const pkg = JSON.parse(section.match(/^\x60{3}json\n([\s\S]+?)\n\x60{3}/m)[1]);
   const [{ source }] = pkg.skills;
   const ref = "68d77cadbb8e95343736f5e047e7ab6310befa3d";
-  assert.equal(pkg.skills[0].ref, ref115);
+  assert.equal(pkg.skills[0].ref, ref116);
   // Exercise the previous default even after the documentation moves forward.
   pkg.skills[0].ref = ref;
   const row = {
@@ -307,6 +310,8 @@ test("Copilot accepts the reviewed offline ZIP layout and rejects a changed or l
   assert.equal(listed(ref190).status, 0);
   cpSync(guide115(name), join(project, path, "SKILL.md"));
   assert.equal(listed(ref115).status, 0);
+  cpSync(guide116(name), join(project, path, "SKILL.md"));
+  assert.equal(listed(ref116).status, 0);
   assert.notEqual(listed(ref114).status, 0);
   cpSync(guide114(name), join(project, path, "SKILL.md"));
   assert.equal(listed(ref114).status, 0);
@@ -577,6 +582,7 @@ const releasedGuides = new Map([
   [ref113, ["1.13.0", guide113]],
   [ref114, ["1.14.0", guide114]],
   [ref115, ["1.15.0", guide115]],
+  [ref116, ["1.16.0", guide116]],
 ]);
 
 for (const [name, rev, tree, previous] of [
@@ -589,6 +595,9 @@ for (const [name, rev, tree, previous] of [
   ["first-node-csv-worker", ref115, "f8f7cd716ea8339831edd91b835a825a3600ff5e", guide114("first-node-csv-worker")],
   ["first-fastapi-worker", ref115, "657629918de9ae4ba22174331e0b222f83ba0684"],
   ["first-django-worker", ref115, "1e62bb8594d2a7414bfa583d47829a4eef5bd0d4"],
+  ["first-django-worker", ref116, "ec18050a4a379b1accade0b05fce6098b0ca99b0", guide115("first-django-worker")],
+  ["first-fastapi-worker", ref116, "34d7264abcc22685bd30d083a86cf1d0dbc4f756", guide115("first-fastapi-worker")],
+  ["first-node-csv-worker", ref116, "f09d3fda0c1ea0e2421e695063d54780d5c2ca53", guide115("first-node-csv-worker")],
 ]) {
   const [version, sourceFile] = releasedGuides.get(rev);
   test("verify the " + version + " pin and tag independently for " + name, t => {
@@ -602,7 +611,7 @@ for (const [name, rev, tree, previous] of [
     const pinned = githubInstall(name, path, rev, tree, true);
     const tagged = githubInstall(name, path, tag, tree, false);
     assert.notEqual(run(selected).status, 0, "A raw source file is not a GitHub install");
-    if (rev !== ref115) {
+    if (rev !== ref116) {
       const earlier = name === "first-node-csv-worker" ? '"$skill@' + rev + '"' : rev + "/skills/" + name;
       assert.ok(guide.includes(earlier) || guide.includes('"' + selected + '"'));
       if (!readFileSync(file).equals(readFileSync(path))) {

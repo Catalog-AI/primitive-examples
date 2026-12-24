@@ -60,7 +60,44 @@ const guides112 = "9e70ede4eef3ab1567b36ca0240359aa7f45ee0a";
 const guides113 = "a4062eed725394187d71ed4c7b79816a1f7a12ce";
 const guides114 = "9151a0cc2e337bb39be06ed833c7dce0af6264a2";
 const guides115 = "e468c1d48883b3864a82cbc10b29fec8a86ce637";
+const guides116 = "79c181cd83125861446784131e7aca853a30f7d7";
 const githubCopies = new Map([
+  [django + "@" + guides116, {
+    ref: guides116,
+    source: "b9776b1ca1ee56001f735e1cbc17594e189b82dbfdf303b63bdb3611c8623630",
+    installed: "0fe0a40b3af13edad978ab4e2f818562567fb2631d5fb97d1f5be455f7c5d77d",
+    size: 7993,
+  }],
+  [django + "@skills-v1.16.0", {
+    ref: "refs/tags/skills-v1.16.0",
+    source: "b9776b1ca1ee56001f735e1cbc17594e189b82dbfdf303b63bdb3611c8623630",
+    installed: "6b4f6445ee41fe788f5da14077e58657c7f12c98e887df69ae8e9ab874f6138d",
+    size: 7917,
+  }],
+  [forecast + "@" + guides116, {
+    ref: guides116,
+    source: "482a71d61ffbcead70e4b6a58d190158e299303aab7772a97b566fac83a9f0c0",
+    installed: "cd2692adadbb02d196df6b1273da07e801edf1f46448bc65e1d87c184b6623ff",
+    size: 18633,
+  }],
+  [forecast + "@skills-v1.16.0", {
+    ref: "refs/tags/skills-v1.16.0",
+    source: "482a71d61ffbcead70e4b6a58d190158e299303aab7772a97b566fac83a9f0c0",
+    installed: "0ca83f2b52f54abd2fe125570f133a604d09dcbd8ce6a3c76bdff45124e5ed1c",
+    size: 18557,
+  }],
+  [implementation + "@" + guides116, {
+    ref: guides116,
+    source: "8f1414d163d023e75079d2061c55ddd91365e931925df8335d42ef2cc0836e28",
+    installed: "cd0c5bb1dd81332fc2473f6584475e875a1b2ce83523ac17798e0f569d8dce60",
+    size: 27117,
+  }],
+  [implementation + "@skills-v1.16.0", {
+    ref: "refs/tags/skills-v1.16.0",
+    source: "8f1414d163d023e75079d2061c55ddd91365e931925df8335d42ef2cc0836e28",
+    installed: "6cb27a8fe40cb72db9400206f3a4f6eaeb2e01e89107f8bcfad7835b9ca85246",
+    size: 27041,
+  }],
   [django + "@" + guides115, {
     ref: guides115,
     fixture: "1.15.0",
@@ -382,7 +419,7 @@ if (github) {
 if (synced || copilot) {
   // Never infer the expected revision from a project file or the installation.
   const ref = args[1] ?? workerRef;
-  assert(offline && args.length <= 2 && [workerRef, worker190Ref, guides112, guides113, guides114, guides115].includes(ref),
+  assert(offline && args.length <= 2 && [workerRef, worker190Ref, guides112, guides113, guides114, guides115, guides116].includes(ref),
     "From the project root, use --offline " + mode + " with an optional reviewed revision");
   const pin = githubCopies.get(implementation + "@" + ref);
   if (synced) await checkSyncedWorker(pin);
