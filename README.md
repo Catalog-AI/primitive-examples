@@ -349,20 +349,20 @@ Using Factory Droid or sharing a skill across checkouts? [Pin the worker guide i
 | Keep your sign-in and run a report after FastAPI stops | [`first-fastapi-worker`](skills/first-fastapi-worker/SKILL.md) |
 | Check why Django’s `enqueue()` still blocks a view | [`first-django-worker`](skills/first-django-worker/SKILL.md) |
 
-Start in an empty private folder. You need Git, npm 11 and Node 24.24+ on 24.x. Read the [pinned guides](https://github.com/primitivesystemsdev/examples/tree/8800d7122cbdd03a14dc673cb9f4a569fc12303a/skills) first. The table links point to the latest guides. Check what the pinned copy asks your agent to do before giving it access to tools.
+Start in an empty private folder. You need Git, npm 11 and Node 24.24+ on 24.x. Read the [pinned guides](https://github.com/primitivesystemsdev/examples/tree/177b74af27e7db37629fa8f1ee4560218b68e738/skills) first. The table links point to the latest guides. Check what the pinned copy asks your agent to do before giving it access to tools.
 
 To see all six guides without installing one, run the command below. It downloads the CLI and repository. Both commands disable CLI usage telemetry. The installer can still send a security audit request.
 
 ```sh
 npx --workspaces=false --ignore-scripts skills@1.12.2 \
-  add primitivesystemsdev/examples@8800d7122cbdd03a14dc673cb9f4a569fc12303a --list --no-telemetry
+  add primitivesystemsdev/examples@177b74af27e7db37629fa8f1ee4560218b68e738 --list --no-telemetry
 ```
 
 Look under **First Worker** for `first-node-csv-worker`, `first-fastapi-worker` or `first-django-worker`. To install one, set `skill` below to its exact name.
 
 ```sh
 skill=first-node-csv-worker
-rev=8800d7122cbdd03a14dc673cb9f4a569fc12303a
+rev=177b74af27e7db37629fa8f1ee4560218b68e738
 npx --workspaces=false --ignore-scripts skills@1.12.2 add "primitivesystemsdev/examples@$rev" \
   --skill "$skill" --agent codex --copy --no-telemetry
 ```
@@ -379,7 +379,7 @@ Review `.agents/skills/<name>/SKILL.md` and `skills-lock.json`. For the selected
 
 For Node, try asking “Can my report finish after I close the terminal? Use a synthetic sample, save one request and compare the result with a direct call. Leave the route unchanged.”
 
-In OpenCode, [check a sample and run it in a fresh terminal](docs/check-job-input.md#run-the-checked-sample-as-a-first-background-job). For all four implementation guides in Claude Code, [install the worker plugin](docs/plugins.md#build-a-worker-in-claude-code).
+In OpenCode V2, [load the four worker guides from one catalog](docs/plugins.md#load-the-four-worker-guides-in-opencode-v2) or [check a sample and run it in a fresh terminal](docs/check-job-input.md#run-the-checked-sample-as-a-first-background-job). For all four implementation guides in Claude Code, [install the worker plugin](docs/plugins.md#build-a-worker-in-claude-code).
 
 ### Let someone close the chat while a tool runs
 
