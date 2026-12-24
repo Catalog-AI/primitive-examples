@@ -19,10 +19,7 @@ const [mode, project, ...targets] = args;
 const githubRef = "1c8d8c0fa3f0806a2dc78775eea4d6eb149e726a";
 const implementation = "first-node-csv-worker";
 // Raw source copies have no GitHub CLI metadata or release commit.
-const workerSource = {
-  version: "1.10.0",
-  sha256: "303f445f8ea084abcfc1be7f156682506059938ba8643faae76c00235c352fd9",
-};
+const workerSource = "0ca83fb3fbbdebe7fec1e96cafa0eb1ff221b5927a2a59df9372f68f1f562e13";
 const previousRef = "8f6e0a1c22a05813a5874589dac04fca12fd3eb0";
 const previousWorker = implementation + "@" + previousRef;
 const releaseWorkerRef = "264ef394656c39d15d70ad373f37b7743a7a31be";
@@ -47,6 +44,7 @@ const taggedWorker = implementation + "@skills-v1.11.0";
 const previousWorkerTag = implementation + "@skills-v1.10.0";
 const legacyTag = implementation + "@skills-v1.0.1";
 const forecast = "first-fastapi-worker";
+const forecastSource = "20c8d65cd0f7ebb0e450647450e4235b7f24924b5c8774413a942f44126bbdab";
 const previousForecastRef = "50db53f8d287480c61f5c3dd571ea19a34c8548e";
 const releaseForecastRef = "fd1b56840aad172ef34a35e027b53aaaa49294f1";
 const waitForecastRef = "6a5f6e8ae0cab8fb157c0d2899f8afd0b7b78ff3";
@@ -59,12 +57,14 @@ const pinnedForecast = forecast + "@" + calculationRef;
 const githubCopies = new Map([
   [pinnedForecast, {
     ref: calculationRef,
+    fixture: "c0c9886",
     source: "14e71402195c2efd2ec5ac69e57550a17f965378e02cbf2f9e6d60b631347c4f",
     installed: "b092a98889dd48a3028789782bbd2438b81a261b3a0c646c66447bac48aaf30c",
     size: 11570,
   }],
   [forecast + "@skills-v1.11.0", {
     ref: "refs/tags/skills-v1.11.0",
+    fixture: "c0c9886",
     source: "14e71402195c2efd2ec5ac69e57550a17f965378e02cbf2f9e6d60b631347c4f",
     installed: "9a184e3668a5fd0553ef6c1c848170f6ee737d60ccb6cfe2faffdb97e968e9cd",
     size: 11494,
@@ -127,18 +127,21 @@ const githubCopies = new Map([
   }],
   [taggedWorker, {
     ref: "refs/tags/skills-v1.11.0",
+    fixture: "1.10.0",
     source: "303f445f8ea084abcfc1be7f156682506059938ba8643faae76c00235c352fd9",
     installed: "4910b769e814658e9d57145e849533990e2beb7dffcdadf0a92346c58dec1f5e",
     size: 11448,
   }],
   [previousWorkerTag, {
     ref: "refs/tags/skills-v1.10.0",
+    fixture: "1.10.0",
     source: "303f445f8ea084abcfc1be7f156682506059938ba8643faae76c00235c352fd9",
     installed: "b3873d0968f58494f1f7da250db1f1dc1cd096f32fe07cb10df40a2557f54f6f",
     size: 11448,
   }],
   [pinnedWorker, {
     ref: workerRef,
+    fixture: "1.10.0",
     source: "303f445f8ea084abcfc1be7f156682506059938ba8643faae76c00235c352fd9",
     installed: "4aaee8135841a4c83e6faf29b99dc6d61bc0ca558e0af773beea358c7ad6b055",
     size: 11524,
@@ -234,6 +237,7 @@ const githubCopies = new Map([
 const synced = mode === "--synced-worker";
 const copilot = mode === "--copilot-worker";
 const rawWorker = mode === "--worker-source";
+const rawForecast = mode === "--fastapi-source";
 const github = mode === "--gh-installed";
 const selection = github ? targets.shift() : undefined;
 const copy = githubCopies.get(selection);
@@ -250,9 +254,9 @@ if (synced || copilot) {
   if (synced) await checkSyncedWorker(pin);
   else await checkCopilotWorker(pin);
 } else if (args.length) {
-  assert(offline && (github ? copy : rawWorker || mode === "--installed") && project && targets.length &&
+  assert(offline && (github ? copy : rawWorker || rawForecast || mode === "--installed") && project && targets.length &&
     targets.every(t => clients.has(t)) && new Set(targets.map(t => clients.get(t))).size === targets.length,
-  "Use --offline --installed PATH, --offline --worker-source PATH or --offline --gh-installed PATH SKILL[@REV] " +
+  "Use --offline with --installed PATH, --worker-source PATH, --fastapi-source PATH or --gh-installed PATH SKILL[@REV] " +
     `followed by one client per directory (${[...clients.keys()].join(", ")})`);
 }
 async function read(path) {
@@ -270,30 +274,29 @@ if (rawWorker) {
   const dir = new URL("../skills/" + implementation + "/", import.meta.url);
   assert.deepEqual(await readdir(dir), ["SKILL.md"]);
   const bytes = await readFile(new URL("SKILL.md", dir));
-  assert.equal(hash("sha256", bytes), workerSource.sha256, "Worker guide source changed");
-  await checkCopies(implementation, bytes, "skills-v" + workerSource.version + " sha256:" + workerSource.sha256);
+  const digest = hash("sha256", bytes);
+  assert.equal(digest, workerSource, "Worker guide source changed");
+  await checkCopies(implementation, bytes, "sha256:" + digest);
 }
-if (selection?.startsWith(forecast + "@")) {
+if (rawForecast || selection?.startsWith(forecast + "@")) {
   const dir = new URL("../skills/" + forecast + "/", import.meta.url);
   assert.deepEqual(await readdir(dir), ["SKILL.md"]);
-  const bytes = await readFile(copy.fixture
+  const bytes = await readFile(copy?.fixture
     ? new URL("./fixtures/first-fastapi-worker-" + copy.fixture + ".txt", import.meta.url)
     : new URL("SKILL.md", dir));
-  await checkCopies(forecast, bytes, "sha256:" + hash("sha256", bytes));
+  const digest = hash("sha256", bytes);
+  if (rawForecast) assert.equal(digest, forecastSource, "FastAPI guide source changed");
+  await checkCopies(forecast, bytes, "sha256:" + digest);
 }
 if ([implementation, taggedWorker, previousWorkerTag, legacyTag, previousWorker, releaseWorker, worker140, worker150, worker160, worker161, worker170, worker180, worker190, pinnedWorker].includes(selection)) {
-  const dir = new URL("../skills/" + implementation + "/", import.meta.url);
-  assert.deepEqual(await readdir(dir), ["SKILL.md"]);
-  // Keep verifying earlier installs against their released source.
-  const bytes = await readFile(copy.fixture
-    ? new URL(`./fixtures/${implementation}-${copy.fixture}.txt`, import.meta.url)
-    : new URL("SKILL.md", dir));
+  // Both 1.10.0 and 1.11.0 shipped the same Node guide. Keep each install's metadata pin.
+  const bytes = await readFile(new URL(`./fixtures/${implementation}-${copy.fixture}.txt`, import.meta.url));
   await checkCopies(implementation, bytes, "sha256:" + hash("sha256", bytes));
 }
 const skills = offline ? [] : JSON.parse(await read(index + "/index.json")).skills;
 if (!offline) assert.deepEqual(skills.map(s => s.name).sort(), Object.keys(aliases).sort());
 for (const [name, alias] of Object.entries(aliases)) {
-  if (synced || copilot || rawWorker || (github && selection !== name)) continue;
+  if (synced || copilot || rawWorker || rawForecast || (github && selection !== name)) continue;
   const dir = new URL("../skills/" + name + "/", import.meta.url);
   assert.deepEqual(await readdir(dir), ["SKILL.md"]);
   const bytes = await readFile(new URL("SKILL.md", dir));
