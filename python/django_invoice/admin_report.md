@@ -53,7 +53,9 @@ class InvoiceReviewAdmin(admin.ModelAdmin):
    could not be verified. Check the original queue path in either case.
 3. From the folder containing `manage.py`, run
    `python -EBS -m first_worker.app_jobs work "$queue"` with the same
-   absolute file path. One worker is enough.
+   absolute file path on the fresh, dedicated queue. This runs the next
+   pending job. If other requests are waiting, use the targeted
+   `work_invoice` command described in the checkout's `request.md` instead.
 4. Read again for `SUCCESSFUL` and `{"minimumInvoices": 2}`. Reading
    requires current view permission. Another staff account with identical
    model permissions still gets 403.

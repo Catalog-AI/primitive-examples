@@ -11,7 +11,7 @@ containing both `django_invoice/` and `first_worker/`.
 
 - With `django-invoice-request.zip`, [verify and extract it](README.md#transfer-the-zip)
   using its own release checksum. Stay in the extracted folder after the
-  check. The smaller `django-invoice.zip` omits this test and the command below.
+  check. The smaller `django-invoice.zip` omits this test and the commands below.
 - In a checkout, run `cd python` from the repository root.
 
 ```sh
@@ -30,7 +30,8 @@ It sends POSTs inside the process and opens no listening port.
 
 The test discards the last reply. A new process reads `march-close READY`.
 After the worker exits, another reads `march-close SUCCESSFUL` and
-`{"minimumInvoices": 2}`. Look for `OK`.
+`{"minimumInvoices": 2}`. The test also checks that a second run is idle
+and two earlier jobs remain pending. Look for `OK`.
 
 ## Use this in your app
 
@@ -43,6 +44,35 @@ The web database and queue commit separately. A crash between the commits
 can leave a row with no receipt. Read the original receipt before trying
 again. `READY` means the result hasn't been saved yet. It doesn't tell you
 whether a worker has started.
+
+## Finish one invoice request with manage.py
+
+Running the next job in the queue can finish someone else's report first.
+For the fixed `march-close` demo, copy [work_invoice.py](work_invoice.py)
+to an installed development app, for example
+`billing/management/commands/work_invoice.py`. Use a free command name and
+add missing package `__init__.py` files. Get `django_invoice` and
+`first_worker` together from the same checkout. Older ZIPs without the
+command also lack the queue method it needs.
+
+After a [saved admin request](admin_report.md) shows `READY`, turn off
+`APPROVE_DEMO`, reload the app and keep the original absolute queue path.
+In a separate terminal with the same environment active, run once.
+
+```sh
+python manage.py work_invoice
+```
+
+Expect `march-close SUCCESSFUL`. The command reads the `invoices` backend
+from settings, checks the saved batch and runs only owner 1's approved
+request at the reviewed calculation revision. Earlier rows stay pending.
+If the terminal closes, check the receipt again. Repeating the command
+after success prints `Idle. march-close already succeeded.` If it finds
+no saved request, check the original path and whether the web transaction
+committed. The command never submits work.
+
+Use one operator. A second process or an interruption before the save
+can repeat the calculation. Keep it free of side effects.
 
 ## Record the result in your own app
 
@@ -73,7 +103,7 @@ on matches. The command checks both, even on replay.
 
 1. Follow the admin guide to queue the request and confirm `READY`.
    Turn off `APPROVE_DEMO` and reload the app. Keep the same queue path.
-2. Run the separate worker once. After it exits, run
+2. [Finish the saved request](#finish-one-invoice-request-with-managepy) once. After it exits, run
    `python manage.py record_match`. Expect `march-close recorded (2 invoices)`.
 3. Lost the command's reply? Repeat `python manage.py record_match`.
    Expect `march-close already recorded (2 invoices)` if the write committed.

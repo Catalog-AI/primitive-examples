@@ -40,6 +40,8 @@ Building a Solara dashboard? [Recover a forecast after restarting the server](#h
 
 Starting with Django Tasks? [Review the Django worker skill](../skills/first-django-worker/SKILL.md) or [try the 35 KB example without a checkout](django_invoice/README.md#start-from-an-empty-folder). [Queue a local invoice calculation and read the result after a restart](django_invoice/README.md). A separate Python worker finishes one approved request on the same disk.
 
+Need to finish one specific request? [Run just that invoice from `manage.py`](django_invoice/request.md#finish-one-invoice-request-with-managepy) and leave other pending work alone.
+
 Using Django admin? [Queue an approved invoice match and reopen it from the same row](django_invoice/admin_report.md), then [save the result in your billing app](django_invoice/request.md#record-the-result-in-your-own-app). For inventory, [add stock reports to your app](stock_reports/README.md#use-it-in-a-development-app). [Approve a stock forecast, stop Django and collect the CSV after a local worker finishes](stock_reports/README.md). [Download one saved report with Django Ninja](stock_reports/README.md#download-one-report-with-django-ninja).
 
 ## Can a Streamlit forecast finish after the tab closes?

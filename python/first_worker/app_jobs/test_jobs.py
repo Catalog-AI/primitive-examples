@@ -64,6 +64,31 @@ class ReportsTest(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(connect.call_args_list[:2], [call("ro"), call("rw")])
             self.assertEqual(jobs.read(1, "old")["result"], {"minimumInvoices": None})
 
+    def test_pickup_by_owner_and_request_preserves_fifo(self):
+        with TemporaryDirectory() as tmp:
+            jobs = Jobs(Path(tmp) / "jobs.sqlite")
+            jobs.init()
+            batch = {"invoices": [50, 75], "payment": 125}
+            other = UUID(int=1)
+            first = jobs.submit(other, "march", batch)
+            second = jobs.submit(1, "april", batch)
+            jobs.submit(1, "march", batch)
+
+            with self.assertRaises(ValueError):
+                jobs.work_request(True, "march")
+            self.assertFalse(jobs.work_request(1, "missing"))
+            with patch.object(jobs, "revision", "different"):
+                self.assertFalse(jobs.work_request(1, "march"))
+            self.assertTrue(jobs.work_request(1, "march"))
+            self.assertEqual(jobs.read(1, "march")["result"], {"minimumInvoices": 2})
+            self.assertFalse(jobs.work_request(1, "march"))
+            self.assertEqual(jobs.read(other, "march"), first)
+            self.assertEqual(jobs.read(1, "april"), second)
+
+            self.assertTrue(jobs.work_one())
+            self.assertEqual(jobs.read(other, "march")["state"], "succeeded")
+            self.assertEqual(jobs.read(1, "april"), second)
+
     async def test_handoff(self):
         with TemporaryDirectory() as tmp:
             path = Path(tmp) / "jobs.sqlite"
