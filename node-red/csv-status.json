@@ -1,0 +1,76 @@
+[
+  {
+    "id": "c611000000000000",
+    "type": "tab",
+    "label": "Recover a local CSV request",
+    "disabled": false,
+    "info": "Set the original ID and month in msg.topic. Paste fresh local worker status JSON as msg.payload. The snapshot stays here until replaced. This flow never starts work or checks delivery.",
+    "env": []
+  },
+  {
+    "id": "c611000000000001",
+    "type": "inject",
+    "z": "c611000000000000",
+    "name": "Expected export + latest status",
+    "props": [
+      {
+        "p": "payload"
+      },
+      {
+        "p": "topic",
+        "vt": "str"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": 0.1,
+    "topic": "november 2026-11",
+    "payload": "{}",
+    "payloadType": "json",
+    "x": 175,
+    "y": 100,
+    "wires": [
+      [
+        "c611000000000002"
+      ]
+    ]
+  },
+  {
+    "id": "c611000000000002",
+    "type": "function",
+    "z": "c611000000000000",
+    "name": "Check ID and month",
+    "func": "const r = msg.payload;\nconst stop = { payload: { decision: 'stop', next: 'Check the original ID, month and queue. Paste fresh status JSON.' } };\nif (!r || typeof r.id !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(r.id) ||\n    typeof r.month !== 'string' || !/^\\d{4}-(0[1-9]|1[0-2])$/.test(r.month) ||\n    msg.topic !== r.id + ' ' + r.month) return stop;\n\nconst snapshot = { id: r.id, month: r.month };\nif (r.status === 'pending' && Object.keys(r).length === 3) {\n    return { payload: { ...snapshot, decision: 'check_worker',\n        next: 'Work may be in progress. Recheck before an approved pickup of this ID.' } };\n}\nif (r.status === 'succeeded' && Number.isSafeInteger(r.rows) && r.rows >= 0 &&\n    Number.isSafeInteger(r.bytes) && r.bytes > 0 &&\n    typeof r.sha256 === 'string' && /^[0-9a-f]{64}$/.test(r.sha256)) {\n    return { payload: { ...snapshot, decision: 'check_saved_csv', rows: r.rows,\n        next: 'Inspect the saved CSV. Check destination records before any delivery.' } };\n}\nreturn stop;",
+    "outputs": 1,
+    "timeout": 1,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 440,
+    "y": 100,
+    "wires": [
+      [
+        "c611000000000003"
+      ]
+    ]
+  },
+  {
+    "id": "c611000000000003",
+    "type": "debug",
+    "z": "c611000000000000",
+    "name": "What to check next",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 705,
+    "y": 100,
+    "wires": []
+  }
+]
