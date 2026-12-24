@@ -117,6 +117,8 @@ for worker commands and how to adapt the report.
 
 ## Check a lost reply without submitting again
 
+[Run the recovery as an Arazzo 1.1 workflow](ARAZZO.md) to confirm the original amounts and retry only the pending reads.
+
 If the submission reply is lost or returns 503 (`save_unknown`), send the
 same JSON to `POST /invoices/requests/confirm` as the same account.
 The handler compares the ID and the amounts in order. Checking an ID

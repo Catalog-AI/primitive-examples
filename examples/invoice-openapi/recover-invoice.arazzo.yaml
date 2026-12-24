@@ -1,0 +1,58 @@
+arazzo: 1.1.0
+info:
+  title: Recover an invoice after a lost 202 response
+  version: 1.0.0
+  description: |
+    Recover the sample request after a client loses the reply to POST /invoices.
+    Confirm the original amounts before reading the result. An ID alone could
+    match a different invoice.
+
+sourceDescriptions:
+  - name: invoices
+    type: openapi
+    url: ./openapi.json
+
+workflows:
+  - workflowId: recoverInvoice
+    summary: Check the original request and return the total in cents
+    description: Use the same account that submitted the invoice.
+    steps:
+      - stepId: confirm
+        operationId: confirmInvoice
+        requestBody:
+          contentType: application/json
+          payload:
+            id: november
+            cents: [50, 75, 125]
+        # A conflict or an unknown save stops the workflow before any GET.
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.header.Location == '/invoices/november'
+          - condition: $response.body#/statusUrl == '/invoices/november'
+          - condition: $response.body#/status == 'pending' || $response.body#/status == 'succeeded'
+
+      - stepId: readInvoice
+        operationId: getInvoice
+        parameters:
+          - name: id
+            in: path
+            value: november
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/status == 'succeeded'
+        onFailure:
+          - name: retryPendingRead
+            type: retry
+            retryAfter: 1
+            retryLimit: 3
+            criteria:
+              - condition: $statusCode == 202
+              - condition: $response.body#/status == 'pending'
+        # Arazzo 1.1 selects the total from the successful GET body.
+        outputs:
+          total:
+            context: $response.body
+            type: jsonpointer
+            selector: /result/total
+    outputs:
+      totalCents: $steps.readInvoice.outputs.total
