@@ -6,7 +6,7 @@ For one burst, the [batch calculator](https://primitivesystems.dev/tools/job-dea
 
 Have arrival times and durations? [Replay the queue with different worker counts](../docs/how-many-background-workers.md) to see which requests miss their deadline and how long jobs wait.
 
-[Change the deadline in a local browser](guide/README.md) to see where each job waits.
+[Change the deadline in a browser](https://primitivesystemsdev.github.io/examples/) or [build an offline copy](guide/README.md). Then [check the prediction against two real workers](measure-exports.md).
 
 ## Check the peak before writing code
 

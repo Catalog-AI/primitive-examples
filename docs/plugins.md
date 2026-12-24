@@ -569,6 +569,8 @@ To load the bundled skill directly, use its [plugin-qualified name](https://code
 
 ## Can one worker finish in time?
 
+If jobs arrive throughout the day, [replay their arrival times](how-many-background-workers.md) and [test a split across two queues](../worker-pilot/measure-exports.md). The example below is for a batch that is ready now.
+
 **One slot misses the first deadline by 30 seconds.** It needs 180 seconds for the first two files. All six need 540 seconds, so checking only the ten-minute deadline hides the miss. Returning HTTP 202 acknowledges a request. It does not deliver a file.
 
 Check those numbers from the repository root with Node 24.24+ on the 24.x line. This [standalone calculator](../examples/worker-deadlines.mjs) stays outside the plugin. It needs no packages, network or credentials.

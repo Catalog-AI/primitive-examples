@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { parseTrace, replay } from './replay.mjs';
 
 const DAY = 86_400_000;
@@ -143,4 +144,26 @@ test('parseTrace rejects out-of-range values, bad order and bad sizes', () => {
   for (const text of [undefined, null, 1, [], new Uint8Array(1)]) {
     assert.throws(() => parseTrace(text), { message: 'trace must be a string' });
   }
+});
+
+test('reproduce the predictions in the published export measurements without timing this machine', () => {
+  const path = new URL('./measurements/six-exports.ndjson', import.meta.url);
+  const batches = readFileSync(path, 'utf8').trim().split('\n').map(line => JSON.parse(line));
+  assert.equal(batches.length, 10);
+  for (const batch of batches) {
+    const { rows, deadlineMs } = batch;
+    assert.equal(rows.length, 6);
+    assert.equal(batch.outputsMatched, rows.length);
+    assert.equal(deadlineMs, 200);
+    const shared = replay(rows, { slots: 2, deadlineMs });
+    assert.equal(shared.lastFinishMs, batch.replayLastMs);
+    assert.equal(shared.late, batch.replayLate);
+    const [a, b] = [0, 1].map(side =>
+      replay(rows.filter((_, i) => i % 2 === side), { slots: 1, deadlineMs }));
+    assert.equal(Math.max(a.lastFinishMs, b.lastFinishMs), batch.partitionLastMs);
+    assert.equal(a.late + b.late, batch.partitionLate);
+  }
+  assert.equal(batches.filter(b => b.replayLate > 0).length, 0);
+  assert.equal(batches.filter(b => b.partitionLate > 0).length, 1);
+  assert.equal(batches.filter(b => b.splitLate > 0).length, 8);
 });

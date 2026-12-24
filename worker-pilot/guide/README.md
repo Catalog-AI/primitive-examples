@@ -1,7 +1,7 @@
 # Replay a queue in your browser
 
 A report takes 15 seconds to run. The customer waits 62 seconds for the result.
-Try three slots instead of two to see where the other 47 seconds went.
+[Try three slots in the live example](https://primitivesystemsdev.github.io/examples/) to see where the other 47 seconds went.
 
 ## Build a copy you can take offline
 
