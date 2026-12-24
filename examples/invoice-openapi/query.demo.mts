@@ -26,7 +26,7 @@ try {
       baseUrl: "https://invoices.invalid",
       fetch: async (request) => {
         const response = await handleInvoiceRequest(request, owner);
-        calls.push(`${request.method} ${response.status}`);
+        calls.push(`${request.method} ${new URL(request.url).pathname} ${response.status}`);
         return reply(request, response);
       },
     });
@@ -39,6 +39,7 @@ try {
   };
   const expect = (value?: View) => assert.deepEqual(shown, value);
   const input = { id: "november", cents: [50, 75, 125] };
+  const approved = JSON.stringify(input); // Stands in for private storage under Alice's account.
   const alice = invoiceView(cache, api("alice", async (_, response) => {
     if (calls.length === 1) throw new TypeError("Lost reply");
     return response;
@@ -46,37 +47,50 @@ try {
   await alice.send();
   expect({ status: "unconfirmed" });
   await alice.refresh();
-  input.cents.reverse(); // Editing the form cannot change the saved retry.
-  await alice.send();
+  input.cents.reverse(); // Editing the form cannot change what is confirmed.
+  await Promise.all([alice.confirm(), alice.confirm(), alice.send()]); // Only the first click runs.
   expect({ status: "pending" });
   assert.equal(work(), "succeeded");
   await alice.refresh();
   expect({ status: "succeeded", result: { count: 3, total: 250 } });
   await alice.refresh();
-  assert.deepEqual(calls, ["POST 202", "POST 202", "GET 202", "GET 200"]);
+  assert.deepEqual(calls, [
+    "POST /invoices 202", "POST /invoices/requests/confirm 200",
+    "GET /invoices/november 202", "GET /invoices/november 200",
+  ]);
   alice.close();
   expect();
   assert.equal(cache.getQueryCache().getAll().length, 0);
 
-  const changed = invoiceView(cache, api("alice"), input, show);
-  await changed.send();
-  await changed.refresh();
-  expect({ status: "conflict" });
-  assert.equal(calls.at(-1), "POST 409");
-  changed.close();
+  // Even with the exact input, another owner learns nothing and saves nothing.
+  const stranger = invoiceView(cache, api("bob"), JSON.parse(approved), show);
+  await stranger.confirm();
+  await stranger.refresh();
+  expect({ status: "unconfirmed" });
+  assert.equal(calls.at(-1), "POST /invoices/requests/confirm 503");
+  assert.equal(work(), "idle");
+  stranger.close();
 
-  // Hold Alice's completed GET until after Bob has opened the same ID.
+  for (const action of ["send", "confirm"] as const) {
+    const changed = invoiceView(cache, api("alice"), input, show);
+    await changed[action]();
+    await changed.refresh();
+    expect({ status: "conflict" });
+    assert.match(calls.at(-1)!, /^POST .* 409$/);
+    changed.close();
+  }
+
+  // Reopen from storage and confirm. Hold the completed GET until Bob has opened the same ID.
   const started = Promise.withResolvers<AbortSignal>();
   const release = Promise.withResolvers<void>();
-  input.cents.reverse();
   const previous = invoiceView(cache, api("alice", async (request, response) => {
     if (request.method === "GET") {
       started.resolve(request.signal);
       await release.promise;
     }
     return response;
-  }), input, show);
-  const late = previous.send();
+  }), JSON.parse(approved), show);
+  const late = previous.confirm();
   const signal = await started.promise;
   previous.close();
   assert(signal.aborted);
@@ -94,7 +108,7 @@ try {
   expect();
   assert.equal(cache.getQueryCache().getAll().length, 0);
   assert.equal(work(), "idle");
-  console.log("Alice 250 cents. Conflict stopped. Bob 7 cents. Cache empty.");
+  console.log("Alice 250 cents, saved once. Conflict stopped. Bob 7 cents. Cache and queue empty.");
 } finally {
   rmSync(root, { recursive: true, force: true });
 }

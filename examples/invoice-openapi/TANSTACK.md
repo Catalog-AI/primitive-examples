@@ -28,18 +28,25 @@ demo=$(mktemp -d "${TMPDIR:-/tmp}/invoice-query.XXXXXXXX") &&
   node query.demo.mts "$node_cli"
 ```
 
-Expect `Alice 250 cents. Conflict stopped. Bob 7 cents. Cache empty.`
-Alice loses a POST reply. A worker finishes her job in another process.
+Expect `Alice 250 cents, saved once. Conflict stopped. Bob 7 cents. Cache and queue empty.`
+Alice loses the save reply, edits the form, then confirms the original without
+saving again. A worker finishes her job in another process. Bob cannot confirm it.
 Later, her GET arrives after Bob opens the same ID. Bob sees only his own job.
 
-## Wire up three actions
+## Wire up four actions
 
 Call `invoiceView(cache, api, input, show)` with your QueryClient and typed
 openapi-fetch client. Have `show(undefined)` clear the previous result immediately.
 
-- **Save** calls `send()`. A confirmed POST starts one GET. After `unconfirmed`,
-  let the same user retry with `send()`. It reuses the original input even after
-  form edits. Stop on `conflict` or `rejected`.
+- **Save** calls `send()`. An accepted save starts one GET. To recover after a
+  reload, first store the approved input privately under the same account.
+- **Confirm** calls `confirm()` after `unconfirmed`. It checks the original input,
+  even after form edits, and never saves. A match starts one GET. After a reload,
+  open a view with the stored input and call `confirm()` to check it.
+  If it stays `unconfirmed`, the job may be missing or unreadable. Let the user
+  confirm again or choose **Save** to repeat the same request.
+  Stop on `conflict` or `rejected`. A rejected check does not mean the earlier
+  save failed.
 - **Check status** calls `refresh()` after `pending` or `unavailable`. Overlapping
   clicks share one GET. No timer polls in the background.
 - **Leave** calls `close()` before switching accounts, changing the invoice or
@@ -47,6 +54,6 @@ openapi-fetch client. Have `show(undefined)` clear the previous result immediate
   A job already accepted can still finish.
 
 Use a client that honors AbortSignal. Keep these queries out of persisted or
-shared caches. Authenticate both routes on your server. The cache key grants
+shared caches. Authenticate all three routes on your server. The cache key grants
 no access. See [the handler guide](../invoice-job/route.md) for owner checks
 and persistent storage.

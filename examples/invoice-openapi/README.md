@@ -24,10 +24,10 @@ calls its Web handler, runs the real worker and reads the saved result. It
 checks the response examples, headers and data shapes without starting a server,
 installing packages or opening an existing queue.
 
-Using Orval? [Generate a typed fetch client](ORVAL.md) and retry a lost POST without reading an older invoice.
-[Check the 202 receipt and the finished total with Zod](ORVAL-ZOD.md) before showing either to a customer.
+Using Orval? [Generate a typed fetch client](ORVAL.md) and check a lost POST reply without submitting twice.
+[Validate the receipt, confirmation and result with Zod](ORVAL-ZOD.md) before showing either to a customer.
 
-Already use TanStack Query and openapi-fetch? [Switch accounts during a status check](TANSTACK.md). A late reply for the first user should never appear in the second user's view.
+Already use TanStack Query and openapi-fetch? [Switch accounts during a status check](TANSTACK.md). Confirm the original request after a timeout and keep a late reply out of the next user’s view.
 
 Calling from Python? [Generate a Python client](../python-invoice-client/README.md) and try a 1,000-item invoice over a private Unix socket.
 
