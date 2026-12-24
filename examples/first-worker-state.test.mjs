@@ -1,0 +1,338 @@
+// Each test runs the real CLI in a fresh directory. Moving state/ into a new
+// code directory stands in for a volume. These tests don't start Docker.
+import assert from "node:assert/strict";
+import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
+import { appendFileSync, chmodSync, existsSync, mkdtempSync, readFileSync, readdirSync, mkdirSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const command = fileURLToPath(new URL("./first-worker.mjs", import.meta.url));
+const flag = "--separate-state";
+const from = ["--from", "./job.mjs#total"];
+const input = "[50,75,125]";
+const output = '{"count":3,"total":250}\n';
+const posixOnly = { skip: process.platform === "win32", timeout: 120_000 };
+
+function tempApp(t) {
+  const app = mkdtempSync(join(tmpdir(), "worker state "));
+  t.after(() => rmSync(app, { recursive: true, force: true }));
+  const source = "export const total = (n) => ({ count: n.length, total: n.reduce((a, b) => a + b, 0) });\n";
+  writeFileSync(join(app, "job.mjs"), source);
+  writeFileSync(join(app, "other.mjs"), source + "// A different entry.\n");
+  return app;
+}
+
+const node = (cwd, args, stdin) =>
+  spawnSync(process.execPath, args, { cwd, input: stdin, env: {}, encoding: "utf8", timeout: 30_000 });
+
+function ok(result) {
+  assert.equal(result.status, 0, result.stderr);
+  return result.stdout;
+}
+
+const install = (cwd, ...args) => ok(node(cwd, [command, "--init", ...args]));
+const work = (app, directory, ...args) =>
+  node(app, [join(directory, "worker.mjs"), ...args], args[0].startsWith("request") ? input : undefined);
+
+function prepare(app, directory = "first-job") {
+  const out = JSON.parse(ok(work(app, directory, "prepare-state")));
+  assert.deepEqual(out, { status: "prepared" });
+}
+
+function savedRows(path) {
+  const db = new DatabaseSync(path, { readOnly: true });
+  try {
+    return db.prepare("SELECT * FROM requests ORDER BY rowid").all().map((row) => ({ ...row }));
+  } finally {
+    db.close();
+  }
+}
+
+// Every command that opens the queue must fail, including a request with a new ID.
+function refusesAll(app, directory, reason) {
+  for (const args of [["request", "new-1"], ["request-checked", "new-2"], ["work-next"],
+    ["work-next", "--id", "demo-1"], ["pending"], ["summary"], ["status", "demo-1"], ["result", "demo-1"]]) {
+    const result = work(app, directory, ...args);
+    assert.equal(result.status, 1, args.join(" "));
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, reason);
+  }
+}
+
+// Run the generated supervisor until it completes one request, then stop it.
+async function serveOne(t, app, directory) {
+  const child = spawn(process.execPath, [join(directory, "worker.mjs"), "serve"], {
+    cwd: app, env: {}, stdio: ["ignore", "pipe", "pipe"],
+  });
+  t.after(() => child.kill("SIGKILL"));
+  let log = "";
+  for (const stream of [child.stdout, child.stderr]) {
+    stream.setEncoding("utf8").on("data", (chunk) => {
+      log += chunk;
+      if (!child.killed && log.includes("Completed 1.")) child.kill("SIGTERM");
+    });
+  }
+  const [code] = await once(child, "close");
+  assert.equal(code, 0, log);
+  assert.match(log, /Stopped after 1 completed\.\n$/);
+}
+
+for (const [label, args, project, directory] of [
+  ["ordinary", from, ".", "first-job"],
+  ["named", [...from, "--name", "v2"], ".", "first-job-v2"],
+  ["example", ["--example"], "invoice-worker", "first-job"],
+]) {
+  test(`${label}: new code picks up a pending request after its caller is gone`, posixOnly, async (t) => {
+    const cwd = tempApp(t);
+    const app = join(cwd, project);
+    const job = join(app, directory);
+    const state = join(job, "state");
+    const db = join(state, "requests.sqlite");
+    assert.ok(install(cwd, ...args, flag).includes(`${directory}/state`));
+    const guide = readFileSync(join(job, "README.md"), "utf8");
+    assert.ok(guide.includes(`node ${directory}/worker.mjs prepare-state`));
+    assert.ok(guide.includes("`**/*.sqlite*`"));
+    assert.equal(statSync(state).mode & 0o777, 0o700);
+    assert.equal(JSON.parse(readFileSync(join(job, "job.json"), "utf8")).state, "separate");
+
+    assert.equal(existsSync(db), false);
+    prepare(app, directory);
+
+    // The caller uses the generated client, then dies without any cleanup.
+    const caller = node(app, ["--input-type=module", "-e", `
+      import { writeSync } from "node:fs";
+      import { requestJob } from "./${directory}/client.mjs";
+      writeSync(1, JSON.stringify(await requestJob("demo-1", Buffer.from("${input}"))));
+      process.kill(process.pid, "SIGKILL");`]);
+    assert.equal(caller.signal, "SIGKILL", caller.stderr);
+    assert.throws(() => process.kill(caller.pid, 0), { code: "ESRCH" });
+    assert.deepEqual(JSON.parse(caller.stdout), { ok: true, receipt: { id: "demo-1", status: "pending" } });
+    const [before] = savedRows(db);
+    assert.equal(before.result, null);
+
+    // Delete the old code, generate it again and put back only the state folder.
+    appendFileSync(join(job, "worker.mjs"), "// stale worker\n");
+    const volume = join(cwd, "volume");
+    renameSync(state, volume);
+    rmSync(project === "." ? job : app, { recursive: true });
+    install(cwd, ...args, flag);
+    rmSync(state, { recursive: true });
+    renameSync(volume, state);
+    assert.doesNotMatch(readFileSync(join(job, "worker.mjs"), "utf8"), /stale worker/);
+
+    await serveOne(t, app, directory);
+    const rows = savedRows(db);
+    assert.equal(rows.length, 1);
+    assert.deepEqual({ ...rows[0], result: null, sha256: null }, before);
+    assert.equal(ok(work(app, directory, "result", "demo-1")), output);
+    assert.equal(JSON.parse(ok(work(app, directory, "request", "demo-1"))).status, "succeeded");
+    const reader = ok(node(app, ["--input-type=module", "-e", `
+      import { readJobResult, readJobStatus } from "./${directory}/client.mjs";
+      const { receipt } = await readJobStatus("demo-1");
+      console.log(JSON.stringify((await readJobResult(receipt)).value));`]));
+    assert.equal(reader, output);
+    assert.equal(existsSync(join(job, "requests.sqlite")), false);
+  });
+}
+
+test("the invoice route test uses fresh state and leaves the original queue intact", (t) => {
+  const root = tempApp(t);
+  install(root, "--example", flag);
+  const app = join(root, "invoice-worker");
+  prepare(app);
+  ok(work(app, "first-job", "request", "demo-1"));
+  const db = join(app, "first-job", "state", "requests.sqlite");
+  const before = readFileSync(db);
+  const result = spawnSync(process.execPath, ["--test", "route.test.mjs"], {
+    cwd: app, env: { [process.platform === "win32" ? "TEMP" : "TMPDIR"]: tmpdir() },
+    encoding: "utf8", timeout: 30_000,
+  });
+  assert.equal(result.status, 0, result.error?.message ?? result.stdout + result.stderr);
+  assert.deepEqual(readFileSync(db), before);
+});
+
+test("the default layout has no marker or state folder", (t) => {
+  const app = tempApp(t);
+  assert.ok(!install(app, ...from).includes("first-job/state"));
+  const job = join(app, "first-job");
+  assert.deepEqual(Object.keys(JSON.parse(readFileSync(join(job, "job.json"), "utf8"))), ["spec", "sha256"]);
+  assert.equal(existsSync(join(job, "state")), false);
+  ok(work(app, "first-job", "request", "demo-1"));
+  assert.equal(savedRows(join(job, "requests.sqlite")).length, 1);
+  // Counting saved requests has never needed job.json in this layout.
+  rmSync(join(job, "job.json"));
+  assert.deepEqual(JSON.parse(ok(work(app, "first-job", "summary"))), { pending: 1, completed: 0 });
+});
+
+test("misplaced flags write nothing", (t) => {
+  const app = tempApp(t);
+  const before = readdirSync(app);
+  for (const args of [[flag], ["--json", flag], ["--help", flag], ["--init", flag],
+    ["--init", flag, "--example"], ["--init", "--example", flag, flag], ["--init", "--from", flag],
+    ["--init", ...from, flag, "--name", "v2"], ["--init", ...from, flag, "./elsewhere"]]) {
+    const result = node(app, [command, ...args]);
+    assert.equal(result.status, 2, args.join(" "));
+    assert.match(result.stderr, /^Unexpected arguments/);
+  }
+  assert.deepEqual(readdirSync(app), before);
+});
+
+test("a missing, linked or non-directory state is refused", posixOnly, (t) => {
+  const app = tempApp(t);
+  install(app, ...from, flag);
+  prepare(app);
+  ok(work(app, "first-job", "request", "demo-1"));
+  const state = join(app, "first-job", "state");
+  const moved = join(app, "moved");
+  renameSync(state, moved);
+  const reason = /state folder is missing, a symbolic link or not a directory/;
+  refusesAll(app, "first-job", reason);
+  assert.equal(existsSync(state), false);
+  symlinkSync(moved, state);
+  refusesAll(app, "first-job", reason);
+  rmSync(state);
+  writeFileSync(state, "");
+  refusesAll(app, "first-job", reason);
+  assert.equal(savedRows(join(moved, "requests.sqlite")).length, 1);
+  assert.equal(existsSync(join(app, "first-job", "requests.sqlite")), false);
+});
+
+test("mixed layouts, lone sidecars and linked databases are refused", posixOnly, (t) => {
+  const app = tempApp(t);
+  install(app, ...from, flag);
+  const job = join(app, "first-job");
+  const state = join(job, "state");
+  const sidecars = ["-journal", "-wal", "-shm"].map((suffix) => "requests.sqlite" + suffix);
+  for (const name of ["requests.sqlite", ...sidecars]) {
+    writeFileSync(join(job, name), "keep");
+    refusesAll(app, "first-job", /SQLite files beside worker\.mjs/);
+    assert.equal(readFileSync(join(job, name), "utf8"), "keep");
+    rmSync(join(job, name));
+  }
+  for (const name of sidecars) {
+    writeFileSync(join(state, name), "keep");
+    refusesAll(app, "first-job", /sidecar but no requests\.sqlite/);
+    assert.equal(readFileSync(join(state, name), "utf8"), "keep");
+    rmSync(join(state, name));
+  }
+  const outside = join(app, "outside.sqlite");
+  symlinkSync(outside, join(state, "requests.sqlite"));
+  refusesAll(app, "first-job", /only regular SQLite files/);
+  assert.equal(existsSync(outside), false);
+});
+
+test("a changed or missing marker never opens the other layout", (t) => {
+  const app = tempApp(t);
+  install(app, ...from, flag);
+  const job = join(app, "first-job");
+  const file = join(job, "job.json");
+  const { state, ...plain } = JSON.parse(readFileSync(file, "utf8"));
+  assert.equal(state, "separate");
+  for (const value of ["../elsewhere", "", null, true]) {
+    writeFileSync(file, JSON.stringify({ ...plain, state: value }));
+    refusesAll(app, "first-job", /Unknown state setting/);
+  }
+  writeFileSync(file, JSON.stringify(plain));
+  refusesAll(app, "first-job", /job\.json does not select it/);
+  rmSync(file);
+  const summary = work(app, "first-job", "summary");
+  assert.equal(summary.status, 1);
+  assert.match(summary.stderr, /job\.json does not select it/);
+  assert.equal(existsSync(join(job, "requests.sqlite")), false);
+  assert.deepEqual(readdirSync(join(job, "state")), [".gitignore"]);
+});
+
+test("a worker refuses state saved for another entry or by the default layout", (t) => {
+  const app = tempApp(t);
+  install(app, ...from, flag);
+  install(app, "--from", "./other.mjs#total", "--name", "other", flag);
+  prepare(app);
+  ok(work(app, "first-job", "request", "demo-1"));
+  const own = join(app, "first-job", "state");
+  const wrong = join(app, "first-job-other", "state");
+  rmSync(wrong, { recursive: true });
+  renameSync(own, wrong);
+  const before = savedRows(join(wrong, "requests.sqlite"));
+  refusesAll(app, "first-job-other", /another job definition/);
+  // A different queue cannot confirm even a previous request with the same ID.
+  assert.equal(work(app, "first-job-other", "request-checked", "demo-1").status, 1);
+  assert.deepEqual(savedRows(join(wrong, "requests.sqlite")), before);
+  renameSync(wrong, own);
+  assert.equal(JSON.parse(ok(work(app, "first-job", "work-next"))).id, "demo-1");
+
+  // The same entry in the default layout has a different saved definition.
+  install(app, ...from, "--name", "old");
+  ok(work(app, "first-job-old", "request", "demo-1"));
+  rmSync(join(own, "requests.sqlite"));
+  renameSync(join(app, "first-job-old", "requests.sqlite"), join(own, "requests.sqlite"));
+  refusesAll(app, "first-job", /another job definition/);
+});
+
+test("the worker writes only inside state, and Git ignores what it saves", posixOnly, (t) => {
+  const app = tempApp(t);
+  install(app, ...from, flag);
+  const job = join(app, "first-job");
+  const before = readdirSync(job);
+  assert.equal(readFileSync(join(job, "state", ".gitignore"), "utf8"), "*\n!.gitignore\n");
+  chmodSync(job, 0o500);
+  try {
+    prepare(app);
+    ok(work(app, "first-job", "request", "demo-1"));
+    ok(work(app, "first-job", "work-next"));
+    assert.equal(ok(work(app, "first-job", "result", "demo-1")), output);
+  } finally {
+    chmodSync(job, 0o700);
+  }
+  assert.deepEqual(readdirSync(job), before);
+  assert.deepEqual(readdirSync(join(job, "state")).sort(), [".gitignore", "requests.sqlite"]);
+});
+
+test("an unmounted or unprepared folder cannot start a second queue", (t) => {
+  const app = tempApp(t);
+  install(app, ...from, flag);
+  const dir = "first-job";
+  const state = join(app, dir, "state");
+  const db = join(state, "requests.sqlite");
+  refusesAll(app, dir, /No prepared queue/);
+  assert.equal(existsSync(db), false);
+  prepare(app);
+  ok(work(app, dir, "request", "demo-1"));
+  const before = readFileSync(db);
+  assert.equal(work(app, dir, "prepare-state").status, 1);
+  assert.deepEqual(readFileSync(db), before);
+  renameSync(state, join(app, "volume"));
+  mkdirSync(state);
+  refusesAll(app, dir, /No prepared queue/);
+  assert.equal(existsSync(db), false);
+  assert.deepEqual(readFileSync(join(app, "volume", "requests.sqlite")), before);
+});
+
+test("two names for the same function cannot consume each other's requests", (t) => {
+  const app = tempApp(t);
+  for (const label of ["blue", "green"]) install(app, ...from, "--name", label, flag);
+  const blue = "first-job-blue";
+  const green = "first-job-green";
+  prepare(app, blue);
+  ok(work(app, blue, "request", "demo-1"));
+  const source = join(app, blue, "state");
+  const target = join(app, green, "state");
+  rmSync(target, { recursive: true });
+  renameSync(source, target);
+  refusesAll(app, green, /another job definition/);
+  assert.equal(work(app, green, "prepare-state").status, 1);
+  renameSync(target, source);
+  assert.deepEqual(JSON.parse(ok(work(app, blue, "summary"))), { pending: 1, completed: 0 });
+});
+
+test("prepare-state never converts the default layout", (t) => {
+  const app = tempApp(t);
+  install(app, ...from);
+  const r = work(app, "first-job", "prepare-state");
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /requires a worker generated with --separate-state/);
+  assert.equal(existsSync(join(app, "first-job", "requests.sqlite")), false);
+});

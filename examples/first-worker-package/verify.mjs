@@ -202,6 +202,19 @@ try {
   assert.equal(example([job, "result", "demo-1"]).toString(), report + "\n");
   assert.deepEqual(JSON.parse(example(["--input-type=module", "-e", `import { readJobStatus } from "./first-job/client.mjs";
     console.log(JSON.stringify(await readJobStatus("demo-1")));`])), { ok: true, receipt: built });
+  // Same ID, revised sum (a + b + 1), independent volume. Pickup cannot create a queue.
+  run(bin, "--init", "--from", "./report.mjs#sum", "--name", "volume", "--separate-state");
+  const separate = "first-job-volume/worker.mjs";
+  assert.throws(() => runIn(dir, separate, "work-next"), noCounts);
+  assert.deepEqual(JSON.parse(runIn(dir, separate, "prepare-state")), { status: "prepared" });
+  assert.throws(() => runIn(dir, separate, "prepare-state"), noCounts);
+  execFileSync(process.execPath, [separate, "request", "sum-1"], {
+    cwd: dir, env, timeout: 10000, input: '{"a":4,"b":5}',
+  });
+  assert.deepEqual(summary(dir, separate), { pending: 1, completed: 0 });
+  runIn(dir, separate, "work-next");
+  assert.equal(runIn(dir, separate, "result", "sum-1").toString(), "10\n");
+  assert.equal(runIn(dir, job, "result", "sum-1").toString(), "5\n");
   console.log(pkg.name, pkg.version, digest, "offline checks passed");
 } finally {
   rmSync(dir, { recursive: true, force: true });

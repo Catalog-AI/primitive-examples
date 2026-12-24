@@ -1,7 +1,7 @@
 // Copied beside job.json by --init --from. Only preview and work-next import your code.
 // Use one trusted local project and a pure function. See the generated README.
 import { hash } from "node:crypto";
-import { lstatSync, readFileSync, statSync, writeSync } from "node:fs";
+import { lstatSync, readFileSync, statSync, writeFileSync, writeSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
@@ -51,8 +51,57 @@ export function moduleHint(spec) {
 }
 
 function readConfig() {
-  return JSON.parse(readFileSync(new URL("./job.json", import.meta.url), "utf8"));
+  const config = JSON.parse(readFileSync(new URL("./job.json", import.meta.url), "utf8"));
+  if (config?.state !== undefined && config.state !== "separate") {
+    throw new Problem('Unknown state setting in job.json. Restore the generated file. Only "separate" is valid.');
+  }
+  if (config?.state === "separate" && config.queue !== basename(import.meta.dirname)) {
+    throw new Problem("Queue name changed. Restore the generated folder and job.json.");
+  }
+  return config;
 }
+
+// Sidecars come first. SQLite creates the main file before any sidecar, so
+// checking in this order never mistakes another worker's first save for a lost file.
+const queueFiles = ["requests.sqlite-journal", "requests.sqlite-wal", "requests.sqlite-shm", "requests.sqlite"];
+const inspect = (path) => lstatSync(path, { throwIfNoEntry: false });
+
+// Choose one fixed location and never fall back to the other. This can't tell
+// whether state/ is a mounted volume or an ordinary folder.
+function queuePath(separate) {
+  const root = import.meta.dirname;
+  const state = join(root, "state");
+  const folder = inspect(state);
+  if (!separate) {
+    if (folder) {
+      throw new Problem("Found state beside worker.mjs, but job.json does not select it. No queue was opened. " +
+        "Restore the job.json generated with --separate-state, or remove the unexpected mount.");
+    }
+    return join(root, "requests.sqlite");
+  }
+  // lstat reports a symbolic link as a link, even when it points to a directory.
+  if (!folder?.isDirectory()) {
+    throw new Problem("The state folder is missing, a symbolic link or not a directory. No queue was opened. " +
+      "Restore the original folder or its mount.");
+  }
+  if (queueFiles.some((name) => inspect(join(root, name)))) {
+    throw new Problem("Found SQLite files beside worker.mjs, but this worker uses only state/. No queue was opened. " +
+      "Keep the older queue with its original worker.");
+  }
+  const found = queueFiles.filter((name) => {
+    const file = inspect(join(state, name));
+    if (file && !file.isFile()) throw new Problem("Use only regular SQLite files in state/. No queue was opened.");
+    return file;
+  });
+  if (found.length && !found.includes("requests.sqlite")) {
+    throw new Problem("state/ has a SQLite sidecar but no requests.sqlite. No queue was opened. " +
+      "Restore all the files together.");
+  }
+  return join(state, "requests.sqlite");
+}
+
+const otherJob = "The queue in state/ is unrecognized or belongs to another job definition. " +
+  "Use the worker that created it, or give this worker its own state folder.";
 
 async function readInput(action) {
   if (process.stdin.isTTY) throw new Problem(`Pipe one JSON input into ${action}.`);
@@ -177,27 +226,82 @@ function explain(error, id) {
     : reason);
 }
 
+const requestsSchema = `CREATE TABLE IF NOT EXISTS requests (
+  id TEXT PRIMARY KEY NOT NULL, binding TEXT NOT NULL, input TEXT NOT NULL,
+  result TEXT, sha256 TEXT, CHECK ((result IS NULL) = (sha256 IS NULL))
+) STRICT`;
+
+// Prepare a new volume explicitly. A missing mount must never turn a normal
+// request into a second, empty queue. Keep partial files for inspection.
+function prepareState(config, path, binding) {
+  checkNewRequest(config);
+  try {
+    writeFileSync(path, "", { flag: "wx", mode: 0o600 });
+  } catch (error) {
+    if (error.code === "EEXIST") {
+      throw new Problem("A queue file already exists. Check its summary. Never prepare an existing queue again.");
+    }
+    throw error;
+  }
+  const db = new DatabaseSync(path, { timeout: 5000 });
+  try {
+    db.exec("BEGIN IMMEDIATE");
+    db.exec(requestsSchema);
+    db.exec("CREATE TABLE worker (slot INTEGER PRIMARY KEY CHECK(slot = 1), binding TEXT NOT NULL) STRICT");
+    db.prepare("INSERT INTO worker VALUES (1, ?)").run(binding);
+    db.exec("COMMIT");
+    return { status: "prepared" };
+  } finally {
+    db.close();
+  }
+}
+
+function requireBinding(db, binding) {
+  // A fixed one-row header avoids scanning the queue on every read and write.
+  const header = db.prepare("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'worker'").get();
+  if (!header || db.prepare("SELECT binding FROM worker WHERE slot = 1").get()?.binding !== binding) {
+    throw new Problem(otherJob);
+  }
+}
+
 async function run(args) {
   const action = args[0];
   const next = action === "work-next";
   const pending = action === "pending";
   const summary = action === "summary";
+  const prepare = action === "prepare-state";
   // requestJobChecked uses this action. It saves exactly like request, but reports
   // a mismatch as JSON with exit code 0 so the client never has to read stderr.
   const checked = action === "request-checked";
   const request = checked || action === "request";
   const id = args[next || pending ? 2 : 1];
-  const withoutId = args.length === 1 && (next || pending || summary);
+  const withoutId = args.length === 1 && (next || pending || summary || prepare);
   const withId = next || pending ? args.length === 3 && args[1] === (next ? "--id" : "--after") :
     args.length === 2 && (request || action === "status" || action === "result");
   if (!withoutId && !(withId && safeId.test(id))) {
     throw new Problem("Use preview < sample.json (runs your code), work-next [--id ID], pending [--after ID], summary, request ID < sample.json, status ID, result ID or serve [--timeout-ms N].");
   }
-  const config = summary ? null : readConfig();
+  let config;
+  try {
+    config = readConfig();
+  } catch (error) {
+    // The default layout's summary doesn't need job.json. If a state folder
+    // exists, queuePath still refuses to guess.
+    if (!summary || error instanceof Problem) throw error;
+  }
+  const separate = config?.state === "separate";
   const binding = JSON.stringify(config);
   const input = request ? await readInput(action) : null;
   const readOnly = action === "status" || action === "result" || pending || summary;
-  const path = join(import.meta.dirname, "requests.sqlite");
+  const path = queuePath(separate);
+  if (prepare) {
+    if (!separate) throw new Problem("prepare-state requires a worker generated with --separate-state.");
+    return prepareState(config, path, binding);
+  }
+  if (separate && !inspect(path)) {
+    throw new Problem("No prepared queue in state/. Restore the original volume. " +
+      "Only for a new queue on a verified empty volume, run prepare-state once.");
+  }
   if ((pending || summary) && !statSync(path, { throwIfNoEntry: false })) {
     if (summary) throw new Problem("No queue exists for this worker. Save a request first.");
     if (id) throw new Problem("No saved request has this ID.");
@@ -208,10 +312,8 @@ async function run(args) {
   if (newDatabase) checkNewRequest(config);
   const db = new DatabaseSync(path, { readOnly, timeout: 5000 });
   try {
-    if (!readOnly) db.exec(`CREATE TABLE IF NOT EXISTS requests (
-      id TEXT PRIMARY KEY NOT NULL, binding TEXT NOT NULL, input TEXT NOT NULL,
-      result TEXT, sha256 TEXT, CHECK ((result IS NULL) = (sha256 IS NULL))
-    ) STRICT`);
+    if (separate) requireBinding(db, binding);
+    else if (!readOnly) db.exec(requestsSchema);
     if (summary) {
       // Count one snapshot. Every row must have either both result fields or neither.
       const totals = db.prepare(`SELECT

@@ -1,7 +1,7 @@
 // Run in the generated invoice-worker directory with node --test route.test.mjs
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, renameSync, rmSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
@@ -11,9 +11,16 @@ import { pathToFileURL } from "node:url";
 const jobFiles = ["_serve.mjs", "check-job-input.mjs", "client.mjs", "job.json", "worker.mjs"];
 const app = realpathSync(mkdtempSync(join(tmpdir(), "invoice-route-")));
 after(() => rmSync(app, { recursive: true, force: true }));
-mkdirSync(join(app, "first-job"), { mode: 0o700 });
+const jobDir = join(app, "first-job");
+mkdirSync(jobDir, { mode: 0o700 });
 for (const name of ["report.mts", "route.mjs", ...jobFiles.map((file) => `first-job/${file}`)]) {
   copyFileSync(join(import.meta.dirname, name), join(app, name));
+}
+
+// Mirror the generated layout without copying the user's queue.
+const separate = JSON.parse(readFileSync(join(jobDir, "job.json"), "utf8")).state === "separate";
+if (separate) {
+  mkdirSync(join(jobDir, "state"), { mode: 0o700 });
 }
 
 function run(...args) {
@@ -60,10 +67,13 @@ test("rejects bad requests without saving anything", async () => {
   const endless = new ReadableStream({ pull(stream) { chunks++; stream.enqueue(new Uint8Array(4096)); } });
   assert.equal(await post(endless), 413);
   assert.ok(chunks < 10);
-  assert.deepEqual(readdirSync(join(app, "first-job")).sort(), jobFiles); // No queue file exists.
+  const expectedFiles = separate ? [...jobFiles, "state"].sort() : jobFiles;
+  assert.deepEqual(readdirSync(jobDir).sort(), expectedFiles);
+  if (separate) assert.deepEqual(readdirSync(join(jobDir, "state")), []);
 });
 
 test("finishes each owner's job after the requesting process exits", () => {
+  if (separate) run("first-job/worker.mjs", "prepare-state");
   const job = { id: "november", cents: [50, 75, 125] };
   const accepted = send("alice", "/invoices", job);
   assert.deepEqual(accepted, expected(202, { statusUrl: "/invoices/november" }, "/invoices/november"));
