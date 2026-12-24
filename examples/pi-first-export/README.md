@@ -5,21 +5,22 @@ JavaScript function. Exit Pi before running your code. **/first-export**
 runs a complete synthetic CSV example instead.
 
 Load the extension from a pinned Git commit or from
-[a checkout of this repository](#try-it-in-an-empty-project). Both use
-`first-worker` 0.11.0. After a lost reply you can check the saved input
+[a checkout of this repository](#try-it-in-an-empty-project). The pinned
+commit uses npm `first-worker` 0.11.0. The checkout uses its own
+`first-worker.mjs`. After a lost reply you can check the saved input
 without making another request.
 
 ## Use the pinned Git extension
 
 Choose this if your app already has a trusted local function and a small,
 synthetic `sample.json`. Use the npm build of Pi 1.11.0 and Node 24.24.0+ on
-the 24.x line. [Review the extension at this commit](https://github.com/primitivesystemsdev/pi-first-worker/tree/6ff8104b982d3347112cf01d1083ce89e483759c)
+the 24.x line. [Review the extension at this commit](https://github.com/primitivesystemsdev/pi-first-worker/tree/e1be504de35d2b9a6e2b7a60efe47f63cc183ebd)
 first. Replace the path below with the package directory that owns the
 function and contains `sample.json`. Run the block in Bash or Zsh with Git and npm 11.
 
 ```sh
 cd "/path/to/your-app" &&
-npm_config_ignore_scripts=true pi --no-session --no-tools --no-mcp --no-extensions --no-skills --no-prompt-templates --no-context-files -e git:github.com/primitivesystemsdev/pi-first-worker@6ff8104b982d3347112cf01d1083ce89e483759c
+npm_config_ignore_scripts=true pi --no-session --no-tools --no-mcp --no-extensions --no-skills --no-prompt-templates --no-context-files -e git:github.com/primitivesystemsdev/pi-first-worker@e1be504de35d2b9a6e2b7a60efe47f63cc183ebd
 ```
 
 The first load fetches the Git repository and installs its one npm
@@ -38,7 +39,7 @@ Use a reviewed checkout named `examples`, the npm build of [Pi](https://pi.dev/)
 1.11.0 and Node 24.24.0+ on the 24.x line. Review [the extension](index.js)
 and the [local CLI](../first-worker.mjs) first. Pi extensions run with your
 permissions. These commands use the checked-in
-[`first-worker@0.11.0`](../first-worker-package/README.md). They register no
+[`first-worker`](../first-worker-package/README.md). They register no
 model tools and make no downloads, model calls or hosted requests.
 
 For the sample, start in the directory **containing** the checkout.
@@ -49,7 +50,7 @@ package patterns. Skip this block if you already have your own app.
 mkdir -m 700 pi-worker-trial &&
 cd pi-worker-trial &&
 mkdir src &&
-cp ../examples/examples/own-function/src/report.ts src/ &&
+cp ../examples/examples/own-function/src/report.ts src/report.mts &&
 cp ../examples/examples/own-function/sample.json .
 ```
 
@@ -70,11 +71,16 @@ saving the session.
 
 ## Queue your function
 
-Select **/first-job** with no arguments. Enter `./src/report.ts#buildReport`
+Select **/first-job** with no arguments. Enter `./src/report.mts#buildReport`
 for the [sample](../own-function/README.md), or a project-relative file
 and named export. Use forward slashes and omit shell quotes, even for
-paths containing spaces. Choose a pure ESM function.
-Use a file ending in `.mjs` or a `.ts` file that Node can load with type stripping.
+paths containing spaces. Choose a pure ESM function in an `.mjs` file, or
+an `.mts` or `.ts` file that Node can load with type stripping.
+
+If the nearest `package.json` sets `"type": "commonjs"`, Node loads `.ts`
+files as CommonJS. Keep that setting and put the function in a new `.mts`
+file before queueing. Check any TypeScript helpers under the same
+CommonJS setting too. Leave files used by an existing queue unchanged.
 
 Check the destination before confirming. Pi checks the original UTF-8
 bytes of `sample.json`, creates `first-job` and saves `report-1` in SQLite.
@@ -84,8 +90,8 @@ existing `first-job` directory alone.
 
 Exit Pi. Review `first-job/job.json`, [the worker](../function-worker.mjs),
 your module and its imports. In a new terminal at the same project root,
-use the same Node version to check the saved request. For a worker made
-with 0.11.0, use the original `sample.json`, including whitespace.
+use the same Node version to check the saved request. Use the original
+`sample.json`, including whitespace.
 
 ```sh
 node first-job/worker.mjs confirm report-1 < sample.json
