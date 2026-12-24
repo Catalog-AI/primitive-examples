@@ -75,13 +75,32 @@ uv run --isolated --no-project --with fastapi==0.168.3 --with httpx==0.29.0 \
   python -EB -m unittest -v report_jobs.test_jobs
 ```
 
-Expect two passing tests. [Connect the router](app_jobs/README.md#connect-your-existing-app)
+Expect two passing tests from the 0.0.3 wheel or five from this checkout.
+[Connect the router](app_jobs/README.md#connect-your-existing-app)
 only after wiring your own authentication and approval checks. Use a fresh,
 private SQLite file on one persistent local disk. Give both processes the
 same absolute `REPORT_DB` and run one worker at a time. A crash can repeat
 the calculation. If the reply is lost, GET the saved path as the same owner.
 Match `revision` and `inputSha256` to the approval. Never approve again
 just to recover the reply.
+
+**Upgrading a worker with pending jobs?** From the folder containing
+`report_jobs/`, check the replacement before pickup. This reads the
+calculation file without importing it or opening the queue.
+
+```sh
+python3 -ISB -c 'import hashlib, pathlib
+print(hashlib.sha256(pathlib.Path("report_jobs/calculation.py").read_bytes()).hexdigest())'
+```
+
+Compare the printed hash with `revision` on the original approved receipt.
+Even changing line endings changes the revision. “No pending jobs for this
+calculation revision” can leave older requests waiting. If the hashes differ,
+stop the replacement and use the original reviewed worker and environment
+with the same absolute `REPORT_DB`. Never reinitialize or resubmit to recover.
+The 0.0.3 wheel can exit successfully with older work still pending. The
+[worker in this checkout](app_jobs/README.md#recover-work-left-by-an-upgrade)
+reports that condition separately.
 
 ### Already have the approved invoices on your server?
 
