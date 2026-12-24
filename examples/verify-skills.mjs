@@ -55,7 +55,32 @@ const forecastRef = "534e444b6ec5ee6e6693484d974293cac0628af3";
 const calculationRef = "c0c98865c6935b6dadf50b9fca12bc23000b610f";
 const pinnedForecast = forecast + "@" + calculationRef;
 const guides112 = "9e70ede4eef3ab1567b36ca0240359aa7f45ee0a";
+const guides113 = "a4062eed725394187d71ed4c7b79816a1f7a12ce";
 const githubCopies = new Map([
+  [forecast + "@" + guides113, {
+    ref: guides113,
+    source: "cc4ae6ab95972b50d5db96cbbd1fc7adbbea65b915b3c062316bb7824ae5c62b",
+    installed: "5966078b19a5af8a78a3635ef293646d1bef5f9469d037dcc88d7f5423cf6cd8",
+    size: 16431,
+  }],
+  [forecast + "@skills-v1.13.0", {
+    ref: "refs/tags/skills-v1.13.0",
+    source: "cc4ae6ab95972b50d5db96cbbd1fc7adbbea65b915b3c062316bb7824ae5c62b",
+    installed: "e8d5e0cb0d21183f00c8440c9f5ee56af8d2885371f1845f9887596637090062",
+    size: 16355,
+  }],
+  [implementation + "@" + guides113, {
+    ref: guides113,
+    source: "91bcad109cfe8463ca3bbd75e954ff53f414a58ddde317781e773486706cde04",
+    installed: "d8550f1fba8460d1a7bc203821b77e4677ce5771aafb72c455e85463bf8dbee0",
+    size: 18440,
+  }],
+  [implementation + "@skills-v1.13.0", {
+    ref: "refs/tags/skills-v1.13.0",
+    source: "91bcad109cfe8463ca3bbd75e954ff53f414a58ddde317781e773486706cde04",
+    installed: "faaa5d97f996881037dd21ac09761cd6ee789314dad0a802bbd9bca28531184c",
+    size: 18364,
+  }],
   [forecast + "@" + guides112, {
     ref: guides112,
     fixture: "1.12.0",
@@ -277,7 +302,7 @@ if (github) {
 if (synced || copilot) {
   // Never infer the expected revision from a project file or the installation.
   const ref = args[1] ?? workerRef;
-  assert(offline && args.length <= 2 && [workerRef, worker190Ref, guides112].includes(ref),
+  assert(offline && args.length <= 2 && [workerRef, worker190Ref, guides112, guides113].includes(ref),
     "From the project root, use --offline " + mode + " with an optional reviewed revision");
   const pin = githubCopies.get(implementation + "@" + ref);
   if (synced) await checkSyncedWorker(pin);

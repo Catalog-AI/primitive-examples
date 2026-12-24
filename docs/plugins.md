@@ -52,7 +52,9 @@ From your project, run `amp skills list` to check discovery. [Amp uses the first
 
 [Open the FastAPI worker skill](../skills/first-fastapi-worker/SKILL.md) to test a calculation after the API stops. Choose one path.
 
-- [Add a worker to an app with its own sign-in](../skills/first-fastapi-worker/SKILL.md#add-a-worker-to-an-existing-fastapi-app). This path uses the 0.0.2 wheel and accepts different inputs on each request. Try its two synthetic tests first. Two owners both use `march` and get different invoice counts. No account is needed. Before connecting it to your app, agree on the changes. Authenticate every read and submission and require approval for the exact request.
+- Starting from scratch? [Run an editable app](../skills/first-fastapi-worker/SKILL.md#start-an-editable-app). Drop a reply, restart and check the result.
+- Using the [Full Stack FastAPI Template](../skills/first-fastapi-worker/SKILL.md#use-the-full-stack-fastapi-template)? Keep its sign-in and test the same report ID with two users.
+- [Add a worker to an app with its own sign-in](../skills/first-fastapi-worker/SKILL.md#add-a-worker-to-an-existing-fastapi-app). Generate the router directly from the verified 0.0.3 wheel. It accepts different inputs on each request. Try its two synthetic tests first. Two owners both use `march` and get different invoice counts. No account is needed. Before connecting it to your app, agree on the changes. Authenticate every read and submission and require approval for the exact request.
 - Run [your own Python function](../python/first_worker/README.md#run-your-own-function) on one fixed batch.
 - Use the stock forecast.
 
@@ -65,7 +67,7 @@ For an [editable app](../python/first_worker/README.md#create-an-editable-projec
 In a trusted project, preview the skill using GitHub CLI 2.94.0. Set `client` to `codex`, `github-copilot`, `cursor`, `opencode`, [`amp`](#check-which-worker-guide-amp-sees), `claude-code` or [`kiro-cli`](#use-a-worker-in-kiro-cli).
 
 ```sh
-rev=9e70ede4eef3ab1567b36ca0240359aa7f45ee0a
+rev=a4062eed725394187d71ed4c7b79816a1f7a12ce
 skill=first-fastapi-worker
 client=codex
 gh skill preview primitivesystemsdev/examples "skills/$skill@$rev"
@@ -88,6 +90,7 @@ If you installed without `--pin` and the file has no `github-pinned` field, repl
 
 | `github-ref` | Selector |
 | --- | --- |
+| `refs/tags/skills-v1.13.0` | `"first-fastapi-worker@skills-v1.13.0"` |
 | `refs/tags/skills-v1.12.0` | `"first-fastapi-worker@skills-v1.12.0"` |
 | `refs/tags/skills-v1.11.0` | `"first-fastapi-worker@skills-v1.11.0"` |
 | `refs/tags/skills-v1.10.0` | `"first-fastapi-worker@skills-v1.10.0"` |
@@ -96,6 +99,7 @@ For a previous install, keep `rev` set to its original full commit. Open the rel
 
 | Earlier FastAPI guide | Commit |
 | --- | --- |
+| Pinned guide for `skills-v1.12.0` | [`9e70ede4`](https://github.com/primitivesystemsdev/examples/tree/9e70ede4eef3ab1567b36ca0240359aa7f45ee0a/skills/first-fastapi-worker) |
 | Pinned guide for `skills-v1.11.0` | [`c0c98865`](https://github.com/primitivesystemsdev/examples/tree/c0c98865c6935b6dadf50b9fca12bc23000b610f/skills/first-fastapi-worker) |
 | Forecast and PDF with local receipt recovery | [`534e444b`](https://github.com/primitivesystemsdev/examples/tree/534e444b6ec5ee6e6693484d974293cac0628af3/skills/first-fastapi-worker) |
 | Editable Python project from Git | [`25fed65c`](https://github.com/primitivesystemsdev/examples/tree/25fed65ceb413ca22fd320588ea12ecb456d1f66/skills/first-fastapi-worker) |
@@ -113,7 +117,7 @@ If the approval reply is lost, [check the local receipt](../skills/first-fastapi
 
 Check the app and worker runtimes before following a pinned guide. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, even if an older copy allows an earlier version. [Node 26 security update](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability).
 
-Use [this skill](../skills/first-node-csv-worker/SKILL.md) for [a first worker in an empty folder](first-worker.md#start-without-a-function), a CSV export or an [existing TypeScript or JavaScript calculation](../examples/own-function/README.md). The guide uses first-worker 0.11.0. Save a SQLite request, close the caller and check the stored result before retrying. If a request fails, stop. An older result can still exist under that ID. Choose a fresh ID for different input. In a new project, you can [test an invoice API](first-worker.md#recover-a-lost-http-reply) by dropping a reply, then reading the completed result. Keep 0.6.x queues on Node 24. Installing the skill copies one guide. You decide when to [create the worker](first-worker.md#keep-a-worker-you-can-edit).
+Use [this skill](../skills/first-node-csv-worker/SKILL.md) for [a first worker in an empty folder](first-worker.md#start-without-a-function), a CSV export or an [existing TypeScript or JavaScript calculation](../examples/own-function/README.md). The guide uses first-worker 0.12.0. Save a SQLite request, close the caller and check the stored result before retrying. If a request fails, stop. An older result can still exist under that ID. Choose a fresh ID for different input. In a new project, you can [test an invoice API](first-worker.md#recover-a-lost-http-reply) by dropping the POST reply. Confirm the original ID and ordered amounts before polling. A GET by ID alone can return an earlier total. Keep 0.6.x queues on Node 24. Installing the skill copies one guide. You decide when to [create the worker](first-worker.md#keep-a-worker-you-can-edit).
 
 If you lose the reply to a command-line request, [check whether it saved](../skills/first-node-csv-worker/SKILL.md#did-the-request-save) before submitting again. Function and invoice workers generated by 0.11.0 or later have a `confirm` command that compares the ID, exact input bytes and job definition without saving anything. Read the JSON `status`. Continue only on `pending` or `succeeded`. A `conflict` also exits 0, so never chain `confirm` to another command with `&&`. Older workers have no `confirm`, and installing this guide or a newer CLI won't add it. Keep their original files and queue.
 
@@ -130,13 +134,13 @@ From a trusted project, preview the guide with [GitHub CLI](https://cli.github.c
 - [Kiro CLI](#use-a-worker-in-kiro-cli) (`kiro-cli`) uses `.kiro/skills/first-node-csv-worker/`.
 
 ```sh
-rev=9e70ede4eef3ab1567b36ca0240359aa7f45ee0a
+rev=a4062eed725394187d71ed4c7b79816a1f7a12ce
 skill=first-node-csv-worker
 client=codex
 gh skill preview primitivesystemsdev/examples "skills/$skill@$rev"
 ```
 
-Look for **Run a Node.js calculation or CSV export after a restart**. GitHub CLI 2.94.0 can wrap the preview at 80 columns, even inside `first-worker`. Copy commands from the [reviewed source](https://github.com/primitivesystemsdev/examples/blob/9e70ede4eef3ab1567b36ca0240359aa7f45ee0a/skills/first-node-csv-worker/SKILL.md).
+Look for **Run a Node.js calculation or CSV export after a restart**. GitHub CLI 2.94.0 can wrap the preview at 80 columns, even inside `first-worker`. Copy commands from the [reviewed source](https://github.com/primitivesystemsdev/examples/blob/a4062eed725394187d71ed4c7b79816a1f7a12ce/skills/first-node-csv-worker/SKILL.md).
 
 [Install](https://cli.github.com/manual/gh_skill_install) once per directory. If the guide is already there, skip installation and verify the existing copy below.
 
@@ -158,6 +162,7 @@ If you installed without `--pin` and the file has no `github-pinned` field, repl
 
 | `github-ref` | Selector |
 | --- | --- |
+| `refs/tags/skills-v1.13.0` | `"first-node-csv-worker@skills-v1.13.0"` |
 | `refs/tags/skills-v1.12.0` | `"first-node-csv-worker@skills-v1.12.0"` |
 | `refs/tags/skills-v1.11.0` | `"first-node-csv-worker@skills-v1.11.0"` |
 | `refs/tags/skills-v1.10.0` | `"first-node-csv-worker@skills-v1.10.0"` |
@@ -166,6 +171,7 @@ For an earlier GitHub CLI install, check its original selector in place of `"$sk
 
 | Installed from | Selector |
 | --- | --- |
+| The [pinned Node guide](https://github.com/primitivesystemsdev/examples/blob/9e70ede4eef3ab1567b36ca0240359aa7f45ee0a/skills/first-node-csv-worker/SKILL.md) for `skills-v1.12.0` | `"$skill@9e70ede4eef3ab1567b36ca0240359aa7f45ee0a"` |
 | The [pinned Node guide](https://github.com/primitivesystemsdev/examples/blob/68d77cadbb8e95343736f5e047e7ab6310befa3d/skills/first-node-csv-worker/SKILL.md) for `skills-v1.10.0` and `skills-v1.11.0` | `"$skill@68d77cadbb8e95343736f5e047e7ab6310befa3d"` |
 | The Node guide in `skills-v1.9.0` | `"$skill@534e444b6ec5ee6e6693484d974293cac0628af3"` |
 | The Node guide in `skills-v1.8.0` | `"$skill@3a580cbc86d1ae1593cc221f2b6396f962a45d27"` |
@@ -195,13 +201,13 @@ For a plain copy instead, see the [skills CLI commands](../README.md#install-the
 
 If your team uses [`skills sync`](https://github.com/vercel-labs/skills/blob/248fea646fa7fdc2ebee05b7c083550047bc884b/docs/commands.md#skills-sync), you can share a reviewed worker guide without a GitHub login. Install the guide independently of the SDK or first-worker npm package.
 
-Review [the pinned file](https://github.com/primitivesystemsdev/examples/blob/9e70ede4eef3ab1567b36ca0240359aa7f45ee0a/skills/first-node-csv-worker/SKILL.md). In a trusted project without an existing copy, merge this field into `package.json`. Keep other entries.
+Review [the pinned file](https://github.com/primitivesystemsdev/examples/blob/a4062eed725394187d71ed4c7b79816a1f7a12ce/skills/first-node-csv-worker/SKILL.md). In a trusted project without an existing copy, merge this field into `package.json`. Keep other entries.
 
 ```json
 {
   "skills": [{
     "source": "primitivesystemsdev/examples",
-    "ref": "9e70ede4eef3ab1567b36ca0240359aa7f45ee0a",
+    "ref": "a4062eed725394187d71ed4c7b79816a1f7a12ce",
     "skills": ["first-node-csv-worker"]
   }]
 }
@@ -221,10 +227,10 @@ In a fresh checkout with `package.json` and `skills-lock.json`, replace `--dry-r
 From the project root, run the current [standalone verifier](../examples/verify-skills.mjs) saved in the parent folder. It checks the declaration, lock entry and file bytes offline.
 
 ```sh
-node ../verify-skills.mjs --offline --synced-worker 9e70ede4eef3ab1567b36ca0240359aa7f45ee0a
+node ../verify-skills.mjs --offline --synced-worker a4062eed725394187d71ed4c7b79816a1f7a12ce
 ```
 
-For a retained copy, replace the commit after `--synced-worker` with its original pin. Use `68d77cadbb8e95343736f5e047e7ab6310befa3d` for `skills-v1.10.0` or `skills-v1.11.0`, or `534e444b6ec5ee6e6693484d974293cac0628af3` for `skills-v1.9.0`. The declaration, lock and file must all match that revision.
+For a retained copy, replace the commit after `--synced-worker` with its original pin. Use `9e70ede4eef3ab1567b36ca0240359aa7f45ee0a` for `skills-v1.12.0`, `68d77cadbb8e95343736f5e047e7ab6310befa3d` for `skills-v1.10.0` or `skills-v1.11.0`, or `534e444b6ec5ee6e6693484d974293cac0628af3` for `skills-v1.9.0`. The declaration, lock and file must all match that revision.
 
 Stop on a mismatch. Open `/skills` in Droid and check that **Effective** shows this copy as **Enabled**. Ask to preview the invoice total and compare it with the saved result after the caller exits. Confirm any downloads or execution separately.
 
@@ -244,7 +250,7 @@ copilot skill list
 
 If the guide is already installed, skip to verification. For a fresh project
 with no copy, review [the single Markdown file](../skills/first-node-csv-worker/SKILL.md)
-from [the pinned commit](https://github.com/primitivesystemsdev/examples/blob/9e70ede4eef3ab1567b36ca0240359aa7f45ee0a/skills/first-node-csv-worker/SKILL.md).
+from [the pinned commit](https://github.com/primitivesystemsdev/examples/blob/a4062eed725394187d71ed4c7b79816a1f7a12ce/skills/first-node-csv-worker/SKILL.md).
 Use [Copilot's project install](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference#managing-skills-non-interactively)
 with the **file**. Passing a directory registers a custom source instead.
 
@@ -257,10 +263,10 @@ locally and compares the project file with the reviewed source or the pinned
 GitHub CLI installation above. It runs no worker or model.
 
 ```sh
-copilot skill list --json | node "$examples/examples/verify-skills.mjs" --offline --copilot-worker 9e70ede4eef3ab1567b36ca0240359aa7f45ee0a
+copilot skill list --json | node "$examples/examples/verify-skills.mjs" --offline --copilot-worker a4062eed725394187d71ed4c7b79816a1f7a12ce
 ```
 
-To check a retained copy, replace the commit after `--copilot-worker` with its original pin. Use `68d77cadbb8e95343736f5e047e7ab6310befa3d` for `skills-v1.10.0` or `skills-v1.11.0`, or `534e444b6ec5ee6e6693484d974293cac0628af3` for `skills-v1.9.0`.
+To check a retained copy, replace the commit after `--copilot-worker` with its original pin. Use `9e70ede4eef3ab1567b36ca0240359aa7f45ee0a` for `skills-v1.12.0`, `68d77cadbb8e95343736f5e047e7ab6310befa3d` for `skills-v1.10.0` or `skills-v1.11.0`, or `534e444b6ec5ee6e6693484d974293cac0628af3` for `skills-v1.9.0`.
 
 Expect one enabled project guide under `.github/skills/` or `.agents/skills/`.
 Use the pinned guide, the matching [offline ZIP](offline-skills.md) with its
@@ -271,7 +277,7 @@ and review any duplicate, disabled or changed copy before proceeding.
 The CLI listing cannot confirm what an existing session has loaded.
 
 In a fresh session, try `/first-node-csv-worker` and ask to test the
-[0.11.0 invoice example](first-worker.md#recover-a-lost-http-reply) after a
+[0.12.0 invoice example](first-worker.md#recover-a-lost-http-reply) after a
 lost HTTP reply. Ask to see the commands before any downloads or file creation.
 
 ## Use a worker in Kiro CLI

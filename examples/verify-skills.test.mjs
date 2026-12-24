@@ -13,6 +13,8 @@ const releasedNode = new URL("./fixtures/first-node-csv-worker-1.9.0.txt", impor
 const pinnedNode = new URL("./fixtures/first-node-csv-worker-1.10.0.txt", import.meta.url);
 const ref112 = "9e70ede4eef3ab1567b36ca0240359aa7f45ee0a";
 const guide112 = name => new URL("./fixtures/" + name + "-1.12.0.txt", import.meta.url);
+const ref113 = "a4062eed725394187d71ed4c7b79816a1f7a12ce";
+const guide113 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 function check(t, ...clients) {
   // Match the subprocess cwd even when macOS points TMPDIR through /var.
   const project = realpathSync(mkdtempSync(join(tmpdir(), "skill-copies-")));
@@ -139,29 +141,34 @@ test("verify the current worker source separately from older pinned installs", t
   assert.notEqual(run().status, 0);
 });
 
-test("the 1.12.0 Node guide needs its explicit pin for sync and Copilot", t => {
-  const { project } = check(t);
-  const name = "first-node-csv-worker";
-  const ref = ref112;
+test("the 1.12.0 and 1.13.0 Node guides need explicit pins for sync and Copilot", t => {
   const docs = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
   for (const mode of ["--synced-worker", "--copilot-worker"]) {
-    assert.ok(docs.includes(mode + " " + ref));
+    assert.ok(docs.includes(mode + " " + ref113));
   }
+  checkWorkerPin(t, ref112, guide112, guide113, "1ed345a439d3a9a6c214d6c1344e9a8114b6febd1a250aaf2da241c7f6c8ea78");
+  checkWorkerPin(t, ref113, guide113, guide112, "96f471306a84274e0f6eeebf8ea674b7f47c4e3b2af4c8479178818f567fa295");
+});
+
+function checkWorkerPin(t, ref, guide, other, computedHash) {
+  const { project } = check(t);
+  const name = "first-node-csv-worker";
   const source = "primitivesystemsdev/examples";
   const skills = [{ source, ref, skills: [name] }];
   writeFileSync(join(project, "package.json"), JSON.stringify({ skills }));
   const row = {
     source, ref, sourceType: "github", commit: ref, via: ".", skillPath: "skills/" + name + "/SKILL.md",
-    computedHash: "1ed345a439d3a9a6c214d6c1344e9a8114b6febd1a250aaf2da241c7f6c8ea78",
+    computedHash,
   };
   writeFileSync(join(project, "skills-lock.json"), JSON.stringify({ version: 2, skills: { [name]: row } }));
   const sync = (...args) => spawnSync(process.execPath, [verify, "--offline", "--synced-worker", ...args],
     { cwd: project, encoding: "utf8" });
   const item = { name, path: join(".agents", "skills", name), enabled: true, source: "project" };
   const file = join(project, item.path, "SKILL.md");
-  assert.notEqual(sync(ref).status, 0, "Current source cannot satisfy the 1.12.0 lock");
+  cpSync(other(name), file);
+  assert.notEqual(sync(ref).status, 0, "A different guide cannot satisfy this lock");
   assert.notEqual(copilotList(project, [item], ref).status, 0);
-  cpSync(guide112(name), file);
+  cpSync(guide(name), file);
   assert.equal(sync(ref).status, 0);
   assert.notEqual(sync().status, 0);
   assert.equal(copilotList(project, [item], ref).status, 0);
@@ -174,7 +181,7 @@ test("the 1.12.0 Node guide needs its explicit pin for sync and Copilot", t => {
   cpSync(pinnedNode, file);
   assert.notEqual(sync(ref).status, 0);
   assert.notEqual(copilotList(project, [item], ref).status, 0);
-});
+}
 
 test("check the declared source, sync lock and actual worker copy independently", t => {
   const { project } = check(t);
@@ -184,7 +191,7 @@ test("check the declared source, sync lock and actual worker copy independently"
   const pkg = JSON.parse(section.match(/^\x60{3}json\n([\s\S]+?)\n\x60{3}/m)[1]);
   const [{ source }] = pkg.skills;
   const ref = "68d77cadbb8e95343736f5e047e7ab6310befa3d";
-  assert.equal(pkg.skills[0].ref, ref112);
+  assert.equal(pkg.skills[0].ref, ref113);
   // Exercise the previous default even after the documentation moves forward.
   pkg.skills[0].ref = ref;
   const row = {
@@ -284,6 +291,9 @@ test("Copilot accepts the reviewed offline ZIP layout and rejects a changed or l
   cpSync(releasedNode, join(project, path, "SKILL.md"));
   assert.notEqual(listed().status, 0);
   assert.equal(listed(ref190).status, 0);
+  cpSync(guide113(name), join(project, path, "SKILL.md"));
+  assert.equal(listed(ref113).status, 0);
+  assert.notEqual(listed(ref112).status, 0);
   cpSync(guide112(name), join(project, path, "SKILL.md"));
   assert.equal(listed(ref112).status, 0);
   assert.notEqual(listed().status, 0);
@@ -517,24 +527,32 @@ test("verify the FastAPI guide and its pinned GitHub metadata", (t) => {
   assert.match(run(selected).stderr, /differs from/);
 });
 
-for (const [name, tree, previous] of [
-  ["first-node-csv-worker", "1ff5357a8908ad33b5aa79d9c8ea0b5a0e4b3522", pinnedNode],
-  ["first-fastapi-worker", "be5f4bd01953f66d19754253071152b7e6e19924", releasedCalculation],
+for (const [name, rev, tree, previous] of [
+  ["first-node-csv-worker", ref112, "1ff5357a8908ad33b5aa79d9c8ea0b5a0e4b3522", pinnedNode],
+  ["first-fastapi-worker", ref112, "be5f4bd01953f66d19754253071152b7e6e19924", releasedCalculation],
+  ["first-node-csv-worker", ref113, "8d5e8102d99fcdb4920b068b949815dd4b6839bc", guide112("first-node-csv-worker")],
+  ["first-fastapi-worker", ref113, "35521e01b6bfc615bf5b85707afa315c3271f11c", guide112("first-fastapi-worker")],
 ]) {
-  test("verify the 1.12.0 pin and tag independently for " + name, t => {
+  const version = rev === ref112 ? "1.12.0" : "1.13.0";
+  test("verify the " + version + " pin and tag independently for " + name, t => {
     const { dir, run, project } = check(t, "codex");
     const file = join(dir, "..", name, "SKILL.md");
     const guide = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
-    const rev = ref112;
-    const tag = "refs/tags/skills-v1.12.0";
+    const tag = "refs/tags/skills-v" + version;
     assert.match(rev, /^[a-f0-9]{40}$/);
-    assert.ok(guide.includes("rev=" + rev + "\nskill=" + name));
     const selected = name + "@" + rev;
-    const pinned = githubInstall(name, guide112(name), rev, tree, true);
-    const tagged = githubInstall(name, guide112(name), tag, tree, false);
+    const path = rev === ref112 ? guide112(name) : guide113(name);
+    const pinned = githubInstall(name, path, rev, tree, true);
+    const tagged = githubInstall(name, path, tag, tree, false);
     assert.notEqual(run(selected).status, 0, "A raw source file is not a GitHub install");
-    writeFileSync(file, githubInstall(name, file, rev, tree, true));
-    assert.notEqual(run(selected).status, 0, "Current guide with 1.12.0 metadata");
+    if (rev === ref112) {
+      const earlier = name === "first-node-csv-worker" ? '"$skill@' + rev + '"' : rev + "/skills/" + name;
+      assert.ok(guide.includes(earlier) || guide.includes('"' + selected + '"'));
+      writeFileSync(file, githubInstall(name, file, rev, tree, true));
+      assert.notEqual(run(selected).status, 0, "Current guide with 1.12.0 metadata");
+    } else {
+      assert.ok(guide.includes("rev=" + rev + "\nskill=" + name));
+    }
     writeFileSync(file, githubInstall(name, previous, rev, tree, true));
     assert.notEqual(run(selected).status, 0, "Old guide with new metadata");
     writeFileSync(file, pinned);
@@ -546,9 +564,14 @@ for (const [name, tree, previous] of [
     assert.equal(amp.status, 0, amp.stderr);
     assert.ok(amp.stdout.includes("amp " + name + " matches"));
     assert.match(run(selected, ["amp", "codex"]).stderr, /one client per directory/);
+    if (name === "first-node-csv-worker") {
+      const item = { name, path: file, enabled: true, source: "project" };
+      assert.equal(copilotList(project, [item], rev).status, 0);
+      assert.notEqual(copilotList(project, [item], rev === ref112 ? ref113 : ref112).status, 0);
+    }
     checkKiroCopy(project, run, name, selected);
     checkTagCopy(file, run, name, selected, tagged, guide, tag);
-    for (const [selector, text] of [[selected, pinned], [name + "@skills-v1.12.0", tagged]]) {
+    for (const [selector, text] of [[selected, pinned], [name + "@skills-v" + version, tagged]]) {
       writeFileSync(file, text.replace("\n# ", "\n! "));
       assert.match(run(selector).stderr, /differs from/);
       assert.match(run(selector, ["amp"]).stderr, /differs from/);
