@@ -1,13 +1,19 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
-import { readJobResult, readJobStatus, requestJob } from "./first-job/client.mjs";
+import { readJobResult, readJobStatusChecked, requestJobChecked } from "./first-job/client.mjs";
 import { report } from "./risk.ts";
 
-// One approved request in a private queue. Retries always use these exact bytes.
+// One approved request in a private queue. Both tools check this ID against these exact bytes.
 const stock = 320;
 const id = "stock-320";
 const bytes = Buffer.from(JSON.stringify({ stock }));
+
+const failures = {
+  conflict: `Conflict: ${id} was saved with different bytes or a different job definition. This call changed nothing. Stop and ask the operator to inspect the local queue.`,
+  unknown: `Unknown: could not confirm ${id}. It may already be saved. Do not submit again. Check it with read_stock_report. If it stays unknown, stop and ask the operator to inspect the local queue.`,
+  not_started: "The local helper could not start. Stop and ask the operator to check the local setup.",
+};
 
 function reply(value: Record<string, unknown>) {
   return {
@@ -30,10 +36,8 @@ serveStdio(() => {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
     async () => {
-      const saved = await requestJob(id, bytes);
-      return saved.ok
-        ? reply(saved.receipt)
-        : unavailable("Save unconfirmed. Check the local queue and repeat request_stock_report unchanged.");
+      const saved = await requestJobChecked(id, bytes);
+      return saved.ok ? reply(saved.receipt) : unavailable(failures[saved.outcome]);
     },
   );
   server.registerTool(
@@ -44,8 +48,8 @@ serveStdio(() => {
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async () => {
-      const saved = await readJobStatus(id);
-      if (!saved.ok) return unavailable("Could not confirm the local receipt.");
+      const saved = await readJobStatusChecked(id, bytes);
+      if (!saved.ok) return unavailable(failures[saved.outcome]);
       if (saved.receipt.status === "pending") return reply(saved.receipt);
       const output = await readJobResult(saved.receipt);
       const checked = report.safeParse(output.ok ? output.value : undefined);

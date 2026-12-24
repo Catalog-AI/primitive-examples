@@ -4,7 +4,7 @@ How do you return a tool response before a calculation finishes? This example
 returns a task ID, lets the client check progress, and then returns the result
 of a stock simulation on a separate Node worker thread.
 
-Use Node 24.20+ on the 24.x line and npm 11. From the repository root run
+Use a patched Node 24.24+ on the 24.x line and npm 11. From the repository root run
 
 ```sh
 cd examples/mcp-tasks
@@ -104,25 +104,49 @@ node --test local.test.ts
 ```
 
 The check discards the first reply, reopens the client and recovers the same
-pending ID. It closes both sides before starting the worker. A third session
-checks the saved result against its byte count and SHA-256 digest. Expect
-26,805 shortages in 100,000 simulated months. The temporary queue is removed.
+pending ID using only the read tool. It closes both sides before starting the
+worker. A third session checks the saved result against its byte count and
+SHA-256 digest. Expect 26,805 shortages in 100,000 simulated months. A second
+test saves the same ID and JSON value with extra spaces. Both tools reject it
+as a conflict, even after a report exists. The temporary queues are removed.
 
 To use your own stdio client, review [the calculation](risk.ts) and create
-a dedicated queue once with the [local CLI](../first-worker-package/README.md).
+a dedicated queue once with the [local CLI](../first-worker-package/README.md),
+using worker 0.11.0.
 
 ```sh
 node ../first-worker.mjs --init --from './risk.ts#runRisk'
 ```
 
-1. Configure your client to launch Node 24.20+ on the 24.x line with the
-   absolute path to `local.ts` as its only argument.
-   Call `request_stock_report` with `{}`. If you lose the reply, repeat that
-   call. It always submits the same bytes for 320 units.
+1. Configure your client to launch a patched Node 24.24+ on the 24.x line with
+   the absolute path to `local.ts` as its only argument. Approve the 320-unit
+   simulation, then call `request_stock_report` with `{}` once. The server
+   does not ask for approval, so your client or operator must.
 2. Once you have a pending receipt for `stock-320`, you can close the client.
    From the same directory run `node first-job/worker.mjs work-next --id stock-320`.
 3. Reconnect and call `read_stock_report` with `{"id":"stock-320"}`.
    It returns `pending` or the checked report. Reading never starts the worker.
+
+### Recover a lost reply
+
+Do not call `request_stock_report` again. Reconnect and call
+`read_stock_report` with the original ID, `{"id":"stock-320"}`. The read tool
+checks that ID against the exact request bytes fixed in `local.ts`. It never
+submits or replays the request.
+
+- For `pending`, continue from step 2. You know the original request is saved.
+- For `succeeded`, use the returned report.
+- A conflict means the ID belongs to different input bytes or a different
+  job definition. Even whitespace counts. Stop and inspect the queue.
+- An unknown outcome can mean a missing ID or an unreadable queue. Try
+  the read again. If the answer stays unknown, stop and inspect the queue.
+  The original submit may have worked.
+- For any other error, stop and check the local setup.
+
+Recovery needs the original ID, the same `first-job` queue, and unchanged
+request bytes and job definition. It cannot restore a lost queue or show who
+approved the request. If `first-job/client.mjs` lacks the checked helpers,
+`local.ts` will not start. This example does not migrate older queues.
 
 Use one trusted operator and one private disk. This sample has no login.
 Closing the client leaves the request in SQLite. Only the separate worker
@@ -142,8 +166,9 @@ python stock_client.py tools
 python stock_client.py request
 ```
 
-Save the returned ID. If the status is `pending`, quit the app and run
-the worker in another terminal from `examples/mcp-tasks`.
+Save the returned ID. If the reply is lost, do not run `request` again. Run
+`python stock_client.py read stock-320`. If the status is `pending`, quit the
+app and run the worker in another terminal from `examples/mcp-tasks`.
 
 ```sh
 node first-job/worker.mjs work-next --id stock-320
@@ -157,5 +182,7 @@ python stock_client.py read stock-320
 
 In an async app, import `stock` from `stock_client` and call
 `await stock("read", saved_id)`. Check `status` before using `report`.
-The helper raises `RuntimeError` on a tool error (`isError`). A 30-second
-client timeout leaves the outcome unknown. Reading never resubmits.
+The helper raises `RuntimeError` on a tool error (`isError`). It does not say
+whether the cause was a conflict or an unknown outcome, so do not submit again
+in either case. A 30-second client timeout also leaves the outcome unknown.
+Reading never resubmits.
