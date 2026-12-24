@@ -133,6 +133,25 @@ function checkKiroCopy(project, run, name, selected) {
   assert.match(run(undefined, ["kiro-cli"]).stderr, /Use --offline/);
 }
 
+test("Grok checks its native project skill even with a matching shared copy", t => {
+  const { project, run } = check(t, "grok");
+  const name = "first-node-csv-worker";
+  const native = join(project, ".grok", "skills", name);
+  const verifyNative = () => spawnSync(process.execPath,
+    [verify, "--offline", "--worker-source", project, "grok"], { encoding: "utf8" });
+  assert.match(verifyNative().stderr, /ENOENT/);
+  cpSync(join(project, ".agents", "skills", name), native, { recursive: true });
+  const result = verifyNative();
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /grok first-node-csv-worker matches/);
+  const file = join(native, "SKILL.md");
+  const changed = readFileSync(file);
+  changed[0] ^= 1;
+  writeFileSync(file, changed);
+  assert.match(verifyNative().stderr, /differs from/);
+  assert.match(run(name + "@" + ref117).stderr, /Use --offline/);
+});
+
 test("verify the current worker source separately from older pinned installs", t => {
   const { project } = check(t);
   const run = () => spawnSync(process.execPath,

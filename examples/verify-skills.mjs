@@ -451,6 +451,7 @@ const rawSource = rawWorker || rawForecast || rawDjango;
 const github = mode === "--gh-installed";
 const selection = github ? targets.shift() : undefined;
 const copy = githubCopies.get(selection);
+if (rawWorker) clients.set("grok", ".grok");
 if (github) {
   clients.set("kiro-cli", ".kiro");
   for (const client of ["github-copilot", "cursor", "opencode", "amp"]) clients.set(client, ".agents");
