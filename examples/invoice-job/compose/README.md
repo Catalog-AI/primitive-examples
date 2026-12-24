@@ -8,6 +8,8 @@ Use one machine with private persistent storage, Docker with Compose v2 or later
 
 ## Set up a new job once
 
+These files build a **new** 0.12.0 project. To resume an older project, keep its original files, image and volume. [Check the existing queue](#stop-and-come-back-later) before restarting. Never prepare it again.
+
 Copy [Dockerfile](Dockerfile) and [compose.yaml](compose.yaml) into an empty private folder. Work in that folder in a fresh shell. Check `docker context show` before creating anything. Stop on errors.
 
 Choose a unique name for the project, image and volume. Keep the name file. The command refuses to overwrite it. Keep this file private.
@@ -30,13 +32,13 @@ invoice_compose config --images
 Build only from the Dockerfile. Use the new name for an external volume. Stop if either name is taken. Never reuse these setup commands to recover a missing job.
 
 ```sh
-if docker image inspect "${INVOICE_JOB}:0.10.0" >/dev/null 2>&1 ||
+if docker image inspect "${INVOICE_JOB}:0.12.0" >/dev/null 2>&1 ||
    docker volume inspect "${INVOICE_JOB}-state" >/dev/null 2>&1
 then
   echo "This name is in use. Check the image and volume before continuing." >&2
   false
 else
-  docker build --tag "${INVOICE_JOB}:0.10.0" - < Dockerfile &&
+  docker build --tag "${INVOICE_JOB}:0.12.0" - < Dockerfile &&
   docker volume create "${INVOICE_JOB}-state"
 fi
 ```
