@@ -419,11 +419,14 @@ if (github) {
 if (synced || copilot) {
   // Never infer the expected revision from a project file or the installation.
   const ref = args[1] ?? workerRef;
-  assert(offline && args.length <= 2 && [workerRef, worker190Ref, guides112, guides113, guides114, guides115, guides116].includes(ref),
+  const selector = implementation + "@" + ref;
+  const pin = githubCopies.get(selector);
+  const commit = [workerRef, worker190Ref, guides112, guides113, guides114, guides115, guides116].includes(ref);
+  const tagged = copilot && selector !== legacyTag && pin?.ref === "refs/tags/" + ref;
+  assert(offline && args.length <= 2 && (commit || tagged),
     "From the project root, use --offline " + mode + " with an optional reviewed revision");
-  const pin = githubCopies.get(implementation + "@" + ref);
   if (synced) await checkSyncedWorker(pin);
-  else await checkCopilotWorker(pin);
+  else await checkCopilotWorker(pin, tagged);
 } else if (args.length) {
   assert(offline && (github ? copy : rawSource || mode === "--installed") && project && targets.length &&
     targets.every(t => clients.has(t)) && new Set(targets.map(t => clients.get(t))).size === targets.length,
@@ -567,8 +570,8 @@ async function checkSyncedWorker(pin) {
   console.log("Verified the synced worker guide at", file);
 }
 
-// Check the copy Copilot lists. A pinned .agents install can be shadowed by .github.
-async function checkCopilotWorker(pin) {
+// Check the copy Copilot lists. A GitHub CLI install in .agents can be shadowed by .github.
+async function checkCopilotWorker(pin, tagged) {
   const usage = "Pipe copilot skill list --json into this check from the project root";
   assert(!process.stdin.isTTY, usage);
   let text = "";
@@ -599,7 +602,9 @@ async function checkCopilotWorker(pin) {
   const { file, archive } = await skillFile(".", folder, implementation, "Copilot CLI", folder === ".agents");
   assert((await lstat(file)).size <= pin.size, "Worker guide exceeds the reviewed size");
   const digest = hash("sha256", await readFile(file));
-  assert(digest === pin.source || (!archive && folder === ".agents" && digest === pin.installed),
+  // A release tag selects the exact automatic install, including GitHub's metadata.
+  const installed = !archive && folder === ".agents" && digest === pin.installed;
+  assert(installed || (!tagged && digest === pin.source),
     "Copilot lists a different worker guide in " + folder + "/skills. Review it before using it.");
   console.log("Copilot CLI lists the enabled, verified guide at", file);
 }

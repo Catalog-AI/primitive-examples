@@ -230,6 +230,7 @@ test("check the declared source, sync lock and actual worker copy independently"
   const original = readFileSync(file, "utf8");
   assert.notEqual(verifyCopy(ref190).status, 0);
   assert.notEqual(verifyCopy("unreviewed").status, 0);
+  assert.match(verifyCopy("skills-v1.11.0").stderr, /use --offline --synced-worker/);
   cpSync(releasedNode, file);
   assert.match(verifyCopy().stderr, /differs from the reviewed file/);
   writeFileSync(file, original.replace("Node.js", "Node.JS"));
@@ -312,6 +313,7 @@ test("Copilot accepts the reviewed offline ZIP layout and rejects a changed or l
   assert.equal(listed(ref115).status, 0);
   cpSync(guide116(name), join(project, path, "SKILL.md"));
   assert.equal(listed(ref116).status, 0);
+  assert.notEqual(listed("skills-v1.16.0").status, 0, "A ZIP cannot stand in for a GitHub CLI tag");
   assert.notEqual(listed(ref114).status, 0);
   cpSync(guide114(name), join(project, path, "SKILL.md"));
   assert.equal(listed(ref114).status, 0);
@@ -457,6 +459,18 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
   writeFileSync(file, current);
   cpSync(pinnedNode, native);
   assert.equal(listed(native).status, 0);
+  // The two releases have identical source bytes and different GitHub metadata.
+  const tag = "skills-v1.11.0";
+  assert.notEqual(listed(native, tag).status, 0);
+  writeFileSync(file, tagged);
+  assert.equal(listed(file, tag).status, 0);
+  assert.notEqual(listed(file, "skills-v1.10.0").status, 0);
+  assert.notEqual(listed(file).status, 0);
+  writeFileSync(file, tagged.replace("github-ref:", "github-tag:"));
+  assert.notEqual(listed(file, tag).status, 0);
+  writeFileSync(file, priorTagged);
+  assert.equal(listed(file, "skills-v1.10.0").status, 0);
+  writeFileSync(file, current);
   writeFileSync(native, readFileSync(native, "utf8").replace("first-worker@0.9.0", "first-worker@0.8.1"));
   assert.match(listed(native).stderr, /different worker guide/);
   checkKiroCopy(project, run, name, selected);
@@ -642,6 +656,12 @@ for (const [name, rev, tree, previous] of [
       const item = { name, path: file, enabled: true, source: "project" };
       assert.equal(copilotList(project, [item], rev).status, 0);
       assert.notEqual(copilotList(project, [item], rev === ref114 ? ref113 : ref114).status, 0);
+      const release = "skills-v" + version;
+      assert.notEqual(copilotList(project, [item], release).status, 0);
+      writeFileSync(file, tagged);
+      assert.equal(copilotList(project, [item], release).status, 0);
+      assert.notEqual(copilotList(project, [item], rev).status, 0);
+      writeFileSync(file, pinned);
     }
     checkKiroCopy(project, run, name, selected);
     checkTagCopy(file, run, name, selected, tagged, guide, tag);
