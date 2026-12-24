@@ -105,6 +105,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Queue a TypeScript function from Pi and run it after exit | [Load two commands from a pinned Git commit](examples/pi-first-export/README.md#use-the-pinned-git-extension) or [use the local checkout](examples/pi-first-export/README.md#try-it-in-an-empty-project) |
 | Start a worker in a dev container | [Open the template](https://github.com/primitivesystemsdev/node-background-worker) · [Generate it locally](examples/devcontainers/README.md) |
 | Start a background worker in React Router 8 | [Queue a palette contrast report, stop the server and reopen the finished report](examples/react-router-worker/README.md) |
+| Can I start a job if one service is down? | [Check a partial BFFGen response before planning a vehicle load](examples/bffgen-load/README.md) |
 | Retry a Meteor Method after a disconnect | [Queue a delivery route, stop Meteor and recover the shortest trip](examples/meteor-routes/README.md) |
 | Finish an export after closing a Solid 2 tab | [Set up the monthly CSV app and run its worker in another terminal](docs/first-worker.md#run-a-monthly-export-in-solid-2) |
 | Is my local queue empty? | [Count pending and completed jobs on macOS from the terminal or Raycast](examples/queue-status/README.md) |
