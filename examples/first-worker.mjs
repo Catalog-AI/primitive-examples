@@ -175,22 +175,30 @@ async function writeFunction(root, spec, directory, readme, separate) {
   return moduleHint(spec, separate);
 }
 
-function stateSetup(directory) {
-  return `This worker uses \`${directory}/state/\` for its queue. Mount the same private local
+// Printed instructions pass the new app folder, so every block works from its parent.
+// Generated guides omit it because their commands run inside the app.
+function stateSetup(directory, app) {
+  const run = (command) => app ? `(cd ./${app} && ${command})` : command;
+  return `This worker uses \`${app ? app + "/" : ""}${directory}/state/\` for its queue. Mount the same private local
 volume there in both processes on one host. Leave the executable files
 outside the volume. Exclude \`**/*.sqlite*\` when building images.
 
 For a NEW queue only, confirm the correct empty volume is mounted and
-writable by the worker. Run this once from the app directory.
+writable by the worker. Run this once from ${app ? `the directory that holds \`${app}/\`` : "the app directory"}.
 
-    node ${directory}/worker.mjs prepare-state
+    ${run(`node ${directory}/worker.mjs prepare-state`)}
 
-For a restart, skip preparation. Run \`node ${directory}/worker.mjs summary\`
+For a restart, skip preparation. Run \`${run(`node ${directory}/worker.mjs summary`)}\`
 and check the expected counts and a known ID before taking requests. If it fails,
 stop and restore the original mount. Never initialize a replacement to recover
 a job. A different volume for the same function and name can look identical.
 Keep a separate volume per job and environment.
 `;
+}
+
+function blockNote(app) {
+  return `Run each block from this directory in sh, Bash or Zsh. Each one enters
+${app} in a subshell, so it works in a fresh shell and leaves you here.`;
 }
 
 async function installFunction(spec, directory, separate) {
@@ -268,53 +276,65 @@ export function buildReport(cents: number[]) {
 Keep it on one private disk that survives restarts. A serverless app's disk
 is disposable and can lose the queue.
 
-  cd invoice-worker${separate ? "\n" + stateSetup("first-job") : ""}
+Stop and review invoice-worker/report.mts and invoice-worker/first-job/job.json
+before running anything below.
+${blockNote(root)}
+${separate ? "\n" + stateSetup("first-job", root) : ""}
+Preview runs the function with your normal permissions. Expect
+{"count":3,"total":250} in cents. Then the same input is saved as demo-1.
 
-Review report.mts and first-job/job.json. Preview runs the function with
-your normal permissions. Expect {"count":3,"total":250} in cents.
-
-  node first-job/worker.mjs preview < sample.json &&
-  node first-job/worker.mjs request demo-1 < sample.json
+  (cd ./invoice-worker &&
+    node first-job/worker.mjs preview < sample.json &&
+    node first-job/worker.mjs request demo-1 < sample.json)
 
 Only continue after a successful receipt for demo-1.
-In a second terminal in invoice-worker, run
+A second terminal in this same directory works too.
 
-  node first-job/worker.mjs work-next --id demo-1 &&
-  node first-job/worker.mjs result demo-1
+  (cd ./invoice-worker &&
+    node first-job/worker.mjs work-next --id demo-1 &&
+    node first-job/worker.mjs result demo-1)
 
-To accept invoices over HTTP, call route.mjs from your own server and keep the
-worker running separately. After a lost reply, POST the same invoice to
-/invoices/requests/confirm to check without resubmitting. See route.md
-for authentication, response codes and rate limits.
+To accept invoices over HTTP, call invoice-worker/route.mjs from your own server
+and keep the worker running separately. After a lost reply, POST the same invoice
+to /invoices/requests/confirm to check without resubmitting. See
+invoice-worker/route.md for authentication, response codes and rate limits.
 This test uses a private copy. Run it before editing the report.
 
-  node --test route.test.mjs
+  (cd ./invoice-worker && node --test route.test.mjs)
 
-After saving, run node first-job/worker.mjs summary to count pending and completed jobs.
-See first-job/README.md for time limits and how to stop the worker.
-To edit report.mts, finish pending work first. After editing, rerun this
-installer here with --init --from ./report.mts#buildReport ${namedOptions("v2", separate)}.
-See first-job-v2/README.md for setup. The example route still points to
-first-job. Keep earlier IDs on their original queue.`);
+After saving, run node ./invoice-worker/first-job/worker.mjs summary to
+count pending and completed jobs.
+See invoice-worker/first-job/README.md for time limits and how to stop the worker.
+Commands in that guide run inside invoice-worker.
+To edit report.mts, finish pending work first. After editing, rerun this installer
+inside invoice-worker with --init --from ./report.mts#buildReport ${namedOptions("v2", separate)}.
+See invoice-worker/first-job-v2/README.md for setup. The example route still
+points to first-job. Keep earlier IDs on their original queue.`);
 }
 
-// Shared by the setup message and the generated README.
-function forecastStaging(separate) {
-  return `Stage only after demo-1 succeeds. Keep \`forecast.ts\`, \`sample.json\` and \`first-job/\`
-unchanged until then.${separate ? " Keep the original `first-job/state/` mounted." : ""} In Bash or Zsh, run this inside
-\`forecast-worker/\`. Replace \`primitive-first-worker\` with whatever you typed
-before \`--init --forecast\`. Staging copies the code into a new private directory.
-It never runs the forecast or uploads it. Use an unused output path each time.
+// The setup message starts in the parent. The generated guide starts in the
+// project. Keep the same review directory across both commands and fresh shells.
+function forecastStaging(separate, parent = false) {
+  const at = parent ? "forecast-worker/" : "";
+  const run = command => parent ? `(cd ./forecast-worker &&\n    ${command})` : command;
+  const stage = "primitive-first-worker --stage-job demo-1 measure review < sample.json &&\n    cat review/jobs/*";
+  const compare = "primitive-first-worker --compare-job review < sample.json";
+  return `Stage only after demo-1 succeeds. Keep \`${at}forecast.ts\`, \`${at}sample.json\` and \`${at}first-job/\`
+unchanged until then.${separate ? ` Keep the original \`${at}first-job/state/\` mounted.` : ""}
+Run both blocks in Bash or Zsh ${parent ? "from the directory containing" : "inside"} \`forecast-worker/\`.
+Replace \`primitive-first-worker\` with the command you typed before
+\`--init --forecast\`. Make any relative path to the CLI absolute.
 
-    scratch=$(mktemp -d "\${TMPDIR:-/tmp}/forecast.XXXXXXXX") &&
-    stage="$scratch/review" &&
-    primitive-first-worker --stage-job demo-1 measure "$stage" < sample.json &&
-    cat "$stage/jobs/"*
+Staging copies your code to \`${at}review/\`. It never runs the forecast or
+uploads it. If the folder exists, pick an unused name in both blocks.
+Keep this directory private and out of Git.
 
-Stop and review all three files before comparing. The next command runs that
-code with your permissions. Continue in the same terminal only if you trust it.
+    ${run(stage)}
 
-    primitive-first-worker --compare-job "$stage" < sample.json
+Stop if staging failed. Otherwise review all three files before comparing.
+The next command runs that code with your permissions. Continue only if you trust it.
+
+    ${run(compare)}
 
 Expect \`{"mode":"local","matchesSavedResult":true,"job":"measure"}\`.
 This is a local check. It deploys nothing.
@@ -345,19 +365,24 @@ async function installForecast(separate) {
 Keep it on one private disk that survives restarts. A serverless app's disk
 is disposable and can lose the queue.
 
-  cd forecast-worker${separate ? "\n\n" + stateSetup("first-job") : "\n"}
-Review forecast.ts, sample.json and first-job/job.json. Then save the sample.
+Stop and review forecast-worker/forecast.ts, forecast-worker/sample.json and
+forecast-worker/first-job/job.json before running anything below.
+${blockNote(root)}
+${separate ? "\n" + stateSetup("first-job", root) : ""}
+Save the sample as demo-1.
 
-  node first-job/worker.mjs request demo-1 < sample.json
+  (cd ./forecast-worker && node first-job/worker.mjs request demo-1 < sample.json)
 
 Only continue after a successful receipt for demo-1. Finish that same request.
 work-next runs the forecast export with your normal permissions.
 
-  node first-job/worker.mjs work-next --id demo-1 &&
-  node first-job/worker.mjs result demo-1
+  (cd ./forecast-worker &&
+    node first-job/worker.mjs work-next --id demo-1 &&
+    node first-job/worker.mjs result demo-1)
 
-${forecastStaging(separate)}
-See first-job/README.md for previews, lost receipts, time limits and edits.`);
+${forecastStaging(separate, true)}
+See forecast-worker/first-job/README.md for previews, lost receipts, time limits
+and edits. Commands in that guide run inside forecast-worker.`);
 }
 
 async function installStarter(spec, directory, example, separate) {

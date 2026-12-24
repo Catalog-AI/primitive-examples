@@ -197,7 +197,9 @@ test("following the printed revision command keeps a separate queue in state/", 
   assert.match(changed.stderr, /--name LABEL --separate-state/);
 
   // Follow the command as printed. A missing flag silently allows a flat save.
-  const args = setup.match(/installer here with (.*)\.$/m)[1].split(" ");
+  const instruction = setup.match(/inside invoice-worker with (--init --from [^\n]+)\.$/m);
+  assert.ok(instruction, "Print the revision command with its working directory");
+  const args = instruction[1].split(" ");
   ok(node(app, [command, ...args]));
   const occupied = node(app, [command, ...args]);
   assert.equal(occupied.status, 1);
