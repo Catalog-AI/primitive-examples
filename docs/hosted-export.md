@@ -15,7 +15,7 @@ Use Node 24.24+ on 24.x and npm 11 in a new folder. Review [the command](../exam
 npx --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.1 --run-free-sample
 ```
 
-When stderr is a terminal, the client reports its progress there. Read the final JSON from stdout. Keep the same process running through cleanup. The [two recorded runs](#observed-on-december-18-2026) took about 107 and 165 seconds to verify the download. Leave time for cleanup too.
+When stderr is a terminal, the client reports its progress there. Read the final JSON from stdout. Keep the same process running through cleanup. Three checks took [about 86](#verify-the-retry-with-the-published-cli), [107](#observed-on-december-18-2026) and [165 seconds](#repeat-check-on-december-19-2026-utc) to verify the file. Leave time for cleanup too.
 
 Check for exit code 0 and these fields in the JSON.
 
@@ -97,7 +97,31 @@ These measurements describe one public trial of the hosted export. The elapsed t
 
 A [second check using the same client](https://github.com/primitivesystemsdev/examples/blob/953181090600393f4a9693dc66026fa6ebf7ae80/examples/hosted-export.mjs) started at 00:00:16 UTC. Replaying the submission returned the same run. The first attempt exited 42 and the retry exited 0. There was one confirmed write. All 200 rows, the byte count and the SHA-256 matched the table above. Anonymous access returned 401. The trial reported $0, and the client requested deletion and verified token revocation.
 
-The client measured 164.729 seconds to verify the download. The service reported 67 ms in queue and 210 ms of execution. These are two individual checks of the small hosted sample. The [100,000-row starter test](../saas-starter/README.md) uses a simulated Jobs API and exercises application restarts and authorization separately.
+The client measured 164.729 seconds to verify the download. The service reported 67 ms in queue and 210 ms of execution. The [100,000-row starter test](../saas-starter/README.md) uses a simulated Jobs API and exercises application restarts and authorization separately.
+
+## Verify the retry with the published CLI
+
+At 00:39 UTC on December 24, 2026, we ran the free sample from the
+[published 0.8.1 package](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.8.1)
+with Node 24.24.0. The first attempt exited 42 and the next exited 0. Replaying
+the submission returned the same run ID and creation time. The job wrote
+one CSV. Its row count (200), size (1,593 bytes) and SHA-256 matched the
+December 18 check.
+
+The client took 85.981 seconds to verify the file. The service reported
+107 ms in the queue and 191 ms of execution. The client clock includes
+time spent waiting for the worker to start and retry, polling and downloading.
+Use the client clock when deciding how long a person might wait. This is one
+sample on shared capacity.
+
+The job reported a $0 customer charge. The anonymous download returned 401.
+The client requested deletion and confirmed token revocation.
+
+For the opposite end of the request, [see a real NGINX 504 before the caller
+gets a receipt](../examples/invoice-http/gateway-timeout.md#try-a-real-nginx-timeout).
+That check runs locally and needs no account.
+
+## Check the client offline
 
 [Offline tests](../examples/hosted-export.test.mjs) cover the success path, capacity limits, error redaction, a nonzero price, two receipts that disagree, incomplete write evidence, a terminal failure, accidental public access, corrupt bytes and failed revocation. Run them with `node --test examples/hosted-export.test.mjs`. Continuous integration uses these fixtures and never consumes a trial slot.
 

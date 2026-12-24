@@ -23,6 +23,38 @@ Another account cannot read it. The test then tries 7 cents under the same ID.
 That POST times out before reaching the app. A guessed GET still returns 250.
 Replaying the 7-cent POST returns 409 and leaves the first result intact.
 
+## Try a real NGINX timeout
+
+The [NGINX example](nginx.mjs) saves an invoice and holds back the response
+headers. NGINX waits ten seconds and returns 504. At that point, the app has
+one pending job. How do you know which invoice it saved?
+
+Use a trusted NGINX executable and the same checkout and Node versions as
+above. We tested NGINX 1.31.11 on macOS. Review the script first. From the
+repository root in Bash or Zsh, run it as an ordinary user.
+
+```sh
+node examples/invoice-http/nginx.mjs "$(command -v nginx)"
+```
+
+If NGINX is outside your PATH, supply its absolute path instead. The script
+starts its own foreground process with a temporary configuration. It uses
+private UNIX sockets, opens no TCP port and removes its temporary files on
+normal exit. Leave any existing NGINX service alone.
+
+Watch for the upstream timeout in the log, then the same POST returning 202.
+Only then does a worker finish the 250-cent invoice. A different amount
+under the same ID gets 409. GET still returns 250 and the next pickup is idle.
+
+The ten seconds are a [proxy read timeout](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_read_timeout).
+They limit how long NGINX waits between upstream reads. The worker has its
+own time limit. The delay here is deliberate, so the example tells you
+nothing about normal processing speed.
+
+To test a failure after a worker writes its output, [try the hosted CSV
+example](../../docs/hosted-export.md#verify-the-retry-with-the-published-cli).
+That separate exercise uses shared capacity and requires approval.
+
 ## Recover the request
 
 1. Before sending, keep the invoice ID and original JSON bytes with the request.

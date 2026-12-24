@@ -16,7 +16,7 @@ It generates a disposable worker and leaves existing queues alone.
 node --test examples/invoice-http/test.mjs
 ```
 
-Got a 504? [Reproduce a gateway timeout](gateway-timeout.md) before and after the server accepts the invoice. Both replies look the same.
+Got a 504? [Reproduce a gateway timeout](gateway-timeout.md) before and after the server accepts the invoice. Both replies look the same. [Try it with real NGINX](gateway-timeout.md#try-a-real-nginx-timeout).
 
 ## Try it with curl
 
