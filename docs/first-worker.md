@@ -560,6 +560,8 @@ Plain `--init` creates a new `first-export` directory with the worker, tests, op
 
 Each command runs in a separate process. The worker [finds the first pending request](../examples/first-export/README.md#find-a-request-after-the-app-stops) without getting an ID from the app. Another `work-next` reports `idle`. Running `node worker.mjs work november` returns the same saved export with 100,000 rows. [Save a copy and adapt the calculation](../examples/first-export/README.md) before wiring it into your app.
 
+If you save the CSV from a shell, a second `>` can truncate a good file before the job lookup fails. [Check the receipt and save without overwriting](verify-a-job-output.md).
+
 Prefer GitHub? With Git installed, use `npm exec --workspaces=false --ignore-scripts --yes --package=github:primitivesystemsdev/examples#de4078e1823e2624322a10f493e94342027293ef -- primitive-first-worker --init` for the same starter from source.
 
 ## Would a worker thread be enough?

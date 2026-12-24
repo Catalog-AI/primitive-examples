@@ -174,6 +174,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Check runtime limits, SDK fingerprints or retry pricing | [Field guide for a 30-minute export](docs/field-guide.md) |
 | Reproduce two writes with the same hash | Run `node examples/check.mjs` offline |
 | Catch a wrong file ID before deploying a report | [Exercise the report’s crash and retry locally](#run-the-report-locally) |
+| Retry a failed CSV download without losing the last good file | [Save only the bytes that match the job receipt](docs/verify-a-job-output.md) |
 | Check for missing rows even when the CSV size and count agree | [Compare ordered records with a private source receipt](docs/csv-completeness.md) |
 | Compare a catalog with a shopping feed by SKU | [Check base prices locally and see whether the inputs fit a background job](docs/price-audit.md) |
 | Run an approved price report from the browser | [Review a standalone job and check its private CSV against the local result](docs/browser-prices.md) |
