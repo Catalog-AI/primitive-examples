@@ -73,7 +73,7 @@ assert.deepEqual(github.plugins[2], {
   version: firstCfg.version,
 });
 assert.ok(guide.includes("copilot plugin install " + firstCfg.name + "@" + github.name));
-assert.equal(firstCfg.version, "1.0.2");
+assert.equal(firstCfg.version, "1.0.3");
 assert.deepEqual(Object.keys(firstCfg).sort(), [
   "$schema", "author", "description", "extensions", "homepage", "keywords", "name", "repository", "version",
 ]);
@@ -90,6 +90,11 @@ assert.deepEqual(await readFile(new URL("LICENSE", first)), await readFile(new U
 const skillGuide = await readFile(new URL(firstSkill, first), "utf8");
 assert.match(skillGuide, /^---\nname: add-background-job\ndescription: [^\n]+\n---\n/);
 assert.ok(skillGuide.includes("confirm report-1 < sample.json"));
+assert.ok(skillGuide.includes("POST /invoices/requests/confirm"));
+assert.ok(skillGuide.includes("route.d.mts"));
+const forecast = skillGuide.split("## Start without a persistent disk")[1].split("## Try a restart in Node")[0];
+assert.ok(forecast.includes("--init --forecast"));
+assert.doesNotMatch(forecast, /--init --example|--run-free-sample/);
 // A fresh shell can start in the parent even if the previous call changed directory.
 const trial = skillGuide.split("## Try a restart in Node")[1].split("## Use a function from the app")[0];
 assert.ok(trial.includes("node ./invoice-worker/first-job/worker.mjs work-next --id demo-1"));
