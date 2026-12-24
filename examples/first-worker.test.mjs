@@ -469,7 +469,9 @@ test("--example needs exactly --init --example and refuses occupied destinations
   assert.equal(readFileSync(path, "utf8"), "existing");
   rmSync(path);
   mkdirSync(path);
-  assert.equal(cli("--init", "--example").status, 1);
+  const occupied = cli("--init", "--example");
+  assert.equal(occupied.status, 1);
+  assert.match(occupied.stderr, /separate queue.*confirm.*same ID and input bytes/);
   assert.deepEqual(readdirSync(path), []);
 });
 
@@ -591,7 +593,12 @@ writeFileSync(new URL("./ran", import.meta.url), "");
 
       // The package verifier runs route.test.mjs. Run every other block here.
       const outputs = blocks.filter((block) => !block.includes("--test")).map((block) => sh(`${block} && pwd`));
-      assert.equal(outputs.length, (flag === "--example" ? 2 : 4) + (separate ? 1 : 0));
+      assert.equal(outputs.length, (flag === "--example" ? 3 : 4) + (separate ? 1 : 0));
+      if (flag === "--example") {
+        assert.ok(setup.includes("confirm demo-1 < sample.json"));
+        const receipt = JSON.parse(outputs.at(-2).split("\n")[0]);
+        assert.deepEqual(receipt, { id: "demo-1", status: "pending" });
+      }
       for (const output of outputs) assert.ok(output.endsWith(cwd + "\n"));
       assert.ok(outputs.at(-1).includes(expected));
       assert.deepEqual(readdirSync(join(cwd, "first-job")), ["worker.mjs"]);

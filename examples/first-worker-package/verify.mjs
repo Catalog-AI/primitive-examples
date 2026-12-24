@@ -215,11 +215,19 @@ try {
     import sample from "./sample.json" with { type: "json" };
     console.log(JSON.stringify(await buildReport(sample)));`]).toString(), report + "\n");
   assert.deepEqual(JSON.parse(example([job, "request", "demo-1"], sample)), { id: "demo-1", status: "pending" });
+  // After a lost reply, check the original bytes. Checking should leave one pending job.
+  const confirmed = (id, input) => JSON.parse(example([job, "confirm", id], input));
+  const changed = Buffer.concat([sample, Buffer.from("\n")]);
+  assert.deepEqual(confirmed("demo-1", sample), { id: "demo-1", status: "pending" });
+  assert.deepEqual(confirmed("demo-1", changed), { id: "demo-1", status: "conflict" });
+  assert.throws(() => confirmed("absent", sample),
+    error => noCounts(error) && error.stderr.toString().includes("No saved request has this ID."));
   preview();
   assert.deepEqual(JSON.parse(example([job, "pending"])), { ids: ["demo-1"], more: false });
   assert.deepEqual(summary(app, job), { pending: 1, completed: 0 });
   const built = { id: "demo-1", status: "succeeded", bytes: 23, sha256: hash("sha256", report) };
   assert.deepEqual(JSON.parse(example([job, "work-next"])), built);
+  assert.deepEqual(confirmed("demo-1", sample), built);
   assert.deepEqual(summary(app, job), { pending: 0, completed: 1 });
   assert.equal(example([job, "result", "demo-1"]).toString(), report + "\n");
   assert.deepEqual(JSON.parse(example(["--input-type=module", "-e", `import { readJobStatus } from "./first-job/client.mjs";
