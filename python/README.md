@@ -26,6 +26,8 @@ Starting a FastAPI app? [Create an editable project with uvx](first_worker/READM
 
 Using Streamlit? [Recover the same result in a fresh tab](#can-a-streamlit-forecast-finish-after-the-tab-closes) even if the first approval reply never arrived.
 
+Using Ludic? [Finish a settlement report while the web server is down](ludic_report/README.md). Reopening the page checks the saved request.
+
 Using Gradio? [Save a forecast and finish it after the server stops](gradio_stock/README.md). Reopen the app and change the margin without rerunning the simulation.
 
 Using Shiny for Python? [Create a stock simulator with the Shiny CLI](shiny_stock/README.md). Change the next order while a separate process works on the first one.
