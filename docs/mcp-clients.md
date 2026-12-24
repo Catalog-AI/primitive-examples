@@ -11,7 +11,7 @@ Review the [connection and data policy](documentation-privacy.md) first. Use syn
 If a worker saves a CSV and stops before it can reply, will a retry save a second copy? Try both cases with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. npm downloads the [worker package](../examples/first-worker-package/README.md) on first use. The exercise uses synthetic data and temporary SQLite files. It needs no account or project key.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.16.0 --json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.20.0 --json
 ```
 
 Compare `records` in the two JSON cases. Reusing the request ID saves one record. Changing it saves two, even though `csvsEqual` is true. Both cases report `"exits":[42,0]` because the first attempt stops on purpose. To keep a queue and inspect it after restart, [create an editable worker](first-worker.md#keep-a-worker-you-can-edit).
@@ -47,6 +47,29 @@ claude mcp get primitive_docs
 ```
 
 Check for a connected HTTP server and the expected URL. Start a new session and check `/mcp`. To disconnect, run `claude mcp remove --scope local primitive_docs` from the same directory. [Claude Code MCP scopes](https://code.claude.com/docs/en/mcp)
+
+### Cursor and Grok Build
+
+In a trusted project, save this as `.cursor/mcp.json` at the root. If the file exists, merge only `primitiveDocs` into `mcpServers`. Skip this if the name or URL is already configured. Review the change before sharing it.
+
+```json
+{
+  "mcpServers": {
+    "primitiveDocs": {
+      "url": "https://primitivesystems.dev/mcp",
+      "headers": { "X-Primitive-Telemetry": "off" }
+    }
+  }
+}
+```
+
+If you use `cursor-agent`, run `cursor-agent mcp list` from that root. If you see `primitiveDocs: not loaded (needs approval)`, the CLI found the file. Check the URL before approving just that server with `cursor-agent mcp enable primitiveDocs`.
+
+In [Grok Build’s terminal](https://docs.grok.com/build/features/mcp-servers), check `grok mcp list` instead. Its `config.toml` takes precedence and Cursor compatibility can be disabled. Use `/mcps` to refresh or toggle the server, or [Customize](https://docs.grok.com/build/agents-window/mcp) in the Agents Window.
+
+Ask the client to call `get_example` on `primitiveDocs` with `{"example":"worker"}`. Review the arguments before sending. The header requests an opt-out from [aggregate measurement](documentation-privacy.md). Look for **Run a first Node.js worker locally**. The example may pin a different version. To try the restart with first-worker 0.20.0, use the [local check above](#test-a-first-nodejs-worker-without-mcp).
+
+Pause it in Cursor CLI with `cursor-agent mcp disable primitiveDocs`. To disconnect, remove only the entry you added and check the list again.
 
 ### Cursor with Tuff
 
