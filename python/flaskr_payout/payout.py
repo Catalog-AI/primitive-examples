@@ -5,7 +5,7 @@ from pathlib import Path
 import click
 from flask import g
 
-from report_jobs.jobs import Conflict, Jobs
+from .report_jobs.jobs import Conflict, Jobs
 
 KEY = "demo-payout"
 BATCH = {"invoices": [50, 75], "payment": 125}
