@@ -51,6 +51,8 @@ If the gateway returns 504, [try a timeout before and after the save](../example
 
 With a plain Node server, [connect the handler to node:http](../examples/invoice-http/README.md#use-it-in-an-existing-node-server). You can [try the HTTP flow with curl](../examples/invoice-http/README.md#try-it-with-curl) over a private socket before adding a public route. Your app authenticates the caller on POST and GET.
 
+For [Vike with Hono](../examples/invoice-vike/README.md), save the invoice in a POST handler in `+server.ts`. Stop Vike, run the worker and restart the app to check the result.
+
 For self-hosted Next.js, [connect the handler to an App Router session](https://github.com/primitivesystemsdev/nextjs-background-jobs/tree/c3c104214c82f97165c008e2fe5c8ee23f46aa96/invoice/next). Two users can both request `november` and retrieve their own totals after a restart. The worker and app need the same private, persistent disk.
 
 If your team generates clients, [try the invoice OpenAPI contract](../examples/invoice-openapi/README.md#generate-a-typescript-client). A successful GET can mean the job is still pending (202) or the total is available (200). If Python calls your Node API, [generate a Python client and retry after restarting the server](../examples/python-invoice-client/README.md).
