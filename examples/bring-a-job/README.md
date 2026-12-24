@@ -65,7 +65,11 @@ node "$bring/check-preview.mjs" "$stage" "$scratch/validate.json" "$scratch/prev
 
 Both CLI commands build offline. The last command compares the bundle size and hashes between the two previews. It also checks the bytes of `jobs/measure.ts`, `jobs/measure.json` and `jobs/calculation.ts` against the saved comparison. A match tells you the local builds agree. Ignore both plan IDs. Nothing was uploaded, and this check says nothing about the target account or cost.
 
-The trial allows 30 seconds and one attempt. Local replay allows 256 KiB each way. Before deploying, check that the JSON request including its `input` wrapper fits in 256 KiB and the inline JSON answer in 64 KiB. Count UTF-8 bytes after serialization. Supply 1–16 required fields. Use ASCII field names starting with a letter and up to 39 more letters, digits or underscores. Values can be booleans, strings of 1–100 characters, numbers from −1 billion to 1 billion, or arrays of 1–1,000 such numbers.
+The trial allows 30 seconds and one attempt. Local replay allows 256 KiB each way. Before deploying, check that the JSON request including its `input` wrapper fits in 256 KiB and the inline JSON answer in 64 KiB. Count UTF-8 bytes after serialization. Staging checks the size recorded on the receipt. If the worker omits it, use a current worker for a fresh sample in a separate app.
+
+Supply 1–16 required fields. Use ASCII field names starting with a letter and up to 39 more letters, digits or underscores. Use booleans, strings of 1–100 UTF-16 code units (`value.length` in JavaScript) or numbers from −1 billion to 1 billion.
+
+An array field can hold 1–1,000 numbers or 1–1,000 flat records. For `{"parcels":[{"grams":350,"fragile":false}]}`, every parcel must have exactly `grams` and `fragile` with those types. Each record follows the same field and value limits. No nested arrays or objects inside a record. The CLI reads a manifest up to 64 KiB. The service requires the compact JSON input schema to be smaller than 64 KiB.
 
 **One sample cannot define your API.** Before accepting real application inputs, tighten both `input.parse` and `inputSchema` and test valid and invalid inputs. For this report, set both numeric minima to zero and require a nonblank region. Adapt the [local test](../../docs/validate-typescript.md#check-the-calculation) to the edited job and validate again. The original comparison covers only the unchanged files.
 

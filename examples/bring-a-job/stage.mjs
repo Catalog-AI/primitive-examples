@@ -8,22 +8,19 @@ import { describeJob } from "../function-worker.mjs";
 
 // These are trial limits, not a guess at the application's business rules.
 const number = { type: "number", minimum: -1_000_000_000, maximum: 1_000_000_000 };
-function field(value, access) {
+const within = n => typeof n === "number" && n >= number.minimum && n <= number.maximum;
+function scalar(value, access) {
   if (typeof value === "boolean") return [{ type: "boolean" }, `typeof ${access} === "boolean"`];
-  if (typeof value === "string" && value && [...value].length <= 100) {
+  // Match the hosted validator, which counts UTF-16 code units.
+  if (typeof value === "string" && value && value.length <= 100) {
     return [{ type: "string", minLength: 1, maxLength: 100 },
-      `typeof ${access} === "string" && ${access}.length > 0 && [...${access}].length <= 100`];
+      `typeof ${access} === "string" && ${access}.length > 0 && ${access}.length <= 100`];
   }
-  const within = n => typeof n === "number" && n >= number.minimum && n <= number.maximum;
   if (within(value)) return [number, `inRange(${access})`];
-  if (Array.isArray(value) && value.length && value.length <= 1000 && value.every(within)) {
-    return [{ type: "array", items: number, minItems: 1, maxItems: 1000 },
-      `Array.isArray(${access}) && ${access}.length > 0 && ${access}.length <= 1000 && [...${access}].every(inRange)`];
-  }
   throw new Error();
 }
 
-function adapt(name, fn, sample) {
+function shape(sample, row, describe) {
   if (!sample || typeof sample !== "object" || Array.isArray(sample)) throw new Error();
   const keys = Object.keys(sample);
   if (!keys.length || keys.length > 16) throw new Error();
@@ -31,14 +28,38 @@ function adapt(name, fn, sample) {
   const checks = [];
   for (const key of keys) {
     if (!/^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(key)) throw new Error();
-    const [schema, test] = field(sample[key], `row.${key}`);
+    const [schema, test] = describe(sample[key], `${row}.${key}`);
     properties[key] = schema;
-    checks.push(`Object.hasOwn(row, "${key}") && ${test}`);
+    checks.push(`Object.hasOwn(${row}, "${key}") && ${test}`);
   }
-  const manifest = {
-    name, timeoutSeconds: 30, maxAttempts: 1,
-    inputSchema: { type: "object", properties, required: keys, additionalProperties: false },
-  };
+  return { schema: { type: "object", properties, required: keys, additionalProperties: false }, checks };
+}
+
+function field(value, access) {
+  if (!Array.isArray(value)) return scalar(value, access);
+  if (!value.length || value.length > 1000) throw new Error();
+  let items = number;
+  let predicate = "inRange";
+  if (!value.every(within)) {
+    // Check each record, including its scalar limits. Field order can differ.
+    const first = shape(value[0], "item", scalar);
+    items = first.schema;
+    for (const item of value.slice(1)) {
+      const { schema } = shape(item, "item", scalar);
+      if (schema.required.length !== items.required.length || items.required.some(key =>
+        !Object.hasOwn(schema.properties, key) || schema.properties[key].type !== items.properties[key].type)) throw new Error();
+    }
+    predicate = `item => item !== null && typeof item === "object" && !Array.isArray(item) &&
+            Object.keys(item).length === ${items.required.length} &&
+            ${first.checks.join(" &&\n            ")}`;
+  }
+  return [{ type: "array", items, minItems: 1, maxItems: 1000 },
+    `Array.isArray(${access}) && ${access}.length > 0 && ${access}.length <= 1000 && [...${access}].every(${predicate})`];
+}
+
+function adapt(name, fn, sample) {
+  const { schema: inputSchema, checks } = shape(sample, "row", field);
+  const manifest = { name, timeoutSeconds: 30, maxAttempts: 1, inputSchema };
   const bounds = checks.some(test => test.includes("inRange"))
     ? `const inRange = (n: unknown) => typeof n === "number" && n >= ${number.minimum} && n <= ${number.maximum};\n` : "";
   const entry = `import { ${fn} as calculate } from "./calculation.ts";
@@ -50,7 +71,7 @@ export default {
   input: {
     parse(value: unknown): Input {
       const row = value as Record<string, unknown>;
-      if (!row || typeof row !== "object" || Array.isArray(row) || Object.keys(row).length !== ${keys.length} ||
+      if (!row || typeof row !== "object" || Array.isArray(row) || Object.keys(row).length !== ${inputSchema.required.length} ||
           !(${checks.join(") ||\n          !(")})) {
         throw new Error("Invalid calculation input");
       }
@@ -79,6 +100,11 @@ try {
   const receipt = JSON.parse(read.stdout);
   if (receipt.id !== id || receipt.status !== "succeeded" || !/^[0-9a-f]{64}$/.test(receipt.sha256)) throw new Error();
 
+  step = "Missing or invalid result size. Run a fresh sample with a current worker in a separate app.";
+  if (!Number.isSafeInteger(receipt.bytes) || receipt.bytes < 1) throw new Error();
+  step = "The saved JSON result exceeds the hosted 64 KiB limit. Try a smaller sample.";
+  if (receipt.bytes > 65536) throw new Error();
+
   step = "Restore the original single-file .ts calculation and its job.json.";
   const binding = JSON.parse(readFileSync("first-job/job.json", "utf8"));
   const { spec, sha256 } = describeJob(process.cwd(), binding.spec);
@@ -86,8 +112,11 @@ try {
   const code = readFileSync(file);
   if (!file.endsWith(".ts") || sha256 !== binding.sha256 || hash("sha256", code) !== sha256) throw new Error();
 
-  step = "Use a flat object of bounded numbers, number arrays, short strings or booleans. See README.md.";
+  step = "Use an object of numbers, short strings or booleans. Arrays need 1–1,000 numbers or flat records with matching keys and types.";
   const { entry, manifest } = adapt(name, fn, sample);
+  const settings = JSON.stringify(manifest, null, 2) + "\n";
+  step = "Reduce the number or length of field names to keep the manifest within 64 KiB.";
+  if (Buffer.byteLength(settings) > 65536) throw new Error();
   step = "Choose an unused output path in a private directory. Stop on a partial write.";
   mkdirSync(output, { mode: 0o700 });
   mkdirSync(join(output, "jobs"), { mode: 0o700 });
@@ -95,7 +124,6 @@ try {
   put("package.json", '{"private":true,"type":"module"}\n');
   put("jobs/calculation.ts", code);
   put("jobs/" + name + ".ts", entry);
-  const settings = JSON.stringify(manifest, null, 2) + "\n";
   put("jobs/" + name + ".json", settings);
   put("comparison.json", JSON.stringify({
     name, entrySha256: hash("sha256", entry), manifestSha256: hash("sha256", settings),

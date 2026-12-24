@@ -182,6 +182,7 @@ test("--help and bad arguments do not start the exercise", (t) => {
   assert.equal(help.status, 0);
   assert.match(help.stdout, /^Usage: primitive-first-worker/);
   assert.match(help.stdout, /--init --example\n[\s\S]*route\.mjs[\s\S]*route\.md[\s\S]*node --test route\.test\.mjs/);
+  assert.match(help.stdout, /--init --forecast\n +Create forecast-worker [\s\S]*never runs the forecast[\s\S]*--stage-job/);
   assert.equal(help.stderr, "");
   for (const args of [["--unknown"], [canary], [""], ["--json", "--json"], ["--json", "--help"]]) {
     const result = run(t, args, script);
@@ -228,7 +229,7 @@ test("--init and trial commands refuse a workspace redirect without writing to e
   const chosen = join(cwd, "reports");
   mkdirSync(chosen);
   for (const args of [
-    ["--init"], ["--init", "--example"], ["--stage-job", "one", "quote", "out"],
+    ["--init"], ["--init", "--example"], ["--init", "--forecast"], ["--stage-job", "one", "quote", "out"],
     ["--compare-job", "out"], ["--check-preview", "out", "local.json", "preview.json"],
   ]) {
     const result = spawnSync(process.execPath, [command, ...args], {
@@ -424,6 +425,157 @@ test("--init --example refuses live and dangling links", { skip: process.platfor
     const cwd = tempDir(t);
     symlinkSync(target, join(cwd, "invoice-worker"));
     const result = spawnSync(process.execPath, [command, "--init", "--example"], { cwd, env: {}, timeout: 10_000 });
+    assert.equal(result.status, 1);
+    assert.deepEqual(readdirSync(outside), []);
+  }
+});
+
+for (const separate of [false, true]) {
+  test("--init --forecast takes one request from save to local comparison" + (separate ? " with separate state" : ""), (t) => {
+    const cwd = tempDir(t);
+    const app = join(cwd, "forecast-worker");
+    const invoke = (dir, args, { input, status = 0 } = {}) => {
+      const child = spawnSync(process.execPath, args, { cwd: dir, input, env: {}, encoding: "utf8", timeout: 40_000 });
+      assert.equal(child.status, status, child.stderr);
+      return status ? child.stderr : child.stdout;
+    };
+    const setup = invoke(cwd, [command, "--init", "--forecast", ...(separate ? ["--separate-state"] : [])]);
+    assert.deepEqual(readdirSync(cwd), ["forecast-worker"]);
+    assert.deepEqual(readdirSync(app).sort(), ["first-job", "forecast.ts", "package.json", "sample.json"]);
+    for (const [name, asset] of [["forecast.ts", "forecast.ts"], ["sample.json", "forecast-sample.json"]]) {
+      assert.deepEqual(readFileSync(join(app, name)), readFileSync(new URL("./bring-a-job/" + asset, import.meta.url)));
+    }
+    assert.deepEqual(JSON.parse(readFileSync(join(app, "package.json"), "utf8")), { private: true, type: "module" });
+    if (process.platform !== "win32") {
+      assert.equal(statSync(app).mode & 0o777, 0o700);
+      for (const name of ["forecast.ts", "package.json", "sample.json"]) {
+        assert.equal(statSync(join(app, name)).mode & 0o777, 0o600);
+      }
+    }
+    const job = JSON.parse(readFileSync(join(app, "first-job", "job.json"), "utf8"));
+    assert.equal(job.spec, "./forecast.ts#forecast");
+    assert.equal(job.state, separate ? "separate" : undefined);
+    assert.match(readFileSync(join(app, "first-job", ".gitignore"), "utf8"), /^\*\.sqlite\*$/m);
+    const db = join(app, "first-job", separate ? "state" : "", "requests.sqlite");
+    assert.equal(existsSync(db), false);
+
+    const guide = readFileSync(join(app, "first-job", "README.md"), "utf8");
+    const path = /request demo-1 < sample\.json[\s\S]*work-next --id demo-1[\s\S]*--stage-job demo-1 measure "\$stage" < sample\.json[\s\S]*review all three files before comparing[\s\S]*--compare-job "\$stage" < sample\.json/;
+    for (const text of [setup, guide]) {
+      assert.match(text, path);
+      assert.doesNotMatch(text, /first-worker@/);
+      const prepare = text.indexOf("worker.mjs prepare-state");
+      assert.equal(prepare !== -1, separate);
+      assert.ok(prepare < text.indexOf("request demo-1"));
+    }
+    assert.match(guide, /import\("\.\/forecast\.ts"\)/);
+    assert.match(guide, /typeof job\?\.forecast !== "function"/);
+    assert.doesNotMatch(guide, /buildReport|src\/report|app package that owns|From the parent directory/);
+    assert.equal(guide.includes("--name v2 --separate-state"), separate);
+
+    const worker = "first-job/worker.mjs";
+    const input = readFileSync(join(app, "sample.json"));
+    if (separate) {
+      assert.match(invoke(app, [worker, "request", "demo-1"], { input, status: 1 }), /No prepared queue/);
+      invoke(app, [worker, "prepare-state"]);
+    }
+    assert.deepEqual(JSON.parse(invoke(app, [worker, "request", "demo-1"], { input })), { id: "demo-1", status: "pending" });
+    assert.equal(existsSync(db), true);
+    const output = join(cwd, "review");
+    const stage = [command, "--stage-job", "demo-1", "measure", output];
+    assert.match(invoke(app, stage, { input, status: 1 }), /Confirm a completed request/);
+    assert.equal(existsSync(output), false);
+    const receipt = JSON.parse(invoke(app, [worker, "work-next", "--id", "demo-1"]));
+    assert.equal(receipt.id, "demo-1");
+    assert.equal(receipt.status, "succeeded");
+    assert.deepEqual(JSON.parse(invoke(app, [worker, "summary"])), { pending: 0, completed: 1 });
+
+    invoke(app, stage, { input });
+    assert.match(invoke(app, stage, { input, status: 1 }), /unused output path/);
+    assert.deepEqual(readdirSync(join(output, "jobs")).sort(), ["calculation.ts", "measure.json", "measure.ts"]);
+    assert.deepEqual(readFileSync(join(output, "jobs", "calculation.ts")), readFileSync(join(app, "forecast.ts")));
+    assert.deepEqual(JSON.parse(invoke(app, [command, "--compare-job", output], { input })),
+      { mode: "local", matchesSavedResult: true, job: "measure" });
+  });
+}
+
+test("--init --forecast never runs code during setup and needs both assets before writing", (t) => {
+  const { script, log, marker } = withHostedMock(t);
+  const dir = dirname(script);
+  const loaded = join(dir, "loaded");
+  for (const file of ["function-worker.mjs", "first-job.md"]) {
+    copyFileSync(new URL("./" + file, import.meta.url), join(dir, file));
+  }
+  mkdirSync(join(dir, "own-function"));
+  mkdirSync(join(dir, "bring-a-job"));
+  // Setup only copies these files, so placeholders are enough.
+  for (const file of ["own-function/serve.mjs", "function-client.mjs", "function-client.d.mts", "../LICENSE"]) {
+    writeFileSync(join(dir, file), "placeholder");
+  }
+  const assets = {
+    "forecast.ts": `import { writeFileSync } from "node:fs";
+writeFileSync(${JSON.stringify(loaded)}, "");
+export const forecast = (row: { seed: number }) => row.seed;
+`,
+    "forecast-sample.json": '{"seed":1}\n',
+  };
+  const install = (cwd) => spawnSync(process.execPath, [script, "--init", "--forecast"], {
+    cwd, env: {}, encoding: "utf8", timeout: 10_000,
+  });
+  for (const missing of Object.keys(assets)) {
+    for (const [name, data] of Object.entries(assets)) writeFileSync(join(dir, "bring-a-job", name), data);
+    rmSync(join(dir, "bring-a-job", missing));
+    const cwd = tempDir(t);
+    const result = install(cwd);
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /^Could not create the starter\./);
+    assert.deepEqual(readdirSync(cwd), []);
+  }
+  for (const [name, data] of Object.entries(assets)) writeFileSync(join(dir, "bring-a-job", name), data);
+  const cwd = tempDir(t);
+  const result = install(cwd);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(readdirSync(cwd), ["forecast-worker"]);
+  for (const path of [loaded, log, marker]) assert.equal(existsSync(path), false);
+});
+
+test("--forecast rejects other options and leaves occupied destinations alone", (t) => {
+  const cwd = tempDir(t);
+  const path = join(cwd, "forecast-worker");
+  const cli = (...args) => spawnSync(process.execPath, [command, ...args], {
+    cwd, env: {}, encoding: "utf8", timeout: 10_000,
+  });
+  for (const args of [["--forecast"], ["--init", "--forecast", "--name", "v2"], ["--init", "--forecast", "--example"],
+    ["--init", "--forecast", "--from", "./forecast.ts#forecast"], ["--init", "--separate-state", "--forecast"],
+    ["--init", "--forecast", "--separate-state", "--separate-state"]]) {
+    const result = cli(...args);
+    assert.equal(result.status, 2);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /^Unexpected arguments/);
+  }
+  assert.deepEqual(readdirSync(cwd), []);
+  const refuse = () => {
+    const result = cli("--init", "--forecast");
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, /already exists/);
+  };
+  writeFileSync(path, "existing");
+  refuse();
+  assert.equal(readFileSync(path, "utf8"), "existing");
+  rmSync(path);
+  mkdirSync(path);
+  refuse();
+  assert.deepEqual(readdirSync(path), []);
+});
+
+test("--init --forecast refuses live and dangling links", { skip: process.platform === "win32" }, (t) => {
+  const outside = tempDir(t);
+  for (const target of [outside, join(outside, "missing")]) {
+    const cwd = tempDir(t);
+    symlinkSync(target, join(cwd, "forecast-worker"));
+    const result = spawnSync(process.execPath, [command, "--init", "--forecast"], { cwd, env: {}, timeout: 10_000 });
     assert.equal(result.status, 1);
     assert.deepEqual(readdirSync(outside), []);
   }

@@ -18,7 +18,7 @@ function fixture(t, { separate = false, code = source, input = sample } = {}) {
       cwd, env: {}, input: bytes ?? "", encoding: "utf8", timeout: 15000,
     });
     assert.equal(result.status, ok ? 0 : 1, result.stderr);
-    return result.stdout;
+    return ok ? result.stdout : result.stderr;
   };
   const file = join(cwd, "report.ts");
   writeFileSync(file, code);
@@ -29,7 +29,7 @@ function fixture(t, { separate = false, code = source, input = sample } = {}) {
   call([worker, "request", "sample-1"], input);
   const stage = join(cwd, "review");
   return {
-    file, stage,
+    file, stage, worker: join(cwd, worker),
     database: join(cwd, "first-job", separate ? "state" : "", "requests.sqlite"),
     finish: () => call([worker, "work-next", "--id", "sample-1"]),
     make: (ok = true, bytes = input) =>
@@ -55,7 +55,7 @@ test("replay the saved calculation locally without changing the queue", async t 
   for (const key of ["name", "timeoutSeconds", "maxAttempts"]) assert.equal(job[key], manifest[key]);
   const row = JSON.parse(sample);
   assert.throws(() => job.input.parse({}));
-  for (const bad of [{ extra: true }, { region: "" }, { durationsMs: [null] },
+  for (const bad of [{ extra: true }, { region: "" }, { region: "📦".repeat(51) }, { durationsMs: [null] },
     { budgetMs: 1e10 }, { durationsMs: Array(1001).fill(1) }]) {
     assert.throws(() => job.input.parse({ ...row, ...bad }));
   }
@@ -90,4 +90,78 @@ test("reject unsupported input and a calculation that depends on its location", 
   moved.finish();
   moved.make();
   moved.replay(false);
+});
+
+test("stage a list of parcels and validate every record on replay", async t => {
+  const box = { label: "café", grams: 350, fragile: false };
+  const input = JSON.stringify({ parcels: [box, { fragile: true, grams: 205, label: "📦".repeat(50) }] });
+  const code = "export function buildReport({ parcels }: { parcels: { grams: number }[] }) { " +
+    "return parcels.reduce((total, p) => total + p.grams, 0); }";
+  const f = fixture(t, { input, code });
+  f.finish();
+  f.make();
+  assert.equal(JSON.parse(f.replay()).matchesSavedResult, true);
+  const jobs = join(f.stage, "jobs");
+  const manifest = JSON.parse(readFileSync(join(jobs, "measure.json")));
+  const { default: job } = await import(pathToFileURL(join(jobs, "measure.ts")));
+  assert.deepEqual(manifest.inputSchema.properties.parcels, {
+    type: "array", minItems: 1, maxItems: 1000,
+    items: { type: "object", required: Object.keys(box), additionalProperties: false, properties: {
+      label: { type: "string", minLength: 1, maxLength: 100 },
+      grams: { type: "number", minimum: -1e9, maximum: 1e9 },
+      fragile: { type: "boolean" },
+    } },
+  });
+  for (const file of ["measure.ts", "measure.json"]) {
+    assert(!readFileSync(join(jobs, file), "utf8").includes(box.label));
+  }
+  for (const parcels of [[box], Array(1000).fill(box), [{ ...box, label: "📦".repeat(50) }]]) {
+    assert.equal(job.input.parse({ parcels }).parcels, parcels);
+  }
+  for (const parcels of [[], Array(1001).fill(box), Array(1), [box, null], [box, 1],
+    [box, { ...box, extra: true }], [box, { grams: 1, fragile: true }], [{ ...box, grams: 1e10 }],
+    [{ ...box, grams: "350" }], [{ ...box, label: "📦".repeat(51) }], [{ ...box, fragile: 0 }]]) {
+    assert.throws(() => job.input.parse({ parcels }), /Invalid calculation input/);
+  }
+});
+
+test("reject inconsistent samples and oversized manifests before writing", t => {
+  const code = "export function buildReport() { return true; }";
+  const fields = make => Object.fromEntries(Array.from({ length: 16 }, (_, i) => [String(i).padStart(40, "x"), make()]));
+  for (const value of [
+    { parcels: [] }, { parcels: Array(1001).fill({ grams: 1 }) },
+    { parcels: [{ grams: 1 }, { grams: 1, kg: 2 }] }, { parcels: [{ grams: 1, kg: 2 }, { grams: 1 }] },
+    { parcels: [{ grams: 1 }, { kg: 2 }] }, { parcels: [{ grams: 1 }, { grams: "2" }] },
+    { parcels: [{ grams: 1 }, { grams: 1e10 }] }, { parcels: [{ grams: [1] }] },
+    { region: "📦".repeat(51) }, { parcels: [{ label: "one" }, { label: "📦".repeat(51) }] },
+    fields(() => [fields(() => 1)]),
+  ]) {
+    const f = fixture(t, { code, input: JSON.stringify(value) });
+    f.finish();
+    f.make(false);
+    assert(!existsSync(f.stage));
+  }
+});
+
+test("check the hosted JSON result size before staging a completed local request", t => {
+  for (const suffix of ["", "x"]) {
+    const code = `export function buildReport() { return "é".repeat(32767) + "${suffix}"; }`;
+    const f = fixture(t, { code });
+    const bytes = 65536 + suffix.length; // Two UTF-8 bytes per é plus the two JSON quotes.
+    assert.equal(JSON.parse(f.finish()).bytes, bytes);
+    if (suffix) assert.match(f.make(false), /exceeds the hosted 64 KiB limit/);
+    else f.make();
+    assert.equal(existsSync(f.stage), !suffix);
+  }
+});
+
+test("ask for a fresh sample if the worker cannot confirm the result size", t => {
+  const f = fixture(t);
+  const receipt = JSON.parse(f.finish());
+  for (const bytes of [undefined, null, "64", -1, 0, 1.5]) {
+    const reply = JSON.stringify({ ...receipt, bytes });
+    writeFileSync(f.worker, `console.log(${JSON.stringify(reply)});`);
+    assert.match(f.make(false), /current worker in a separate app/);
+    assert(!existsSync(f.stage));
+  }
 });

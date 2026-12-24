@@ -9,6 +9,7 @@ The app and worker share one private disk that must survive restarts, such as
 on a laptop or VPS. A serverless app's disk is disposable and can lose the queue.
 If that's where your app runs, finish a calculation on your own machine, then
 [stage it for a serverless app](#take-a-finished-calculation-to-a-serverless-app).
+No function yet? [Start with a stock forecast](#forecast-stock-for-a-serverless-app).
 You can also try [the optional hosted sample](#without-a-persistent-host).
 
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, with npm 11. npm downloads the
@@ -29,7 +30,7 @@ new queue name for a Node 26 worker. Keep the old queue to look up old IDs.
 In a private directory, create an editable report with three synthetic invoice amounts.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.13.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.14.0 --init --example &&
 cd invoice-worker
 ```
 
@@ -60,9 +61,50 @@ covers the client and foreground worker. Use the copy in `first-job/README.md`
 for this example’s paths. Try the HTTP route below before
 [editing the invoice report](#edit-the-invoice-report).
 
+## Forecast stock for a serverless app
+
+Use this example if you're considering a serverless worker and have no
+function to try. It estimates how often a month's demand exceeds your stock.
+Run it on your machine, then check a standalone copy against the saved answer.
+You need no repository checkout, credential or deployment.
+
+Start in a private directory that has no `forecast-worker/` folder.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.14.0 --init --forecast &&
+cd forecast-worker &&
+cat forecast.ts sample.json package.json first-job/job.json
+```
+
+**Stop here and read the files.** The next commands run `forecast.ts` with
+your normal permissions. Continue only if you trust the code.
+
+```sh
+node first-job/worker.mjs request demo-1 < sample.json &&
+node first-job/worker.mjs work-next --id demo-1 &&
+node first-job/worker.mjs result demo-1
+```
+
+The sample simulates 10,000 months with 350 units in stock. Each month adds up
+30 days of random demand, from 0 to 20 units a day. The fixed `seed` makes the
+answer repeatable.
+
+- `trials` is the number of simulated months.
+- `stockouts` counts the months when demand exceeded stock. Divide it by
+  `trials` to estimate the chance of running out.
+- `totalShortfall` adds up the missing units across all months. Divide it by
+  `trials` for the average shortfall per month.
+
+Expect `{"trials":10000,"stockouts":623,"totalShortfall":9774}`. Demand is
+synthetic. Use your own data and model for purchasing decisions.
+
+Leave `sample.json` and `forecast.ts` unchanged. Stay in `forecast-worker/` and
+[stage and compare `demo-1`](#take-a-finished-calculation-to-a-serverless-app).
+Both steps run locally and upload nothing.
+
 ## Accept jobs over HTTP
 
-`invoice-worker/` also contains `route.mjs`. Its `handleInvoiceRequest` takes
+For the invoice example, open `route.mjs` in `invoice-worker/`. Its `handleInvoiceRequest` takes
 a Web `Request` and the signed-in owner's ID, then returns a `Response`.
 A POST to `/invoices` saves the job and returns 202 with a `Location`.
 A GET there returns 202 while the job is pending and 200 once it succeeds.
@@ -151,7 +193,7 @@ Finish pending work before editing `report.mts`. After the edit, review
 your code and create a new queue from inside `invoice-worker/`.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.13.0 --init --from ./report.mts#buildReport --name v2
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.14.0 --init --from ./report.mts#buildReport --name v2
 ```
 
 If the original worker used `--separate-state`, add that flag after
@@ -179,7 +221,7 @@ runs top-level code. Review the module and its dependencies first.
 Choose a small synthetic `sample.json` that your calculation understands.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.13.0 --init --from ./src/report.ts#buildReport &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.14.0 --init --from ./src/report.ts#buildReport &&
 node first-job/worker.mjs request report-1 < sample.json
 ```
 
@@ -203,24 +245,33 @@ private. This local starter provides no accounts, scheduling or isolation.
 
 ### Take a finished calculation to a serverless app
 
-Once `report-1` has succeeded, copy its calculation into a standalone job
+Once your request has succeeded, copy the calculation into a standalone job
 and check that it gives the same answer. You need no repository checkout or
 account, and the CLI uploads nothing.
 
 The calculation must be a named export from one self-contained `.ts` file.
-The editable `.mts` invoice won't work here. Use a flat JSON object as input,
-with no real or sensitive data. Pass the exact bytes saved with the request.
-If you use separate state, keep the original queue mounted.
+The editable `.mts` invoice won't work here. Use a synthetic JSON object with
+numbers, booleans or strings of 1–100 UTF-16 code units. Arrays can hold
+1–1,000 numbers or 1–1,000 flat records with the same fields and types.
+For `{"parcels":[{"grams":350}]}`, each parcel needs exactly one numeric
+`grams` field. Pass the exact bytes saved with the request. Keep the original
+queue mounted if you use separate state.
+
+Hosted results must fit in 64 KiB of UTF-8 JSON, including quotes and escapes.
+Staging checks the saved byte count. If your worker omits it, run a fresh
+sample with a current worker in a separate app.
 
 In Bash or Zsh with npm 11, start in the app directory that contains
 `first-job/`. Staging runs `first-job/worker.mjs confirm`, so use a worker
 you trust. Named workers such as `first-job-v2/` are unsupported. Replace
 `report-1` with your completed ID and `measure` with your job name.
+For the [stock forecast](#forecast-stock-for-a-serverless-app), replace only
+`report-1` with `demo-1`. Keep `measure` to match the bundle guide linked below.
 
 ```sh
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/bring-job.XXXXXXXX") &&
 stage="$scratch/review" &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.13.0 --stage-job report-1 measure "$stage" < sample.json &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.14.0 --stage-job report-1 measure "$stage" < sample.json &&
 cat "$stage/jobs/"*
 ```
 
@@ -229,7 +280,7 @@ input schema. The next command runs this code with your filesystem
 permissions. Continue in the same terminal only if you trust every line.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.13.0 --compare-job "$stage" < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.14.0 --compare-job "$stage" < sample.json
 ```
 
 Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`.
@@ -241,7 +292,7 @@ For an optional offline build check with CLI 0.2.0, follow
 After validation and the dry run, use this command for the final comparison.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.13.0 --check-preview "$stage" "$scratch/validate.json" "$scratch/preview.json"
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.14.0 --check-preview "$stage" "$scratch/validate.json" "$scratch/preview.json"
 ```
 
 The same guide covers input rules and deployment.
@@ -254,7 +305,7 @@ on a volume. Start a new project for this. Keep existing queues with
 their original workers.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.13.0 --init --example --separate-state &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.14.0 --init --example --separate-state &&
   cd invoice-worker
 ```
 
@@ -482,7 +533,7 @@ to the installer command and [prepare a new volume](#keep-the-queue-on-a-docker-
 before requesting work. Keep the earlier volume for the original worker.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.13.0 --init --from ./src/report.ts#buildReport --name v2 &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.14.0 --init --from ./src/report.ts#buildReport --name v2 &&
 node first-job-v2/worker.mjs request report-3 < sample.json &&
 node first-job-v2/worker.mjs work-next --id report-3 &&
 node first-job-v2/worker.mjs result report-3
@@ -500,8 +551,8 @@ numbers or merge fields. Use synthetic data. To reuse the pinned package,
 run these commands in a Bash or Zsh terminal.
 
 ```sh
-printf '%s' '{"orderId":9007199254740993}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.13.0 -- primitive-first-worker --check-input
-printf '%s' '{"orderId":"9007199254740993"}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.13.0 -- primitive-first-worker --check-input
+printf '%s' '{"orderId":9007199254740993}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.14.0 -- primitive-first-worker --check-input
+printf '%s' '{"orderId":"9007199254740993"}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.14.0 -- primitive-first-worker --check-input
 ```
 
 The first exits 1 with a `number` error. The second exits 0 with byte
@@ -521,7 +572,7 @@ the request? Try the same retry twice, once with a stable ID and once with a
 new ID. Then create a small SQLite worker you can edit.
 
 ```sh
-npm exec --ignore-scripts --package=@primitivesystemsdev/first-worker@0.13.0 -- primitive-first-worker --json
+npm exec --ignore-scripts --package=@primitivesystemsdev/first-worker@0.14.0 -- primitive-first-worker --json
 ```
 
 Check that the command exits successfully. Both retries produce the same
@@ -533,7 +584,7 @@ ID leaves two. This check uses a temporary directory.
 From the directory where you want to create a new `first-export` folder, run
 
 ```sh
-npm exec --workspaces=false --ignore-scripts --package=@primitivesystemsdev/first-worker@0.13.0 -- primitive-first-worker --init &&
+npm exec --workspaces=false --ignore-scripts --package=@primitivesystemsdev/first-worker@0.14.0 -- primitive-first-worker --init &&
 cd first-export &&
 node --test worker.test.mjs &&
 node worker.mjs request november 2026-11 &&
