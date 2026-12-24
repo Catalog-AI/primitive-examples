@@ -180,7 +180,7 @@ footer { padding: 1.25rem 0 2.2rem; color: var(--muted); font-size: .93rem; bord
       <h2>What counts as a worker?</h2>
       <p>One slot runs one job at a time. Three slots could be three workers or one process that can really run three independent jobs. The queue starts empty. Each free slot takes the next job in arrival order. Ties go to the earlier line.</p>
       <p>The deadline starts at arrival and includes waiting. Finishing exactly on time counts. The replay keeps each job’s run time fixed, even with more slots. It adds no startup time or retries.</p>
-      <p>Check a busy window against real CPU, memory and database limits before adding workers. If your queue can’t give each worker exclusive ownership of a job, two workers could repeat it.</p>
+      <p>Check a busy window against real CPU, memory and database limits before adding workers. If your queue can’t give each worker exclusive ownership of a job, two workers could repeat it. <a href="https://primitivesystemsdev.github.io/examples/retry/">See a retry save the same CSV twice</a>.</p>
       <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/how-many-background-workers.md#follow-report-f">Walk through the last report by hand</a>
     </section>
   </main>
