@@ -111,7 +111,7 @@ function fixture(t) {
     if (path === "GET /runs/" + id + "/evidence") return Response.json(api.evidence);
     throw Error("Unexpected request");
   });
-  return { app, current, api, calls, posts, id };
+  return { app, current, api, calls, posts, id, store };
 }
 
 test("check inline result size and file references before saving or sending", async t => {
@@ -164,6 +164,24 @@ test("a lost reply remains unresolved without another send", async t => {
   await assert.rejects(app().prepare(sample));
   assert.deepEqual(await app().submit("fixture", reviewSha256, originalBytes), { status: "check" });
   assert.deepEqual(await app().check("fixture", savedResult), { status: "unknown" });
+  assert.deepEqual(calls, []);
+  assert.equal(posts.length, 1);
+});
+
+test("a new request ID cannot reuse the approval for a lost reply", async t => {
+  const { app, current, api, posts, store, calls } = fixture(t);
+  const original = await app().prepare(sample);
+  api.lose = true;
+  assert.deepEqual(await app().submit("fixture", original.reviewSha256, originalBytes), { status: "unknown" });
+  const saved = current();
+  calls.length = 0;
+
+  const next = stagedRun(store, "shop", "batch-8", target);
+  const review = await next.prepare(sample);
+  assert.notEqual(review.reviewSha256, original.reviewSha256);
+  assert.notEqual(JSON.parse(store.get("shop", "batch-8")).plan.key, saved.plan.key);
+  assert.deepEqual(await next.submit("fixture", original.reviewSha256, originalBytes), { status: "blocked" });
+  assert.deepEqual(current(), saved);
   assert.deepEqual(calls, []);
   assert.equal(posts.length, 1);
 });

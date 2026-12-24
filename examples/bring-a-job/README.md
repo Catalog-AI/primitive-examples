@@ -144,10 +144,16 @@ Running your own calculation needs workspace credit. Check [pricing](https://pri
 For the npm forecast, the staged folder is `forecast-worker/review/` under your starting directory. The earlier blocks set `stage` only inside a subshell. Use the actual folder path when working in a new shell.
 
 1. Use a [server key with read scope](https://primitivesystems.dev/docs/v1) for the development project. [Check the target and estimate](../../docs/nextjs.md#check-cost-before-deployment) using your staged settings. For the unchanged forecast, send `{"timeoutSeconds":30,"maxAttempts":1}`. The linked report example has different limits. Project readers can see run details. Use synthetic data.
-2. With permission to deploy, follow the [CLI guide](https://primitivesystems.dev/docs/cli) from the staged folder using `jobs/measure.ts`. Review the fresh deployment preview, target, files, settings and cost. Applying uploads code and sets the active version. Stop if the name is taken.
-3. Only after approval to spend, use the [server-side submission pattern](../../docs/nextjs.md#submit-and-recover) with `jobs.runs.create("measure", { input, idempotencyKey })`. Save the owner, target, input and key durably before sending. Keep the read/run credential on the server. Save the run ID before returning 202. A lost reply can still mean a run started. Retry with the same key and input only if starting a run now is acceptable.
+2. With permission to deploy, follow the [CLI guide](https://primitivesystems.dev/docs/cli) from the staged folder using `jobs/measure.ts`. Review the fresh deployment preview, target, files, settings and cost. Applying uploads code and sets the active version. Stop if the name is taken. Keep the deployed version ID and bundle digest. Wait to start a run.
+3. **Choose one way to submit.** Each path saves its own key. Sending the same input through a second path can start another billable run.
+
+   - **Next.js forecast** — [Save the trial](FORECAST.md#save-the-trial) in the app’s shared database.
+   - **Another staged calculation** — [Compare a hosted run](#did-the-deployed-calculation-match) with its saved local answer.
+   - **Your own integration** — use the [server-side submission pattern](../../docs/nextjs.md#submit-and-recover). Save the owner, target, input and idempotency key durably. Keep the read/run credential on the server. Only after approval to spend, call `jobs.runs.create("measure", { input, idempotencyKey })` and save the run ID before returning 202.
 
 ### Did the deployed calculation match?
+
+**Already submitted from your app or the CLI?** Check that run ID with read access. The helpers below can’t adopt an existing run. If you lost the reply, keep the original owner, target, input and key for reconciliation. Skip `prepare` and `submit` while the outcome is unknown.
 
 For a Next.js app, [save a forecast and check it after a restart](FORECAST.md).
 The route uses a shared database and returns the original counts only after a match.

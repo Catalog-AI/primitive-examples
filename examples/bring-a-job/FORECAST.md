@@ -8,14 +8,18 @@ Keep the completed `demo-1` request. The forecast instructions stage it as
 and keep the preview folder printed by the command. Stop here for a local comparison.
 
 To continue, use a separately approved, unchanged deployment in a development
-project. Use Node 24.24+ on 24.x and install `@primitivesystemsdev/sdk@0.2.3`
+project. Follow steps 1 and 2 of [Connect the app](README.md#connect-the-app),
+then use **Save the trial** below for your only submission.
+Use Node 24.24+ on 24.x and install `@primitivesystemsdev/sdk@0.2.3`
 in the server app. Its `runs.snapshot` method checks one run against fresh evidence.
 
 ## Save the trial
 
+If you already submitted this forecast from the CLI or your app, [check that run](README.md#did-the-deployed-calculation-match) and stop here. Preparing a new trial gives it a separate key. Submitting it can incur a second charge.
+
 1. Copy [forecast-route.ts](forecast-route.ts), [hosted.mjs](hosted.mjs) and [hosted.d.mts](hosted.d.mts) into a server-only folder. Keep [check-job-input.mjs](../check-job-input.mjs) one directory above it.
 2. Apply [forecast.sql](forecast.sql) once to a private PostgreSQL database shared by the app instances. For example, pass `(sql, values) => pool.query(sql, values)` with a PostgreSQL pool. Use one committed statement per call, exact text comparisons and no parameter logging. Do not wrap submission in a larger transaction. The claim must survive a process exit before the network reply. Local serverless disk will not do that.
-3. In a trusted server task, authorize the owner and persist one stable app request ID. Use the same identifiers and reviewed target on every instance. Keep four private inputs. Read `sample.json` as a Buffer for `originalBytes`. Parse `comparison.json`, the checked deployment `preview.json` and the output of `node first-job/worker.mjs result demo-1` as JSON. Preserve key order in `savedResult`.
+3. In a trusted server task, authorize the owner and persist one stable app request ID. Use the same identifiers and reviewed target on every instance. Keep four private inputs. Read `sample.json` as a Buffer for `originalBytes`. Parse `comparison.json`, the offline `preview.json` from the bundle check and the output of `node first-job/worker.mjs result demo-1` as JSON. Preserve key order in `savedResult`.
 
 ```ts
 import { forecastTrial } from "@/server/bring-a-job/forecast-route"
@@ -26,7 +30,9 @@ const review = await trial.prepare({ originalBytes, savedResult, comparison, pre
 
 Use the [target fields and approval checks](README.md#did-the-deployed-calculation-match). An app request ID can contain 1–64 letters, digits, underscores or hyphens and must begin with a letter or digit. The database stores the answer and receipt as text so the JSON key order survives. Protect both columns. Never put a key or secret in the answer. Preparation is local to your app and database.
 
-Only after a separate spending approval for `review.reviewSha256`, recreate the trial and call `await trial.submit(runKey, approvedSha256, originalBytes)` with server-side read and run access. This can incur a charge. Use the original app request ID to check the result even if the caller misses that reply.
+Only after a separate spending approval for `review.reviewSha256`, recreate the trial and call `await trial.submit(runKey, approvedSha256, originalBytes)` with server-side read and run access. This can incur a charge. Keep the original owner, app request ID, target, approval, database row and four private inputs.
+
+After a lost reply or restart, use that same app request ID with the [read-only route](#mount-a-read-only-route). Preparing a new ID won’t recover the first run.
 
 ## Mount a read-only route
 
