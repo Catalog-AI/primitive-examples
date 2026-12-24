@@ -4,15 +4,15 @@ Save a job, close the terminal and read the result after a separate worker finis
 
 - **App and worker on one machine with persistent disk?** Try the local SQLite worker below. No account required.
 - **Using FastAPI?** [Start with a working app](https://github.com/primitivesystemsdev/fastapi-background-worker), [add a worker to your app](python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app) or [keep the Full Stack FastAPI Template’s sign-in](python/first_worker/full-stack-fastapi.md).
-- **Serverless app?** A [hosted TypeScript job](https://primitivesystems.dev/) can run a self-contained calculation after the request ends. It has no outbound network access.
+- **Serverless app?** [Compare a TypeScript job with a saved local result](docs/first-worker.md#take-the-finished-calculation-to-a-serverless-app) before deploying. A [hosted job](https://primitivesystems.dev/) runs after the request ends with no outbound network access.
 - **Already have a worker?** Keep it if it meets your deadline. [Compare runtimes](docs/compare.md) if the job needs a database connection, external API or native binary.
 
 ## Run your first background job
 
-Start in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. This downloads [first-worker 0.12.0](examples/first-worker-package/README.md) and creates an [editable invoice example](docs/first-worker.md#start-without-a-function). [Coding agents should ask first](AGENTS.md).
+Start in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. This downloads [first-worker 0.13.0](examples/first-worker-package/README.md) and creates an [editable invoice example](docs/first-worker.md#start-without-a-function). [Coding agents should ask first](AGENTS.md).
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.12.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.13.0 --init --example &&
 cd invoice-worker &&
 pwd
 ```
@@ -64,7 +64,7 @@ In a pnpm workspace, [start in the package that owns your function](docs/first-w
 | tRPC | [Check a lost mutation reply and handle a conflict in the same HTTP batch](examples/invoice-trpc/README.md) |
 | Node API | [Return 202 and check the owner](examples/invoice-job/route.md) · [Try it with curl](examples/invoice-http/README.md) · [Generate a client](examples/invoice-openapi/README.md#generate-a-typescript-client) |
 | Vike with Hono | [Stop the dev server after HTTP 202 and finish the invoice in a worker](examples/invoice-vike/README.md) |
-| Self-hosted Next.js | [Use an App Router session](https://github.com/primitivesystemsdev/nextjs-background-jobs/tree/c3c104214c82f97165c008e2fe5c8ee23f46aa96/invoice/next) or [start a private export](https://github.com/primitivesystemsdev/nextjs-background-jobs) |
+| Self-hosted Next.js | [Use an App Router session](https://github.com/primitivesystemsdev/nextjs-background-jobs/tree/252a358b18f5346c09556f6f464fc6f1e6b8592c/invoice/next) or [start a private export](https://github.com/primitivesystemsdev/nextjs-background-jobs) |
 | Django Tasks | [Run a saved invoice calculation after commit](python/django_invoice/README.md) · [Add a named backend alongside your current one](python/django_invoice/README.md#connect-an-existing-development-project) |
 | FastAPI | [Add a worker to a signed-in app](python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app) · [Verify the wheel](python/first_worker/README.md#start-from-one-verified-wheel) · [Create an editable Python worker](python/first_worker/README.md#create-an-editable-project) |
 | New project | [Clone the Node template](https://github.com/primitivesystemsdev/node-background-worker) · [Use shadcn](examples/own-function/README.md#install-the-report-in-an-existing-app) · [Install an agent guide](docs/plugins.md#build-a-first-csv-export-worker) |

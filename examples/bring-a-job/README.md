@@ -22,6 +22,18 @@ node first-job/worker.mjs request sample-1 < sample.json &&
 node first-job/worker.mjs work-next --id sample-1
 ```
 
+## Check the entry
+
+If the local calculation uses a helper file or package, staging only copies the entry. From the app root, you can check a named export for static imports and re-exports without running your source. This optional step uses Node’s experimental VM modules.
+
+```sh
+node --experimental-vm-modules "$bring/check-entry.mjs"
+```
+
+With no argument this reads `first-job/job.json` and checks the recorded source digest. Before creating a worker you can pass `./src/report.ts#buildReport` instead. A successful link says nothing about dynamic imports, `require()`, whether the export is callable or what it does. Review the source. If it depends on runtime imports, keep the existing queue intact and try the self-contained calculation in a new project.
+
+## Stage and compare
+
 Replace `sample-1`, `measure` and `sample.json` with your completed ID, an unused job name and the original synthetic JSON file. Use a lowercase letter followed by up to 30 lowercase letters, digits or hyphens. The name `calculation` is reserved for your source file. The worker needs the read-only `confirm` command. Keep its original state folder mounted if you use separate state.
 
 ```sh

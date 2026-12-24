@@ -2,6 +2,22 @@
 
 Use a small, non-sensitive input to generate a private file. Keep the owner check in the web app. A worker that has to reach a live database or third-party service cannot do that here.
 
+## Choose where to start
+
+- **New to workers?** [Run the offline exercise](#try-a-first-worker-without-npm). It needs no account and deploys nothing.
+- **App and worker share a private disk that survives restarts?** Keep a [server-local worker](../examples/first-worker-package/README.md#leave-the-worker-running). A laptop or VPS can work.
+- **Host discards local files?** [Try the private CSV app locally](#try-the-private-csv-app-locally), then [check the cost](#check-cost-before-deployment) before using the [hosted submission pattern](#submit-and-recover).
+
+### Check a calculation you already have
+
+Before building the Next.js adapter, [compare your saved result with a staged job](first-worker.md#take-the-finished-calculation-to-a-serverless-app). With first-worker 0.13.0, this runs on your machine without an account or a paid run. The built-in CSV example won't work here. You need
+
+- a succeeded request in the normal `first-job/` directory, made by a worker you trust
+- a named export from one self-contained `.ts` file, unchanged since that request and free of imports and I/O
+- the exact input bytes from that request, as a flat JSON object of synthetic data
+
+Read the staged files before comparing, because the comparison runs them with your permissions. A match covers one input on your machine. Hosted behavior, access and cost still need their own checks. Before deploying, tighten the input schema and test valid and invalid inputs. Use your job's name, input, timeout and attempt limit in the estimate and submission examples below.
+
 ## Try a first worker without npm
 
 In a separate checkout of the [Next.js starter](https://github.com/primitivesystemsdev/nextjs-background-jobs#try-the-worker-offline), review `first-export.mjs`. From that starter’s root with Node 24.20+ on the 24.x line, try the offline exercise.
