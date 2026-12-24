@@ -34,7 +34,8 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           its ID to --stage-job. The .mts invoice cannot be staged.
   --init --from ./src/report.ts#buildReport
           Create first-job for your trusted .ts, .mts or .mjs function.
-          Review your code before running preview or work-next. Both import it.
+          Review your code first. check-module imports it without calling
+          the function. preview and work-next run the function.
           Request a job from Node with first-job/client.mjs.
           On macOS or Linux, keep picking up requests in the foreground
           with node first-job/worker.mjs serve after reviewing your code.
@@ -177,9 +178,14 @@ Keep a separate volume per job and environment.
 
 async function installFunction(spec, directory, separate) {
   const hint = await writeFunction(process.cwd(), spec, directory, functionGuide(directory, separate), separate);
-  console.log(`Created ${directory}. Review job.json and your code before running preview or work-next.${hint}
+  console.log(`Created ${directory}. Review ${directory}/job.json, your code and its imports first.${hint}
 Keep the app and ${directory} on one private disk that survives restarts.
-A serverless app's disk is disposable and can lose the queue.${separate ? "\n" + stateSetup(directory) : ""}
+A serverless app's disk is disposable and can lose the queue.
+
+Before your first save, run node ${directory}/worker.mjs check-module
+in the worker environment. It runs top-level code with your permissions,
+without calling the function or opening the queue. Stop unless you see
+{"status":"loaded"} and the command succeeds.${separate ? "\n" + stateSetup(directory) : ""}
 
 Use a small, synthetic input. Use a new ID throughout if the input changes.
 Run these commands together from this directory.

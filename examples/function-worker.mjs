@@ -1,4 +1,4 @@
-// Copied beside job.json by --init --from. Only preview and work-next import your code.
+// Copied beside job.json by --init --from. Only check-module, preview and work-next import your code.
 // Use one trusted local project and a pure function. See the generated README.
 import { hash } from "node:crypto";
 import { lstatSync, readFileSync, statSync, writeFileSync, writeSync } from "node:fs";
@@ -55,7 +55,7 @@ function revisionCommand(separate) {
   return "--init --from FILE#EXPORT --name LABEL" + (separate ? " --separate-state" : "");
 }
 
-// Only preview and work-next load the entry. A .ts file can also be valid CommonJS.
+// A .ts file can also be valid CommonJS.
 export function moduleHint(spec, separate = false) {
   if (!spec.includes(".ts#")) return "";
   return '\nIf your .ts file uses ESM exports and its nearest package.json sets "type": "commonjs",\n' +
@@ -165,10 +165,9 @@ function checkNewRequest(config) {
   }
 }
 
-async function calculate(config, input) {
+async function loadFunction(config) {
   const entry = reviewedEntry(config);
-  // The caller explicitly runs preview or work-next. This is normal Node execution
-  // with the caller's permissions. Never run a module you don't trust.
+  // Import runs top-level code with the caller's permissions, even for check-module.
   let module;
   try {
     module = await import(pathToFileURL(entry.path).href);
@@ -181,6 +180,11 @@ async function calculate(config, input) {
   }
   const fn = module[entry.name];
   if (typeof fn !== "function") throw new Problem("The selected export must be a function.");
+  return { fn };
+}
+
+async function calculate(config, input) {
+  const { fn } = await loadFunction(config);
   const value = await fn(parseJobInput(Buffer.from(input)));
   const result = JSON.stringify(value);
   if (result === undefined || Buffer.byteLength(result) > 262144 ||
@@ -193,11 +197,13 @@ async function calculate(config, input) {
   return result;
 }
 
-// Only the explicit preview command uses these process handlers. A valid
-// sample and an unchanged entry are required before importing app code.
-async function preview() {
-  const input = await readInput("preview");
-  const report = (reason) => writeSync(2, `${reason}\nPreview saved no request.\n`);
+// Both explicit checks import the pinned module without opening the queue.
+// Only preview takes input and calls the function.
+async function preview(action) {
+  const check = action === "check-module";
+  const input = check ? null : await readInput("preview");
+  const label = check ? "Module check" : "Preview";
+  const report = (reason) => writeSync(2, `${reason}\n${label} saved no request.\n`);
   const stop = (reason) => {
     report(reason);
     process.exit(1);
@@ -223,9 +229,15 @@ async function preview() {
     }
   });
   try {
-    result = await calculate(readConfig(), input);
+    if (check) {
+      await loadFunction(readConfig());
+      result = JSON.stringify({ status: "loaded" });
+    } else {
+      result = await calculate(readConfig(), input);
+    }
   } catch (error) {
     stop(error instanceof Problem ? error.previewMessage :
+      check ? "Could not check the module. Check the entry file and job.json." :
       "Could not calculate a result. Check the entry file, function and input fields.");
   }
 }
@@ -322,7 +334,7 @@ async function run(args) {
   const withId = next || pending ? args.length === 3 && args[1] === (next ? "--id" : "--after") :
     args.length === 2 && (request || confirm || action === "status" || action === "result");
   if (!withoutId && !(withId && safeId.test(id))) {
-    throw new Problem("Use preview < sample.json (runs your code), work-next [--id ID], pending [--after ID], summary, request ID < sample.json, confirm ID < sample.json (read-only match check), status ID, result ID or serve [--timeout-ms N].");
+    throw new Problem("Use check-module (imports your code), preview < sample.json (runs your code), work-next [--id ID], pending [--after ID], summary, request ID < sample.json, confirm ID < sample.json (read-only match check), status ID, result ID or serve [--timeout-ms N].");
   }
   let config;
   try {
@@ -439,9 +451,11 @@ if (import.meta.main) {
     const runtimeError = workerRuntimeError();
     if (runtimeError) throw new Problem(runtimeError);
     const args = process.argv.slice(2);
-    if (args[0] === "preview") {
-      if (args.length !== 1) throw new Problem("Use preview < sample.json without other arguments.");
-      await preview();
+    if (args[0] === "preview" || args[0] === "check-module") {
+      if (args.length !== 1) throw new Problem(args[0] === "preview"
+        ? "Use preview < sample.json without other arguments."
+        : "Use check-module without other arguments.");
+      await preview(args[0]);
     } else if (args[0] === "serve") {
       // The loop starts this file again with work-next, one child at a time.
       const { serveInstalled } = await import("./_serve.mjs");
