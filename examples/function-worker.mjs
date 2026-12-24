@@ -289,8 +289,8 @@ function requireBinding(db, binding) {
   }
 }
 
-// Verify one complete row before reporting either a match or a conflict.
-function confirmReceipt(db, id, input, binding, separate) {
+// Keep the receipt and the row together. Never pick up or return a different row by ID.
+function checkSaved(db, id, binding, separate) {
   const rows = db.prepare("SELECT id, binding, input, result, sha256 FROM requests WHERE id = ? LIMIT 2").all(id);
   const [saved] = rows;
   if (!saved) throw new Problem("No saved request has this ID.");
@@ -313,8 +313,7 @@ function confirmReceipt(db, id, input, binding, separate) {
         JSON.stringify(JSON.parse(result)) !== result))) {
     throw new Problem("Inconsistent queue. Could not confirm this request.");
   }
-  const status = receipt(saved);
-  return saved.input === input && saved.binding === binding ? status : { id, status: "conflict" };
+  return { row: saved, proof: receipt(saved) };
 }
 
 async function run(args) {
@@ -327,14 +326,19 @@ async function run(args) {
   // a mismatch as JSON with exit code 0 so the client never has to read stderr.
   const checked = action === "request-checked";
   const request = checked || action === "request";
-  // Compare stdin with a saved request. Never save, replay or check the current source.
+  const workChecked = action === "work-checked";
+  const resultChecked = action === "result-checked";
   const confirm = action === "confirm";
+  const compare = confirm || workChecked || resultChecked;
   const id = args[next || pending ? 2 : 1];
   const withoutId = args.length === 1 && (next || pending || summary || prepare);
   const withId = next || pending ? args.length === 3 && args[1] === (next ? "--id" : "--after") :
-    args.length === 2 && (request || confirm || action === "status" || action === "result");
+    args.length === 2 && (request || compare || action === "status" || action === "result");
   if (!withoutId && !(withId && safeId.test(id))) {
-    throw new Problem("Use check-module (imports your code), preview < sample.json (runs your code), work-next [--id ID [--timeout-ms N]], pending [--after ID], summary, request ID < sample.json, confirm ID < sample.json (read-only match check), status ID, result ID or serve [--timeout-ms N].");
+    if (resultChecked || workChecked) {
+      throw new Problem("Use " + action + " ID < original.json with the saved ID and the exact original input bytes.");
+    }
+    throw new Problem("Use check-module (imports your code), preview < sample.json (runs your code), work-next [--id ID [--timeout-ms N]], pending [--after ID], summary, request ID < sample.json, confirm ID < sample.json (read-only match check), work-checked ID < sample.json, result-checked ID < sample.json, status ID, result ID or serve [--timeout-ms N].");
   }
   let config;
   try {
@@ -346,8 +350,8 @@ async function run(args) {
   }
   const separate = config?.state === "separate";
   const binding = JSON.stringify(config);
-  const input = (request || confirm) ? await readInput(action) : null;
-  const readOnly = confirm || action === "status" || action === "result" || pending || summary;
+  const input = (request || compare) ? await readInput(action) : null;
+  const readOnly = confirm || resultChecked || action === "status" || action === "result" || pending || summary;
   const path = queuePath(separate);
   if (prepare) {
     if (!separate) throw new Problem("prepare-state requires a worker generated with --separate-state.");
@@ -362,13 +366,16 @@ async function run(args) {
     if (id) throw new Problem("No saved request has this ID.");
     return { ids: [], more: false };
   }
+  if (workChecked && !inspect(path)?.isFile()) {
+    throw new Problem("Missing queue. Return to the original worker directory and disk.");
+  }
   // Avoid creating even an empty queue when the very first request is stale.
   const newDatabase = request && !statSync(path, { throwIfNoEntry: false });
   if (newDatabase) checkNewRequest(config);
   const db = new DatabaseSync(path, { readOnly, timeout: 5000 });
   try {
     if (separate) requireBinding(db, binding);
-    else if (!readOnly) db.exec(requestsSchema);
+    else if (!readOnly && !workChecked) db.exec(requestsSchema);
     if (summary) {
       // Count one snapshot. Every row must have either both result fields or neither.
       const totals = db.prepare(`SELECT
@@ -387,7 +394,22 @@ async function run(args) {
         .all(after.rowid);
       return { ids: rows.slice(0, 20).map(row => row.id), more: rows.length > 20 };
     }
-    if (confirm) return confirmReceipt(db, id, input, binding, separate);
+    let selected;
+    if (compare) {
+      const { row, proof } = checkSaved(db, id, binding, separate);
+      if (row.input !== input || row.binding !== binding) {
+        if (confirm) return { id, status: "conflict" };
+        throw new Problem("This ID was saved with different input bytes or another job definition. " +
+          "Use the original input file and the worker that saved it.");
+      }
+      if (confirm) return proof;
+      if (resultChecked) {
+        if (proof.status !== "succeeded") throw new Problem("The request is still pending.");
+        return JSON.parse(row.result);
+      }
+      if (proof.status === "succeeded") return proof;
+      selected = row;
+    }
     const get = db.prepare("SELECT * FROM requests WHERE id = ?");
     if (request) {
       // A replay must still recover its receipt when the source has moved.
@@ -405,9 +427,9 @@ async function run(args) {
       }
       return receipt(saved);
     }
-    if (next) {
-      const row = id ? get.get(id) :
-        db.prepare("SELECT * FROM requests WHERE result IS NULL ORDER BY rowid LIMIT 1").get();
+    if (next || workChecked) {
+      const row = selected ?? (id ? get.get(id) :
+        db.prepare("SELECT * FROM requests WHERE result IS NULL ORDER BY rowid LIMIT 1").get());
       // A chosen ID is never idle. It is missing, already completed or pending.
       if (id && (!row || row.result !== null)) return receipt(row);
       if (!row) return { status: "idle" };
@@ -430,9 +452,12 @@ async function run(args) {
       } finally {
         process.off("exit", earlyExit);
       }
-      db.prepare("UPDATE requests SET result = ?, sha256 = ? WHERE id = ? AND result IS NULL")
-        .run(result, digest(result), row.id);
+      db.prepare("UPDATE requests SET result = ?, sha256 = ? WHERE id = ? AND result IS NULL AND binding = ? AND input = ?")
+        .run(result, digest(result), row.id, row.binding, row.input);
       const saved = get.get(row.id);
+      if (!saved || saved.input !== row.input || saved.binding !== row.binding) {
+        throw new Problem("The request changed while the calculation ran. Check the original queue.");
+      }
       if (saved.result !== result) throw new Problem("Workers returned different results for the same request.");
       return receipt(saved);
     }

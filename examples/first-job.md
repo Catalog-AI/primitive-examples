@@ -149,6 +149,15 @@ Read the JSON `status` before continuing. A comparison can succeed even when the
 - `conflict` means the saved input or job definition differs. Stop. The command exits successfully because the comparison finished.
 - A failed command gives no confirmation. Check the queue location, its original files and the receipt before deciding whether to retry. A missing queue can make a new submission look like the first one.
 
+To pick up only the saved request for this file, run the following from the same app root with no other worker active. For a completed request, use the second line alone.
+
+```sh
+node first-job/worker.mjs work-checked demo-1 < sample.json &&
+  node first-job/worker.mjs result-checked demo-1 < sample.json
+```
+
+The first line checks the stored input and job definition before running the function. A completed match returns its receipt without running again. The second line reads the matching JSON. A mismatch, missing ID or pending result stops the corresponding command with a nonzero exit. Neither command submits work. Keep the original queue and worker path. Different queues can have the same ID and input. These commands require a worker generated with 0.20.0 or later.
+
 From Node, import `readJobStatusChecked` from `./first-job/client.mjs` and call `await readJobStatusChecked(id, bytes)`. It opens SQLite for reading and never runs the function. Only an `ok` reply confirms the match. For `unknown`, stop and investigate. Keep older workers with their own queues.
 
 ## Keep a worker running

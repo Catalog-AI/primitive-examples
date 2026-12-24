@@ -54,6 +54,9 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           Use pending for IDs or status ID for one request.
           After a lost reply, confirm ID < sample.json checks the original
           bytes and definition without making a new request.
+          With the original queue, work-checked ID < sample.json
+          runs only a matching pending request. result-checked ID < sample.json
+          prints a matching saved result. Both fail on a mismatch.
           Append --name v2 to create a separate first-job-v2 directory.
           Use 1-32 lowercase letters, digits or hyphens. Start with a letter or digit.
   --separate-state

@@ -2,6 +2,7 @@
 // code directory stands in for a volume. These tests don't start Docker.
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
+import { hash } from "node:crypto";
 import { once } from "node:events";
 import { appendFileSync, chmodSync, existsSync, mkdtempSync, readFileSync, readdirSync, mkdirSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -400,3 +401,109 @@ test("prepare-state never converts the default layout", (t) => {
   assert.match(r.stderr, /requires a worker generated with --separate-state/);
   assert.equal(existsSync(join(app, "first-job", "requests.sqlite")), false);
 });
+
+for (const layout of [[], [flag]]) {
+  const label = layout[0] ?? "inline state";
+  test(`result-checked returns only a matching completed result, ${label}`, (t) => {
+    const app = tempApp(t);
+    writeFileSync(join(app, "job.mjs"), "export const total = ([value]) => value;\n");
+    install(app, ...from, ...layout);
+    const job = join(app, "first-job");
+    const folder = layout.length ? join(job, "state") : job;
+    const path = join(folder, "requests.sqlite");
+    const run = (stdin, ...args) => node(app, [join(job, "worker.mjs"), ...args], stdin);
+    const snapshot = () => readdirSync(folder).filter((name) => name.startsWith("requests.sqlite"))
+      .map((name) => [name, readFileSync(join(folder, name))]);
+    // Without an expected value, the read must fail and reveal nothing.
+    const read = (stdin, args, expected) => {
+      const before = snapshot();
+      const reply = run(stdin, "result-checked", ...args);
+      if (expected === undefined) {
+        assert.ok(reply.status > 0, `Expected a nonzero exit, got ${reply.status}`);
+        assert.equal(reply.stdout, "");
+        assert.doesNotMatch(reply.stderr, /PRIVATE/);
+      } else assert.equal(ok(reply), expected + "\n");
+      assert.deepEqual(snapshot(), before);
+    };
+    const original = '[false,"PRIVATE"]';
+    read(original, ["no"]);
+    if (layout.length) prepare(app);
+
+    const report = '{"b":"PRIVATE é","a":[0]}';
+    for (const [id, stdin, expected] of [
+      ["no", original, "false"], ["none", '[null,"PRIVATE"]', "null"], ["report", `[${report}]`, report],
+    ]) {
+      ok(run(stdin, "request", id));
+      read(stdin, [id]);
+      ok(run(undefined, "work-next", "--id", id));
+      read(stdin, [id], expected);
+    }
+
+    // Different bytes are refused even when they produce the same result.
+    for (const stdin of ['[false, "PRIVATE"]', original + "\n", '[false,"PRIVATE"',
+      Buffer.from('[false,"PRIVATE\xff"]', "latin1")]) read(stdin, ["no"]);
+    for (const args of [["missing"], [], ["bad/PRIVATE"], ["no", "extra"]]) read(original, args);
+
+    const saved = readFileSync(path);
+    for (const change of [
+      `result = '"PRIVATE"'`,
+      `result = 'PRIVATE', sha256 = '${hash("sha256", "PRIVATE")}'`,
+      "binding = json_set(binding, '$.spec', './other.mjs#total')",
+      "binding = 'PRIVATE'",
+    ]) {
+      const db = new DatabaseSync(path);
+      try { db.exec(`UPDATE requests SET ${change} WHERE id = 'no'`); } finally { db.close(); }
+      read(original, ["no"]);
+      writeFileSync(path, saved);
+    }
+    const file = join(job, "job.json");
+    const config = readFileSync(file, "utf8");
+    writeFileSync(file, JSON.stringify({ ...JSON.parse(config), sha256: "0".repeat(64) }));
+    read(original, ["no"]);
+    writeFileSync(file, config);
+
+    // The saved result stays readable without the module.
+    rmSync(join(app, "job.mjs"));
+    for (let i = 0; i < 2; i++) read(original, ["no"], "false");
+  });
+
+  test("work-checked leaves a mismatched request alone, " + label, (t) => {
+    const app = tempApp(t);
+    const marker = join(app, "ran");
+    const source = 'import { appendFileSync } from "node:fs";\n' +
+      'appendFileSync(new URL("./ran", import.meta.url), "x");\n' +
+      'export const total = values => values[0];\n';
+    writeFileSync(join(app, "job.mjs"), source);
+    install(app, ...from, ...layout);
+    const folder = join(app, "first-job", layout.length ? "state" : "");
+    const path = join(folder, "requests.sqlite");
+    const run = (stdin, ...args) => node(app, [join(app, "first-job/worker.mjs"), ...args], stdin);
+    const pick = (stdin, id = "today") => run(stdin, "work-checked", id);
+    const refused = (r) => {
+      assert.equal(r.status, 1);
+      assert.equal(r.stdout, "");
+      assert.doesNotMatch(r.stderr, /PRIVATE/);
+      assert.equal(existsSync(marker), false);
+    };
+    refused(pick(input));
+    assert.equal(existsSync(path), false);
+    if (layout.length) prepare(app);
+    ok(run(input, "request", "older"));
+    ok(run(input, "request", "today"));
+    const before = readFileSync(path);
+    refused(pick(input, "absent"));
+    refused(pick(input + "\n"));
+    refused(pick('["PRIVATE"]'));
+    refused(run(input, "work-checked"));
+    refused(run(input, "work-checked", "today", "other"));
+    assert.deepEqual(readFileSync(path), before);
+    const receipt = JSON.parse(ok(pick(input)));
+    assert.equal(receipt.status, "succeeded");
+    assert.equal(receipt.id, "today");
+    assert.equal(ok(run(input, "result-checked", "today")), "50\n");
+    assert.deepEqual(JSON.parse(ok(pick(input))), receipt);
+    assert.equal(readFileSync(marker, "utf8"), "x");
+    assert.equal(JSON.parse(ok(run(undefined, "status", "older"))).status, "pending");
+    assert.equal(pick(input + "\n").status, 1);
+  });
+}

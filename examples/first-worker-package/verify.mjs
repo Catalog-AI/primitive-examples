@@ -203,7 +203,9 @@ try {
   assertNoQueue("The route test saved to the real queue");
   // Preview the packaged example without saving a request or advancing a pending one.
   const sample = readFileSync(join(app, "sample.json"));
-  const example = (args, input) => execFileSync(process.execPath, args, { cwd: app, env, timeout: 10000, input });
+  const example = (args, input) => execFileSync(process.execPath, args, {
+    cwd: app, env, timeout: 10000, input, stdio: "pipe",
+  });
   const report = '{"count":3,"total":250}';
   const preview = () => assert.equal(example([job, "preview"], sample).toString(), report + "\n");
   preview();
@@ -217,8 +219,12 @@ try {
   assert.deepEqual(JSON.parse(example([job, "request", "demo-1"], sample)), { id: "demo-1", status: "pending" });
   // After a lost reply, check the original bytes. Checking should leave one pending job.
   const confirmed = (id, input) => JSON.parse(example([job, "confirm", id], input));
+  const checkedResult = (id, input) => example([job, "result-checked", id], input);
+  const checkedWork = input => JSON.parse(example([job, "work-checked", "demo-1"], input));
   const changed = Buffer.concat([sample, Buffer.from("\n")]);
   assert.deepEqual(confirmed("demo-1", sample), { id: "demo-1", status: "pending" });
+  assert.throws(() => checkedResult("demo-1", sample), noCounts);
+  assert.throws(() => checkedWork(changed), noCounts);
   assert.deepEqual(confirmed("demo-1", changed), { id: "demo-1", status: "conflict" });
   assert.throws(() => confirmed("absent", sample),
     error => noCounts(error) && error.stderr.toString().includes("No saved request has this ID."));
@@ -226,8 +232,13 @@ try {
   assert.deepEqual(JSON.parse(example([job, "pending"])), { ids: ["demo-1"], more: false });
   assert.deepEqual(summary(app, job), { pending: 1, completed: 0 });
   const built = { id: "demo-1", status: "succeeded", bytes: 23, sha256: hash("sha256", report) };
-  assert.deepEqual(JSON.parse(example([job, "work-next"])), built);
+  assert.deepEqual(checkedWork(sample), built);
+  assert.deepEqual(checkedWork(sample), built);
+  assert.deepEqual(JSON.parse(example([job, "work-next"])), { status: "idle" });
   assert.deepEqual(confirmed("demo-1", sample), built);
+  assert.equal(checkedResult("demo-1", sample).toString(), report + "\n");
+  assert.throws(() => checkedResult("demo-1", changed), noCounts);
+  assert.throws(() => checkedResult("absent", sample), noCounts);
   assert.deepEqual(summary(app, job), { pending: 0, completed: 1 });
   assert.equal(example([job, "result", "demo-1"]).toString(), report + "\n");
   assert.deepEqual(JSON.parse(example(["--input-type=module", "-e", `import { readJobStatus } from "./first-job/client.mjs";
