@@ -2,7 +2,7 @@
 
 For a single install, [add the report directly from GitHub](../examples/own-function/README.md#install-the-report-in-an-existing-app). To let teammates and the [shadcn MCP server](https://ui.shadcn.com/docs/mcp) find both examples by description later, configure a project alias.
 
-Use the direct install for [two worker routes in one app](../examples/own-function/INSTALL.md#add-a-second-job-without-replacing-the-first) or [continuous pickup](../examples/own-function/README.md#keep-a-worker-running-in-a-terminal). The alias below installs the original 1.0.0 release.
+Use the direct install for [checking a lost reply](../examples/own-function/README.md#lost-the-save-reply), [two worker routes in one app](../examples/own-function/INSTALL.md#add-a-second-job-without-replacing-the-first) or [continuous pickup](../examples/own-function/README.md#keep-a-worker-running-in-a-terminal). The alias below installs the original 1.0.0 release.
 
 ## Let this project search both examples
 
