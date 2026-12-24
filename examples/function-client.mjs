@@ -18,16 +18,23 @@ const failed = (outcome) => ({ ok: false, outcome });
 // Save one request. Only replay with the same ID and identical bytes.
 // A status lookup alone cannot tell you which bytes were saved for an ID.
 export async function requestJob(id, input, options) {
-  return submit("request", id, input, options);
+  return withInput("request", id, input, options);
 }
 
 // Like requestJob, but returns the outcome "conflict" when the worker confirms that this
 // ID was saved with different bytes or a different job definition. Any doubt stays "unknown".
 export async function requestJobChecked(id, input, options) {
-  return submit("request-checked", id, input, options);
+  return withInput("request-checked", id, input, options);
 }
 
-function submit(action, id, input, options) {
+// After a lost reply, confirm that an ID was saved with these exact bytes and this job
+// definition before reading its result. This never saves or replays a request.
+// "conflict" is a confirmed mismatch. A missing ID or unreadable queue is "unknown".
+export async function readJobStatusChecked(id, input, options) {
+  return withInput("confirm", id, input, options);
+}
+
+function withInput(action, id, input, options) {
   if (!(input instanceof Uint8Array) || !input.length || input.length > maxBytes) {
     return failed("not_started");
   }
@@ -77,7 +84,9 @@ function runWorker(action, id, input, options, saved) {
         windowsHide: true,
       }, (error, stdout) => {
         if (error) return resolve(failed("unknown"));
-        if (action === "request-checked" && isConflict(stdout, id)) return resolve(failed("conflict"));
+        if ((action === "request-checked" || action === "confirm") && isConflict(stdout, id)) {
+          return resolve(failed("conflict"));
+        }
         resolve(saved ? readValue(stdout, saved) : readReceipt(stdout, id));
       });
       // A worker can reject the request before reading stdin. Trust only a successful reply.
