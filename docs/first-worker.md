@@ -326,6 +326,8 @@ After a failure, check that you are using the original `first-job/requests.sqlit
 
 From Node, authorize the caller and use `const reply = await readJobStatusChecked(id, bytes)` from `./first-job/client.mjs`. Continue only if `reply.ok` is true. Here a conflict is `{ ok: false, outcome: "conflict" }`. Stop on that or `unknown`. [See the complete check](../examples/first-worker-package/README.md#did-my-request-save).
 
+Does your app already store the approved input? [Check a report after the browser closes](../examples/own-function/README.md#when-the-input-already-lives-on-your-server). The GET handler looks up the original bytes on the server and checks access again before showing the result.
+
 Older workers have no `confirm`, and installing a newer CLI doesn't add it. A new worker has its own queue, so it can't check the old one. Repeating the exact request in the original queue returns a saved receipt, but saves the job if the first request never arrived. If you can't accept that, stop.
 
 ### Queue it from your server
