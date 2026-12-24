@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -189,6 +189,8 @@ test("--help and bad arguments do not start the exercise", (t) => {
     assert.equal(result.stdout, "");
     assert.match(result.stderr, /^Unexpected arguments/);
     assert.match(result.stderr, /Usage: primitive-first-worker/);
+    assert.match(result.stderr, /primitive-first-worker --help/);
+    assert.ok(Buffer.byteLength(result.stderr) < 1024);
   }
   assert.equal(existsSync(marker), false);
 });
@@ -221,12 +223,15 @@ test("a failed exercise reports no finding", (t) => {
   }
 });
 
-test("--init refuses a workspace redirect without writing to either directory", (t) => {
+test("--init and trial commands refuse a workspace redirect without writing to either directory", (t) => {
   const cwd = tempDir(t);
   const chosen = join(cwd, "reports");
   mkdirSync(chosen);
-  for (const args of [[], ["--example"]]) {
-    const result = spawnSync(process.execPath, [command, "--init", ...args], {
+  for (const args of [
+    ["--init"], ["--init", "--example"], ["--stage-job", "one", "quote", "out"],
+    ["--compare-job", "out"], ["--check-preview", "out", "local.json", "preview.json"],
+  ]) {
+    const result = spawnSync(process.execPath, [command, ...args], {
       cwd, encoding: "utf8", timeout: 10_000,
       env: { npm_lifecycle_event: "npx", INIT_CWD: chosen },
     });
@@ -236,6 +241,120 @@ test("--init refuses a workspace redirect without writing to either directory", 
   assert.deepEqual(readdirSync(cwd), ["reports"]);
   assert.deepEqual(readdirSync(chosen), []);
 });
+
+test("trial commands reject missing arguments, option mixing and extra operands before dispatch", (t) => {
+  const { script, log, marker } = withHostedMock(t);
+  const help = run(t, ["--help"], script).stdout;
+  assert.match(help, /--stage-job COMPLETED_ID JOB_NAME NEW_DIRECTORY < sample\.json/);
+  assert.match(help, /--compare-job DIRECTORY < sample\.json\n +Review/);
+  assert.match(help, /--check-preview DIRECTORY VALIDATE_JSON PREVIEW_JSON/);
+  for (const args of [
+    ["--stage-job"], ["--stage-job", "id", "name"], ["--stage-job", "id", "name", "--run-free-sample"],
+    ["--stage-job", "id", "name", "output", "--separate-state"], ["--init", "--from", "--stage-job"],
+    ["--compare-job"], ["--compare-job", ""], ["--compare-job", "--json"], ["--compare-job", "out", "extra"],
+    ["--check-preview", "out", "validate"], ["--check-preview", "--help", "a", "b"],
+    ["--check-preview", "out", "a", "b", "extra"],
+  ]) {
+    const child = run(t, args, script);
+    assert.equal(child.status, 2);
+    assert.equal(child.stdout, "");
+    assert.match(child.stderr, /^Unexpected arguments/);
+  }
+  assert.ok(!existsSync(log) && !existsSync(marker));
+});
+
+test("a trial forwards stdin, stdout, stderr and exit status without caller settings", (t) => {
+  const { script, log, marker } = withHostedMock(t);
+  const dir = join(dirname(script), "bring-a-job");
+  mkdirSync(dir);
+  writeFileSync(join(dir, "replay.mjs"), `import { readFileSync } from "node:fs";
+if (process.env.FIRST_WORKER_CANARY) throw new Error("unexpected setting");
+process.stdout.write(readFileSync(0));
+console.error(process.argv[2]);
+process.exitCode = 7;
+`);
+  const result = run(t, ["--compare-job", "trial files"], script, tmpdir(), "original bytes\n");
+  assert.equal(result.status, 7);
+  assert.equal(result.stdout, "original bytes\n");
+  assert.equal(result.stderr, "trial files\n");
+  assert.ok(!existsSync(log) && !existsSync(marker));
+});
+
+test("--stage-job refuses a linked app worker", { skip: process.platform === "win32" }, (t) => {
+  const cwd = tempDir(t);
+  const outside = tempDir(t);
+  for (const file of ["job.json", "check-job-input.mjs", "worker.mjs"]) writeFileSync(join(outside, file), "");
+  symlinkSync(outside, join(cwd, "first-job"));
+  const child = spawnSync(process.execPath, [command, "--stage-job", "one", "quote", "out"], {
+    cwd, env: {}, input: "{}", encoding: "utf8", timeout: 10_000,
+  });
+  assert.equal(child.status, 1);
+  assert.match(child.stderr, /trusted app root/);
+  assert.deepEqual(readdirSync(cwd), ["first-job"]);
+});
+
+for (const separate of [false, true]) {
+  test("a saved job reaches both offline previews" + (separate ? " with separate state" : ""), (t) => {
+    const cwd = realpathSync(tempDir(t));
+    const sample = '{"units":3}';
+    const invoke = (args, status = 0, input = sample) => {
+      const child = spawnSync(process.execPath, args, {
+        cwd, input, encoding: "utf8", timeout: 15_000,
+        env: { npm_lifecycle_event: "npx", INIT_CWD: cwd },
+      });
+      assert.equal(child.status, status, child.stderr);
+      if (status) assert.equal(child.stdout, "");
+      return status ? child.stderr : child.stdout;
+    };
+    // The marker makes an accidental import visible, even if the caller hides stdout.
+    writeFileSync(join(cwd, "report.ts"), `import { writeFileSync } from "node:fs";
+writeFileSync(new URL("./loaded", import.meta.url), "");
+export const report = (row: { units: number }) => row.units * 125;
+`);
+    const stage = [command, "--stage-job", "one", "quote", "trial files"];
+    const compare = [command, "--compare-job", "trial files"];
+    const check = [command, "--check-preview", "trial files", "local.json", "preview.json"];
+    const worker = "first-job/worker.mjs";
+    const dir = join(cwd, "trial files");
+    const db = join(cwd, "first-job", separate ? "state" : "", "requests.sqlite");
+    assert.match(invoke(stage, 1), /trusted app root/);
+    invoke([command, "--init", "--from", "./report.ts#report", ...(separate ? ["--separate-state"] : [])]);
+    if (separate) invoke([worker, "prepare-state"]);
+    invoke([worker, "request", "one"]);
+    assert.match(invoke(stage, 1), /Confirm a completed request/);
+    invoke([worker, "work-next", "--id", "one"]);
+    rmSync(join(cwd, "loaded"));
+    const saved = readFileSync(db);
+    assert.match(invoke(stage, 1, sample + "\n"), /Confirm a completed request/);
+    assert.equal(existsSync(dir), false);
+    assert.match(invoke(stage), /Staged jobs\/quote.ts locally/);
+    assert.match(invoke(stage, 1), /unused output path/);
+    assert.equal(existsSync(join(cwd, "loaded")), false);
+    invoke(compare, 1, sample + "\n");
+
+    const proof = JSON.parse(readFileSync(join(dir, "comparison.json")));
+    const files = ["quote.ts", "quote.json", "calculation.ts"].map((name, i) => ({
+      file: "jobs/" + name, bytes: statSync(join(dir, "jobs", name)).size,
+      digest: [proof.entrySha256, proof.manifestSha256, proof.sourceSha256][i],
+    }));
+    const record = {
+      schemaVersion: 1, status: "preview", mode: "offline", backend: "local-process",
+      name: "quote", entry: "jobs/quote.ts", timeoutSeconds: 30, maxAttempts: 1,
+      files, bytes: 500, digest: "a".repeat(64), bodyHash: "b".repeat(64),
+    };
+    for (const [file, operation] of [["local.json", "validate"], ["preview.json", "deploy"]]) {
+      writeFileSync(join(cwd, file), JSON.stringify({ ...record, operation }));
+    }
+    assert.match(invoke(check), /Both offline previews match/);
+    writeFileSync(join(cwd, "preview.json"), "{}");
+    assert.match(invoke(check, 1), /Preview check failed/);
+    const loaded = join(dir, "jobs", "loaded");
+    assert.equal(existsSync(loaded), false);
+    assert.deepEqual(JSON.parse(invoke(compare)), { mode: "local", matchesSavedResult: true, job: "quote" });
+    assert.equal(existsSync(loaded), true);
+    assert.deepEqual(readFileSync(db), saved);
+  });
+}
 
 test("--init --example previews and queues an editable report in a private project", (t) => {
   const cwd = tempDir(t);

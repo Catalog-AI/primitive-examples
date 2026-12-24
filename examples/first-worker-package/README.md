@@ -7,7 +7,9 @@ The example includes [an HTTP handler to copy into your server](#accept-jobs-ove
 
 The app and worker share one private disk that must survive restarts, such as
 on a laptop or VPS. A serverless app's disk is disposable and can lose the queue.
-If that's all you have, see [the optional hosted sample](#without-a-persistent-host).
+If that's where your app runs, finish a calculation on your own machine, then
+[stage it for a serverless app](#take-a-finished-calculation-to-a-serverless-app).
+You can also try [the optional hosted sample](#without-a-persistent-host).
 
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, with npm 11. npm downloads the
 package on first use. The local worker needs no account, API key or server.
@@ -27,7 +29,7 @@ new queue name for a Node 26 worker. Keep the old queue to look up old IDs.
 In a private directory, create an editable report with three synthetic invoice amounts.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.12.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.13.0 --init --example &&
 cd invoice-worker
 ```
 
@@ -72,8 +74,8 @@ without submitting work. It returns 200 with the status and URL, never
 the total. Stop on 409. A 503 leaves the save unconfirmed. Check the
 original queue before retrying an approved request.
 
-This route ships with new 0.12.0 examples. Updating the CLI leaves earlier
-projects unchanged. See `route.md` beside the handler for recovery steps.
+This route ships with examples created by 0.12.0 or later. Updating the CLI
+leaves earlier projects unchanged. See `route.md` beside the handler for recovery steps.
 
 You can try the handler without a server. Finish `demo-1` first, then save
 this as `try-route.mjs` in `invoice-worker/`.
@@ -149,7 +151,7 @@ Finish pending work before editing `report.mts`. After the edit, review
 your code and create a new queue from inside `invoice-worker/`.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.12.0 --init --from ./report.mts#buildReport --name v2
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.13.0 --init --from ./report.mts#buildReport --name v2
 ```
 
 If the original worker used `--separate-state`, add that flag after
@@ -177,7 +179,7 @@ runs top-level code. Review the module and its dependencies first.
 Choose a small synthetic `sample.json` that your calculation understands.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.12.0 --init --from ./src/report.ts#buildReport &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.13.0 --init --from ./src/report.ts#buildReport &&
 node first-job/worker.mjs request report-1 < sample.json
 ```
 
@@ -199,6 +201,51 @@ receipt. A further `work-next` reports `idle` if no other request is waiting.
 Keep inputs and results within 256 KiB each. Keep the SQLite directory
 private. This local starter provides no accounts, scheduling or isolation.
 
+### Take a finished calculation to a serverless app
+
+Once `report-1` has succeeded, copy its calculation into a standalone job
+and check that it gives the same answer. You need no repository checkout or
+account, and the CLI uploads nothing.
+
+The calculation must be a named export from one self-contained `.ts` file.
+The editable `.mts` invoice won't work here. Use a flat JSON object as input,
+with no real or sensitive data. Pass the exact bytes saved with the request.
+If you use separate state, keep the original queue mounted.
+
+In Bash or Zsh with npm 11, start in the app directory that contains
+`first-job/`. Staging runs `first-job/worker.mjs confirm`, so use a worker
+you trust. Named workers such as `first-job-v2/` are unsupported. Replace
+`report-1` with your completed ID and `measure` with your job name.
+
+```sh
+scratch=$(mktemp -d "${TMPDIR:-/tmp}/bring-job.XXXXXXXX") &&
+stage="$scratch/review" &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.13.0 --stage-job report-1 measure "$stage" < sample.json &&
+cat "$stage/jobs/"*
+```
+
+**Stop here and read all three files.** Check the calculation, wrapper and
+input schema. The next command runs this code with your filesystem
+permissions. Continue in the same terminal only if you trust every line.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.13.0 --compare-job "$stage" < sample.json
+```
+
+Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`.
+Stop on any error. Keep `comparison.json` private. Each new staging run needs
+a fresh path.
+
+For an optional offline build check with CLI 0.2.0, follow
+[Check the bundle](https://github.com/primitivesystemsdev/examples/blob/main/examples/bring-a-job/README.md#check-the-bundle).
+After validation and the dry run, use this command for the final comparison.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.13.0 --check-preview "$stage" "$scratch/validate.json" "$scratch/preview.json"
+```
+
+The same guide covers input rules and deployment.
+
 ### Keep the queue on a Docker volume
 
 By default the database lives beside the generated code. To replace a
@@ -207,7 +254,7 @@ on a volume. Start a new project for this. Keep existing queues with
 their original workers.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.12.0 --init --example --separate-state &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.13.0 --init --example --separate-state &&
   cd invoice-worker
 ```
 
@@ -435,7 +482,7 @@ to the installer command and [prepare a new volume](#keep-the-queue-on-a-docker-
 before requesting work. Keep the earlier volume for the original worker.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.12.0 --init --from ./src/report.ts#buildReport --name v2 &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.13.0 --init --from ./src/report.ts#buildReport --name v2 &&
 node first-job-v2/worker.mjs request report-3 < sample.json &&
 node first-job-v2/worker.mjs work-next --id report-3 &&
 node first-job-v2/worker.mjs result report-3
@@ -453,8 +500,8 @@ numbers or merge fields. Use synthetic data. To reuse the pinned package,
 run these commands in a Bash or Zsh terminal.
 
 ```sh
-printf '%s' '{"orderId":9007199254740993}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.12.0 -- primitive-first-worker --check-input
-printf '%s' '{"orderId":"9007199254740993"}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.12.0 -- primitive-first-worker --check-input
+printf '%s' '{"orderId":9007199254740993}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.13.0 -- primitive-first-worker --check-input
+printf '%s' '{"orderId":"9007199254740993"}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.13.0 -- primitive-first-worker --check-input
 ```
 
 The first exits 1 with a `number` error. The second exits 0 with byte
@@ -474,7 +521,7 @@ the request? Try the same retry twice, once with a stable ID and once with a
 new ID. Then create a small SQLite worker you can edit.
 
 ```sh
-npm exec --ignore-scripts --package=@primitivesystemsdev/first-worker@0.12.0 -- primitive-first-worker --json
+npm exec --ignore-scripts --package=@primitivesystemsdev/first-worker@0.13.0 -- primitive-first-worker --json
 ```
 
 Check that the command exits successfully. Both retries produce the same
@@ -486,7 +533,7 @@ ID leaves two. This check uses a temporary directory.
 From the directory where you want to create a new `first-export` folder, run
 
 ```sh
-npm exec --workspaces=false --ignore-scripts --package=@primitivesystemsdev/first-worker@0.12.0 -- primitive-first-worker --init &&
+npm exec --workspaces=false --ignore-scripts --package=@primitivesystemsdev/first-worker@0.13.0 -- primitive-first-worker --init &&
 cd first-export &&
 node --test worker.test.mjs &&
 node worker.mjs request november 2026-11 &&
@@ -503,6 +550,9 @@ The generated README includes an optional TypeScript comparison with the
 Primitive SDK.
 
 ## Without a persistent host
+
+To prepare your own code, [stage a finished calculation](#take-a-finished-calculation-to-a-serverless-app)
+on your machine first.
 
 To evaluate managed execution, you can [review and run one hosted sample](https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#try-the-export-without-cloning-the-repo).
 It needs network access and runs a fixed synthetic export. It does not

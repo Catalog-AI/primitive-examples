@@ -1,16 +1,16 @@
 #!/usr/bin/env node
-// Runs the two local cases in worker-crash.mjs and reports what
-// they show. Only --init writes files in your directory. Only --run-free-sample
-// loads the hosted client and uses the network.
+// Default: run the two local cases in worker-crash.mjs. --init and --stage-job
+// write files. --compare-job runs reviewed code. Only --run-free-sample
+// loads the hosted client.
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { lstatSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkStdinSample, workerRuntimeError } from "./check-job-input.mjs";
 
 const hostedGuide = "https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#try-the-export-without-cloning-the-repo";
-const usage = `Usage: primitive-first-worker [--json | --check-input | --init [(--example | --from ./file.ts#exportName [--name LABEL]) [--separate-state]] | --run-free-sample | --help]
+const usage = `Usage: primitive-first-worker [--json | --check-input | --init [(--example | --from ./file.ts#exportName [--name LABEL]) [--separate-state]] | --stage-job ... | --compare-job ... | --check-preview ... | --run-free-sample | --help]
 
 A local queue needs one private disk that survives restarts, shared by the app
 and worker. A serverless app's disk is disposable and can lose the queue.
@@ -47,6 +47,17 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           Add this last, after --init --example or --init --from, to keep the queue
           in state/ inside the generated worker directory. Mount that folder,
           then run prepare-state once for a new queue. Never prepare on restart.
+  --stage-job COMPLETED_ID JOB_NAME NEW_DIRECTORY < sample.json
+          From your own trusted app root, run first-job/worker.mjs confirm
+          with the original synthetic bytes. Stage one self-contained .ts
+          calculation and a trial schema in a new private directory.
+  --compare-job DIRECTORY < sample.json
+          Review all staged files first. This executes your calculation locally
+          with your permissions. Use only trusted offline code with no side effects.
+          Compare the result with the saved answer for the same input bytes.
+  --check-preview DIRECTORY VALIDATE_JSON PREVIEW_JSON
+          Check saved offline validate and deploy --dry-run output against
+          the staged files. Never runs the staged code or deploys anything.
   --help Print this help without running anything
 
   --run-free-sample
@@ -58,9 +69,9 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           ${hostedGuide}
           Progress goes to an interactive terminal on stderr. The result is JSON on stdout.
           The client requests cleanup when it has a trial token.
-          Every other option stays offline.
+          Other commands need no hosted access. Review your own code before running it.
 
-Exit codes: 0 success, 1 exercise, sample or input check failed, 2 bad arguments`;
+Exit codes: 0 success, 1 command failed, 2 bad arguments`;
 
 const script = fileURLToPath(new URL("./worker-crash.mjs", import.meta.url));
 const guide = "https://github.com/primitivesystemsdev/examples/blob/main/docs/first-worker.md";
@@ -257,14 +268,6 @@ first-job. Keep earlier IDs on their original queue.`);
 }
 
 async function installStarter(spec, directory, example, separate) {
-  // npm exec can move from a subdirectory to the containing workspace root.
-  // Use INIT_CWD only to detect that change, never as a destination.
-  const { npm_lifecycle_event, INIT_CWD } = process.env;
-  if (npm_lifecycle_event === "npx" && INIT_CWD && INIT_CWD !== process.cwd()) {
-    console.error("npm changed directories. Retry from the intended directory with npm exec --workspaces=false.");
-    process.exitCode = 1;
-    return;
-  }
   if (example) return installExample(separate);
   if (spec !== undefined) return installFunction(spec, directory, separate);
   const files = [
@@ -291,6 +294,29 @@ async function installStarter(spec, directory, example, separate) {
   node worker.mjs status november`);
 }
 
+// npm exec can move from a subdirectory to the containing workspace root.
+// Use INIT_CWD only to detect that change, never as a destination.
+function npmChangedDirectory() {
+  const { npm_lifecycle_event, INIT_CWD } = process.env;
+  return npm_lifecycle_event === "npx" && INIT_CWD && INIT_CWD !== process.cwd();
+}
+
+// Staging calls the app's own confirm command. Catch a missing or linked
+// worker before invoking it. This does not establish trust in local code.
+function hasLocalWorker() {
+  try {
+    return lstatSync("first-job").isDirectory() &&
+      ["job.json", "worker.mjs", "check-job-input.mjs"].every(file => lstatSync(join("first-job", file)).isFile());
+  } catch {
+    return false;
+  }
+}
+
+const trials = new Map([
+  ["--stage-job", { file: "stage.mjs", count: 3 }],
+  ["--compare-job", { file: "replay.mjs", count: 1 }],
+  ["--check-preview", { file: "check-preview.mjs", count: 3 }],
+]);
 const args = process.argv.slice(2);
 // Accept this flag only at the end. Anywhere else, it fails the checks below.
 const separate = args.at(-1) === "--separate-state";
@@ -298,13 +324,30 @@ if (separate) args.pop();
 const runtimeError = workerRuntimeError();
 const example = args.length === 2 && args[0] === "--init" && args[1] === "--example";
 const named = args.length === 5 && args[3] === "--name" && /^[a-z0-9][a-z0-9-]{0,31}$/.test(args[4]);
-const custom = args[0] === "--init" && args[1] === "--from" && (args.length === 3 || named);
-if ((!custom && !example && (separate || args.length > 1)) || (args.length === 1 && !["--json", "--check-input", "--init", "--run-free-sample", "--help"].includes(args[0]))) {
-  console.error(`Unexpected arguments.\n\n${usage}`);
+const custom = args[0] === "--init" && args[1] === "--from" &&
+  (args.length === 3 || named) && !args[2].startsWith("-");
+const trial = trials.get(args[0]);
+const simple = !args.length || (args.length === 1 &&
+  ["--json", "--check-input", "--init", "--run-free-sample", "--help"].includes(args[0]));
+const validTrial = trial && args.length === trial.count + 1 &&
+  args.slice(1).every(value => value && !value.startsWith("-"));
+if (!custom && !example && (separate || (!simple && !validTrial))) {
+  console.error(`Unexpected arguments. Run primitive-first-worker --help for examples.\n\n${usage.split("\n", 1)[0]}`);
   process.exitCode = 2;
 } else if (runtimeError && args[0] !== "--help") {
   console.error(runtimeError);
   process.exitCode = 1;
+} else if ((trial || args[0] === "--init") && npmChangedDirectory()) {
+  console.error("npm changed directories. Retry from the intended directory with npm exec --workspaces=false.");
+  process.exitCode = 1;
+} else if (args[0] === "--stage-job" && !hasLocalWorker()) {
+  console.error("Run --stage-job from your trusted app root with its original first-job directory and regular worker files.");
+  process.exitCode = 1;
+} else if (trial) {
+  const file = fileURLToPath(new URL("./bring-a-job/" + trial.file, import.meta.url));
+  const child = spawnSync(process.execPath, [file, ...args.slice(1)], { stdio: "inherit", env: {} });
+  if (child.status === null) console.error("Could not complete the local job command.");
+  process.exitCode = child.status ?? 1;
 } else if (args[0] === "--check-input") {
   try {
     const result = await checkStdinSample();
