@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import { lstat, readFile, readdir } from "node:fs/promises";
 import { hash } from "node:crypto";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 
 const site = "https://primitivesystems.dev";
 const index = "/.well-known/agent-skills";
@@ -556,10 +556,52 @@ async function checkCopies(name, bytes, digest) {
     assert.equal((await lstat(file)).size, copy?.size ?? bytes.length, target + " " + name + " changed size");
     const saved = await readFile(file);
     assert(copy ? hash("sha256", saved) === copy.installed : bytes.equals(saved), target + " " + name + " differs from the reviewed file");
+    if (target === "opencode") await checkOpenCodeProject(project, name, file);
     console.log(target, name, "matches");
   }
   if (github) console.log(name, "GitHub CLI", copy.ref ?? githubRef, "sha256:" + copy.installed);
   else console.log(name, digest, offline ? "local" : "live");
+}
+
+// OpenCode V2 resolves skills by path ID. The project's .opencode source
+// outranks .agents. Check only these two project trees, never user settings.
+async function checkOpenCodeProject(root, name, file) {
+  const shared = join(root, ".agents", "skills");
+  const incomplete = "OpenCode V2 check incomplete. Review linked or unreadable project skill paths.";
+  const conflict = "OpenCode V2 may load another skill. Review project files for ID " + name;
+  async function visit(dir, depth) {
+    const entries = await readdir(dir, { withFileTypes: true });
+    const skill = entries.find(entry => entry.name === "SKILL.md");
+    if (skill?.isFile()) {
+      // Even a source root can be a skill, hiding every directory below it.
+      assert(dir !== shared, "OpenCode V2: .agents/skills/SKILL.md hides " + name);
+      if (basename(dir) === name) assert(join(dir, "SKILL.md") === file, conflict);
+      return;
+    }
+    for (const entry of entries) {
+      if (entry.name.startsWith(".") || ["node_modules", "venv", "__pycache__"].includes(entry.name)) continue;
+      assert(!entry.isSymbolicLink(), incomplete);
+      if (depth === 0 && entry.isFile()) assert(entry.name !== name + ".md", conflict);
+      if (depth < 6 && entry.isDirectory()) await visit(join(dir, entry.name), depth + 1);
+    }
+  }
+
+  try {
+    await visit(shared, 0);
+    let native = root;
+    for (const part of [".opencode", "skills"]) {
+      native = join(native, part);
+      const info = await lstat(native).catch(error => {
+        if (error.code !== "ENOENT") throw error;
+      });
+      if (!info) return;
+      assert(info.isDirectory(), incomplete);
+    }
+    await visit(native, 0);
+  } catch (error) {
+    if (error.code === "ERR_ASSERTION") throw error;
+    throw new Error(incomplete);
+  }
 }
 
 async function skillFile(root, folder, name, target, allowArchive = false) {
