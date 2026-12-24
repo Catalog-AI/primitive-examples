@@ -39,11 +39,13 @@ try {
   }
   console.error("Invoice folder", dir);
   const action = process.argv[2];
-  if (!queue && (action === "read-saved" || action === "run-saved")) {
+  if (!queue && ["read-saved", "run-saved", "summary"].includes(action)) {
     stop("No queue here yet. Choose Save first.");
   }
   if (action === "read-saved") {
     worker(["result", id]);
+  } else if (action === "summary") {
+    worker(["summary"]);
   } else {
     const sample = join(dir, "sample.json");
     const info = lstatSync(sample);
@@ -56,7 +58,7 @@ try {
       worker(["status", id], undefined, true);
       worker(["request", id], input, true);
       worker(["work-next", "--id", id]);
-    } else stop("Choose preview, save, run-saved or read-saved.");
+    } else stop("Choose preview, save, run-saved, read-saved or summary.");
   }
 } catch {
   stop("Check the saved report, sample and generated first-job files in this invoice project.");
