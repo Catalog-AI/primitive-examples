@@ -605,6 +605,8 @@ Using node-cron? [Recover two requests after the scheduler loses both replies](.
 
 ## See what happens when the worker stops
 
+[Rewind to the crash](https://primitivesystemsdev.github.io/examples/retry/) and run both retries in your browser. Download one CSV and check its hash. To count the actual SQLite records, run the check below.
+
 With Node 24.24+ on the 24.x line, run this from the examples checkout. It needs no packages, network or account.
 
 ```sh
