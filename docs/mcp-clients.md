@@ -131,7 +131,45 @@ To disconnect, run `:MCPHubForgetWorkspace` in this project, remove the file you
 
 ## Replit Agent
 
-A [personal MCP connection](https://docs.replit.com/build/connect-via-mcp#add-a-custom-mcp-server) makes these tools available to Agent across **all your Replit projects**. Check your Replit permissions and usage limits. If you only want the example, [open the worker guide](first-worker.md) instead.
+**Save a CSV request, close Shell, then finish it from a new Shell.** This development exercise needs no MCP connection. You can [ask Agent for a plan](https://docs.replit.com/features/agent/plan-mode) first.
+
+> Plan a synthetic November sales export. How can I tell whether the request survived after the caller exited? Ask before downloading packages, editing files, running commands or changing settings. Don't publish anything.
+
+Open [Shell](https://docs.replit.com/features/project-setup/dependency-management) in a private test project's root. Check `node --version` and `npm --version`. Use npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. If unavailable, switch to a supported local terminal. Leave **Run** unchanged.
+
+Already requested the export? Skip to `status november` below in the original project. For a new trial, run this once if you approve downloading the package and creating a new `first-export/` folder. Stop if setup fails.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.3 --init
+```
+
+Skip the combined commands the installer prints. They finish the export immediately. Review [the worker](../examples/first-export/worker.mjs), then save one synthetic request from the project root and close Shell.
+
+```sh
+(cd ./first-export && node worker.mjs request november 2026-11)
+```
+
+In a fresh Shell at the same project root, check the saved row even if you missed the reply. Skip setup and submission on recovery.
+
+```sh
+(cd ./first-export && node worker.mjs status november)
+```
+
+Look for `november`, `2026-11` and `pending`. If the file or request is missing, the month differs or the check fails, stop and locate the original `first-export/first-export.sqlite`. For `succeeded`, the result is already saved.
+
+When ready, finish **only that pending export** in Shell. If you want a saved project task, use [Workflows](https://docs.replit.com/features/workspace-tools/workflows) → **+ New Workflow** → **Execute Shell Command** instead. Start it manually after checking status.
+
+```sh
+(cd ./first-export && node worker.mjs work november)
+```
+
+Repeat the status check. Expect `succeeded`, 100,000 rows and 2,377,880 bytes.
+
+**Keep this demo in development.** [Published filesystems](https://docs.replit.com/learn/projects-and-artifacts/replit-deployments) can lose writes. [Autoscale can pause after the response](https://docs.replit.com/features/publishing/deployment-types#background-work-on-autoscale). A paid Reserved VM keeps compute available, but a published worker still needs a [persistent store](https://docs.replit.com/features/data-and-storage/sql-database) for the queue and results.
+
+### Optional documentation tools
+
+A [personal MCP connection](https://docs.replit.com/build/connect-via-mcp#add-a-custom-mcp-server) makes these tools available to Agent across **all your Replit projects**. Check your Replit permissions and usage limits. Connecting the docs starts no worker.
 
 [Add Primitive Systems to Replit](https://replit.com/integrations?mcp=eyJkaXNwbGF5TmFtZSI6IlByaW1pdGl2ZSBTeXN0ZW1zIiwiYmFzZVVybCI6Imh0dHBzOi8vcHJpbWl0aXZlc3lzdGVtcy5kZXYvbWNwIiwiaGVhZGVycyI6W3sia2V5IjoiWC1QcmltaXRpdmUtVGVsZW1ldHJ5IiwidmFsdWUiOiJvZmYifV19). Before saving, check for personal scope, the name `Primitive Systems` and `https://primitivesystems.dev/mcp`. The [install link](https://docs.replit.com/features/mcp/overview#share-your-own-install-link) sets one header, `X-Primitive-Telemetry: off`, to opt out of [aggregate measurement](documentation-privacy.md). No Primitive sign-in, token or workspace sharing is needed.
 
@@ -139,7 +177,7 @@ Expect five read-only tools, `search`, `fetch`, `job_limits`, `estimate_job` and
 
 > Call `get_example` on Primitive Systems with `{"example":"worker"}`. Show me how a new process picks up a saved CSV request after the caller exits. Use synthetic data. Don't read my files or run the commands.
 
-Look for `pending`, `succeeded` with 100,000 rows, then `idle` on an empty queue. The [SQLite example](https://github.com/primitivesystemsdev/node-background-worker) needs Node 24.24+ on 24.x and the same persistent local disk for both processes. Connecting the docs starts no worker.
+That separate [SQLite template](https://github.com/primitivesystemsdev/node-background-worker) uses Node 24.24+ on 24.x. Its second pickup returns `idle` on an empty queue.
 
 ## VS Code with Copilot or GitHub Copilot CLI
 
