@@ -13,6 +13,42 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/4e164e83998948962394abbd6cc33561c92792ef",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/4e164e83998948962394abbd6cc33561c92792ef/examples/own-function/INSTALL.md",
+      "title": "How can I tell if a report was saved after the tab closed?",
+      "content_text": "Try a lost reply with synthetic data, then connect the route to Hono. The server looks up the original input and checks access again before returning the report.",
+      "date_published": "2026-12-24T17:19:23Z",
+      "tags": [
+        "hono",
+        "shadcn",
+        "nodejs"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/bf1c6ba766ce66b83b6e32142b4db3c7a6c1696d",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/bf1c6ba766ce66b83b6e32142b4db3c7a6c1696d/skills/first-node-csv-worker/SKILL.md",
+      "title": "Can I finish the same invoice from a new terminal?",
+      "content_text": "Save three items, close the terminal and check the original input before picking up the job. A conflict can still exit with code zero. Read the status before running the worker.",
+      "date_published": "2026-12-24T17:07:03Z",
+      "tags": [
+        "agent-skills",
+        "nodejs",
+        "typescript"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/e58a96384a5656e01dfde27b7f5a1bb483523b61",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/e58a96384a5656e01dfde27b7f5a1bb483523b61/docs/plugins.md",
+      "title": "Where does Copilot CLI find First Worker?",
+      "content_text": "Inspect the marketplace entry from your project, then use the same local worker guide in Copilot CLI or Codex. Try a small calculation without connecting an account to Primitive.",
+      "date_published": "2026-12-24T17:02:06Z",
+      "tags": [
+        "github-copilot",
+        "codex",
+        "plugins"
+      ]
+    },
+    {
       "id": "https://github.com/primitivesystemsdev/examples/commit/57235b5b3abd91aec3ac7d07a75958f76cb8c49e",
       "url": "https://github.com/primitivesystemsdev/examples/blob/57235b5b3abd91aec3ac7d07a75958f76cb8c49e/worker-pilot/retry/README.md",
       "title": "Did the worker save the CSV twice?",
