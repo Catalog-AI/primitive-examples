@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { forecast } from "./forecast.ts";
+import { localForecastGET } from "./forecast-local.ts";
 
 const valid = { seed: 1, stock: 311, trials: 2 };
 const maxSeed = 2147483646;
@@ -90,5 +95,47 @@ test("rejects wrong types and values outside the bounds", () => {
       assert.throws(() => forecast({ ...valid, [key]: value }), new RegExp(`^Error: Use a whole .*${key}`),
         `${key}: ${String(value)}`);
     }
+  }
+});
+
+test("read the completed sample after the worker and its disk are gone", async t => {
+  const cwd = mkdtempSync(join(tmpdir(), "forecast-test-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const cli = fileURLToPath(new URL("../first-worker.mjs", import.meta.url));
+  const pack = fileURLToPath(new URL("./export-local.mjs", import.meta.url));
+  const node = (args, input, dir = cwd) => execFileSync(process.execPath, args, {
+    cwd: dir, input, timeout: 15000, env: { FORECAST_DEMO_OWNER: "shop-a" },
+  });
+  node([cli, "--init", "--forecast"]);
+  const worker = join(cwd, "forecast-worker");
+  const run = join(worker, "first-job/worker.mjs");
+  const input = readFileSync(join(worker, "sample.json"));
+  node([run, "request", "demo-1"], input);
+  node([run, "work-next", "--id", "demo-1"]);
+  node([cli, "--stage-job", "demo-1", "measure", "review"], input, worker);
+  node([cli, "--compare-job", "forecast-worker/review"], input);
+  const preview = node([pack], node([run, "result", "demo-1"]));
+  const record = readFileSync(join(worker, "local.json"), "utf8");
+  rmSync(worker, { recursive: true });
+
+  const owner = { owner: "shop-a", stock: 350 };
+  const request = new Request("https://app.invalid/api/forecast-demo?owner=shop-a");
+  async function expect(access, text, code, body) {
+    const GET = localForecastGET(text, async () => access);
+    const response = await GET(request);
+    assert.equal(response.status, code);
+    assert.equal(response.headers.get("Cache-Control"), "private, no-store");
+    assert.deepEqual(await response.json(), body);
+  }
+  const answer = { status: "local", result: { trials: 10000, stockouts: 623, totalShortfall: 9774 } };
+  assert.deepEqual(JSON.parse(preview), answer);
+  await expect(owner, record, 200, answer);
+  await expect(null, record, 404, { status: "missing" });
+  await expect({ ...owner, owner: "shop-b" }, record, 404, { status: "missing" });
+  await expect({ ...owner, stock: 351 }, record, 409, { status: "stale" });
+  const copy = JSON.parse(record);
+  for (const invalid of [undefined, { ...copy, input: copy.input.trim() },
+    { ...copy, answer: { ...copy.answer, stockouts: 624 } }]) {
+    await expect(owner, JSON.stringify(invalid), 503, { status: "unverified" });
   }
 });

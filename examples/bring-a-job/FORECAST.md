@@ -1,11 +1,66 @@
 # Read a forecast after the submitting server exits
 
-A run ID alone cannot tell you whether a hosted answer matched the forecast you approved. Keep the original local answer beside the receipt so a new Next.js instance can check it. This example returns only the three forecast counts after the SDK verifies the exact run.
+A run ID alone cannot tell you whether a hosted answer matched the forecast you approved. Keep the original local answer beside the receipt so a new Next.js instance can check it. The hosted route returns only the three forecast counts after the SDK verifies the exact run.
 
 [Run a stock forecast locally](../first-worker-package/README.md#forecast-stock-for-a-serverless-app).
 Keep the completed `demo-1` request. The forecast instructions stage it as
-`measure` and compare it with the saved answer. [Check the bundle](README.md#check-the-npm-forecast)
-and keep the preview folder printed by the command. Stop here for a local comparison.
+`measure` and compare it with the saved answer.
+
+## Try the route locally before deploying
+
+After `--compare-job` matches, save [forecast-local.ts](forecast-local.ts) and
+[export-local.mjs](export-local.mjs) beside the `forecast-worker/` folder.
+Review both files. For the unchanged synthetic sample, run this in Bash or Zsh.
+Replace `shop-a` with the ID of your test account.
+
+```sh
+node forecast-worker/first-job/worker.mjs result demo-1 |
+  FORECAST_DEMO_OWNER=shop-a node export-local.mjs
+```
+
+This calls the route in memory with a simulated session and 350 units in stock.
+Expect `{"status":"local","result":{"trials":10000,"stockouts":623,"totalShortfall":9774}}`.
+The sample ran out in 6.23% of simulated months. The command saves a private
+`forecast-worker/local.json` and refuses to overwrite it.
+Stop on any error.
+
+Copy only `forecast-local.ts` into your app’s server folder. From the directory
+containing `forecast-worker/`, load the record for your development server.
+Keep it out of source control and client code.
+
+```sh
+export FORECAST_LOCAL_RECORD="$(cat forecast-worker/local.json)"
+```
+
+In that shell, switch to your app and start it as usual after adding this route.
+
+```ts
+// app/api/forecast-demo/route.ts
+import { localForecastGET } from "@/server/forecast-local"
+import { authorizeDemo } from "@/server/forecast-access"
+
+export const runtime = "nodejs"
+export const dynamic = "force-dynamic"
+export const GET = localForecastGET(process.env.FORECAST_LOCAL_RECORD, authorizeDemo)
+```
+
+Implement `authorizeDemo(request)` in your app. Verify the session and permission
+for this stock item on each call. Resolve to `{ owner, stock }` from server
+records (a string ID and a unit count), or `null` when denied. Never take
+these values from request parameters.
+Sign in to the test account and GET `/api/forecast-demo` with stock set to 350.
+Restart the app in the same shell and check for the same counts. A change to
+351 units returns 409. Another account gets 404. A failed comparison returns
+503. None of these errors include a result.
+
+The app reads a trusted local answer without SQLite. The hashes catch mixed
+files but cannot prove their origin. This step does no deployment validation,
+upload or hosted work. Run `unset FORECAST_LOCAL_RECORD` when done.
+
+## Continue to a hosted trial
+
+[Check the bundle](README.md#check-the-npm-forecast) and keep the preview
+folder printed by the command. Stop here for a local comparison.
 
 To continue, use a separately approved, unchanged deployment in a development
 project. Follow steps 1 and 2 of [Connect the app](README.md#connect-the-app),
