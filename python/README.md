@@ -14,7 +14,7 @@ Using asyncio? [Check what was saved after cancelling an await](async-stock.md) 
 
 Using Nushell? [Find a missing forecast in two overlapping exports](nushell_receipts/README.md) from the local SQLite worker.
 
-Starting a FastAPI app? [Create an editable project with uvx](first_worker/README.md#create-an-editable-project). [Accept a job, stop the API and finish the forecast in another terminal](first_worker/README.md). The worker uses Python and SQLite. [Try FastAPI BackgroundTasks on the same saved request](first_worker/README.md#can-fastapi-backgroundtasks-pick-up-the-job) and see what survives an abrupt stop.
+Starting a FastAPI app? [Create an editable project with uvx](first_worker/README.md#create-an-editable-project). [Accept a job, stop the API and finish the forecast in another terminal](first_worker/README.md). The worker uses Python and SQLite. [Replace the model and check the saved answer after a lost reply](first_worker/own-forecast.md). [Try FastAPI BackgroundTasks on the same saved request](first_worker/README.md#can-fastapi-backgroundtasks-pick-up-the-job) and see what survives an abrupt stop.
 
 Using Streamlit? [Recover the same result in a fresh tab](#can-a-streamlit-forecast-finish-after-the-tab-closes) even if the first approval reply never arrived.
 
