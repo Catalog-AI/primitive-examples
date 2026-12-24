@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -26,6 +26,10 @@ function fixture(t) {
       writeFileSync(join(cwd, "delivery.json"), JSON.stringify(event));
       return JSON.parse(run(["receive.mts"], exit));
     },
+    read(command, event = delivery, exit = 0) {
+      writeFileSync(join(cwd, "delivery.json"), JSON.stringify(event));
+      return run(["receive.mts", command], exit).trim();
+    },
     worker: (...args) => JSON.parse(run(["first-job/worker.mjs", ...args])),
     database: join(cwd, "first-job/requests.sqlite"),
   };
@@ -49,7 +53,7 @@ test("one report survives a lost response, redelivery and a receiver restart", t
   changed.payload.workflow_job.steps[0].name = "Renamed checkout";
   assert.deepEqual(receive(changed), { httpStatus: 200, receipt });
   changed.payload.repository.id++;
-  assert.equal(receive(changed, 1).httpStatus, 503);
+  assert.deepEqual(receive(changed, 1), { httpStatus: 409, receipt: null });
   assert.deepEqual(worker("result", id), {
     repositoryId: 42, jobId: 98, untimed: 1,
     longest: [{ number: 3, ms: 73000 }, { number: 2, ms: 4000 }, { number: 1, ms: 2000 }],
@@ -64,6 +68,30 @@ test("a worker finds a saved job after the receiver exits without a redelivery",
   assert.equal(done.id, delivery.id);
   assert.deepEqual(worker("result", done.id).longest[0], { number: 3, ms: 73000 });
   assert.deepEqual(worker("work-next"), { status: "idle" });
+});
+
+test("confirm and read only the matching delivery when an older job is waiting", t => {
+  const { receive, read, worker, database } = fixture(t);
+  assert.equal(read("confirm", delivery, 1), "");
+  assert.equal(existsSync(database), false);
+
+  const other = structuredClone(delivery);
+  other.id = "de1e0000-0000-4000-8000-000000000002";
+  other.payload.repository.id++;
+  receive(other);
+  receive(); // The receiver exits before we get its reply.
+  const id = read("confirm");
+  assert.equal(id, delivery.id);
+  assert.equal(read("report", delivery, 1), "");
+  assert.equal(worker("work-next", "--id", id).id, id);
+  assert.deepEqual(worker("pending").ids, [other.id]);
+
+  const before = readFileSync(database);
+  assert.deepEqual(JSON.parse(read("report")).longest[0], { number: 3, ms: 73000 });
+  other.id = id;
+  assert.equal(read("confirm", other, 1), "");
+  assert.equal(read("report", other, 1), "");
+  assert.deepEqual(readFileSync(database), before);
 });
 
 test("irrelevant events and invalid or oversized inputs never reach SQLite", t => {
