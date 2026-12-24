@@ -1,0 +1,40 @@
+name: "${INVOICE_JOB:?Follow README.md to export INVOICE_JOB}"
+
+x-job: &job
+  # No build section, so run and up can only use an image you already built.
+  image: "${INVOICE_JOB}:0.10.0"
+  pull_policy: never
+  entrypoint: ["node", "first-job/worker.mjs"]
+  user: node
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  network_mode: none
+  cpus: 1
+  mem_limit: 384m
+  pids_limit: 64
+  restart: "no"
+  volumes:
+    - type: volume
+      source: state
+      target: /app/invoice-worker/first-job/state
+
+services:
+  worker:
+    <<: *job
+    # A fixed name keeps Compose from scaling this service.
+    container_name: "${INVOICE_JOB}-worker"
+    command: ["serve", "--timeout-ms", "30000"]
+    # Longer than one call's limit, so SIGTERM can finish active work.
+    stop_grace_period: 45s
+
+  # Disposable. Start it with docker compose run. Plain up skips it.
+  caller:
+    <<: *job
+    profiles: [caller]
+
+volumes:
+  state:
+    # Compose fails if this volume is missing and never creates or removes it.
+    external: true
+    name: "${INVOICE_JOB}-state"
