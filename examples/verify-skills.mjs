@@ -43,7 +43,8 @@ const worker190Ref = "534e444b6ec5ee6e6693484d974293cac0628af3";
 const worker190 = implementation + "@" + worker190Ref;
 const workerRef = "68d77cadbb8e95343736f5e047e7ab6310befa3d";
 const pinnedWorker = implementation + "@" + workerRef;
-const taggedWorker = implementation + "@skills-v1.10.0";
+const taggedWorker = implementation + "@skills-v1.11.0";
+const previousWorkerTag = implementation + "@skills-v1.10.0";
 const legacyTag = implementation + "@skills-v1.0.1";
 const forecast = "first-fastapi-worker";
 const previousForecastRef = "50db53f8d287480c61f5c3dd571ea19a34c8548e";
@@ -53,8 +54,21 @@ const standaloneForecastRef = "6c2f9ded1c57ded2e94e6a9c85f4452219f444d8";
 const approvalForecastRef = "148c67ddc86b4c6aad49a8094ce1ce98913b7b82";
 const editableForecastRef = "25fed65ceb413ca22fd320588ea12ecb456d1f66";
 const forecastRef = "534e444b6ec5ee6e6693484d974293cac0628af3";
-const pinnedForecast = forecast + "@" + forecastRef;
+const calculationRef = "c0c98865c6935b6dadf50b9fca12bc23000b610f";
+const pinnedForecast = forecast + "@" + calculationRef;
 const githubCopies = new Map([
+  [pinnedForecast, {
+    ref: calculationRef,
+    source: "14e71402195c2efd2ec5ac69e57550a17f965378e02cbf2f9e6d60b631347c4f",
+    installed: "b092a98889dd48a3028789782bbd2438b81a261b3a0c646c66447bac48aaf30c",
+    size: 11570,
+  }],
+  [forecast + "@skills-v1.11.0", {
+    ref: "refs/tags/skills-v1.11.0",
+    source: "14e71402195c2efd2ec5ac69e57550a17f965378e02cbf2f9e6d60b631347c4f",
+    installed: "9a184e3668a5fd0553ef6c1c848170f6ee737d60ccb6cfe2faffdb97e968e9cd",
+    size: 11494,
+  }],
   [forecast + "@skills-v1.10.0", {
     ref: "refs/tags/skills-v1.10.0",
     fixture: "534e444",
@@ -62,7 +76,7 @@ const githubCopies = new Map([
     installed: "e1d55dbd3e4866ac5f73d7bd35688daed42d7bbedaed1060416e55ee1e2dac15",
     size: 9684,
   }],
-  [pinnedForecast, {
+  [forecast + "@" + forecastRef, {
     ref: forecastRef,
     fixture: "534e444",
     source: "3f5ecb13a70490cffb5345effae2a01a4b9e93c7b6ccca753a713da06cc95727",
@@ -112,6 +126,12 @@ const githubCopies = new Map([
     size: 4920,
   }],
   [taggedWorker, {
+    ref: "refs/tags/skills-v1.11.0",
+    source: "303f445f8ea084abcfc1be7f156682506059938ba8643faae76c00235c352fd9",
+    installed: "4910b769e814658e9d57145e849533990e2beb7dffcdadf0a92346c58dec1f5e",
+    size: 11448,
+  }],
+  [previousWorkerTag, {
     ref: "refs/tags/skills-v1.10.0",
     source: "303f445f8ea084abcfc1be7f156682506059938ba8643faae76c00235c352fd9",
     installed: "b3873d0968f58494f1f7da250db1f1dc1cd096f32fe07cb10df40a2557f54f6f",
@@ -261,7 +281,7 @@ if (selection?.startsWith(forecast + "@")) {
     : new URL("SKILL.md", dir));
   await checkCopies(forecast, bytes, "sha256:" + hash("sha256", bytes));
 }
-if ([implementation, taggedWorker, legacyTag, previousWorker, releaseWorker, worker140, worker150, worker160, worker161, worker170, worker180, worker190, pinnedWorker].includes(selection)) {
+if ([implementation, taggedWorker, previousWorkerTag, legacyTag, previousWorker, releaseWorker, worker140, worker150, worker160, worker161, worker170, worker180, worker190, pinnedWorker].includes(selection)) {
   const dir = new URL("../skills/" + implementation + "/", import.meta.url);
   assert.deepEqual(await readdir(dir), ["SKILL.md"]);
   // Keep verifying earlier installs against their released source.
