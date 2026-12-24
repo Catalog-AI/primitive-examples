@@ -2,16 +2,16 @@
 
 Start with the app you have. Quick work can stay in the request. Keep an existing worker that meets the deadline.
 
+- For Node.js with the app and worker on the same durable local disk, offer the [editable invoice worker](README.md#run-your-first-background-job) or [queue a function you already have](docs/first-worker.md#move-a-typescript-function-out-of-the-request).
 - For a stateless serverless host with no function chosen, offer the stock forecast. The invoice example needs persistent disk and its array input is incompatible with `--stage-job`. Ask before downloading or creating files, then run this in an empty private folder outside the app.
 
   ```sh
-  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.4 --init --forecast &&
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.20.0 --init --forecast &&
   cat forecast-worker/forecast.ts forecast-worker/sample.json forecast-worker/package.json forecast-worker/first-job/job.json
   ```
 
   Setup doesn't run the forecast. If it fails, stop. Show the files and skip setup when following [the next local steps](examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app). Leave the app's source and existing queues unchanged. Confirm the actual function, inputs and owner checks before adapting the example.
 - For a first Node.js worker with no app or framework yet, [save one forecast and finish it from a second terminal](docs/worker-after-restart.md).
-- For Node.js, [create an editable TypeScript worker](docs/first-worker.md#start-without-a-function) or [queue a function you already have](docs/first-worker.md#move-a-typescript-function-out-of-the-request).
 - For Python 3.11+ with SQLite, [run one forecast offline](docs/first-worker.md#try-a-python-worker) from this checkout or [create an editable project](python/first_worker/README.md#start-from-one-verified-wheel). FastAPI is optional.
 - For Django 6.1.4 on one machine, [review the worker skill](skills/first-django-worker/SKILL.md) or [try a Django task after commit](python/django_invoice/README.md) with `cd python && python -B -m django_invoice.check`. It uses temporary data. Without a checkout, [verify the request example ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/django-request-434a48f0) before extracting it. It includes the request test and billing example. Keep the existing task backends and ask before copying files into an app.
 - For a first FastAPI app with several owners, [keep an existing invoice handler](python/first_worker/README.md#already-have-the-approved-invoices-on-your-server) or [add the authenticated report router](python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app). Replace its sample policy with the app's own owner and approval checks.
@@ -25,11 +25,11 @@ A hosted job runs a separately deployed TypeScript bundle. Python stays in your 
 
 For machine-readable guidance, read the [AI Catalog](https://primitivesystems.dev/.well-known/ai-catalog.json). You can [verify the server card from the homepage](docs/mcp.md#discover-the-docs-endpoint) with three public requests, before connecting an MCP client.
 
-For local commands in first-worker 0.19.4, use Node 24.24+ on 24.x or 26.15.1+ on 26.x. Finish work saved with 0.6.x on Node 24 before starting a separate queue on Node 26.
+For local commands in first-worker 0.20.0, use Node 24.24+ on 24.x or 26.15.1+ on 26.x. Finish work saved with 0.6.x on Node 24 before starting a separate queue on Node 26.
 
 If the developer is deciding whether to host a finished calculation, [check one run against their budget](docs/first-worker.md#check-the-cost-before-uploading-a-job). Use the saved validation and dry-run output with the original stage. A passing check leaves deployment and spending decisions to the developer.
 
-Ask before downloading or creating files. Review the function, its imports and their top-level code, then get permission before running `check-module`, `preview`, `work-next` or `serve`. In the [invoice example](docs/first-worker.md#save-an-invoice-request), save the project path. Keep all commands after setup inside `invoice-worker/` and compare the saved result with the preview. For an API, [test a lost reply](docs/first-worker.md#recover-a-lost-http-reply) before changing the report.
+Ask before downloading or creating files. Review the function, its imports and their top-level code, then get permission before running `check-module`, `preview`, `work-checked`, `work-next` or `serve`. In the [invoice example](docs/first-worker.md#save-an-invoice-request), save the path printed by `pwd -P`. Run every later command from that folder with the full `./invoice-worker/...` paths and compare the saved result with the preview. For an API, [test a lost reply](docs/first-worker.md#recover-a-lost-http-reply) before changing the report.
 
 For a lost `POST /invoices` reply, check that the original queue is mounted. A handler generated by 0.12.0 or later can check the save without creating a job. Send the original ID and amounts in order to `POST /invoices/requests/confirm` under the same authenticated owner. Require HTTP 200, `pending` or `succeeded` and the expected invoice path in both `Location` and `statusUrl` before fetching the result. Stop on 409, 503 or a missing route. A GET by ID alone cannot confirm the amounts.
 
@@ -37,7 +37,7 @@ For a function worker generated by 0.9.0 or later, `node first-job/worker.mjs su
 
 For a 504 during submission, [confirm the exact request before reading](examples/invoice-http/gateway-timeout.md). For calculations over 30 seconds, [check the original ID and set a longer worker limit](docs/first-worker.md#run-a-15-minute-calculation).
 
-For a local function worker, stop if setup or submission fails. A status or result by ID can belong to an earlier input. Choose a fresh ID for different input. For manual pickup with 0.3.0 or later, run `work-next --id ID` only after a confirmed save. For [one long calculation](docs/first-worker.md#run-a-15-minute-calculation), stop the loop and use `work-next --id ID --timeout-ms N` on macOS or Linux with a function worker generated by 0.17.0 or later. Check the original status after a timeout before retrying.
+For a local function worker, stop if setup or submission fails. A status or result by ID can belong to an earlier input. Choose a fresh ID for different input. For manual pickup with 0.20.0 or later, use `work-checked` as shown below. With 0.3.0 through 0.19.x, run `work-next --id ID` only after a confirmed save. For [one long calculation](docs/first-worker.md#run-a-15-minute-calculation), stop the loop and use `work-next --id ID --timeout-ms N` on macOS or Linux with a function worker generated by 0.17.0 or later. Check the original status after a timeout before retrying.
 
 After a lost CLI reply, don't resubmit to check. With a function or invoice worker generated by 0.11.0 or later, run this from the same app directory. Use the original queue, ID and identical JSON bytes, including whitespace.
 
@@ -47,9 +47,18 @@ node first-job/worker.mjs confirm ID < sample.json
 
 It never submits a request. Continue only if the JSON `status` is `pending` or `succeeded`. Stop on `conflict`, which also exits 0, and on any failed command. From Node, use `readJobStatusChecked` and continue only on `ok: true`. [Handle each reply](docs/first-worker.md#did-my-request-save) before deciding what to do. Never submit to an empty or replacement queue to recover a request. Older workers have no `confirm`. Ask before repeating a request there because it can save a new job.
 
+To finish the saved job with a worker generated by 0.20.0 or later, compare `pwd -P` with the original path first. Two queues can hold the same ID and bytes, and these commands can't tell you it's the wrong queue. Get permission to run the function and check that no other worker is running.
+
+```sh
+node first-job/worker.mjs work-checked ID < sample.json &&
+node first-job/worker.mjs result-checked ID < sample.json
+```
+
+A finished job returns its saved result without running again. Stop on any error, including a missing request, different bytes, a changed job definition or an older worker without these commands. For the invoice example, use its [full paths](README.md#run-your-first-background-job).
+
 To explain a crash after a write without installing a worker, [replay the two cases](https://primitivesystemsdev.github.io/examples/retry/). The page models the writes in memory.
 
-For a local retry check, run `node examples/first-worker.mjs --json` from this checkout. Without a checkout, [review the npm command](examples/first-worker-package/README.md) and use `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.4 --json` if downloads are allowed. Both run locally with synthetic data. [The implementation skill](skills/first-node-csv-worker/SKILL.md) walks through creating a worker in a new directory. For a local HTTP handler, the [Hono example](examples/stock-report/README.md) checks access on both requests and distinguishes a new stock count from a retry. For form submissions, the [SvelteKit app](sveltekit/README.md) tests two tabs and two server restarts.
+For a local retry check, run `node examples/first-worker.mjs --json` from this checkout. Without a checkout, [review the npm command](examples/first-worker-package/README.md) and use `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.20.0 --json` if downloads are allowed. Both run locally with synthetic data. [The implementation skill](skills/first-node-csv-worker/SKILL.md) walks through creating a worker in a new directory. For a local HTTP handler, the [Hono example](examples/stock-report/README.md) checks access on both requests and distinguishes a new stock count from a retry. For form submissions, the [SvelteKit app](sveltekit/README.md) tests two tabs and two server restarts.
 
 Using shadcn? If the project already uses [the registry](docs/shadcn.md), search for `background worker` with shadcn MCP. Ask before changing project settings. For one app, [add the report handler and worker directly](examples/own-function/README.md#install-the-report-in-an-existing-app). Run `node report-worker/report-demo.mjs request`, then repeat with `work` and `download`. For a CSV, [add the local CSV worker](docs/first-worker.md#add-a-local-worker-to-an-existing-app-with-shadcn). Run `node first-export/app.mjs status ID` from the app root. Calling `worker.mjs` there can open a second database.
 
