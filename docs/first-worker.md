@@ -365,6 +365,8 @@ The maximum for `serve` is one hour per call. If the app can't share persistent 
 
 ### Run an edited or second function
 
+Keep the original code and dependencies until the queue is empty. A job pins the entry file. An imported helper can still change its answer while a request waits. For a new local queue, [check one rule before each pickup](../examples/bring-a-job/README.md#check-a-helper-at-pickup). The example pauses a report if a helper starts counting requests at the exact time limit as late.
+
 Use the commands below for a new job on persistent disk. If the original worker uses `--separate-state`, [give the next version a new volume](../examples/first-worker-package/README.md#keep-the-queue-on-a-docker-volume). Append `--separate-state` after `--name v2` and stop after setup. Mount the new volume at `first-job-v2/state/` and prepare it once before the first request. Keep the original volume for old IDs.
 
 If `first-job-v2` exists, choose an unused label and change it on every line. Stop if setup fails. After editing `buildReport`, create a separate worker from the same directory in Bash or Zsh. For a second function, put it in its own file and change the path, export and sample below. Adding it to `report.ts` changes the entry that `first-job` checks.

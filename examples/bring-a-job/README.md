@@ -35,6 +35,8 @@ node --experimental-vm-modules "$bring/check-entry.mjs"
 
 With no argument this reads `first-job/job.json` and checks the recorded source digest. Before creating a worker you can pass `./src/report.ts#buildReport` instead. A successful link says nothing about dynamic imports, `require()`, whether the export is callable or what it does. Review the source. If it depends on runtime imports, keep the existing queue intact and try the self-contained calculation in a new project.
 
+If your job needs a helper, you can keep it local and [check a rule at pickup](#check-a-helper-at-pickup).
+
 ## Stage and compare
 
 Replace `sample-1`, `measure` and `sample.json` with your completed ID, an unused job name and the original synthetic JSON file. Use a lowercase letter followed by up to 30 lowercase letters, digits or hyphens. The name `calculation` is reserved for your source file. The worker needs the read-only `confirm` command. Keep its original state folder mounted if you use separate state.
@@ -115,3 +117,40 @@ Use the deployed bundle digest and your approved credit limit in microdollars. P
 After a restart, recreate `trial` with the original identifiers and credit limit. Pass the saved local answer to `await trial.check(readKey, savedResult)` with read access. Check again later for `pending`. This helper commits an `unknown` state before sending. If it stays there, reconcile manually. Never submit again to recover a missing receipt. Only `matched` confirms the verified JSON value. Hosted object key order can differ.
 
 SDK 0.2.3 reads the run once. The helper checks the receipt, fetches evidence for that snapshot and checks the deadline again. For `unverified`, check the project, read access, saved result and expiry. Retry only the read. An expired result can no longer produce a match.
+
+## Check a helper at pickup
+
+A 200 ms request meets a 200 ms budget. If a helper changes `>` to `>=` while a report waits, the module can still load and the saved request can still match. The sample would count three requests over budget instead of two.
+
+For a **new local queue**, put one small known example inside the entry that the worker pins. [guarded-report.mts](guarded-report.mts.template) calls the same helper with 199, 200 and 201 ms before passing it the queued input. If the count differs from one, the entry throws and the request stays pending. This runs on every calculation, including retries. Use a pure, deterministic helper.
+
+From the root of this checkout, run `node --test examples/bring-a-job/guarded-report.test.mjs` to see the failure and recovery in a temporary copy. To try the published worker in a disposable app, review the entry and [report](../own-function/src/report.ts). Use Bash or Zsh with Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11.
+
+```sh
+umask 077
+demo=$(mktemp -d "${TMPDIR:-/tmp}/budget.XXXXXXXX") &&
+cp examples/own-function/src/report.ts examples/own-function/sample.json "$demo/" &&
+cp examples/bring-a-job/guarded-report.mts.template "$demo/guarded-report.mts" &&
+cd "$demo" &&
+printf '%s\n' '{"type":"module"}' > package.json &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.15.0 --init --from ./guarded-report.mts#guardedReport --name budget &&
+node first-job-budget/worker.mjs check-module &&
+node guarded-report.mts
+```
+
+After `Budget check passed.`, save one request.
+
+```sh
+node first-job-budget/worker.mjs request report-1 < sample.json
+```
+
+On `pending`, pick up that ID from the same directory.
+
+```sh
+node first-job-budget/worker.mjs work-next --id report-1 &&
+node first-job-budget/worker.mjs result report-1
+```
+
+Expect `"overBudget":2`. On failure, pause automatic restarts. With the worker stopped, run `node guarded-report.mts` to check the rule without opening the queue. Restore the reviewed code and dependencies. [Confirm the original request](../first-job.md#did-my-request-save) using `first-job-budget/worker.mjs`, `report-1` and the same bytes. Only retry pickup if it is still pending and approved. Never resubmit to recover it.
+
+For your app, adapt the import, example and expected answer **before** setup. Keep the worker and app on one private persistent disk. The check only catches changes that affect that example. Keep dependencies fixed and leave existing queues on their original code. This entry imports a helper, so it cannot be staged.

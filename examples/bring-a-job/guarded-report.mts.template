@@ -1,0 +1,23 @@
+// Copy this file beside report.ts as guarded-report.mts. Keep the rule in the pinned entry.
+import { buildReport } from "./report.ts";
+
+function checkBudget() {
+  const sample = buildReport({ region: "check", budgetMs: 200, durationsMs: [199, 200, 201] });
+  if (sample.overBudget !== 1) throw new Error("Only 201 ms should exceed the 200 ms budget.");
+}
+
+export function guardedReport(input: Parameters<typeof buildReport>[0]) {
+  checkBudget();
+  return buildReport(input);
+}
+
+// Diagnose a failure without opening the queue or reading a saved request.
+if (import.meta.main) {
+  try {
+    checkBudget();
+    console.log("Budget check passed.");
+  } catch {
+    console.error("Budget check failed. Restore the reviewed report.ts before pickup.");
+    process.exitCode = 1;
+  }
+}
