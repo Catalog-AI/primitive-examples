@@ -8,8 +8,9 @@ can check it by hand. In a real app, keep a sum this small in the request.
 the [generated invoice route](../invoice-job/route.mjs). It uses Node’s built-in
 HTTP server and a UNIX socket in a private directory. It opens no TCP port.
 
-Use macOS or Linux, Node 24.24+ on 24.x or 26.15.1+ on 26.x, and curl. From the
-repository root you can run the entire [HTTP test](test.mjs) without installing packages.
+Use macOS or Linux, Node 24.24+ on 24.x or 26.15.1+ on 26.x, and curl with
+`--unix-socket`. [Try the API without a checkout](#try-it-with-curl) or run the
+[HTTP test](test.mjs) from the repository root without installing packages.
 It generates a disposable worker and leaves existing queues alone.
 
 ```sh
@@ -20,7 +21,23 @@ Got a 504? [Reproduce a gateway timeout](gateway-timeout.md) before and after th
 
 ## Try it with curl
 
-From the repository root, create a private demo directory and copy the server into it.
+Choose **one** setup. Use Bash or Zsh. Without a checkout, use npm 11 and allow downloads
+from GitHub and npm. This checks the one server file against its SHA-256
+and generates the worker in a new private directory. Stop on any error.
+
+```sh
+demo=$(mktemp -d "${TMPDIR:-/tmp}/invoice.XXXXXXXX") &&
+cd "$demo" &&
+curl -q -fsS --max-time 30 -o server.mjs \
+  https://raw.githubusercontent.com/primitivesystemsdev/examples/5eb15900db0d14980766a952b66b09d19c23de8a/examples/invoice-http/server.mjs &&
+node -e 'const file = require("node:fs").readFileSync("server.mjs")
+  if (require("node:crypto").hash("sha256", file) !== "0bcf5029a018a813212352084d629d21eef31db9560f082221bafdef66502749")
+    throw Error("Unexpected server.mjs")' &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.4 --init --example &&
+pwd -P
+```
+
+Already have this checkout? From the repository root, run this instead.
 
 ```sh
 demo=$(mktemp -d "${TMPDIR:-/tmp}/invoice.XXXXXXXX") &&
@@ -31,26 +48,37 @@ node "$node_cli" --init --example &&
 pwd
 ```
 
-If you only copied `server.mjs`, put it in a new private directory. From there,
-with npm 11 and permission to download the package, run
-`npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.12.0 --init --example`
-instead of the checkout commands.
+### Start the server
 
-After setup succeeds, stay beside `server.mjs`. Review `invoice-worker/report.mts`
-and `invoice-worker/first-job/job.json` before running the worker. Use synthetic data.
-Start the server in this terminal.
+Keep the printed directory path for later. From that directory, review
+`server.mjs`, `invoice-worker/report.mts` and `invoice-worker/first-job/job.json`.
+Use synthetic data only. The demo treats everyone as one user. The OS can purge
+temporary files, so use persistent storage for real work. Keep the socket
+path short by creating it under the demo directory.
 
 ```sh
-node server.mjs
+TMPDIR=. node server.mjs
 ```
 
-In a second terminal, change to the same demo directory. Paste the path printed
-after `Listening on` between the quotes.
+### Connect with curl
+
+In a second terminal, change to the same directory. Paste the relative path
+after `Listening on` between the quotes. Repeat this block in a fresh shell
+or whenever the server restarts with a new socket.
 
 ```sh
 socket='PASTE_THE_SOCKET_PATH_HERE'
-invoice_http_request() { curl -q -sS --max-time 15 --noproxy '*' --unix-socket "$socket" -w ' %{http_code}\n' "$@"; }
-submit_sample_invoice() { invoice_http_request http://localhost/invoices -H 'content-type: application/json' -d "$1"; }
+invoice_http_request() {
+  [ -S "$socket" ] || { echo "Check the demo directory and socket path" >&2; return 1; }
+  curl -q -sS --max-time 15 --noproxy '*' --unix-socket "$socket" -w ' %{http_code}\n' "$@"
+}
+submit_sample_invoice() { invoice_http_request http://localhost/invoices -H 'content-type: application/json' --data-binary "$1"; }
+confirm_sample_invoice() { invoice_http_request http://localhost/invoices/requests/confirm -H 'content-type: application/json' --data-binary "$1" -i; }
+```
+
+### Save an invoice
+
+```sh
 invoice='{"id":"november","cents":[50,75,125]}'
 submit_sample_invoice "$invoice"
 ```
@@ -75,15 +103,21 @@ The worker prints a receipt. The HTTP reply is
 
 ### Confirm a lost POST reply
 
-Stay in the second terminal with the same server and queue. Use a different
-month for this test. Discard the save reply, then check the original amounts
-without submitting a second time.
+Save a second synthetic request in the demo directory and discard the
+submit reply. Run this once. The first command refuses to overwrite the file.
 
 ```sh
-confirm_sample_invoice() { invoice_http_request http://localhost/invoices/requests/confirm -H 'content-type: application/json' -d "$1" -i; }
-december='{"id":"december","cents":[50,75,125]}'
-submit_sample_invoice "$december" >/dev/null
-confirm_sample_invoice "$december"
+(set -C && printf '%s' '{"id":"december","cents":[50,75,125]}' > december.json) &&
+submit_sample_invoice @december.json >/dev/null
+```
+
+Close the client shell. You can also stop the server with Ctrl-C and
+[restart it](#start-the-server) in the same directory. Keep the original queue.
+In a fresh terminal, [reconnect](#connect-with-curl), then check the saved
+request without submitting again.
+
+```sh
+confirm_sample_invoice @december.json
 ```
 
 Expect HTTP 200, `Location: /invoices/december` and
@@ -92,7 +126,7 @@ both paths match the invoice you sent. The check never runs a job.
 
 ```sh
 (cd invoice-worker && node first-job/worker.mjs work-next) &&
-confirm_sample_invoice "$december"
+confirm_sample_invoice @december.json
 ```
 
 Expect the same path and `"status":"succeeded"`. Read the total, then see what
@@ -113,7 +147,8 @@ by 0.12.0 or later. An older handler can return 404. Installing a new CLI
 leaves existing handlers unchanged.
 
 Press Ctrl-C in the first terminal to remove the socket. The saved invoices
-stay in `invoice-worker/first-job/requests.sqlite`.
+stay in `invoice-worker/first-job/requests.sqlite`. When finished, delete only
+the temporary demo directory you created, including its synthetic data.
 
 Calling from Python? [Check the status code and the generated model](../python-invoice-client/README.md#handle-both-get-success-codes) for a pending or finished invoice.
 

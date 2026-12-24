@@ -80,7 +80,7 @@ In a pnpm workspace, [start in the package that owns your function](docs/first-w
 | node-cron | [Check what was saved when the scheduler loses both replies](examples/invoice-node-cron/README.md) |
 | NestJS | [Finish one approved invoice from a standalone command](examples/invoice-nest/README.md) |
 | tRPC | [Check a lost mutation reply and handle a conflict in the same HTTP batch](examples/invoice-trpc/README.md) |
-| Node API | [Return 202 and check the owner](examples/invoice-job/route.md) · [Try it with curl](examples/invoice-http/README.md) · [Generate a client](examples/invoice-openapi/README.md#generate-a-typescript-client) |
+| Node API | [Return 202 and check the owner](examples/invoice-job/route.md) · [Recover a lost reply with curl, no checkout needed](examples/invoice-http/README.md#try-it-with-curl) · [Generate a client](examples/invoice-openapi/README.md#generate-a-typescript-client) |
 | Angular SSR on Node | [Submit a stock forecast from a component and check it after a restart](examples/angular-forecast/README.md) |
 | Vike with Hono | [Stop the dev server after HTTP 202 and finish the invoice in a worker](examples/invoice-vike/README.md) |
 | Self-hosted Next.js | [Use an App Router session](https://github.com/primitivesystemsdev/nextjs-background-jobs/tree/252a358b18f5346c09556f6f464fc6f1e6b8592c/invoice/next) or [start a private export](https://github.com/primitivesystemsdev/nextjs-background-jobs) |
