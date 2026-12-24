@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-666pqcWbR9w+hUv+pbshQsXSrzP8Pxk/Sdl6EeB3TFg='; script-src 'sha256-e8sBFuVEJwfPqXuVBIYhI84HjE2EVqIn5kO+gr3/l30='">
+  <title>How many background workers do I need? · Primitive Systems examples</title>
+  <meta name="description" content="Replay a burst of jobs in a first-in, first-out queue. Change the number of workers and the deadline to see where requests wait and which finish late.">
+  <style>* { box-sizing: border-box }
+[hidden] { display: none !important }
+:root {
+  color-scheme: light;
+  --ink: #172b3d;
+  --paper: #f3f8fb;
+  --muted: #4a6174;
+  --line: #cbd9e4;
+  --teal: #006e66;
+  --late: #a53b20;
+  --stripes: repeating-linear-gradient(-52deg, transparent 0 3px, #41688755 3px 4px) #c4deed;
+  font: 100%/1.5 "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: var(--paper);
+}
+body { margin: 0 auto; padding: 0 clamp(1rem, 4vw, 3rem); max-width: 65rem }
+a { color: var(--teal); text-underline-offset: .18em; text-decoration-thickness: 1px }
+a:hover { text-decoration-thickness: 2px }
+header, nav, .source, .settings, .headline, .key, .key span, .deadline, .stepper {
+  display: flex; align-items: center
+}
+header { justify-content: space-between; padding: 1.4rem 0 }
+.source { gap: .6rem; text-decoration: none; font-size: 1.13rem; font-weight: 700; letter-spacing: -.04em; color: var(--ink) }
+nav { gap: clamp(.8rem,3vw,1.75rem); font-size: .94rem }
+h1 { margin: 1.35rem 0 .75rem; font-size: clamp(2.1rem, 5.6vw, 3.6rem); line-height: 1.08; letter-spacing: -.055em; text-wrap: balance }
+p { margin: .8em 0; max-width: 67ch }
+.intro { font-size: clamp(1.04rem, 2.2vw, 1.18rem); color: var(--muted); max-width: 65ch }
+h2 { margin: 0; line-height: 1.2; font-size: clamp(1.45rem,3.6vw,2rem); letter-spacing: -.04em }
+button, input, textarea { font: inherit; color: inherit }
+button, summary { cursor: pointer; font-weight: 650 }
+button { min-height: 2.75rem; border-radius: .38rem; border: 0; background: var(--teal); color: white; padding: .45rem 1.15rem }
+button:hover { filter: brightness(.88) }
+button:disabled { cursor: default; color: var(--muted); opacity: .5 }
+:focus-visible { outline: 3px solid #265ecb; outline-offset: 2px }
+.settings { gap: clamp(1rem, 4vw, 3rem); flex-wrap: wrap; margin: 2rem 0 1.2rem }
+label, .selection strong { display: block; font-weight: 650; font-size: .95rem; margin-bottom: .3rem }
+.stepper, .deadline {
+  background: white; border: 1px solid #99afbe; border-radius: .45rem; min-height: 3rem
+}
+.stepper button { font-size: 1.4rem; color: var(--teal); background: transparent; width: 2.85rem; padding: 0 }
+.stepper button:hover:enabled { background: #e4f2f0 }
+input { min-width: 0; width: 3rem; height: 2.4rem; border: 0; text-align: center; font-size: 1.25rem; font-weight: 630; background: transparent }
+.deadline { padding: 0 .85rem; gap: .3rem }
+#seconds { text-align: right; width: 6.5rem }
+.selection { margin-left: auto; text-align: right }
+#use-sample { color: var(--teal); min-height: 3rem; background: none; text-decoration: underline; text-underline-offset: .2em; padding: 0 }
+#results { background: white; padding: clamp(1rem,3vw,1.8rem); border-radius: .85rem; box-shadow: 0 1px 0 var(--line) }
+.headline { gap: .7rem; flex-wrap: wrap; justify-content: space-between; min-height: 2.8rem }
+#fit-note { order: 1; font-size: .95rem; max-width: 42ch; color: var(--muted) }
+#fit { order: 2 }
+#fit-note:empty, #excerpt:empty { display: none }
+.key { gap: 1.2rem; color: var(--muted); margin-top: 1.25rem; font-size: .86rem; flex-wrap: wrap }
+.key span { gap: .4rem }
+.key span::before { content: ""; height: .77rem; width: 1.45rem; border-radius: 2px }
+.key span:first-child::before, .wait { background: var(--stripes) }
+.key span:nth-child(2)::before, .run { background: var(--teal) }
+.key span:last-child::before { width: 0; height: 1.12rem; border-left: 2px dashed var(--ink) }
+table { border-collapse: collapse; width: 100%; margin-top: .85rem; table-layout: fixed }
+th, td { text-align: left; padding: .7rem 0; border-bottom: 1px solid #dae3e9; line-height: 1.18; overflow-wrap: anywhere }
+thead th { font-size: .86rem; color: var(--muted); font-weight: 590 }
+th:first-child { width: clamp(4rem,14vw,7rem) }
+thead th:last-child, td:last-child { text-align: right; width: clamp(5rem,18vw,10rem); padding-left: .4rem }
+small { display: block; color: var(--muted); font-weight: 450; font-size: .81rem; margin-top: .12rem }
+thead small { font-size: inherit; font-weight: inherit }
+.late td:last-child, .late td:last-child small { color: var(--late); font-weight: 700 }
+.track { position: relative; display: flex; align-items: stretch; background: var(--paper); height: 1.35rem }
+.target { position: absolute; top: -.53rem; bottom: -.53rem; border-left: 2px dashed var(--ink); box-shadow: -1px 0 0 #ffffffc0 }
+#explain { margin: 1.2rem 0 0; line-height: 1.45; font-weight: 560 }
+#excerpt { color: var(--muted); font-size: .9rem }
+details { margin: 1.3rem 0 2rem; padding: 0 0 1.1rem; border-bottom: 1px solid var(--line) }
+summary { padding: .75rem 0; font-size: 1.09rem; color: var(--teal) }
+textarea { display: block; width: min(100%, 36rem); padding: .75rem; border: 1px solid #849eae; border-radius: .45rem; margin: .4rem 0 .9rem; resize: vertical; font: 1rem/1.35 ui-monospace, monospace }
+[role="alert"] { font-weight: 600; color: var(--late) }
+.limits { margin: 2.2rem 0 }
+.limits h2 { font-size: 1.45rem }
+footer { padding: 1.25rem 0 2.2rem; color: var(--muted); font-size: .93rem; border-top: 1px solid var(--line) }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+@media (max-width: 39rem) {
+  header { padding: 1rem 0; flex-wrap: wrap; gap: .6rem }
+  .source { font-size: 1rem; gap: .42rem }
+  .source svg { width: 1.65rem }
+  nav { font-size: .88rem }
+  h1 { margin-top: .9rem }
+  .settings { justify-content: space-between; gap: .45rem; margin: 1.35rem 0 .9rem }
+  #slots { width: 2.75rem }
+  .deadline { padding: 0 .55rem }
+  #seconds { width: 5.25rem; font-size: 1rem }
+  .selection { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: .45rem }
+  .selection strong { margin: 0 }
+  label, .selection strong, #use-sample { font-size: .88rem }
+  .headline { align-items: start; flex-direction: column }
+  .key { gap: .65rem; font-size: .79rem }
+  .key span::before { width: 1.1rem }
+  .key span { gap: .25rem }
+  th, td { font-size: .92rem }
+  thead th, small { font-size: .76rem }
+}
+@media (forced-colors: active) {
+  .wait { border: 2px dashed CanvasText }
+  .run { border: 3px solid CanvasText }
+  .target { border-color: Highlight }
+}
+</style>
+</head>
+<body>
+  <header>
+    <a class="source" href="https://github.com/primitivesystemsdev/examples">
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+        <path fill="currentColor" d="M2 4h26v6H2zm0 9h17v6H2zm0 9h8v6H2z"/>
+        <path fill="#00746a" d="M22 13h8v6h-8zM13 22h8v6h-8z"/>
+      </svg>Primitive Systems
+    </a>
+    <nav aria-label="Example"><a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/how-many-background-workers.md">CLI guide</a>
+    <a href="https://github.com/primitivesystemsdev/examples/tree/main/worker-pilot/guide">Source</a></nav>
+  </header>
+  <main>
+    <h1>How many workers do I need?</h1>
+    <p class="intro" id="intro">Six reports arrive in ten seconds. Each customer expects a result in a minute.
+      Change how many reports can run at once and see who waits.</p>
+    <noscript>With two workers, the last report takes 62 seconds from request to finish. With three, all six finish within 45 seconds. Turn on JavaScript to explore the timings or use the CLI guide.</noscript>
+    <div id="interactive" hidden>
+      <section class="settings" aria-label="Replay controls">
+        <div>
+          <label for="slots">Concurrent jobs</label>
+          <div class="stepper">
+            <button type="button" id="minus" aria-label="One fewer slot">−</button>
+            <input type="text" inputmode="numeric" id="slots" value="2" autocomplete="off" spellcheck="false" aria-describedby="error">
+            <button type="button" id="plus" aria-label="One more slot">+</button>
+          </div>
+        </div>
+        <div>
+          <label for="seconds">Deadline <span class="sr">in seconds</span></label>
+          <div class="deadline"><input type="text" inputmode="decimal" id="seconds" value="60" autocomplete="off" spellcheck="false" aria-describedby="error"><span aria-hidden="true">s</span></div>
+        </div>
+        <div class="selection">
+          <strong id="data-name">Six example reports</strong>
+          <button type="button" id="use-sample">Reset example</button>
+        </div>
+      </section>
+      <p id="error" role="alert" hidden></p>
+      <section id="results" aria-label="Queue replay">
+        <div class="headline">
+          <h2 id="verdict" tabindex="-1" aria-live="polite" aria-atomic="true"></h2>
+          <button type="button" id="fit" hidden></button>
+          <span id="fit-note"></span>
+        </div>
+        <div class="key"><span>Waiting</span><span>Running</span><span>Deadline</span></div>
+        <table>
+          <caption class="sr">The clock starts when each request arrives. Each timeline shows time spent waiting and running.</caption>
+          <thead><tr><th scope="col">Job<small>Arrival</small></th>
+          <th scope="col">Time since each request</th><th scope="col">Total</th></tr></thead>
+          <tbody id="schedule"></tbody>
+        </table>
+        <p id="excerpt"></p>
+        <p id="explain"></p>
+      </section>
+      <details id="editor">
+        <summary>Use your own timings</summary>
+        <div>
+          <p id="format">Enter two whole numbers per line, in milliseconds. The first is the arrival time since the start of the window. The second is how long the job ran, excluding its wait.</p>
+          <p id="limits">Keep arrivals in order. Leave out names, IDs, headers and spaces. Measure arrivals from a common zero. Use numbers up to 86,400,000. Runs must take at least 1 ms. Use up to 10,000 lines and 256 KiB. The page processes the numbers locally. It keeps your draft in the box if you reset the example.</p>
+          <label for="timings">Arrival and run time in ms</label>
+          <textarea rows="6" id="timings" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="format limits trace-error" placeholder="0,45000&#10;0,30000&#10;0,18000&#10;5000,12000&#10;10000,10000&#10;10000,15000"></textarea>
+          <p id="trace-error" role="alert" hidden></p>
+          <button type="button" id="use-custom">Replay timings</button>
+        </div>
+      </details>
+    </div>
+    <section class="limits">
+      <h2>What counts as a worker?</h2>
+      <p>One slot runs one job at a time. Three slots could be three workers or one process that can really run three independent jobs. The queue starts empty. Each free slot takes the next job in arrival order. Ties go to the earlier line.</p>
+      <p>The deadline starts at arrival and includes waiting. Finishing exactly on time counts. The replay keeps each job’s run time fixed, even with more slots. It adds no startup time or retries.</p>
+      <p>Check a busy window against real CPU, memory and database limits before adding workers. If your queue can’t give each worker exclusive ownership of a job, two workers could repeat it.</p>
+      <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/how-many-background-workers.md#follow-report-f">Walk through the last report by hand</a>
+    </section>
+  </main>
+  <footer>Part of the <a href="https://github.com/primitivesystemsdev/examples">background job examples</a>. <a href="https://github.com/primitivesystemsdev/examples#license">Repository license</a>.</footer>
+  <script type="module">const MAX_ROWS = 10_000;
+const MAX_MS = 86_400_000;
+const MAX_SLOTS = 64;
+const MAX_TEXT_BYTES = 256 * 1024;
+
+const inRange = (value, min, max) => Number.isInteger(value) && value >= min && value <= max;
+
+// Returns a reason that never includes the offending value, or null.
+function rowProblem(arrivalMs, runMs, previousArrivalMs) {
+  if (!inRange(arrivalMs, 0, MAX_MS)) return `arrival must be an integer from 0 to ${MAX_MS}`;
+  if (!inRange(runMs, 1, MAX_MS)) return `run must be an integer from 1 to ${MAX_MS}`;
+  if (arrivalMs < previousArrivalMs) return 'arrival is earlier than the previous row';
+  return null;
+}
+
+// Nearest rank. Integer multiplication first avoids 0.95 rounding errors.
+const p95 = (sorted) => sorted[Math.ceil((sorted.length * 95) / 100) - 1];
+
+/** Replays [arrivalMs, runMs] pairs through a FIFO queue with a fixed number of slots. */
+function replay(rows, options) {
+  const { slots, deadlineMs } = options ?? {};
+  if (!inRange(slots, 1, MAX_SLOTS)) {
+    throw new RangeError(`slots must be an integer from 1 to ${MAX_SLOTS}`);
+  }
+  if (!inRange(deadlineMs, 1, MAX_MS)) {
+    throw new RangeError(`deadlineMs must be an integer from 1 to ${MAX_MS}`);
+  }
+  if (!Array.isArray(rows)) throw new TypeError('rows must be an array');
+  if (!inRange(rows.length, 1, MAX_ROWS)) {
+    throw new RangeError(`rows must contain 1 to ${MAX_ROWS} entries`);
+  }
+
+  const freeAt = new Array(slots).fill(0);
+  const schedule = [];
+  let previousArrivalMs = 0;
+  let late = 0;
+  let lastFinishMs = 0;
+
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    if (!Array.isArray(row) || row.length !== 2) {
+      throw new TypeError(`row ${i + 1}: expected [arrivalMs, runMs]`);
+    }
+    const [arrivalMs, runMs] = row;
+    const problem = rowProblem(arrivalMs, runMs, previousArrivalMs);
+    if (problem) throw new RangeError(`row ${i + 1}: ${problem}`);
+    previousArrivalMs = arrivalMs;
+
+    let slot = 0;
+    for (let s = 1; s < slots; s++) {
+      if (freeAt[s] < freeAt[slot]) slot = s;
+    }
+
+    const startMs = Math.max(arrivalMs, freeAt[slot]);
+    const finishMs = startMs + runMs;
+    const totalMs = finishMs - arrivalMs;
+    freeAt[slot] = finishMs;
+    if (totalMs > deadlineMs) late++;
+    lastFinishMs = Math.max(lastFinishMs, finishMs);
+    schedule.push({ slot, startMs, finishMs, waitMs: startMs - arrivalMs, totalMs });
+  }
+
+  const waits = schedule.map((job) => job.waitMs).sort((a, b) => a - b);
+  const totals = schedule.map((job) => job.totalMs).sort((a, b) => a - b);
+
+  return {
+    count: schedule.length,
+    slots,
+    late,
+    p95WaitMs: p95(waits),
+    p95TotalMs: p95(totals),
+    maxWaitMs: waits.at(-1),
+    maxTotalMs: totals.at(-1),
+    lastFinishMs,
+    schedule,
+  };
+}
+
+/** Parses "arrivalMs,runMs" lines into rows for replay(). */
+function parseTrace(text) {
+  if (typeof text !== 'string') throw new TypeError('trace must be a string');
+  // Accepted lines are ASCII, so length equals UTF-8 bytes for any valid trace.
+  if (text.length > MAX_TEXT_BYTES) throw new RangeError('trace exceeds 256 KiB');
+  if (text === '') throw new SyntaxError('trace is empty');
+
+  const lines = text.split(/\r?\n/);
+  if (lines.at(-1) === '') lines.pop();
+  if (lines.length > MAX_ROWS) {
+    throw new RangeError(`line ${MAX_ROWS + 1}: more than ${MAX_ROWS} rows`);
+  }
+
+  let previousArrivalMs = 0;
+  return lines.map((line, i) => {
+    const match = /^(0|[1-9]\d*),(0|[1-9]\d*)$/.exec(line);
+    if (!match) {
+      throw new SyntaxError(`line ${i + 1}: expected two unsigned integers separated by a comma`);
+    }
+    const arrivalMs = Number(match[1]);
+    const runMs = Number(match[2]);
+    const problem = rowProblem(arrivalMs, runMs, previousArrivalMs);
+    if (problem) throw new RangeError(`line ${i + 1}: ${problem}`);
+    previousArrivalMs = arrivalMs;
+    return [arrivalMs, runMs];
+  });
+}
+
+const demoTrace = `0,45000
+0,30000
+0,18000
+5000,12000
+10000,10000
+10000,15000
+`;
+
+
+const SLOT_LIMIT = 64;
+const DEADLINE_LIMIT_MS = 86_400_000;
+const VISIBLE_JOBS = 10;
+
+const byId = (id) => document.getElementById(id);
+const [slotsInput, secondsInput, timingsInput] = ['slots', 'seconds', 'timings'].map(byId);
+const [minusButton, plusButton, fitButton] = ['minus', 'plus', 'fit'].map(byId);
+
+const pending = 'Your timings changed. Click Replay timings to update the chart.';
+let activeRows = null; // null until a trace is applied successfully
+let usingCustom = false;
+let cachedFit = null; // first fit for activeRows at one deadline
+let suggestedSlots = null;
+
+const formatSeconds = (ms) => `${ms / 1000} s`;
+const plural = (count, noun) => `${count} ${noun}${count === 1 ? '' : 's'}`;
+const showMessage = (id, text) => Object.assign(byId(id), { textContent: text, hidden: text === '' });
+
+function make(tag, className, textContent, ...children) {
+  const node = Object.assign(document.createElement(tag), { className, textContent });
+  node.append(...children);
+  return node;
+}
+
+// Both readers return NaN for invalid text.
+function readSlots() {
+  return /^([1-9]|[1-5]\d|6[0-4])$/.test(slotsInput.value) ? Number(slotsInput.value) : NaN;
+}
+
+function readDeadlineMs() {
+  const [, whole, fraction = ''] = /^(0|[1-9]\d{0,4})(?:\.(\d{1,3}))?$/.exec(secondsInput.value) ?? [];
+  const ms = Number(whole) * 1000 + Number(fraction.padEnd(3, '0'));
+  return ms >= 1 && ms <= DEADLINE_LIMIT_MS ? ms : NaN;
+}
+
+function searchFit(deadlineMs) {
+  const tooLong = activeRows.findIndex(([, runMs]) => runMs > deadlineMs);
+  const last = tooLong === -1 ? Math.min(SLOT_LIMIT, activeRows.length) : 0;
+  for (let slots = 1; slots <= last; slots++) {
+    if (replay(activeRows, { slots, deadlineMs }).late === 0) return { deadlineMs, tooLong, first: slots };
+  }
+  return { deadlineMs, tooLong, first: null };
+}
+
+function showFit(note, suggestion) {
+  suggestedSlots = suggestion;
+  fitButton.hidden = suggestion === null;
+  fitButton.textContent = suggestion === null ? '' : `Try ${plural(suggestion, 'slot')}`;
+  byId('fit-note').textContent = note;
+}
+
+function renderFit(slots, deadlineMs) {
+  if (cachedFit?.deadlineMs !== deadlineMs) cachedFit = searchFit(deadlineMs);
+  const { tooLong, first } = cachedFit;
+  let note = '';
+  if (tooLong !== -1) note = `Job ${tooLong + 1} runs for ${formatSeconds(activeRows[tooLong][1])}, which is over the deadline even with no wait. Adding slots cannot fix that.`;
+  else if (first === null) note = `No slot count from 1 to ${SLOT_LIMIT} meets every deadline.`;
+  else if (first === slots) note = first === 1 ? 'One slot is enough.' : 'Fewer slots would miss a deadline.';
+  else if (first < slots) note = `${plural(first, 'slot')} already ${first === 1 ? 'meets' : 'meet'} every deadline.`;
+  else note = `Every job meets the deadline with ${plural(first, 'slot')}.`;
+  showFit(note, first === slots ? null : first);
+}
+
+function makeRow(index, job, deadlineMs, axisMs) {
+  const [arrivalMs, runMs] = activeRows[index];
+  const late = job.totalMs > deadlineMs;
+  const heading = make('th', '', `${index + 1} `, make('small', '', `+${formatSeconds(arrivalMs)}`));
+  heading.scope = 'row';
+  const parts = [['wait', 'width', job.waitMs], ['run', 'width', runMs], ['target', 'left', deadlineMs]];
+  const track = make('div', 'track', '', ...parts.map(([name, property, ms]) => {
+    const span = make('span', name, '');
+    span.style[property] = `${(ms / axisMs) * 100}%`;
+    return span;
+  }));
+  track.setAttribute('role', 'img');
+  track.setAttribute('aria-label', `Wait ${formatSeconds(job.waitMs)}, run ${formatSeconds(runMs)}, target ${formatSeconds(deadlineMs)}`);
+  const total = make('td', '', formatSeconds(job.totalMs));
+  if (late) total.append(' ', make('small', '', `${formatSeconds(job.totalMs - deadlineMs)} late`));
+  return make('tr', late ? 'late' : '', '', heading, make('td', '', '', track), total);
+}
+
+function renderResults(slots, deadlineMs) {
+  const { count, late, maxTotalMs, schedule } = replay(activeRows, { slots, deadlineMs });
+  const worst = schedule.findIndex((job) => job.totalMs === maxTotalMs);
+  const ties = schedule.filter((job) => job.totalMs === maxTotalMs).length - 1;
+  const onTime = count === 1 ? '1 of 1 on time' : `All ${count} on time`;
+  byId('verdict').textContent = late ? `${late} of ${count} late` : onTime;
+  const tied = ties ? `, tied with ${plural(ties, 'other job')}` : '';
+  const outcome = late ? `missed the deadline by ${formatSeconds(maxTotalMs - deadlineMs)}` : 'met the deadline';
+  byId('explain').textContent = `Job ${worst + 1} took ${formatSeconds(maxTotalMs)}${tied}. It waited ${formatSeconds(schedule[worst].waitMs)}, ran for ${formatSeconds(activeRows[worst][1])} and ${outcome}.`;
+  const shown = Array.from({ length: Math.min(count, VISIBLE_JOBS) }, (_, index) => index);
+  const addWorst = worst >= VISIBLE_JOBS;
+  if (addWorst) shown[VISIBLE_JOBS - 1] = worst;
+  const extra = addWorst ? `, plus job ${worst + 1}, which had the longest total time` : '';
+  const excerpt = `Showing the first ${addWorst ? VISIBLE_JOBS - 1 : VISIBLE_JOBS} of ${count} jobs${extra}.`;
+  byId('excerpt').textContent = count > VISIBLE_JOBS ? excerpt : '';
+  const axisMs = Math.max(deadlineMs, maxTotalMs) * 1.03;
+  byId('schedule').replaceChildren(...shown.map((index) => makeRow(index, schedule[index], deadlineMs, axisMs)));
+  renderFit(slots, deadlineMs);
+}
+
+function refresh() {
+  const slots = readSlots();
+  const deadlineMs = readDeadlineMs();
+  const problems = [];
+  if (!slots) problems.push(`Enter a whole number of slots from 1 to ${SLOT_LIMIT}.`);
+  if (!deadlineMs) problems.push('Enter a deadline from 0.001 to 86400 seconds, with up to 3 decimal places.');
+  showMessage('error', problems.join(' '));
+  slotsInput.setAttribute('aria-invalid', String(!slots));
+  secondsInput.setAttribute('aria-invalid', String(!deadlineMs));
+  minusButton.disabled = !(slots > 1);
+  plusButton.disabled = !(slots < SLOT_LIMIT);
+  const ready = activeRows !== null && problems.length === 0;
+  if (ready) renderResults(slots, deadlineMs);
+  else showFit('', null);
+  byId('results').hidden = !ready;
+}
+
+function setTrace(rows, custom, message = '') {
+  activeRows = rows;
+  usingCustom = custom;
+  cachedFit = null;
+  byId('data-name').textContent = custom ? 'Your timings' : 'Six example reports';
+  timingsInput.setAttribute('aria-invalid', String(custom && !rows && message !== pending));
+  byId('intro').hidden = custom;
+  showMessage('trace-error', message);
+  refresh();
+}
+
+function useSample() {
+  slotsInput.value = '2';
+  secondsInput.value = '60';
+  setTrace(parseTrace(demoTrace), false);
+}
+
+function useCustom() {
+  let rows = null;
+  let message = '';
+  try {
+    rows = parseTrace(timingsInput.value);
+  } catch (error) {
+    // Parser messages name the line and rule but never repeat the input.
+    const match = /^line (\d+): (.+)$/.exec(error.message);
+    const reason = match ? `On line ${match[1]}, ${match[2]}` : `The ${error.message}`;
+    message = `${reason}. Give each job one line with its arrival and run time in milliseconds, such as 0,45000.`;
+  }
+  setTrace(rows, true, message);
+  if (rows && !byId('results').hidden) byId('verdict').focus();
+}
+
+function chooseSlots(slots) {
+  if (!(slots >= 1 && slots <= SLOT_LIMIT)) return;
+  slotsInput.value = String(slots);
+  refresh();
+}
+
+slotsInput.addEventListener('input', refresh);
+secondsInput.addEventListener('input', refresh);
+minusButton.addEventListener('click', () => chooseSlots(readSlots() - 1));
+plusButton.addEventListener('click', () => chooseSlots(readSlots() + 1));
+fitButton.addEventListener('click', () => {
+  chooseSlots(suggestedSlots);
+  byId('verdict').focus();
+});
+byId('use-sample').addEventListener('click', useSample);
+byId('use-custom').addEventListener('click', useCustom);
+timingsInput.addEventListener('input', () => usingCustom && setTrace(null, true, pending));
+
+useSample();
+byId('interactive').hidden = false;
+</script>
+</body>
+</html>
