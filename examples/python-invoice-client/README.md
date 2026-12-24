@@ -51,14 +51,26 @@ socket='PASTE_THE_SOCKET_PATH_HERE'
 ```
 
 Expect **202** twice. The POST confirms `/invoices/max-batch` in both the
-body and the Location header. The GET says `pending`. Only proceed after
-confirmation. To practice recovering a lost POST reply, repeat `submit`
-unchanged. It should return the same path.
+body and the Location header. The GET says `pending`.
 
-To try a restart, press Ctrl+C in the first terminal after confirmation.
-Start the server again from the same directory with `TMPDIR=/tmp node server.mjs`.
-Replace `socket` in the second terminal with the new path. The invoice is
-still in SQLite. Run the worker once on this fresh queue and check the result.
+## Recover a lost submit reply
+
+If the submit reply goes missing, skip `check` and run `confirm` first.
+To practice after a restart, stop the server with Ctrl+C and start it
+again in the same directory with `TMPDIR=/tmp node server.mjs`. Update
+`socket` in the second terminal with the new path.
+
+```sh
+.venv/bin/python invoice.py "$socket" confirm
+```
+
+This sends the original ID and ordered amounts under the same account to
+`POST /invoices/requests/confirm`. It only reads. A **200** confirms the
+input and returns the matching path and `pending` or `succeeded`. It never
+returns the total. Only after confirmation, use `check` to read the result.
+
+On this fresh demo queue the invoice should still be pending. Run the worker
+once, then try the separate replay test. If already complete, skip the worker.
 
 ```sh
 (cd invoice-worker && node first-job/worker.mjs work-next) &&
@@ -80,16 +92,24 @@ status code are available together. `check` only reads. The
 sends requests through the socket. The localhost base URL supplies the HTTP
 origin. Environment proxies and redirects are off.
 
-- **POST timeout or 503** — Wait, then repeat the same ID and ordered amounts
-  for the same account. A GET alone cannot confirm which input was accepted.
-- **POST 409** — Stop. The ID already belongs to another input or job version.
+- **Submit disconnect, timeout or 503** — Use `confirm` with the original input. A GET by
+  ID alone could return an earlier invoice.
+- **Confirm disconnect, timeout or 503** — The status is unknown. Wait and retry only
+  `confirm`. A missing request and an unreadable queue look the same.
+- **Confirm 404 or missing client method** — Check the server version and
+  regenerate the client from the matching spec. An older route cannot tell
+  you whether the invoice was saved. Stop without replaying the request.
+- **Submit or confirm 409** — Stop. The ID belongs to another input or job version.
+- **401** — Check the original signed-in account. Never supply an account
+  in the invoice body.
+- **Unexpected status or invalid reply** — Stop and check the server and
+  client versions. Do not assume the invoice was rejected.
 - **GET 503** — The route cannot confirm the job. For a confirmed submission,
   wait and retry `check`. A missing job and an inaccessible job look alike.
 
-A 202 confirms the saved input. After a lost reply, skip `check` until the
-repeated `submit` confirms that input. A GET by ID alone could return an
-earlier invoice.
+`verify` sends submission requests. Use it only for the synthetic
+replay test, never for recovery.
 
-Before using this pattern with real invoices, authenticate both routes on
+Before using this pattern with real invoices, authenticate all three routes on
 the server and bind the account to the verified identity. Keep the server
 and worker on the same persistent, private storage.
