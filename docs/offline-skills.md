@@ -84,6 +84,7 @@ An older copy in `.github/skills/` can take priority over the one you just copie
 
 Open the project that contains `.agents/skills/`. The `skills@1.11.0` CLI can miss this shared copy when filtering by `junie` or `windsurf`. Check in the client before installing another copy.
 
+- In [Zed](../examples/own-function/zed/README.md#find-the-worker-skill-in-zed), check **AI → Skills** in the project tab. Keep the Node guide in `.agents/skills/` at the trusted worktree root even when the worker lives in a nested app.
 - [JetBrains Junie](https://junie.jetbrains.com/docs/agent-skills.html) reads this project folder by default. Use `/skills` in Junie CLI to check that the guide is enabled.
 - In [Devin Desktop](https://docs.devin.ai/desktop/devin-local/customizations) (formerly Windsurf), open **Agents → Customize → Skills** for Devin Local. [Cascade workflows](https://docs.devin.ai/desktop/cascade) use a separate folder and format.
 
