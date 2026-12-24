@@ -1,6 +1,6 @@
 ---
 name: first-node-csv-worker
-description: Add a first Node.js background worker for a TypeScript or JavaScript function. Try a stock forecast locally when choosing a worker for a serverless app, then compare a staged copy offline. Return HTTP 202, check the original input after a lost reply, resume a saved SQLite job, keep a Docker volume across restarts or retry a CSV export.
+description: Add a first Node.js background worker for a long-running TypeScript or JavaScript function. Choose how many jobs to run at once before picking a queue or host. Try a stock forecast locally when choosing a worker for a serverless app, then compare a staged copy offline. Return HTTP 202, check the original input after a lost reply, resume a saved SQLite job, keep a Docker volume across restarts or retry a CSV export.
 ---
 
 # Run a Node.js calculation or CSV export after a restart
@@ -9,14 +9,28 @@ Keep quick work inline. Fix slow queries or reuse an existing worker. For a lost
 
 For Docker or Compose, go to **Keep the queue when a container is replaced** before any setup or container change. For CSV, go to **Try a CSV retry**. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Keep 0.6.x queues on patched Node 24. Update the runtime before opening an existing queue. Keep its original files. Use private persistent disk and synthetic data. Confirm downloads and file creation. Stop on errors. Never overwrite files.
 
-For your own function, [check that Node can load it](#use-an-existing-typescript-or-javascript-function) before saving a request. For a first serverless worker, try the [stock forecast](#forecast-stock-for-a-serverless-app). For an editable HTTP handler, start with [invoices](#start-with-an-editable-typescript-example).
+No queue or host yet? [Decide how many jobs must overlap](#decide-how-many-jobs-must-overlap) first. For your own function, [check that Node can load it](#use-an-existing-typescript-or-javascript-function) before saving a request. For a first serverless worker, try the [stock forecast](#forecast-stock-for-a-serverless-app). For an editable HTTP handler, start with [invoices](#start-with-an-editable-typescript-example).
+
+## Decide how many jobs must overlap
+
+The [browser demo](https://primitivesystemsdev.github.io/examples/) needs no install. With permission to download the package, run this synthetic replay.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.18.0 --size 60000 4 --demo
+```
+
+Each of six reports is due 60 seconds after it arrives. A slot runs one job at a time. Expect `"firstOnTimeSlots":3`. With two slots, one report takes 62 seconds. With three, the slowest takes 45. More slots can't fix jobs counted in `lateEvenWithoutWaiting`.
+
+Don't rely on a narrow pass. In [ten batches of six CSV exports](https://github.com/primitivesystemsdev/examples/blob/f415f17306d16ba444454a58d2aa19ae55582b37/worker-pilot/measure-exports.md), the replay left 1–12 ms to spare on a 200 ms deadline. Two workers with separate queues missed it in eight batches. [Replay your own timings](https://github.com/primitivesystemsdev/examples/blob/main/docs/how-many-background-workers.md#use-your-own-timings), then load-test that count.
+
+Whatever the count, keep one worker per SQLite queue. If one is enough and your host keeps private disk, [use your function](#use-an-existing-typescript-or-javascript-function). For more, choose a queue where each job is claimed exclusively.
 
 ## Forecast stock for a serverless app
 
 Run this on your machine. If your host discards local files, it can lose the SQLite queue. This trial needs no account or deployment. With permission to download the package and create files, start in a private directory without `forecast-worker/`.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.15.0 --init --forecast &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.18.0 --init --forecast &&
 cd forecast-worker &&
 cat forecast.ts sample.json package.json first-job/job.json
 ```
@@ -41,14 +55,14 @@ With permission to create the copy, use Bash or Zsh. The completed ID is `demo-1
 umask 077
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/bring-job.XXXXXXXX") &&
 stage="$scratch/review" &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.15.0 --stage-job demo-1 measure "$stage" < sample.json &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.18.0 --stage-job demo-1 measure "$stage" < sample.json &&
 cat "$stage/jobs/"*
 ```
 
 Review all three files. The comparison runs the code with your permissions and a 30-second limit. With permission, continue in the same terminal so `$stage` stays set.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.15.0 --compare-job "$stage" < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.18.0 --compare-job "$stage" < sample.json
 ```
 
 Require `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. Stop on any error. Keep `comparison.json` private and use a fresh path for each staging run.
@@ -62,12 +76,14 @@ To stage your own finished function, run from the directory containing `first-jo
 
 A match covers this one sample. Before accepting new inputs, tighten the parser and schema and test both. Deployment and paid runs each need separate approval.
 
+After a match, you can [check one run's estimated credit hold](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#take-a-finished-calculation-to-a-serverless-app) against a limit. This local, preview-only check uses estimates that can go stale. It sets no spending cap and approves no run.
+
 ## Start with an editable TypeScript example
 
 No function yet? Start in a trusted directory without `invoice-worker/`.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.15.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.18.0 --init --example &&
 cd invoice-worker
 ```
 
@@ -104,7 +120,7 @@ Use a pure named ESM export Node can load directly. Accept and return JSON up to
 Run `pwd` and confirm you are in the trusted package that owns the function, such as `apps/web`. From a workspace root, the same path can select an unrelated file. If `first-job/` exists, stop and inspect its `job.json`. Keep its files for pending work. For a different function, [use a named worker](#recover-or-change-the-function). Supply `sample.json` with a known answer. Substitute your `.ts`, `.mts` or `.mjs` entry and export. Use `.mts` in CommonJS and forward slashes in paths. For spaces, quote the entire argument.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.15.0 --init --from ./src/report.ts#buildReport
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.18.0 --init --from ./src/report.ts#buildReport
 ```
 
 ## Check the input and preview the result
@@ -112,7 +128,7 @@ npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@
 Verify path, export and SHA-256 in `first-job/job.json`. Only the entry is pinned. Keep dependencies stable and SQLite private. Setup and this JSON check run no app code and save no requests. Require `ok: true`. Validate fields separately.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.15.0 --check-input < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.18.0 --check-input < sample.json
 ```
 
 Review the function, imports and top-level code. Get permission to run them. The module check, preview and pickup use normal permissions. Avoid secrets, network and outside effects. Logs and warnings can reveal data. Preview has no timeout or receipt.
@@ -222,6 +238,8 @@ node first-job/worker.mjs result demo-2
 
 Check `succeeded` and the value. Press Ctrl-C and expect `Stopped after 1 completed.` Ctrl-C and SIGTERM stop new pickups. Active calls keep their deadline including startup (two minutes here, 30 seconds by default).
 
+For longer jobs on macOS or Linux, [set `serve --timeout-ms`](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#leave-the-worker-running) above your measured time, up to an hour. Function workers generated by 0.17.0 or later [also accept it on `work-next --id ID`](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#run-one-approved-job-with-a-deadline), which otherwise has no limit.
+
 ### Recover or change the function
 
 Errors, timeouts or unexpected output stop the loop with exit 1. Check status and pending IDs before restarting. A result may be saved. Work can repeat. To bypass a blocker, stop the loop and run `node first-job/worker.mjs work-next --id demo-1` for a reviewed ID. Fix the cause before resuming.
@@ -247,7 +265,7 @@ Ask whether the app has ever saved jobs. If yes or unsure, do not replace the co
 `--separate-state` requires CLI 0.10.0 or later. It works only with new function or invoice workers, not the CSV starter. Get permission to create files.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.15.0 --init --example --separate-state &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.18.0 --init --example --separate-state &&
 cd invoice-worker
 ```
 
@@ -306,7 +324,7 @@ For an optional complete setup, review the [Compose guide](https://github.com/pr
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and synthetic data. Review the [CLI and worker](https://github.com/primitivesystemsdev/examples/tree/d455fb4add323a6ca56c431c106f99a16a1ebefa/examples) first. With permission to download the pinned package using npm 11, run the local check.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.15.0 --json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.18.0 --json
 ```
 
 For a reviewed checkout instead, set `cli="$PWD/examples/first-worker.mjs"` at its root and run `node "$cli" --json`. Both routes use temporary SQLite files and leave the project unchanged.
@@ -318,7 +336,7 @@ Require exit 0, `schemaVersion: 1`, `csvsEqual: true` and two cases. Both cases 
 Review `examples/first-export/` in the source above. Use a private directory the developer chose where `first-export` does not exist and will not match a workspace pattern. Only run `--init` with permission to create the starter. Preserve any existing or partial directory. For the checkout route, replace the first line below with `node "$cli" --init &&`.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.15.0 --init &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.18.0 --init &&
 cd first-export &&
 node --test worker.test.mjs &&
 node worker.mjs request november 2026-11 &&

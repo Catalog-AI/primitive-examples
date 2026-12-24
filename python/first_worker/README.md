@@ -109,6 +109,12 @@ inside the starter to see what happens when a commit fails or the queue
 is unavailable after commit. Keep `test_handoff.py` there too. It imports
 the starter’s demo app.
 
+Using NiceGUI? [Reopen the match after a restart](https://github.com/primitivesystemsdev/fastapi-background-worker/tree/e7f457261dff3d25f323044002b9c7bf89a3338c/nicegui_match)
+in the full starter checkout. Two customers can both have a payment called
+`close`. The app checks the signed-in owner before saving and again before
+displaying the answer. The test uses simulated sessions and a temporary
+queue. NiceGUI and the panel are optional and separate from the wheel.
+
 ## Run your own function
 
 Use this path for a single trusted batch that returns named integer totals.
