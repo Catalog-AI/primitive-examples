@@ -2,7 +2,7 @@
 import { once } from "node:events";
 import { mkdtempSync, rmSync } from "node:fs";
 import { createServer, request } from "node:http";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { json } from "node:stream/consumers";
 import { isDeepStrictEqual } from "node:util";
 import { handleInvoiceRequest } from "./route.mjs"; // Piped code resolves this from the cwd.
@@ -10,10 +10,17 @@ import { handleInvoiceRequest } from "./route.mjs"; // Piped code resolves this 
 const owner = "compose-http-demo"; // A real app takes this from verified server-side auth.
 const job = { id: "http-invoice", cents: [1250, 2599, 4999] };
 const statusUrl = `/invoices/${job.id}`;
+const body = JSON.stringify(job);
 const calls = {
   post: {
-    method: "POST", path: "/invoices", body: JSON.stringify(job),
+    method: "POST", path: "/invoices", body,
     accept: [{ status: 202, location: statusUrl, body: { statusUrl } }],
+  },
+  confirm: {
+    method: "POST", path: "/invoices/requests/confirm", body,
+    accept: ["pending", "succeeded"].map((status) => ({
+      status: 200, location: statusUrl, body: { statusUrl, status },
+    })),
   },
   get: {
     method: "GET", path: statusUrl,
@@ -46,16 +53,29 @@ const send = (socketPath, { method, path, body }, signal) => new Promise((done, 
   }).on("error", fail).end(body);
 });
 
-async function exercise(call) {
+class ExerciseError extends Error {}
+
+async function exercise(verb) {
   const stop = new AbortController();
   for (const name of ["SIGINT", "SIGTERM", "SIGHUP"]) process.once(name, () => stop.abort());
-  const directory = mkdtempSync(resolve("first-job/state/http-")); // Random name, mode 0700.
+  const directory = mkdtempSync("first-job/state/http-"); // Random name, mode 0700.
   const server = createServer(bridge);
   try {
     const socket = join(directory, "api.sock");
     server.listen(socket);
     await once(server, "listening");
-    return await send(socket, call, AbortSignal.any([stop.signal, AbortSignal.timeout(30_000)]));
+    const signal = AbortSignal.any([stop.signal, AbortSignal.timeout(30_000)]);
+    async function checked(name) {
+      const call = calls[name];
+      const reply = await send(socket, call, signal);
+      if (!call.accept.some((expected) => isDeepStrictEqual(reply, expected))) {
+        throw new ExerciseError(`unexpected ${name} reply, HTTP ${reply.status}`);
+      }
+      return reply;
+    }
+    // Each caller starts fresh. Never trust an ID or a previous caller's receipt alone.
+    if (verb === "get") await checked("confirm");
+    return await checked(verb);
   } finally {
     if (server.listening) {
       const closed = once(server, "close");
@@ -69,14 +89,10 @@ async function exercise(call) {
 
 try {
   const [verb, ...extra] = process.argv.slice(2);
-  if (extra.length || !Object.hasOwn(calls, verb)) throw new Error("use exactly one verb: post or get");
-  const reply = await exercise(calls[verb]);
-  // A missing or unreadable job is a 503, which never matches.
-  if (!calls[verb].accept.some((expected) => isDeepStrictEqual(reply, expected))) {
-    throw new Error(`unexpected reply, HTTP ${reply.status}`);
-  }
-  console.log(JSON.stringify(reply));
+  if (extra.length || !Object.hasOwn(calls, verb)) throw new ExerciseError("use one verb: post, confirm or get");
+  console.log(JSON.stringify(await exercise(verb)));
 } catch (error) {
-  console.error(`HTTP exercise failed: ${error.message}`);
+  // A malformed response can include invoice data in a parser error.
+  console.error("HTTP exercise failed:", error instanceof ExerciseError ? error.message : "request failed");
   process.exitCode = 1;
 }
