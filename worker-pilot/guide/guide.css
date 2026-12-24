@@ -1,0 +1,103 @@
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+:root {
+  color-scheme: light;
+  --ink: #172b3d;
+  --paper: #f3f8fb;
+  --muted: #4a6174;
+  --line: #cbd9e4;
+  --teal: #006e66;
+  --late: #a53b20;
+  --stripes: repeating-linear-gradient(-52deg, transparent 0 3px, #41688755 3px 4px) #c4deed;
+  font: 100%/1.5 "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: var(--paper);
+}
+body { margin: 0 auto; padding: 0 clamp(1rem, 4vw, 3rem); max-width: 65rem }
+a { color: var(--teal); text-underline-offset: .18em; text-decoration-thickness: 1px }
+a:hover { text-decoration-thickness: 2px }
+header, nav, .source, .settings, .headline, .key, .key span, .deadline, .stepper {
+  display: flex; align-items: center
+}
+header { justify-content: space-between; padding: 1.4rem 0 }
+.source { gap: .6rem; text-decoration: none; font-size: 1.13rem; font-weight: 700; letter-spacing: -.04em; color: var(--ink) }
+nav { gap: clamp(.8rem,3vw,1.75rem); font-size: .94rem }
+h1 { margin: 1.35rem 0 .75rem; font-size: clamp(2.1rem, 5.6vw, 3.6rem); line-height: 1.08; letter-spacing: -.055em; text-wrap: balance }
+p { margin: .8em 0; max-width: 67ch }
+.intro { font-size: clamp(1.04rem, 2.2vw, 1.18rem); color: var(--muted); max-width: 65ch }
+h2 { margin: 0; line-height: 1.2; font-size: clamp(1.45rem,3.6vw,2rem); letter-spacing: -.04em }
+button, input, textarea { font: inherit; color: inherit }
+button, summary { cursor: pointer; font-weight: 650 }
+button { min-height: 2.75rem; border-radius: .38rem; border: 0; background: var(--teal); color: white; padding: .45rem 1.15rem }
+button:hover { filter: brightness(.88) }
+button:disabled { cursor: default; color: var(--muted); opacity: .5 }
+:focus-visible { outline: 3px solid #265ecb; outline-offset: 2px }
+.settings { gap: clamp(1rem, 4vw, 3rem); flex-wrap: wrap; margin: 2rem 0 1.2rem }
+label, .selection strong { display: block; font-weight: 650; font-size: .95rem; margin-bottom: .3rem }
+.stepper, .deadline {
+  background: white; border: 1px solid #99afbe; border-radius: .45rem; min-height: 3rem
+}
+.stepper button { font-size: 1.4rem; color: var(--teal); background: transparent; width: 2.85rem; padding: 0 }
+.stepper button:hover:enabled { background: #e4f2f0 }
+input { min-width: 0; width: 3rem; height: 2.4rem; border: 0; text-align: center; font-size: 1.25rem; font-weight: 630; background: transparent }
+.deadline { padding: 0 .85rem; gap: .3rem }
+#seconds { text-align: right; width: 6.5rem }
+.selection { margin-left: auto; text-align: right }
+#use-sample { color: var(--teal); min-height: 3rem; background: none; text-decoration: underline; text-underline-offset: .2em; padding: 0 }
+#results { background: white; padding: clamp(1rem,3vw,1.8rem); border-radius: .85rem; box-shadow: 0 1px 0 var(--line) }
+.headline { gap: .7rem; flex-wrap: wrap; justify-content: space-between; min-height: 2.8rem }
+#fit-note { order: 1; font-size: .95rem; max-width: 42ch; color: var(--muted) }
+#fit { order: 2 }
+#fit-note:empty, #excerpt:empty { display: none }
+.key { gap: 1.2rem; color: var(--muted); margin-top: 1.25rem; font-size: .86rem; flex-wrap: wrap }
+.key span { gap: .4rem }
+.key span::before { content: ""; height: .77rem; width: 1.45rem; border-radius: 2px }
+.key span:first-child::before, .wait { background: var(--stripes) }
+.key span:nth-child(2)::before, .run { background: var(--teal) }
+.key span:last-child::before { width: 0; height: 1.12rem; border-left: 2px dashed var(--ink) }
+table { border-collapse: collapse; width: 100%; margin-top: .85rem; table-layout: fixed }
+th, td { text-align: left; padding: .7rem 0; border-bottom: 1px solid #dae3e9; line-height: 1.18; overflow-wrap: anywhere }
+thead th { font-size: .86rem; color: var(--muted); font-weight: 590 }
+th:first-child { width: clamp(4rem,14vw,7rem) }
+thead th:last-child, td:last-child { text-align: right; width: clamp(5rem,18vw,10rem); padding-left: .4rem }
+small { display: block; color: var(--muted); font-weight: 450; font-size: .81rem; margin-top: .12rem }
+thead small { font-size: inherit; font-weight: inherit }
+.late td:last-child, .late td:last-child small { color: var(--late); font-weight: 700 }
+.track { position: relative; display: flex; align-items: stretch; background: var(--paper); height: 1.35rem }
+.target { position: absolute; top: -.53rem; bottom: -.53rem; border-left: 2px dashed var(--ink); box-shadow: -1px 0 0 #ffffffc0 }
+#explain { margin: 1.2rem 0 0; line-height: 1.45; font-weight: 560 }
+#excerpt { color: var(--muted); font-size: .9rem }
+details { margin: 1.3rem 0 2rem; padding: 0 0 1.1rem; border-bottom: 1px solid var(--line) }
+summary { padding: .75rem 0; font-size: 1.09rem; color: var(--teal) }
+textarea { display: block; width: min(100%, 36rem); padding: .75rem; border: 1px solid #849eae; border-radius: .45rem; margin: .4rem 0 .9rem; resize: vertical; font: 1rem/1.35 ui-monospace, monospace }
+[role="alert"] { font-weight: 600; color: var(--late) }
+.limits { margin: 2.2rem 0 }
+.limits h2 { font-size: 1.45rem }
+footer { padding: 1.25rem 0 2.2rem; color: var(--muted); font-size: .93rem; border-top: 1px solid var(--line) }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+@media (max-width: 39rem) {
+  header { padding: 1rem 0; flex-wrap: wrap; gap: .6rem }
+  .source { font-size: 1rem; gap: .42rem }
+  .source svg { width: 1.65rem }
+  nav { font-size: .88rem }
+  h1 { margin-top: .9rem }
+  .settings { justify-content: space-between; gap: .45rem; margin: 1.35rem 0 .9rem }
+  #slots { width: 2.75rem }
+  .deadline { padding: 0 .55rem }
+  #seconds { width: 5.25rem; font-size: 1rem }
+  .selection { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: .45rem }
+  .selection strong { margin: 0 }
+  label, .selection strong, #use-sample { font-size: .88rem }
+  .headline { align-items: start; flex-direction: column }
+  .key { gap: .65rem; font-size: .79rem }
+  .key span::before { width: 1.1rem }
+  .key span { gap: .25rem }
+  th, td { font-size: .92rem }
+  thead th, small { font-size: .76rem }
+}
+@media (forced-colors: active) {
+  .wait { border: 2px dashed CanvasText }
+  .run { border: 3px solid CanvasText }
+  .target { border-color: Highlight }
+}

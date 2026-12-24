@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-STYLE_HASH'; script-src 'sha256-SCRIPT_HASH'">
+  <title>How many background workers do I need? · Primitive Systems examples</title>
+  <meta name="description" content="Replay a burst of jobs in a first-in, first-out queue. Change the number of workers and the deadline to see where requests wait and which finish late.">
+  <style>/* STYLES */</style>
+</head>
+<body>
+  <header>
+    <a class="source" href="https://github.com/primitivesystemsdev/examples">
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+        <path fill="currentColor" d="M2 4h26v6H2zm0 9h17v6H2zm0 9h8v6H2z"/>
+        <path fill="#00746a" d="M22 13h8v6h-8zM13 22h8v6h-8z"/>
+      </svg>Primitive Systems
+    </a>
+    <nav aria-label="Example"><a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/how-many-background-workers.md">CLI guide</a>
+    <a href="https://github.com/primitivesystemsdev/examples/tree/main/worker-pilot/guide">Source</a></nav>
+  </header>
+  <main>
+    <h1>How many workers do I need?</h1>
+    <p class="intro" id="intro">Six reports arrive in ten seconds. Each customer expects a result in a minute.
+      Change how many reports can run at once and see who waits.</p>
+    <noscript>With two workers, the last report takes 62 seconds from request to finish. With three, all six finish within 45 seconds. Turn on JavaScript to explore the timings or use the CLI guide.</noscript>
+    <div id="interactive" hidden>
+      <section class="settings" aria-label="Replay controls">
+        <div>
+          <label for="slots">Concurrent jobs</label>
+          <div class="stepper">
+            <button type="button" id="minus" aria-label="One fewer slot">−</button>
+            <input type="text" inputmode="numeric" id="slots" value="2" autocomplete="off" spellcheck="false" aria-describedby="error">
+            <button type="button" id="plus" aria-label="One more slot">+</button>
+          </div>
+        </div>
+        <div>
+          <label for="seconds">Deadline <span class="sr">in seconds</span></label>
+          <div class="deadline"><input type="text" inputmode="decimal" id="seconds" value="60" autocomplete="off" spellcheck="false" aria-describedby="error"><span aria-hidden="true">s</span></div>
+        </div>
+        <div class="selection">
+          <strong id="data-name">Six example reports</strong>
+          <button type="button" id="use-sample">Reset example</button>
+        </div>
+      </section>
+      <p id="error" role="alert" hidden></p>
+      <section id="results" aria-label="Queue replay">
+        <div class="headline">
+          <h2 id="verdict" tabindex="-1" aria-live="polite" aria-atomic="true"></h2>
+          <button type="button" id="fit" hidden></button>
+          <span id="fit-note"></span>
+        </div>
+        <div class="key"><span>Waiting</span><span>Running</span><span>Deadline</span></div>
+        <table>
+          <caption class="sr">The clock starts when each request arrives. Each timeline shows time spent waiting and running.</caption>
+          <thead><tr><th scope="col">Job<small>Arrival</small></th>
+          <th scope="col">Time since each request</th><th scope="col">Total</th></tr></thead>
+          <tbody id="schedule"></tbody>
+        </table>
+        <p id="excerpt"></p>
+        <p id="explain"></p>
+      </section>
+      <details id="editor">
+        <summary>Use your own timings</summary>
+        <div>
+          <p id="format">Enter two whole numbers per line, in milliseconds. The first is the arrival time since the start of the window. The second is how long the job ran, excluding its wait.</p>
+          <p id="limits">Keep arrivals in order. Leave out names, IDs, headers and spaces. Measure arrivals from a common zero. Use numbers up to 86,400,000. Runs must take at least 1 ms. Use up to 10,000 lines and 256 KiB. The page processes the numbers locally. It keeps your draft in the box if you reset the example.</p>
+          <label for="timings">Arrival and run time in ms</label>
+          <textarea rows="6" id="timings" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="format limits trace-error" placeholder="0,45000&#10;0,30000&#10;0,18000&#10;5000,12000&#10;10000,10000&#10;10000,15000"></textarea>
+          <p id="trace-error" role="alert" hidden></p>
+          <button type="button" id="use-custom">Replay timings</button>
+        </div>
+      </details>
+    </div>
+    <section class="limits">
+      <h2>What counts as a worker?</h2>
+      <p>One slot runs one job at a time. Three slots could be three workers or one process that can really run three independent jobs. The queue starts empty. Each free slot takes the next job in arrival order. Ties go to the earlier line.</p>
+      <p>The deadline starts at arrival and includes waiting. Finishing exactly on time counts. The replay keeps each job’s run time fixed, even with more slots. It adds no startup time or retries.</p>
+      <p>Check a busy window against real CPU, memory and database limits before adding workers. If your queue can’t give each worker exclusive ownership of a job, two workers could repeat it.</p>
+      <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/how-many-background-workers.md#follow-report-f">Walk through the last report by hand</a>
+    </section>
+  </main>
+  <footer>Part of the <a href="https://github.com/primitivesystemsdev/examples">background job examples</a>. <a href="https://github.com/primitivesystemsdev/examples/blob/main/LICENSE">MIT license</a>.</footer>
+  <script type="module">/* SCRIPT */</script>
+</body>
+</html>

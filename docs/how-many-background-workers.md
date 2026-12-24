@@ -11,6 +11,8 @@ Six report requests arrive within ten seconds. The longest takes 45 seconds to r
 | E | 10 s | 10 s |
 | F | 10 s | 15 s |
 
+[Try two or three slots in a browser](../worker-pilot/guide/README.md). The example works offline and uses the same FIFO calculation as the CLI.
+
 ## Follow report F
 
 A slot runs one export at a time. Reports start in arrival order, with ties in input order.
