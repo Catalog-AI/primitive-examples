@@ -13,6 +13,42 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/57235b5b3abd91aec3ac7d07a75958f76cb8c49e",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/57235b5b3abd91aec3ac7d07a75958f76cb8c49e/worker-pilot/retry/README.md",
+      "title": "Did the worker save the CSV twice?",
+      "content_text": "Rewind to the crash and try two ways to name the retry. Both give you the same 100,000 rows. Check how many records you saved, then reproduce the result with SQLite.",
+      "date_published": "2026-12-24T14:30:10Z",
+      "tags": [
+        "sqlite",
+        "retries",
+        "nodejs"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/16c3c799522ae4f9e6e4fb0cc4a79f1b58103895",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/16c3c799522ae4f9e6e4fb0cc4a79f1b58103895/examples/netlify-forecast/README.md",
+      "title": "How do I get the result after a Netlify Function exits?",
+      "content_text": "Try a warehouse forecast, lose the response and read the original result after a restart. Time the calculation before deciding whether it needs a separate worker.",
+      "date_published": "2026-12-24T14:21:27Z",
+      "tags": [
+        "netlify",
+        "typescript",
+        "background-jobs"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/f415f17306d16ba444454a58d2aa19ae55582b37",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/f415f17306d16ba444454a58d2aa19ae55582b37/worker-pilot/measure-exports.md",
+      "title": "Will two workers finish six CSVs in 200 ms?",
+      "content_text": "The queue replay predicted ten batches would make the deadline. Real workers missed it in eight. Run the same comparison on your machine and check every file.",
+      "date_published": "2026-12-24T13:44:37Z",
+      "tags": [
+        "queueing",
+        "nodejs",
+        "sqlite"
+      ]
+    },
+    {
       "id": "https://github.com/primitivesystemsdev/examples/commit/f637efe38a935da93032973ac542ec45a5544d01",
       "url": "https://github.com/primitivesystemsdev/examples/blob/f637efe38a935da93032973ac542ec45a5544d01/examples/agentos-forecast/README.md",
       "title": "Recover a stock forecast in a later AgentOS session",

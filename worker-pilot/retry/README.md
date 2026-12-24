@@ -2,6 +2,8 @@
 
 Your worker saves a November report, then crashes before it can tell the queue that it finished. The queue sends the request again. The file looks right. How do you tell if you saved two copies?
 
+[Run both retries in your browser](https://primitivesystemsdev.github.io/examples/retry/). You can also build a copy that works offline.
+
 ## Replay the write offline
 
 From the repository root in Bash or Zsh with Node 24.24+ on 24.x or 26.15.1+ on 26.x, build one HTML file.

@@ -2,6 +2,7 @@
 
 The worker saves an export and crashes before it can acknowledge the request. Did the retry write a second copy?
 
+- **[Try both retries in your browser](https://primitivesystemsdev.github.io/examples/retry/).** The page models two ways to retry a write in memory. Download a synthetic CSV or rewind to the crash.
 - **Check locally.** [Try the same crash with two different retry policies](first-worker.md#try-a-worker-without-cloning-this-repository). With a stable request ID the retry leaves one record. A new ID leaves two. The exercise runs offline after npm downloads the package.
 - **Check on [Primitive Systems](https://primitivesystems.dev/try).** One free job uses 200 synthetic rows. The client checks the write count and the private download, then requests deletion of the trial. No signup, wallet or project key is required.
 
@@ -9,10 +10,10 @@ The worker saves an export and crashes before it can acknowledge the request. Di
 
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, with npm 11, in a new folder.
 
-**Check locally first.** npm downloads [first-worker 0.17.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.17.0) if needed. If you’ve already run this command on this machine, try adding `--offline` right after `npx`. An `ENOTCACHED` error means npm needs a download before the check can run. The check runs in SQLite and never contacts Primitive.
+**Check locally first.** npm downloads [first-worker 0.18.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.18.0) if needed. If you’ve already run this command on this machine, try adding `--offline` right after `npx`. An `ENOTCACHED` error means npm needs a download before the check can run. The check runs in SQLite and never contacts Primitive.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.17.0 --json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.18.0 --json
 ```
 
 Expect exit code 0 and `"exercise":"first-worker"`. The `same` case has one record and `changed` has two. This verifies only the local retry.
@@ -22,12 +23,12 @@ Expect exit code 0 and `"exercise":"first-worker"`. The `same` case has one reco
 Review [the command](../examples/first-worker.mjs) and [the client](../examples/hosted-export.mjs). Choose one client and run it once. Turn off automatic retries in any script or agent that launches it.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.17.0 --run-free-sample
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.18.0 --run-free-sample
 ```
 
 Keep the terminal open. The client can pause for up to 100 intervals of five seconds while polling, plus time for network requests. Allow it to finish cleanup. Progress appears only when stderr is a terminal. Read the final JSON from stdout.
 
-Three earlier checks took [about 86](#verify-the-retry-with-the-published-cli), [107](#observed-on-december-18-2026) and [165 seconds](#repeat-check-on-december-19-2026-utc) to verify the file. The most recent hosted check used the [published 0.8.1 package](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.8.1). We checked 0.17.0 locally on both supported Node versions. Its `hosted-export.mjs` matches the file in 0.8.1 byte for byte.
+Three earlier checks took [about 86](#verify-the-retry-with-the-published-cli), [107](#observed-on-december-18-2026) and [165 seconds](#repeat-check-on-december-19-2026-utc) to verify the file. The most recent hosted check used the [published 0.8.1 package](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.8.1). We checked 0.18.0 locally on both supported Node versions. Its `hosted-export.mjs` matches the file in 0.8.1 byte for byte.
 
 A completed hosted retry needs exit code 0 and these fields in the JSON.
 
