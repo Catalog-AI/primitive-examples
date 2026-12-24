@@ -56,7 +56,32 @@ const calculationRef = "c0c98865c6935b6dadf50b9fca12bc23000b610f";
 const pinnedForecast = forecast + "@" + calculationRef;
 const guides112 = "9e70ede4eef3ab1567b36ca0240359aa7f45ee0a";
 const guides113 = "a4062eed725394187d71ed4c7b79816a1f7a12ce";
+const guides114 = "9151a0cc2e337bb39be06ed833c7dce0af6264a2";
 const githubCopies = new Map([
+  [forecast + "@" + guides114, {
+    ref: guides114,
+    source: "3cbc51b9d2defdf58a67a391b5e042f9750433160dd09cbbdc3420c93e032208",
+    installed: "61a9ffb9bc4d53782eef71be45fceaea633a08f70737349b4c51332a6bc4e3ee",
+    size: 18236,
+  }],
+  [forecast + "@skills-v1.14.0", {
+    ref: "refs/tags/skills-v1.14.0",
+    source: "3cbc51b9d2defdf58a67a391b5e042f9750433160dd09cbbdc3420c93e032208",
+    installed: "75318bccfa2aef899a5944d75a7125ace13ca1da70fe0fd16576495c57742926",
+    size: 18160,
+  }],
+  [implementation + "@" + guides114, {
+    ref: guides114,
+    source: "cdcc9a0b9715ed7e29dfe33643968f9f73a39054829315cee452e96dcefdc8ba",
+    installed: "2c17705fad8002355bf5f385339c3e89bd567dfcea71def0d640d3bf60308f9e",
+    size: 22028,
+  }],
+  [implementation + "@skills-v1.14.0", {
+    ref: "refs/tags/skills-v1.14.0",
+    source: "cdcc9a0b9715ed7e29dfe33643968f9f73a39054829315cee452e96dcefdc8ba",
+    installed: "d072b005280c53af1c8c6c019d3fc1a5cca70ae1cc87f7ec78f2b329eff54d83",
+    size: 21952,
+  }],
   [forecast + "@" + guides113, {
     ref: guides113,
     fixture: "1.13.0",
@@ -306,7 +331,7 @@ if (github) {
 if (synced || copilot) {
   // Never infer the expected revision from a project file or the installation.
   const ref = args[1] ?? workerRef;
-  assert(offline && args.length <= 2 && [workerRef, worker190Ref, guides112, guides113].includes(ref),
+  assert(offline && args.length <= 2 && [workerRef, worker190Ref, guides112, guides113, guides114].includes(ref),
     "From the project root, use --offline " + mode + " with an optional reviewed revision");
   const pin = githubCopies.get(implementation + "@" + ref);
   if (synced) await checkSyncedWorker(pin);
