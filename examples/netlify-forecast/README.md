@@ -36,6 +36,8 @@ JS
 
 You should get 37,144 years with a stockout. On one arm64 Mac, 100,000 years took about a second. For that case we’d start with a synchronous function. Measure on the target host and include the other work in your request. Only consider moving the calculation if the measurements justify it.
 
+At 100 million years, the same calculation took 14 minutes 53 seconds on one Mac. Changing the arithmetic brought that down to 3 minutes 29 seconds. Both versions counted 37,055,202 years with a stockout. [Try a smaller batch on a local worker](local/README.md) and check how long it takes on your machine.
+
 ## Connect an existing Netlify app
 
 1. Use only non-sensitive JSON and a calculation that needs no network, native packages or app secrets. In the copy, use the [verified CLI](https://primitivesystems.dev/docs/install) and esbuild 0.28.2 to run `primitivectl validate jobs/stock-year.ts --json` and `primitivectl deploy --dry-run jobs/stock-year.ts --json`. Review all inputs, the digest and the maximum credit hold. Get separate approval to deploy and activate the job, then to spend credit on one run. Keep version changes paused during submission. The active version can change between preflight and acceptance. If it does, the app withholds the result but the run can still cost credit.
