@@ -193,6 +193,54 @@ Restart `.venv/bin/python -m first_worker serve` in terminal 1. In terminal 2, u
 
 The path stays the same even though the server picks a new loopback port. Expect `succeeded` with 49,415 stockout months and 1,319,085 units of total unmet demand. If you lose the POST response, check status first. An `unconfirmed` request needs review before any explicit retry.
 
+## Give a dashboard the result without the queue
+
+A viewer only needs the answer. Keep `first-worker.sqlite` and its local
+grants in your project. Publish a small JSON file in a separate folder.
+
+Use [a fresh wheel project](#start-from-one-verified-wheel) or the checkout
+above. Follow the FastAPI steps through one approved local job and HTTP 202.
+Stop the API. In the same directory, use this **instead of** the ordinary
+`work` command, with Bash or Zsh and one writer.
+
+```sh
+(
+  umask 077
+  mkdir report &&
+    python3 -EBS -m first_worker work > report/result.tmp &&
+    mv report/result.tmp report/result.json
+)
+```
+
+Check the file with `python3 -m json.tool report/result.json`. Give the
+viewer only this file. Expect `"trials": 100000`,
+`"stockouts": 49415` and `"totalShortfall": 1319085` with the default input.
+The rename happens in one directory, so the viewer sees a complete file.
+If the worker stops early, ignore `result.tmp`. Check the local receipt
+before repeating `work` in the project with a fresh output directory.
+Replaying a completed revision prints its saved answer. The viewer never
+needs to approve work. Keep the report private too.
+
+### Read the report in Streamlit
+
+Once the worker exits, copy just the answer to the viewer. In a separate
+private directory, save
+the finished `result.json` alongside [`main.py` from our Streamlit demo](https://github.com/primitivesystemsdev/pythonguis-examples/blob/fbf05f698140394955043e863c3c79556e487f44/streamlit/demos/background-result/main.py).
+Review the script. It looks for the file beside itself. Leave the database
+and the rest of the worker project where they are.
+
+In the viewer directory, use an empty Python 3.11+ virtual environment.
+Installation downloads packages.
+
+```sh
+python -m pip install streamlit==1.69.0 &&
+python -m streamlit run main.py --server.address 127.0.0.1
+```
+
+Expect the same three numbers after you stop and restart Streamlit.
+Anyone who can open the page sees the same answer. This example uses
+synthetic stock data. It does not check who owns the result.
+
 ## Start the worker before approval
 
 From a checkout where `python3 -m first_worker work --help` lists
