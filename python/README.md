@@ -36,7 +36,7 @@ Need a PDF? [Stop FastAPI, build a report and download it again without running 
 
 Building a Solara dashboard? [Recover a forecast after restarting the server](#how-can-a-solara-app-resume-a-forecast-after-a-restart).
 
-[Why does a Django request still wait after `enqueue()`?](django_invoice/request.md) Compare the task, transaction and response in a real test client.
+[Why does a Django request still wait after `enqueue()`?](django_invoice/request.md) Compare the task, transaction and response in a real test client. The [request example ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/django-request-434a48f0) includes this test and the billing example. The [smaller ZIP](django_invoice/README.md#start-from-an-empty-folder) runs the queue check on its own.
 
 Starting with Django Tasks? [Review the Django worker skill](../skills/first-django-worker/SKILL.md) or [try the 35 KB example without a checkout](django_invoice/README.md#start-from-an-empty-folder). [Queue a local invoice calculation and read the result after a restart](django_invoice/README.md). A separate Python worker finishes one approved request on the same disk.
 

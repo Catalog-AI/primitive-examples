@@ -9,10 +9,10 @@ Save a job, close the terminal and read the result after a separate worker finis
 
 ## Run your first background job
 
-Start in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. This downloads [first-worker 0.15.0](examples/first-worker-package/README.md) and creates an [editable invoice example](docs/first-worker.md#start-without-a-function). [Coding agents should ask first](AGENTS.md).
+Start in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. This downloads [first-worker 0.15.1](examples/first-worker-package/README.md) and creates an [editable invoice example](docs/first-worker.md#start-without-a-function). [Coding agents should ask first](AGENTS.md).
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.15.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.15.1 --init --example &&
 cd invoice-worker &&
 pwd
 ```
@@ -66,7 +66,7 @@ In a pnpm workspace, [start in the package that owns your function](docs/first-w
 | Node API | [Return 202 and check the owner](examples/invoice-job/route.md) · [Try it with curl](examples/invoice-http/README.md) · [Generate a client](examples/invoice-openapi/README.md#generate-a-typescript-client) |
 | Vike with Hono | [Stop the dev server after HTTP 202 and finish the invoice in a worker](examples/invoice-vike/README.md) |
 | Self-hosted Next.js | [Use an App Router session](https://github.com/primitivesystemsdev/nextjs-background-jobs/tree/252a358b18f5346c09556f6f464fc6f1e6b8592c/invoice/next) or [start a private export](https://github.com/primitivesystemsdev/nextjs-background-jobs) |
-| Django Tasks | [Try an invoice task from a 35 KB ZIP](python/django_invoice/README.md#start-from-an-empty-folder) · [Use it beside `manage.py`](python/django_invoice/README.md#connect-an-existing-development-project) · [Queue and read a match from Django admin](python/django_invoice/admin_report.md) |
+| Django Tasks | [See when a task blocks your view (47 KiB ZIP)](https://github.com/primitivesystemsdev/examples/releases/tag/django-request-434a48f0) · [Use it beside `manage.py`](python/django_invoice/README.md#connect-an-existing-development-project) · [Queue and read a match from Django admin](python/django_invoice/admin_report.md) |
 | FastAPI | [Add a worker to a signed-in app](python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app) · [Verify the wheel](python/first_worker/README.md#start-from-one-verified-wheel) · [Create an editable Python worker](python/first_worker/README.md#create-an-editable-project) |
 | New project | [Clone the Node template](https://github.com/primitivesystemsdev/node-background-worker) · [Use shadcn](examples/own-function/README.md#install-the-report-in-an-existing-app) · [Install an agent guide](docs/plugins.md#build-a-first-csv-export-worker) |
 
