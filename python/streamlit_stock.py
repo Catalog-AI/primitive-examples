@@ -1,12 +1,18 @@
 """Single-shop example. Start from python/ after preparing first-worker.sqlite."""
 
 import sqlite3
+from pathlib import Path
 
 import streamlit as st
 
 from first_worker import local
 from first_worker.__main__ import DATABASE, local_receipt
 from inventory_api import Stopped
+
+# The receipt CLI and the worker both resolve the queue from the working folder.
+if Path.cwd() != Path(__file__).resolve().parent:
+    st.error("Stop Streamlit and restart it in the same folder as streamlit_stock.py.")
+    st.stop()
 
 st.title("Will 300 units last the month?")
 st.caption("One synthetic shop shared by everyone who can reach this app.")
