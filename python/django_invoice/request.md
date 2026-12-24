@@ -6,13 +6,38 @@ same backend, your view still waits for the calculation to finish.
 
 ## See the order in a request
 
-Use CPython 3.12–3.14 with SQLite and Django 6.1.4. Start in the folder
-containing both `django_invoice/` and `first_worker/`.
+From an empty folder, use a POSIX shell with curl and uv. This downloads
+the [47 KiB request example](https://github.com/primitivesystemsdev/examples/releases/tag/django-request-434a48f0)
+and checks its SHA-256 before extraction. uv can fetch CPython 3.14 if
+needed. You don't need a Django project or a checkout.
 
-- With `django-invoice-request.zip`, [verify and extract it](README.md#transfer-the-zip)
-  using its own release checksum. Stay in the extracted folder after the
-  check. The smaller `django-invoice.zip` omits this test and the commands below.
-- In a checkout, run `cd python` from the repository root.
+```sh
+trial=$(mktemp -d "$PWD/django-request.XXXXXX") &&
+  curl -qfsSL --proto '=https' --proto-redir '=https' --max-filesize 47760 -o "$trial/request.zip" \
+    https://github.com/primitivesystemsdev/examples/releases/download/django-request-434a48f0/django-invoice-request.zip &&
+  uv run --isolated --no-project --python 3.14 python -IBS -c '
+import hashlib, pathlib, sys, zipfile
+archive = pathlib.Path(sys.argv[1])
+if hashlib.sha256(archive.read_bytes()).hexdigest() != sys.argv[2]:
+    sys.exit("SHA-256 mismatch")
+with zipfile.ZipFile(archive) as bundle:
+    bundle.extractall(archive.parent / "app")
+' "$trial/request.zip" 7777e5aa8e703160988526d91d01a8550304303e7c35c302432ac63c71e1a7c6 &&
+  printf '%s\n' "$trial/app"
+```
+
+Continue only if a path printed. Review `django_invoice/` and `first_worker/`
+there. In the same shell, run the test with Django in a temporary environment.
+
+```sh
+cd "$trial/app" &&
+  uv run --isolated --no-project --python 3.14 --with Django==6.1.4 python -EB -m django_invoice.request_order
+```
+
+Already have CPython 3.12–3.14 with SQLite and Django 6.1.4?
+Use `cd python` in a checkout or [verify and extract the request ZIP](README.md#transfer-the-zip).
+From the folder containing both packages, run the command below instead.
+The smaller `django-invoice.zip` omits this test.
 
 ```sh
 python -B -m django_invoice.request_order
@@ -30,8 +55,9 @@ It sends POSTs inside the process and opens no listening port.
 
 The test discards the last reply. A new process reads `march-close READY`.
 After the worker exits, another reads `march-close SUCCESSFUL` and
-`{"minimumInvoices": 2}`. The test also checks that a second run is idle
-and two earlier jobs remain pending. Look for `OK`.
+`{"minimumInvoices": 2}`. Look for `OK`. The released ZIP uses a dedicated
+queue. The checkout also checks that a second run is idle and two earlier
+jobs remain pending.
 
 ## Use this in your app
 
