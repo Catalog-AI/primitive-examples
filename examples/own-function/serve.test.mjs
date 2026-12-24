@@ -308,3 +308,60 @@ test("a generated worker rejects --name and malformed options without running co
   assert.deepEqual(app.pending(), ["private-1"]);
   assert.deepEqual(named.pending(), ["private-1"]);
 });
+
+test("one bounded pickup skips older jobs and recovers the saved receipt", posix, t => {
+  const app = project(t);
+  app.install("--name", "v2");
+  const named = app.queue("first-job-v2");
+  app.save(2);
+  named.save(1);
+  named.save(2);
+  const file = join(app.root, "first-job-v2/worker.mjs");
+  const invoke = (...args) => JSON.parse(execFileSync(process.execPath, [file, ...args], {
+    cwd: tmpdir(), env: { SERVE_TEST_MARKER: "private-env" }, timeout: 10_000,
+  }));
+  const pickup = () => invoke("work-next", "--id", "private-2", "--timeout-ms", "5000");
+  const receipt = pickup();
+  assert.equal(receipt.status, "succeeded");
+  assert.deepEqual(receipt, invoke("status", "private-2"));
+  assert.deepEqual(pickup(), receipt);
+  assert.equal(app.trace(), "2\n");
+  assert.deepEqual(named.result(2), { n: 2, marker: "absent", note: "private-result" });
+  assert.deepEqual(named.pending(), ["private-1"]);
+  assert.deepEqual(app.pending(), ["private-2"]);
+});
+
+test("a selected job keeps its deadline after SIGTERM and leaves no child running", posix, async t => {
+  const app = project(t);
+  app.save(1);
+  app.save(2, "wait");
+  const job = app.launch(tmpdir(), "first-job/worker.mjs", "work-next", "--id", "private-2", "--timeout-ms", "2000");
+  await until(() => app.trace() === "2\n");
+  job.child.kill("SIGTERM");
+  await job.exit(1);
+  assert.equal(job.out, "");
+  assert.match(job.err, /time limit.*status/);
+  assert.deepEqual(app.pending(), ["private-1", "private-2"]);
+});
+
+test("failed selected pickups never fall back to the oldest job or print child output", posix, async t => {
+  const app = project(t);
+  app.save(1);
+  app.save(2, "print");
+  for (const args of [
+    ["--timeout-ms", "1000"],
+    ["--id", "private-2", "--timeout-ms", "0"],
+    ["--id", "private-2", "--timeout-ms", "3600001"],
+    ["--id", "private-2", "--timeout-ms", "5", "--timeout-ms", "5"],
+    ["--id", "private-3", "--timeout-ms", "5000"],
+    ["--id", "private-2", "--timeout-ms", "5000"],
+  ]) {
+    const job = app.launch(tmpdir(), "first-job/worker.mjs", "work-next", ...args);
+    await job.exit(1);
+    assert.equal(job.out, "");
+  }
+  assert.equal(app.trace(), "2\n");
+  // The output was malformed, but the result committed before the process exited.
+  assert.equal(app.result(2).n, 2);
+  assert.deepEqual(app.pending(), ["private-1"]);
+});

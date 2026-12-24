@@ -42,6 +42,9 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           Each call stops at 30 seconds by default, including startup.
           For a 15-minute job, allow time for startup with --timeout-ms 1200000.
           Ctrl-C stops new pickups. An active call keeps its limit.
+          With the loop stopped, set a limit for just one approved job:
+          node first-job/worker.mjs work-next --id ID --timeout-ms 1200000
+          After a timeout check status ID before deciding whether to retry.
           After the first save, node first-job/worker.mjs summary prints counts only.
           Use pending for IDs or status ID for one request.
           After a lost reply, confirm ID < sample.json checks the original
@@ -204,6 +207,9 @@ To keep working on macOS or Linux, run node ${directory}/worker.mjs serve
 from this directory. The default time limit is 30 seconds per call.
 For a 15-minute calculation, add --timeout-ms 1200000 for a 20-minute limit.
 Ctrl-C stops new pickups. An active call can finish within its limit.
+With the loop stopped, limit one approved job on macOS or Linux:
+  node ${directory}/worker.mjs work-next --id demo-1 --timeout-ms 1200000
+Check status demo-1 after a timeout. The result may already be saved.
 
 After saving, use node ${directory}/worker.mjs summary to count pending and
 completed jobs. If you lost the receipt, check the same ID and original bytes

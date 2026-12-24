@@ -15,9 +15,9 @@ export function classify(reply) {
   return match && Number(match[1]) <= 262_144 ? "succeeded" : "malformed";
 }
 
-function workNext(root, directory, timeoutMs) {
+function workNext(root, directory, timeoutMs, extra = [], read = classify) {
   return new Promise((resolve) => {
-    const child = spawn(process.execPath, [join(root, directory, "worker.mjs"), "work-next"], {
+    const child = spawn(process.execPath, [join(root, directory, "worker.mjs"), "work-next", ...extra], {
       cwd: root,
       env: {},
       stdio: ["ignore", "pipe", "ignore"],
@@ -51,7 +51,7 @@ function workNext(root, directory, timeoutMs) {
     child.once("close", code => {
       clearTimeout(timer);
       if (timedOut) resolve("timeout");
-      else resolve(failed || code !== 0 ? "failed" : classify(reply));
+      else resolve(failed || code !== 0 ? "failed" : read(reply));
     });
   }).catch(() => "failed"); // A synchronous spawn error can contain private paths.
 }
@@ -163,6 +163,33 @@ ${command(directory)} pending`);
 // Only the generated worker.mjs calls this. It always runs the worker.mjs beside
 // this copy, whatever the caller's working directory.
 export const serveInstalled = args => main(args, basename(import.meta.dirname));
+
+// Run one chosen ID once, without the loop or any output. Only the installed copy
+// can do this. Anything except "succeeded" might still have saved a result.
+export async function runSelected(id, timeoutMs) {
+  if (basename(import.meta.filename) !== "_serve.mjs" || !["darwin", "linux"].includes(process.platform) ||
+      typeof id !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(id) ||
+      !Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 3_600_000) return { outcome: "failed" };
+  let saved;
+  const read = reply => {
+    if (classify(reply) !== "succeeded") return "malformed"; // A chosen ID is never idle.
+    const parsed = JSON.parse(reply);
+    if (parsed.id !== id) return "malformed";
+    saved = parsed;
+    return "succeeded";
+  };
+  // Outlive a stop signal so the child finishes or reaches its limit.
+  const hold = () => {};
+  const signals = ["SIGTERM", "SIGINT", "SIGHUP"];
+  for (const name of signals) process.on(name, hold);
+  try {
+    const outcome = await workNext(dirname(import.meta.dirname), basename(import.meta.dirname),
+      timeoutMs, ["--id", id], read);
+    return outcome === "succeeded" ? { outcome, receipt: saved } : { outcome };
+  } finally {
+    for (const name of signals) process.off(name, hold);
+  }
+}
 
 // The installed copy is import-only, so it offers no way to select a queue.
 if (import.meta.main && basename(import.meta.filename) !== "_serve.mjs") await main(process.argv.slice(2));

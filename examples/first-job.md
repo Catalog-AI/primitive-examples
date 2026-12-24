@@ -187,6 +187,14 @@ node first-job/worker.mjs work-next --id good-2
 node first-job/worker.mjs result good-2
 ```
 
+For a 20-minute limit on macOS or Linux, replace the pickup command with
+`node first-job/worker.mjs work-next --id good-2 --timeout-ms 1200000`.
+Use a quiet function that runs with an empty environment and starts no
+other processes. The limit includes child startup. Ctrl-C lets the child
+finish within its limit. On timeout or a lost reply, check
+`node first-job/worker.mjs status good-2` before retrying. The result
+may already be saved.
+
 `bad-1` stays pending and plain `work-next` still tries it first. Its saved input cannot be changed, so save corrected input under a new ID and run that ID the same way. Repeating `--id` for a completed request returns its receipt without loading the module. An unknown ID is an error.
 
 Keep `requests.sqlite` in a private, persistent local directory. Anyone with access can read all inputs and results. This is a single-user demonstration. It has no authentication, automatic scheduling or job time limit. For an app, [check the owner and save the request before replying](https://github.com/primitivesystemsdev/examples/blob/main/docs/first-worker.md). Review database backups and retention before using real data.
