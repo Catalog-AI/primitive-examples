@@ -9,10 +9,10 @@ Save a job, close the terminal and read the result after a separate worker finis
 
 ## Run your first background job
 
-Start in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. This downloads [first-worker 0.16.0](examples/first-worker-package/README.md) and creates an [editable invoice example](docs/first-worker.md#start-without-a-function). [Coding agents should ask first](AGENTS.md).
+Start in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. This downloads [first-worker 0.17.0](examples/first-worker-package/README.md) and creates an [editable invoice example](docs/first-worker.md#start-without-a-function). [Coding agents should ask first](AGENTS.md).
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.16.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.17.0 --init --example &&
 cd invoice-worker &&
 pwd
 ```
@@ -58,7 +58,7 @@ In a pnpm workspace, [start in the package that owns your function](docs/first-w
 
 | Starting point | Next step |
 | --- | --- |
-| TypeScript or JavaScript | [Wrap a pure function](docs/first-worker.md#save-and-finish-one-request) · [Submit it from your server](docs/first-worker.md#queue-it-from-your-server) · [Keep the worker running](docs/first-worker.md#keep-the-worker-running-beside-your-app) |
+| TypeScript or JavaScript | [Wrap a pure function](docs/first-worker.md#save-and-finish-one-request) · [Submit it from your server](docs/first-worker.md#queue-it-from-your-server) · [Set a deadline for one report](docs/first-worker.md#run-a-15-minute-calculation) · [Keep the worker running](docs/first-worker.md#keep-the-worker-running-beside-your-app) |
 | Render | [Keep the invoice queue on a private service and recover it from your web app](examples/invoice-job/render/README.md) · Requires a paid service and disk |
 | Docker Compose | [Keep the queue when a worker container is replaced](examples/invoice-job/compose/README.md) · [Make an HTTP request and read it from a new container](examples/invoice-job/compose/HTTP.md) |
 | NestJS | [Finish one approved invoice from a standalone command](examples/invoice-nest/README.md) |
@@ -69,6 +69,7 @@ In a pnpm workspace, [start in the package that owns your function](docs/first-w
 | Django billing app | [Match two customers' approved invoice batches on one worker](python/django_billing/README.md) · Keeps your existing task backends |
 | Django Tasks | [See when a task blocks your view (47 KiB ZIP)](https://github.com/primitivesystemsdev/examples/releases/tag/django-request-434a48f0) · [Use it beside `manage.py`](python/django_invoice/README.md#connect-an-existing-development-project) · [Queue and read a match from Django admin](python/django_invoice/admin_report.md) |
 | FastAPI | [Add a worker to a signed-in app](python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app) · [Verify the wheel](python/first_worker/README.md#start-from-one-verified-wheel) · [Create an editable Python worker](python/first_worker/README.md#create-an-editable-project) |
+| Plop or Turborepo | [Create a CSV worker from your existing generator menu](https://github.com/primitivesystemsdev/node-background-worker/blob/7aed45cb8a4a59ef377959790ce8d8c81bcd7170/PLOP.md) |
 | New project | [Clone the Node template](https://github.com/primitivesystemsdev/node-background-worker) · [Use shadcn](examples/own-function/README.md#install-the-report-in-an-existing-app) · [Install an agent guide](docs/plugins.md#build-a-first-csv-export-worker) |
 
 For a managed job, [try a free hosted export](docs/hosted-export.md#try-the-export-without-cloning-the-repo) with synthetic data. To [move a saved report to a hosted worker](examples/own-function/README.md#run-the-same-report-on-primitive), compare the result locally before approving a run. Custom [SDK jobs](https://github.com/primitivesystemsdev/typescript-sdk) use credit. Send up to 256 KiB of non-sensitive JSON and allow [up to one hour per attempt](https://primitivesystems.dev/limits).

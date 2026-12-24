@@ -9,10 +9,10 @@ The worker saves an export and crashes before it can acknowledge the request. Di
 
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, with npm 11, in a new folder.
 
-**Check locally first.** npm downloads [first-worker 0.12.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.12.0) if needed. If you already have this version cached, add `--offline` right after `npx` to keep npm offline too. The check runs in SQLite and never contacts Primitive.
+**Check locally first.** npm downloads [first-worker 0.17.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.17.0) if needed. If you’ve already run this command on this machine, try adding `--offline` right after `npx`. An `ENOTCACHED` error means npm needs a download before the check can run. The check runs in SQLite and never contacts Primitive.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.12.0 --json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.17.0 --json
 ```
 
 Expect exit code 0 and `"exercise":"first-worker"`. The `same` case has one record and `changed` has two. This verifies only the local retry.
@@ -22,12 +22,12 @@ Expect exit code 0 and `"exercise":"first-worker"`. The `same` case has one reco
 Review [the command](../examples/first-worker.mjs) and [the client](../examples/hosted-export.mjs). Choose one client and run it once. Turn off automatic retries in any script or agent that launches it.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.12.0 --run-free-sample
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.17.0 --run-free-sample
 ```
 
 Keep the terminal open. The client can pause for up to 100 intervals of five seconds while polling, plus time for network requests. Allow it to finish cleanup. Progress appears only when stderr is a terminal. Read the final JSON from stdout.
 
-Three earlier checks took [about 86](#verify-the-retry-with-the-published-cli), [107](#observed-on-december-18-2026) and [165 seconds](#repeat-check-on-december-19-2026-utc) to verify the file. The latest used the [published 0.8.1 package](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.8.1). We checked 0.12.0 locally. Its `hosted-export.mjs` matches the file in 0.8.1 byte for byte.
+Three earlier checks took [about 86](#verify-the-retry-with-the-published-cli), [107](#observed-on-december-18-2026) and [165 seconds](#repeat-check-on-december-19-2026-utc) to verify the file. The most recent hosted check used the [published 0.8.1 package](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.8.1). We checked 0.17.0 locally on both supported Node versions. Its `hosted-export.mjs` matches the file in 0.8.1 byte for byte.
 
 A completed hosted retry needs exit code 0 and these fields in the JSON.
 
