@@ -38,7 +38,7 @@ Building a Solara dashboard? [Recover a forecast after restarting the server](#h
 
 Starting with Django Tasks? [Queue a local invoice calculation and read the result after a restart](django_invoice/README.md). A separate Python worker finishes one approved request on the same disk.
 
-Using Django admin? [Add stock reports to your app](stock_reports/README.md#use-it-in-a-development-app). [Approve a stock forecast, stop Django and collect the CSV after a local worker finishes](stock_reports/README.md). [Download one saved report with Django Ninja](stock_reports/README.md#download-one-report-with-django-ninja).
+Using Django admin? [Queue an approved invoice match and reopen it from the same row](django_invoice/admin_report.md) or [add stock reports to your app](stock_reports/README.md#use-it-in-a-development-app). [Approve a stock forecast, stop Django and collect the CSV after a local worker finishes](stock_reports/README.md). [Download one saved report with Django Ninja](stock_reports/README.md#download-one-report-with-django-ninja).
 
 ## Can a Streamlit forecast finish after the tab closes?
 
