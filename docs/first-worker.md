@@ -109,14 +109,25 @@ To keep the result, [run each step yourself](../python/async-stock.md#try-a-loca
 
 The [example function](../examples/own-function/README.md) summarizes 20 request durations. It finds a p95 of 260 ms and two requests over 200 ms. A report this small can stay in the request. Use it to see how a slower one could finish after the caller exits.
 
-Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11 for the local worker. From a checkout on Node 24, run `node --test examples/own-function/worker.test.mjs` for a temporary local test. To keep a worker, open `examples/own-function` with no `first-job/` directory. Review the [worker code](../examples/function-worker.mjs) and [report](../examples/own-function/src/report.ts) first. npm downloads the CLI on first use.
+Use Node 24.24+ on 24.x or 26.15.1+ on 26.x for the local worker. From a checkout on Node 24, run `node --test examples/own-function/worker.test.mjs` for a temporary local test. To keep a worker, open `examples/own-function` with no `first-job/` directory. Review the [worker code](../examples/function-worker.mjs) and [report](../examples/own-function/src/report.ts) first. Your package manager downloads the CLI on first use.
 
 ### Save and finish one request
 
-For a fresh setup, run both lines together. Follow this guide with `sample-1` or the printed example with `demo-1`. Running both creates two jobs. If you already created `first-job/`, check the entry and export in `first-job/job.json`. For a new request, run only the `request` line with a small synthetic `sample.json` and a fresh ID.
+For a fresh setup, choose one block and run both lines together. Follow this guide with `sample-1` or the printed example with `demo-1`. Running both creates two jobs. If you already created `first-job/`, check the entry and export in `first-job/job.json`. For a new request, run only the `request` line with a small synthetic `sample.json` and a fresh ID.
+
+**npm 11**
 
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.1 --init --from ./src/report.ts#buildReport &&
+node first-job/worker.mjs request sample-1 < sample.json
+```
+
+**pnpm** (tested with 10.34.10 and 11.29.1)
+
+In a workspace, first change to the package containing `src/report.ts` and `sample.json`, for example `cd apps/web`. These pnpm versions reject `--filter` with `dlx`, and the shell reads `sample.json` from your current directory.
+
+```sh
+pnpm --config.ignore-scripts=true dlx @primitivesystemsdev/first-worker@0.8.1 --init --from './src/report.ts#buildReport' &&
 node first-job/worker.mjs request sample-1 < sample.json
 ```
 

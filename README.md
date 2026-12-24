@@ -38,6 +38,8 @@ Expect `succeeded`, 23 bytes and `{"count":3,"total":250}`. Retrying with the sa
 
 ## Add a worker to your app
 
+In a pnpm workspace, [start in the package that owns your function](docs/first-worker.md#save-and-finish-one-request). That keeps the queue beside the app and lets the shell read the right input file.
+
 | Starting point | Next step |
 | --- | --- |
 | TypeScript or JavaScript | [Wrap a pure function](docs/first-worker.md#save-and-finish-one-request) · [Submit it from your server](docs/first-worker.md#queue-it-from-your-server) · [Keep the worker running](docs/first-worker.md#keep-the-worker-running-beside-your-app) |
