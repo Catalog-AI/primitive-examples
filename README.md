@@ -95,6 +95,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Check an Excel workbook in the background | [Match orders to split deliveries after the workbook is replaced](examples/workbook-receipts/README.md) |
 | Did a GraphQL mutation run after a 504? | [Recover a cut plan with Apollo Client and a separate worker](examples/graphql-cut-plan/README.md) |
 | Process an upload in Fastify 5 | [Save a JSON manifest](examples/fastify-report/README.md) or [accept a multipart CSV](examples/fastify-report/README.md#upload-a-csv-from-a-form) and download the report after restart |
+| Queue a report from a Probot handler | [Distinguish a redelivery from closing the same issue again](examples/probot-webhook/README.md) |
 | Move a GitHub webhook report out of the request | [Save a completed workflow job and find the slowest steps after the receiver exits](examples/workflow-job-report/README.md) |
 | Handle Shopify price changes in a React Router app | [Retry a product update and run a separate Node worker](examples/shopify-price-event/README.md) |
 | Add a first background worker to a Next.js app | [Start with a private CSV, a retry and a download after restart](https://github.com/primitivesystemsdev/nextjs-background-jobs) |
