@@ -60,6 +60,9 @@ node first-job/worker.mjs serve
 
 Send `application/json` up to 16 KiB. Choose an `id` of 1–64 lowercase letters, digits or hyphens,
 starting with a letter or digit. Send 1–1,000 amounts from 0 to 100,000,000 cents as plain integers.
+Send each field once. If a body contains two `cents` lists or two `id` fields, both POSTs return
+400. Check the original invoice before sending a corrected body. A 400 from confirmation
+doesn’t tell you whether an earlier request was saved.
 Two users can pick the same `id` without seeing each other’s jobs.
 
 ## When a reply is not clear
