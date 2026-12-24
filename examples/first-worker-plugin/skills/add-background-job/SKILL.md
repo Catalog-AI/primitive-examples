@@ -22,7 +22,7 @@ For [Python apps](#fastapi-or-django), start with the framework. For Node, use a
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. Start in a fresh private folder outside the app. Record its absolute path with `pwd -P`. Use that path as the working directory for **each** command block in this trial, even if the tool opens a fresh shell.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.0 --init --example
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.2 --init --example
 ```
 
 npm downloads one package on first use. Stop if setup fails. In the new `invoice-worker/`, review `report.mts`, `sample.json` and `first-job/`. The function runs with your normal permissions. Back in the original trial folder, save one approved input.
@@ -56,7 +56,7 @@ Pick a pure named export that receives and returns plain JSON, up to 256 KiB eac
 To check if a single file stands alone, optionally run this before setup.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.0 --check-entry './src/report.mts#buildReport'
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.2 --check-entry './src/report.mts#buildReport'
 ```
 
 The check uses Node's experimental VM modules to link the export without running it. Static runtime imports fail the standalone check. A local worker can still load those dependencies if plain Node can resolve them. Review the source for dynamic imports, side effects and top-level code. A pass can't prove the export is callable.
@@ -64,7 +64,7 @@ The check uses Node's experimental VM modules to link the export without running
 In the app package, stop if `first-job/` already exists. Prepare a small synthetic `sample.json` with a known answer. Use this command once.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.0 --init --from './src/report.mts#buildReport'
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.2 --init --from './src/report.mts#buildReport'
 ```
 
 Review the generated worker and `first-job/job.json`. The module check runs top-level code. The preview calls the function.
