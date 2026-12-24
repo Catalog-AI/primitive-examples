@@ -14,16 +14,17 @@
     {
       "name": "first-worker",
       "source": "./skills",
-      "description": "Run a Node.js CSV export or a FastAPI forecast after a restart, or track an approved AI SDK tool call.",
+      "description": "Run a Node.js CSV export, finish a FastAPI forecast, queue a Django task after commit or track an approved AI SDK tool call.",
       "skills": [
         "./first-node-csv-worker",
         "./first-fastapi-worker",
+        "./first-django-worker",
         "./approved-job-receipt"
       ],
       "license": "MIT"
     }
   ],
   "metadata": {
-    "description": "Plan TypeScript jobs, diagnose retries, build Node.js and FastAPI workers and track approved AI SDK tool calls."
+    "description": "Plan TypeScript jobs, diagnose retries, build Node.js, FastAPI and Django workers and track approved AI SDK tool calls."
   }
 }

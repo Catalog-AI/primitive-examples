@@ -19,19 +19,19 @@ alongside your existing tasks.
 
 To try this without cloning the repository, use a POSIX shell with curl
 and an active CPython 3.12–3.14 environment with SQLite and Django 6.1.4.
-This downloads the [33 KB example](https://github.com/primitivesystemsdev/examples/releases/tag/django-invoice-6c6c6544)
+This downloads the [35 KB example](https://github.com/primitivesystemsdev/examples/releases/tag/django-invoice-66195851)
 to a new private folder and checks its SHA-256 before extracting it.
-You can [inspect the source used for this ZIP](https://github.com/primitivesystemsdev/examples/tree/6c6c6544556ecf26b83d05fd1391f90859e527f3/python/django_invoice).
+You can [inspect the source used for this ZIP](https://github.com/primitivesystemsdev/examples/tree/661958511c56ba8c130fb2d0473ac2b590b7c93b/python/django_invoice).
 
 ```sh
 download=$(mktemp -d "$PWD/django-invoice.XXXXXX") &&
-  curl -qfsSL --proto-redir '=https' --max-filesize 33000 --proto '=https' -o "$download/django-invoice.zip" \
-    "https://github.com/primitivesystemsdev/examples/releases/download/django-invoice-6c6c6544/django-invoice.zip" &&
+  curl -qfsSL --proto-redir '=https' --max-filesize 35470 --proto '=https' -o "$download/django-invoice.zip" \
+    "https://github.com/primitivesystemsdev/examples/releases/download/django-invoice-66195851/django-invoice.zip" &&
   python -IBS -c 'import hashlib, pathlib, sys
 actual = hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest()
 sys.exit(0 if actual == sys.argv[2] else "SHA-256 mismatch")' \
     "$download/django-invoice.zip" \
-    fd77647434b32a9a7ed50268d1bff188120c1d98b9623dd2ca1ea65499ced4b8 &&
+    1f6cda5fedb0b1841739bb0c9b41d381eb9cfca61377e1d1152b5120eacdb838 &&
   mkdir "$download/review" &&
   python -IBS -m zipfile -e "$download/django-invoice.zip" "$download/review" &&
   review="$download/review" &&
@@ -164,7 +164,12 @@ In the shell where you ran the ZIP check, copy both folders beside
 
 ```sh
 app="/absolute/path/to/development-copy"
-cd "$app" && test -f manage.py &&
+test -n "${review:-}" && test -f "$review/django_invoice/backend.py" &&
+  test -f "$review/first_worker/app_jobs/jobs.py" &&
+  cd "$app" && test -f manage.py &&
+  python -B -c 'from importlib.util import find_spec
+if any(find_spec(name) for name in ("django_invoice", "first_worker")):
+    raise SystemExit("Package name already in use")' &&
   test ! -e django_invoice && test ! -L django_invoice &&
   test ! -e first_worker && test ! -L first_worker &&
   mkdir django_invoice first_worker &&
@@ -217,7 +222,8 @@ batch = {"invoices": [50, 75], "payment": 125}
 transaction.on_commit(partial(match.enqueue, batch))
 ```
 
-After commit, open another terminal beside `manage.py` with the same
+Reload the app after changing development settings. Submit the approved
+request once. Then open another terminal beside `manage.py` with the same
 environment active. Set `queue` to the printed path and check the receipt
 before starting the worker.
 
@@ -241,8 +247,9 @@ never starts the worker.
 In the app, use `result = match.get_result("march-close")`. Call
 `result.refresh()` to update that object and read `result.return_value`
 after success. If a reply is lost, read the saved request by ID before
-submitting again. Setting `APPROVE_DEMO` to false stops new submissions and
-leaves accepted work readable. Django and queue commits are separate.
+submitting again. Set `APPROVE_DEMO` to `False` and reload the app after
+submission. The running app keeps the old value until you reload it.
+You can still read accepted work. Django and queue commits are separate.
 A crash between them can leave no receipt.
 
 ## Limits
