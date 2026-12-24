@@ -18,9 +18,9 @@ npm ci --ignore-scripts --no-audit --no-fund
 npm test
 ```
 
-Look for one passing test. The [runner](check.mjs) generates the
+Look for two passing tests. The [runner](check.mjs) generates the
 [Primitive invoice example](../invoice-job/README.md) in a fresh directory,
-type-checks the router and client, runs the test and removes the directory.
+type-checks the router and client, runs the tests and removes the directory.
 It never picks up work from an existing queue.
 
 - Alice submits `november` with 50, 75 and 125 cents. The test drops the
@@ -31,6 +31,10 @@ It never picks up work from an existing queue.
   `Promise.allSettled` keeps both outcomes available to the caller.
 - A status query returns `pending`. A separate process saves the total of 250.
   The next pickup is idle. Bob can use the same ID for his own 99-cent invoice.
+- The second test loses the `submit` reply for `december`. Alice calls
+  `confirm` with the same ID and amounts and gets only `pending`, then
+  `succeeded` after the worker runs. Changed amounts reject with `CONFLICT`
+  after completion. Bob gets `SERVICE_UNAVAILABLE`, as for a missing invoice.
 
 ## Use the pattern in an app
 
@@ -56,10 +60,13 @@ directly. Use one client per session. Set body and rate limits before tRPC
 parses a batch. The client uses POST for queries to keep IDs out of URLs.
 
 Keep the same ID and ordered array of whole-cent strings across retries.
-After a lost reply, retry `submit` first. Only poll `status` after that
-mutation resolves. A successful poll by ID alone could show a previous input.
-Stop on `CONFLICT` and choose another ID for new work. A missing or unreadable
-result returns `SERVICE_UNAVAILABLE`. Limit retries and back off.
+After a lost reply, call `confirm` with both to check the saved request without
+writing. It is a tRPC mutation so the amounts travel in a POST body.
+If it returns `SERVICE_UNAVAILABLE`, the request may be missing or unreadable.
+Check the original queue before retrying. If the request is still approved,
+retry `submit` with the same ID and amounts. Only poll `status` after `confirm`
+or `submit` resolves. A poll by ID alone could show a previous input. Stop on
+`CONFLICT`. Use a new ID only for a new request. Limit retries and back off.
 
 The test uses the real tRPC HTTP encoder and decoder with an in-process
 `fetch`. Replace the test transport with your app's authenticated fetch.
