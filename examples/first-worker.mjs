@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { checkStdinSample, workerRuntimeError } from "./check-job-input.mjs";
 
 const hostedGuide = "https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#try-the-export-without-cloning-the-repo";
-const usage = `Usage: primitive-first-worker [--json | --check-input | --init [(--example | --from ./file.ts#exportName [--name LABEL]) [--separate-state]] | --stage-job ... | --compare-job ... | --check-preview ... | --run-free-sample | --help]
+const usage = `Usage: primitive-first-worker [--json | --check-input | --init [(--example | --forecast | --from ./file.ts#exportName [--name LABEL]) [--separate-state]] | --stage-job ... | --compare-job ... | --check-preview ... | --run-free-sample | --help]
 
 A local queue needs one private disk that survives restarts, shared by the app
 and worker. A serverless app's disk is disposable and can lose the queue.
@@ -28,6 +28,10 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           Create invoice-worker with a TypeScript function, sample input and worker.
           Includes route.mjs, a POST and GET handler to call from your own server.
           See route.md there. For an optional test, run node --test route.test.mjs.
+  --init --forecast
+          Create forecast-worker with a .ts calculation, sample input and worker.
+          Setup never runs the forecast. Finish one request locally, then pass
+          its ID to --stage-job. The .mts invoice cannot be staged.
   --init --from ./src/report.ts#buildReport
           Create first-job for your trusted .ts, .mts or .mjs function.
           Review your code before running preview or work-next. Both import it.
@@ -44,13 +48,14 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           Append --name v2 to create a separate first-job-v2 directory.
           Use 1-32 lowercase letters, digits or hyphens. Start with a letter or digit.
   --separate-state
-          Add this last, after --init --example or --init --from, to keep the queue
-          in state/ inside the generated worker directory. Mount that folder,
+          Add this last, after --init --example, --init --forecast or --init --from,
+          to keep the queue in state/ inside the generated worker directory. Mount that folder,
           then run prepare-state once for a new queue. Never prepare on restart.
   --stage-job COMPLETED_ID JOB_NAME NEW_DIRECTORY < sample.json
           From your own trusted app root, run first-job/worker.mjs confirm
           with the original synthetic bytes. Stage one self-contained .ts
           calculation and a trial schema in a new private directory.
+          The saved answer must fit in 64 KiB of UTF-8 JSON.
   --compare-job DIRECTORY < sample.json
           Review all staged files first. This executes your calculation locally
           with your permissions. Use only trusted offline code with no side effects.
@@ -267,6 +272,68 @@ See first-job-v2/README.md for setup. The example route still points to
 first-job. Keep earlier IDs on their original queue.`);
 }
 
+// Shared by the setup message and the generated README.
+function forecastStaging(separate) {
+  return `Stage only after demo-1 succeeds. Keep \`forecast.ts\`, \`sample.json\` and \`first-job/\`
+unchanged until then.${separate ? " Keep the original `first-job/state/` mounted." : ""} In Bash or Zsh, run this inside
+\`forecast-worker/\`. Replace \`primitive-first-worker\` with whatever you typed
+before \`--init --forecast\`. Staging copies the code into a new private directory.
+It never runs the forecast or uploads it. Use an unused output path each time.
+
+    scratch=$(mktemp -d "\${TMPDIR:-/tmp}/forecast.XXXXXXXX") &&
+    stage="$scratch/review" &&
+    primitive-first-worker --stage-job demo-1 measure "$stage" < sample.json &&
+    cat "$stage/jobs/"*
+
+Stop and review all three files before comparing. The next command runs that
+code with your permissions. Continue in the same terminal only if you trust it.
+
+    primitive-first-worker --compare-job "$stage" < sample.json
+
+Expect \`{"mode":"local","matchesSavedResult":true,"job":"measure"}\`.
+This is a local check. It deploys nothing.
+`;
+}
+
+// A single .ts entry with a flat sample, so the finished request can be staged.
+async function installForecast(separate) {
+  const root = "forecast-worker";
+  const readme = functionGuide("first-job", separate)
+    .replaceAll("./src/report.ts", "./forecast.ts")
+    .replaceAll("buildReport", "forecast")
+    .replace("Run from the app package that owns the entry.",
+      "Run every command inside `forecast-worker/`, the app root for this guide. " +
+      "Keep `forecast.ts`, `sample.json` and `first-job/` together.")
+    .replace("From the parent directory,", "From `forecast-worker/`,")
+    .replace("## Queue work from Node", (heading) =>
+      `## Stage the finished forecast\n\n${forecastStaging(separate)}\n${heading}`);
+  // Read both assets before creating anything, so a missing file leaves no directory behind.
+  const files = [["forecast.ts", "forecast.ts"], ["sample.json", "forecast-sample.json"]].map(([name, asset]) =>
+    [name, readFileSync(new URL("./bring-a-job/" + asset, import.meta.url))],
+  );
+  files.push(["package.json", JSON.stringify({ private: true, type: "module" }, null, 2) + "\n"]);
+  mkdirSync(root, { mode: 0o700 });
+  for (const [name, data] of files) writeFileSync(join(root, name), data, { flag: "wx", mode: 0o600 });
+  await writeFunction(root, "./forecast.ts#forecast", "first-job", readme, separate);
+  console.log(`Created forecast-worker without running the forecast or saving any requests.
+Keep it on one private disk that survives restarts. A serverless app's disk
+is disposable and can lose the queue.
+
+  cd forecast-worker${separate ? "\n\n" + stateSetup("first-job") : "\n"}
+Review forecast.ts, sample.json and first-job/job.json. Then save the sample.
+
+  node first-job/worker.mjs request demo-1 < sample.json
+
+Only continue after a successful receipt for demo-1. Finish that same request.
+work-next runs the forecast export with your normal permissions.
+
+  node first-job/worker.mjs work-next --id demo-1 &&
+  node first-job/worker.mjs result demo-1
+
+${forecastStaging(separate)}
+See first-job/README.md for previews, lost receipts, time limits and edits.`);
+}
+
 async function installStarter(spec, directory, example, separate) {
   if (example) return installExample(separate);
   if (spec !== undefined) return installFunction(spec, directory, separate);
@@ -323,6 +390,7 @@ const separate = args.at(-1) === "--separate-state";
 if (separate) args.pop();
 const runtimeError = workerRuntimeError();
 const example = args.length === 2 && args[0] === "--init" && args[1] === "--example";
+const forecast = args.length === 2 && args[0] === "--init" && args[1] === "--forecast";
 const named = args.length === 5 && args[3] === "--name" && /^[a-z0-9][a-z0-9-]{0,31}$/.test(args[4]);
 const custom = args[0] === "--init" && args[1] === "--from" &&
   (args.length === 3 || named) && !args[2].startsWith("-");
@@ -331,7 +399,7 @@ const simple = !args.length || (args.length === 1 &&
   ["--json", "--check-input", "--init", "--run-free-sample", "--help"].includes(args[0]));
 const validTrial = trial && args.length === trial.count + 1 &&
   args.slice(1).every(value => value && !value.startsWith("-"));
-if (!custom && !example && (separate || (!simple && !validTrial))) {
+if (!custom && !example && !forecast && (separate || (!simple && !validTrial))) {
   console.error(`Unexpected arguments. Run primitive-first-worker --help for examples.\n\n${usage.split("\n", 1)[0]}`);
   process.exitCode = 2;
 } else if (runtimeError && args[0] !== "--help") {
@@ -360,7 +428,8 @@ if (!custom && !example && (separate || (!simple && !validTrial))) {
 } else if (args[0] === "--init") {
   const directory = named ? `first-job-${args[4]}` : "first-job";
   try {
-    await installStarter(args[2], directory, example, separate);
+    if (forecast) await installForecast(separate);
+    else await installStarter(args[2], directory, example, separate);
   } catch (error) {
     if (error.code === "EEXIST") {
       console.error(custom

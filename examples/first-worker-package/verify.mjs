@@ -17,7 +17,7 @@ const starter = [
   "check-result-sdk.mjs", "jobs/csv-export.ts", "jobs/csv-export.json",
 ];
 const route = ["route.mjs", "route.test.mjs.template", "route.md"];
-const bring = ["sample.mjs", "stage.mjs", "replay.mjs", "check-preview.mjs"];
+const bring = ["forecast.ts", "forecast-sample.json", "sample.mjs", "stage.mjs", "replay.mjs", "check-preview.mjs"];
 const files = [
   cli, "examples/function-worker.mjs", "examples/own-function/serve.mjs", "examples/first-job.md",
   "examples/function-client.mjs", "examples/function-client.d.mts",
@@ -258,6 +258,25 @@ try {
     "VALIDATE_JSON is missing or unreadable.");
   assert(readFileSync(join(staging, saved[0])).equals(queued), "Staging changed the queue");
   assert.deepEqual(summary(staging, job), { pending: 0, completed: 1 });
+  // A new npm user can compare the installed sample without a checkout or account.
+  run(bin, "--init", "--forecast");
+  const project = join(dir, "forecast-worker");
+  const forecastInput = readFileSync(join(project, "sample.json"));
+  const forecastRun = (cmd, ...args) => execFileSync(cmd, args, {
+    cwd: project, env, input: forecastInput, timeout: 30000, stdio: "pipe",
+  });
+  assert.deepEqual(JSON.parse(forecastRun(process.execPath, job, "request", "demo-1")), {
+    id: "demo-1", status: "pending",
+  });
+  forecastRun(process.execPath, job, "work-next", "--id", "demo-1");
+  assert.deepEqual(JSON.parse(forecastRun(process.execPath, job, "result", "demo-1")), {
+    trials: 10000, stockouts: 623, totalShortfall: 9774,
+  });
+  forecastRun(bin, "--stage-job", "demo-1", "measure", "review");
+  assert.deepEqual(JSON.parse(forecastRun(bin, "--compare-job", "review")), {
+    mode: "local", matchesSavedResult: true, job: "measure",
+  });
+  assert.deepEqual(summary(project, job), { pending: 0, completed: 1 });
   console.log(pkg.name, pkg.version, digest, "offline checks passed");
 } finally {
   rmSync(dir, { recursive: true, force: true });
