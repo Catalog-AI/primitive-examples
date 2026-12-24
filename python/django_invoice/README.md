@@ -234,7 +234,10 @@ python -B -m django_invoice "$queue"
 
 Stop if the receipt is missing or the queue is unavailable. Recheck the
 original path. If the result is already `SUCCESSFUL`, read it in the
-app. Only for `march-close READY`, start one worker.
+app. Only for `march-close READY`, start one worker. The command below
+takes the first pending job at this revision. Use it on the fresh,
+dedicated queue. If other jobs may be waiting, use `work_invoice.py`
+from a checkout and follow the `manage.py` steps in `request.md` instead.
 
 ```sh
 python -EBS -m first_worker.app_jobs work "$queue" &&

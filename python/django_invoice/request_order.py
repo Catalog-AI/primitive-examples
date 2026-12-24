@@ -82,6 +82,27 @@ def run(*args):
     ).stdout
 
 
+def run_invoice(queue):
+    # Run the management command in a fresh process with no enqueue grant.
+    return run("-B", "-c", """
+import sys
+import django
+from django.conf import settings
+from django.core.management import call_command
+
+settings.configure(TASKS={
+    "invoices": {
+        "BACKEND": "django_invoice.backend.InvoiceBackend",
+        "OPTIONS": {"DATABASE": sys.argv[1]},
+    },
+})
+django.setup()
+from django_invoice.work_invoice import Command
+
+call_command(Command())
+""", str(queue))
+
+
 class RequestTest(unittest.TestCase):
     def post(self, url, expected=204):
         events.clear()
@@ -122,6 +143,11 @@ class RequestTest(unittest.TestCase):
         self.assertEqual(sql("SELECT COUNT(*) FROM approval"), (2,))
         with self.assertRaises(TaskResultDoesNotExist):
             match.get_result(KEY)
+        # Neither an earlier request nor another owner's copy is ours to finish.
+        jobs = Jobs(queue)
+        other = jobs.submit(2, KEY, json.loads(BATCH))
+        april = jobs.submit(1, "april-close", json.loads(BATCH))
+        self.assertEqual(run_invoice(queue), "Idle. No saved march-close request.\n")
         # Discard the reply. Check the saved receipt in a fresh process without approval.
         events.clear()
         self.client.post("/queued/")
@@ -129,7 +155,10 @@ class RequestTest(unittest.TestCase):
         read = ("-B", "-m", "django_invoice", str(queue))
         before = run(*read)
         self.assertEqual(before, "march-close READY\n")
-        run("-EBS", "-m", "first_worker.app_jobs", "work", str(queue))
+        self.assertEqual(run_invoice(queue), "march-close SUCCESSFUL\n")
+        self.assertEqual(run_invoice(queue), "Idle. march-close already succeeded.\n")
+        self.assertEqual(jobs.read(2, KEY), other)
+        self.assertEqual(jobs.read(1, "april-close"), april)
         after = run(*read)
         self.assertEqual(after, 'march-close SUCCESSFUL\n{"minimumInvoices": 2}\n')
         self.assertEqual(match.get_result(KEY).return_value, {"minimumInvoices": 2})

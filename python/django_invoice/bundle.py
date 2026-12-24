@@ -28,6 +28,7 @@ REQUEST_FILES = (
     "django_invoice/record_match.py",
     "django_invoice/request.md",
     "django_invoice/request_order.py",
+    "django_invoice/work_invoice.py",
 )
 MEMBERS = {name: name for name in FILES}
 MEMBERS |= {f"{package}/LICENSE": "LICENSE" for package in ("django_invoice", "first_worker")}
