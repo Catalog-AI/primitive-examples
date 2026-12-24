@@ -1,0 +1,217 @@
+// Node 24, real SDK 0.2.2, synthetic transport only. No service or credentials.
+import assert from "node:assert/strict";
+import { hash } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { copyFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import test from "node:test";
+import { stagedRun } from "./hosted.mjs";
+
+const target = {
+  workspaceId: "ws_" + "1".repeat(32), projectId: "prj_" + "2".repeat(32),
+  versionId: "ver_" + "3".repeat(32), name: "measure", digest: "4".repeat(64), maxCreditMicroUsd: 9000,
+};
+const originalBytes = readFileSync(new URL("../own-function/sample.json", import.meta.url));
+const changed = Buffer.concat([originalBytes, Buffer.from("\n")]);
+
+// Use the real local worker and stage. Only the preview and service are fixtures.
+function stage() {
+  const cwd = mkdtempSync(join(tmpdir(), "local-report-"));
+  try {
+    const run = (...args) => execFileSync(process.execPath, args, { cwd, input: originalBytes, env: {}, timeout: 15000 });
+    copyFileSync(new URL("../own-function/src/report.ts", import.meta.url), join(cwd, "report.ts"));
+    run(join(import.meta.dirname, "../first-worker.mjs"), "--init", "--from", "./report.ts#buildReport");
+    const worker = "first-job/worker.mjs";
+    run(worker, "request", "sample-1");
+    run(worker, "work-next", "--id", "sample-1");
+    const savedResult = JSON.parse(run(worker, "result", "sample-1"));
+    run(join(import.meta.dirname, "stage.mjs"), "sample-1", target.name, "trial");
+    run(join(import.meta.dirname, "replay.mjs"), "trial");
+    const comparison = JSON.parse(readFileSync(join(cwd, "trial/comparison.json")));
+    const files = ["jobs/measure.ts", "jobs/measure.json", "jobs/calculation.ts"].map(file => ({
+      file, digest: hash("sha256", readFileSync(join(cwd, "trial", file))),
+    }));
+    const preview = { schemaVersion: 1, backend: "local-process", name: "measure",
+      mode: "offline", operation: "deploy", status: "preview",
+      entry: "jobs/measure.ts", digest: target.digest, timeoutSeconds: 30, maxAttempts: 1, files };
+    return { preview, comparison, originalBytes, savedResult };
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+}
+const sample = stage();
+const { preview, savedResult } = sample;
+const reordered = { p95Ms: 260, requests: 20, region: "São Paulo", overBudget: 2 };
+
+// One committed SQL statement per call. A new connection must see each write.
+function ledger(path) {
+  function query(sql, ...args) {
+    const db = new DatabaseSync(path);
+    try { return db.prepare(sql).get(...args); } finally { db.close(); }
+  }
+  query("CREATE TABLE IF NOT EXISTS requests (owner TEXT, id TEXT, body TEXT NOT NULL, PRIMARY KEY(owner,id)) STRICT");
+  return {
+    get: (owner, id) => query("SELECT body FROM requests WHERE owner=? AND id=?", owner, id)?.body ?? null,
+    swap: (owner, id, before, after) => !!(before === null
+      ? query("INSERT INTO requests VALUES (?,?,?) ON CONFLICT DO NOTHING RETURNING id", owner, id, after)
+      : query("UPDATE requests SET body=? WHERE owner=? AND id=? AND body=? RETURNING id", after, owner, id, before)),
+  };
+}
+
+function fixture(t) {
+  const root = mkdtempSync(join(tmpdir(), "staged-run-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const store = ledger(join(root, "app.sqlite"));
+  const app = (owner = "shop") => stagedRun(store, owner, "batch-7", target);
+  const current = () => JSON.parse(store.get("shop", "batch-7"));
+  const id = "run_" + "5".repeat(32);
+  const receipt = { id, job: "measure", versionId: target.versionId, status: "queued",
+    statusUrl: "/v1/runs/" + id, createdAt: "2026-01-01T00:00:00Z" };
+  const attempt = { id: "attempt-1", status: "succeeded", launched: true, exitCode: 0 };
+  const usage = { settledAt: "2026-01-01T00:00:16Z", reservedSeconds: 90, settlementCount: 1 };
+  const api = {
+    me: { workspaceId: target.workspaceId, projectId: target.projectId, backend: "aws",
+      environment: "development", scopes: ["read", "run"], expiresAt: null },
+    quote: { reservedSeconds: 90, maxCreditMicroUsd: 9000 },
+    usage: { availableSeconds: 90, remainingProjectSeconds: 90, currency: "USD" },
+    version: { name: "measure", id: target.versionId, active: true, digest: target.digest,
+      timeoutSeconds: 30, maxAttempts: 1 },
+    receipt: { ...receipt },
+    detail: { ...receipt, status: "succeeded", lineage: null, error: null, costMicroUsd: 6000, output: { ...reordered },
+      finishedAt: "2026-01-01T00:00:15Z", usage, attempts: [attempt], artifacts: [] },
+    evidence: { runId: id, backend: "aws", status: "succeeded", attemptCount: 1, costMicroUsd: 6000,
+      attempts: [{ ...attempt }], artifacts: [], usage: { ...usage } },
+  };
+  const calls = [], posts = [];
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    const request = new Request(url, init);
+    const path = request.method + " " + request.url.slice("https://primitivesystems.dev/v1".length);
+    calls.push(path);
+    assert.equal(request.redirect, "error");
+    assert.equal(request.headers.get("authorization"), "Bearer fixture");
+    assert.ok(request.url.startsWith("https://primitivesystems.dev/v1/"));
+    if (path === "GET /me") return Response.json(api.me);
+    if (path === "POST /estimates") {
+      assert.deepEqual(await request.json(), { timeoutSeconds: 30, maxAttempts: 1 });
+      return Response.json(api.quote);
+    }
+    if (path === "GET /usage") return Response.json(api.usage);
+    if (path === "GET /jobs") return Response.json({ items: [
+      { name: "measure", activeVersionId: target.versionId, versions: [api.version] },
+    ] });
+    if (path === "POST /jobs/measure/runs") {
+      const saved = current();
+      posts.push({ state: saved.status, key: request.headers.get("idempotency-key"), body: await request.json() });
+      if (api.lose) throw Error("lost reply");
+      return Response.json(api.receipt, { status: 202 });
+    }
+    if (path === "GET /runs/" + id) return Response.json(api.detail);
+    if (path === "GET /runs/" + id + "/evidence") return Response.json(api.evidence);
+    throw Error("Unexpected request");
+  });
+  return { app, current, api, calls, posts, id };
+}
+
+test("count UTF-8 bytes of the inline answer before saving or sending", async t => {
+  const { app, current, calls } = fixture(t);
+  const trial = app();
+  function withResult(value) {
+    const resultSha256 = hash("sha256", JSON.stringify(value));
+    return { ...sample, savedResult: value, comparison: { ...sample.comparison, resultSha256 } };
+  }
+  const exact = "é".repeat(32767); // Two bytes each, plus two JSON quotes.
+  await assert.rejects(trial.prepare(withResult(exact + "a")), /64 KiB/);
+  assert.equal(current(), null);
+  await trial.prepare(withResult(exact));
+  assert.equal(current().status, "prepared");
+  assert.deepEqual(calls, []);
+});
+
+test("commit the claim before one POST, restart and check only its result", async t => {
+  const { app, current, api, calls, posts, id } = fixture(t);
+  const { reviewSha256 } = await app().prepare(sample);
+  assert.equal(current().status, "prepared");
+  assert.doesNotMatch(JSON.stringify(current()), /durationsMs|p95Ms|fixture|Paulo/);
+  assert(!JSON.stringify(current()).includes(originalBytes.toString("base64")));
+  assert.deepEqual(calls, []);
+  const submit = () => app().submit("fixture", reviewSha256, originalBytes);
+  const replies = await Promise.all([submit(), submit()]);
+  assert.ok(replies.some(r => r.status === "accepted" && r.runId === id));
+  assert.deepEqual(posts, [{ state: "unknown", key: current().plan.key, body: { input: JSON.parse(originalBytes) } }]);
+  calls.length = 0;
+  assert.deepEqual(await app("other").check("fixture", savedResult), { status: "unverified" });
+  assert.deepEqual(calls, []);
+  api.me.scopes = ["read"];
+  api.version.active = false;
+  assert.deepEqual(await app().check("fixture", savedResult), { status: "matched" });
+  assert.deepEqual(calls, ["GET /me", "GET /runs/" + id, "GET /runs/" + id, "GET /runs/" + id + "/evidence"]);
+  api.detail.output.p95Ms++;
+  assert.deepEqual(await app().check("fixture", savedResult), { status: "different" });
+  api.evidence.attempts[0].exitCode = 1;
+  assert.deepEqual(await app().check("fixture", savedResult), { status: "unverified" });
+  assert.ok(calls.every(call => call.startsWith("GET ")));
+});
+
+test("a lost reply remains unresolved without another send", async t => {
+  const { app, api, calls, posts } = fixture(t);
+  const { reviewSha256 } = await app().prepare(sample);
+  api.lose = true;
+  assert.deepEqual(await app().submit("fixture", reviewSha256, originalBytes), { status: "unknown" });
+  calls.length = 0;
+  await assert.rejects(app().prepare(sample));
+  assert.deepEqual(await app().submit("fixture", reviewSha256, originalBytes), { status: "check" });
+  assert.deepEqual(await app().check("fixture", savedResult), { status: "unknown" });
+  assert.deepEqual(calls, []);
+  assert.equal(posts.length, 1);
+});
+
+test("require exact bytes, review, project, reservation and active bundle", async t => {
+  const { app, api, calls, posts, current } = fixture(t);
+  await assert.rejects(app().prepare({ ...sample, originalBytes: changed }));
+  await assert.rejects(app().prepare({ ...sample, savedResult: { ...savedResult, p95Ms: 261 } }));
+  await assert.rejects(app().prepare({ ...sample, preview: { ...preview, digest: "0".repeat(64) } }));
+  const { reviewSha256 } = await app().prepare(sample);
+  assert.deepEqual(await app().submit("fixture", "unapproved", originalBytes), { status: "blocked" });
+  assert.deepEqual(await app().submit("fixture", reviewSha256, changed), { status: "blocked" });
+  assert.deepEqual(calls, []);
+  for (const [record, field, value] of [
+    [api.me, "projectId", "other"], [api.me, "environment", "production"], [api.me, "scopes", ["read"]],
+    [api.version, "active", false], [api.quote, "maxCreditMicroUsd", 9001],
+    [api.usage, "remainingProjectSeconds", 89], [api.version, "digest", "other"],
+  ]) {
+    const saved = record[field];
+    record[field] = value;
+    assert.deepEqual(await app().submit("fixture", reviewSha256, originalBytes), { status: "blocked" });
+    record[field] = saved;
+  }
+  assert.equal(posts.length, 0);
+  api.receipt.versionId = "other";
+  assert.deepEqual(await app().submit("fixture", reviewSha256, originalBytes), { status: "unknown" });
+  assert.equal(current().reconcileId, api.receipt.id);
+  assert.deepEqual(await app().check("fixture", savedResult), { status: "unknown" });
+  assert.equal(posts.length, 1);
+});
+
+test("wrong or expired results never count as a match", async t => {
+  const { app, api, calls } = fixture(t);
+  const { reviewSha256 } = await app().prepare(sample);
+  await app().submit("fixture", reviewSha256, originalBytes);
+  calls.length = 0;
+  assert.equal((await app().check("fixture", { ...reordered })).status, "unverified");
+  assert.equal(calls.length, 0);
+  const run = api.detail;
+  for (const [change, status] of [
+    [{ finishedAt: null, status: "running" }, "pending"],
+    [{ status: "failed" }, "failed"],
+    [{ usage: { ...run.usage, settledAt: null } }, "pending"],
+    [{ versionId: "other" }, "unverified"], [{ lineage: "replay" }, "unverified"],
+    [{ contentExpiresAt: "2000-01-01T00:00:00Z" }, "unverified"],
+    [{ output: null }, "unverified"], [{ costMicroUsd: 9001 }, "unverified"],
+  ]) {
+    api.detail = { ...run, ...change };
+    assert.equal((await app().check("fixture", savedResult)).status, status);
+  }
+  assert.ok(calls.every(call => call.startsWith("GET ")));
+});

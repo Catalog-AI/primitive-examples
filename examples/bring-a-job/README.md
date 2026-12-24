@@ -65,12 +65,39 @@ node "$bring/check-preview.mjs" "$stage" "$scratch/validate.json" "$scratch/prev
 
 Both CLI commands build offline. The last command compares the bundle size and hashes between the two previews. It also checks the bytes of `jobs/measure.ts`, `jobs/measure.json` and `jobs/calculation.ts` against the saved comparison. A match tells you the local builds agree. Ignore both plan IDs. Nothing was uploaded, and this check says nothing about the target account or cost.
 
-The trial allows 30 seconds and one attempt. Keep input and result within 256 KiB each. Supply 1–16 required fields. Use ASCII field names starting with a letter and up to 39 more letters, digits or underscores. Values can be booleans, strings of 1–100 characters, numbers from −1 billion to 1 billion, or arrays of 1–1,000 such numbers.
+The trial allows 30 seconds and one attempt. Local replay allows 256 KiB each way. Before deploying, check that the JSON request including its `input` wrapper fits in 256 KiB and the inline JSON answer in 64 KiB. Count UTF-8 bytes after serialization. Supply 1–16 required fields. Use ASCII field names starting with a letter and up to 39 more letters, digits or underscores. Values can be booleans, strings of 1–100 characters, numbers from −1 billion to 1 billion, or arrays of 1–1,000 such numbers.
 
-**One sample cannot define your API.** Before deployment, tighten both `input.parse` and `inputSchema` and test valid and invalid inputs. For this report, set both numeric minima to zero and require a nonblank region. Adapt the [local test](../../docs/validate-typescript.md#check-the-calculation) to the edited job and validate again. The original comparison covers only the unchanged files.
+**One sample cannot define your API.** Before accepting real application inputs, tighten both `input.parse` and `inputSchema` and test valid and invalid inputs. For this report, set both numeric minima to zero and require a nonblank region. Adapt the [local test](../../docs/validate-typescript.md#check-the-calculation) to the edited job and validate again. The original comparison covers only the unchanged files.
 
 ## Connect the app
 
 1. Use a verified development project with credit. [Check the target and estimate](../../docs/nextjs.md#check-cost-before-deployment) with `{"timeoutSeconds":30,"maxAttempts":1}` or your revised settings. Project readers can see run details. Use synthetic data.
 2. With permission to deploy, follow the [CLI guide](https://primitivesystems.dev/docs/cli) from `$stage` using `jobs/measure.ts`. Review the fresh deployment preview, target, files, settings and cost. Applying uploads code and sets the active version. Stop if the name is taken.
 3. Only after approval to spend, use the [server-side submission pattern](../../docs/nextjs.md#submit-and-recover) with `jobs.runs.create("measure", { input, idempotencyKey })`. Save the owner, target, input and key durably before sending. Keep the read/run credential on the server. Save the run ID before returning 202. A lost reply can still mean a run started. Retry with the same key and input only if starting a run now is acceptable.
+
+### Did the deployed calculation match?
+
+Use [the server helper](hosted.mjs) for one already reviewed, deployed synthetic trial with **unchanged** staged files, 30 seconds, one attempt and a non-null inline JSON answer. If you edited the job or limits, stop here. This comparison only covers the version you reviewed against the saved files.
+
+Try the [test](hosted.check.mjs) from a clean checkout on Node 24.24+ (24.x). Approve the npm download first. It uses the real worker and SDK with simulated HTTP. No account or credit is needed.
+
+```sh
+(cd examples/bring-a-job &&
+  npm install --prefix . --workspaces=false --ignore-scripts --no-save --package-lock=false @primitivesystemsdev/sdk@0.2.2 &&
+  node --test hosted.check.mjs)
+```
+
+Authorize the owner before every call. Use immutable server records for the development target and a stable request ID. The [test store](hosted.check.mjs) demonstrates atomic insert and update. On serverless hosts use a shared durable database. Keep the exact original input Buffer and parsed local `worker.mjs result` privately, preserving JSON key order. Read `comparison` and the checked offline deployment `preview` from the saved JSON files.
+
+```js
+import { stagedRun } from "./hosted.mjs"
+
+const trial = stagedRun(store, ownerId, requestId, {
+  workspaceId, projectId, versionId, name: "measure", digest, maxCreditMicroUsd,
+})
+const review = await trial.prepare({ comparison, preview, originalBytes, savedResult })
+```
+
+Use the deployed bundle digest and your approved credit limit in microdollars. Preparation saves a unique key and hashes without sending anything. Only after explicit spending approval for `review.reviewSha256`, call `await trial.submit(runKey, approvedSha256, originalBytes)` with the original bytes and a server key scoped to `read` and `run`. Version and price can change after preflight. This cannot enforce a spending cap or pin a version at submission.
+
+After a restart, recreate `trial` with the original identifiers and call `await trial.check(readKey, savedResult)` with read access. Check again later for `pending`. This helper commits an `unknown` state before sending. If it stays there, reconcile manually. Never submit again to recover a missing receipt. Only `matched` confirms the verified JSON value. Hosted object key order can differ.
