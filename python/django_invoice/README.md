@@ -186,17 +186,22 @@ queue_dir=$(mktemp -d "$HOME/django-invoice.XXXXXX") &&
   printf '%s\n' "$queue"
 ```
 
-Add this setting with the printed path. If `TASKS` already exists, keep its
-entries and add just `invoices`. If it doesn't exist and other code uses
-Django's built-in `default` task backend, define that entry here too. Only
-enable the grant for the reviewed synthetic report.
+At the end of your development settings module, add this block with the
+printed path. It copies your existing task backends, or Django's default
+if you haven't configured any. Stop if your app already uses `invoices`.
+Only enable the grant for the reviewed synthetic report.
 
 ```python
-TASKS = {
-    "invoices": {
-        "BACKEND": "django_invoice.backend.InvoiceBackend",
-        "OPTIONS": {"DATABASE": "/absolute/path/to/jobs.sqlite", "APPROVE_DEMO": True},
-    },
+from django.conf import global_settings
+from django.core.exceptions import ImproperlyConfigured
+
+TASKS = dict(globals().get("TASKS", global_settings.TASKS))
+if "invoices" in TASKS:
+    raise ImproperlyConfigured("The invoices task backend name is already in use.")
+
+TASKS["invoices"] = {
+    "BACKEND": "django_invoice.backend.InvoiceBackend",
+    "OPTIONS": {"DATABASE": "/absolute/path/to/jobs.sqlite", "APPROVE_DEMO": True},
 }
 ```
 
