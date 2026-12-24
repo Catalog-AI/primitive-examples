@@ -1,0 +1,19 @@
+{
+  "name": "check-workbook-receipts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "read-excel-file": "9.3.32"
+  },
+  "devDependencies": {
+    "@primitivesystemsdev/first-worker": "0.9.0",
+    "write-excel-file": "4.1.23"
+  },
+  "files": [
+    "reconcile.mjs",
+    "sample.mjs",
+    "submit.mjs",
+    "test.mjs"
+  ]
+}
