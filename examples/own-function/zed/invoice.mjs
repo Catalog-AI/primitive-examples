@@ -14,12 +14,17 @@ function stop(message) {
   process.exit(1);
 }
 
-function worker(args, input, quiet = false) {
+function worker(args, input) {
   const { status } = spawnSync(process.execPath, [join(job, "worker.mjs"), ...args], {
-    cwd: dir, env: {}, input, stdio: ["pipe", quiet ? "ignore" : "inherit", "inherit"],
+    cwd: dir, env: {}, input, stdio: ["pipe", "inherit", "inherit"],
   });
   if (status === null) stop("The worker stopped. Check the saved ID before retrying.");
-  if (status !== 0) process.exit(status);
+  if (status !== 0) {
+    if (args[0].endsWith("-checked")) {
+      console.error("Stopped. Check the folder above and the original sample.json. Keep this queue. Don't use Save to recover.");
+    }
+    process.exit(status);
+  }
 }
 
 try {
@@ -40,11 +45,9 @@ try {
   console.error("Invoice folder", dir);
   const action = process.argv[2];
   if (!queue && ["read-saved", "run-saved", "summary"].includes(action)) {
-    stop("No queue here yet. Choose Save first.");
+    stop("No queue in this folder. If you already saved, open report.mts in the original app and worktree. Don't use Save to recover.");
   }
-  if (action === "read-saved") {
-    worker(["result", id]);
-  } else if (action === "summary") {
+  if (action === "summary") {
     worker(["summary"]);
   } else {
     const sample = join(dir, "sample.json");
@@ -53,12 +56,10 @@ try {
     const input = readFileSync(sample);
     if (action === "preview") worker(["preview"], input);
     else if (action === "save") worker(["request", id], input);
-    else if (action === "run-saved") {
-      // Require a saved ID first. Replaying request checks the exact input and job definition.
-      worker(["status", id], undefined, true);
-      worker(["request", id], input, true);
-      worker(["work-next", "--id", id]);
-    } else stop("Choose preview, save, run-saved, read-saved or summary.");
+    // Checked commands compare the ID, raw bytes and job definition. They never submit work.
+    else if (action === "run-saved") worker(["work-checked", id], input);
+    else if (action === "read-saved") worker(["result-checked", id], input);
+    else stop("Choose preview, save, run-saved, read-saved or summary.");
   }
 } catch {
   stop("Check the saved report, sample and generated first-job files in this invoice project.");

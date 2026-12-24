@@ -21,23 +21,20 @@
     },
     {
       "label": "primitive-run-saved",
-      "detail": "Run only editor-demo after checking the saved input against sample.json.",
+      "detail": "Run editor-demo only if it is pending and matches sample.json. Never saves a request.",
       "type": "process",
       "options": { "cwd": "${workspaceFolder}" },
       "command": "sh",
-      "args": [
-        "-c",
-        "node first-job/worker.mjs status editor-demo >/dev/null && node first-job/worker.mjs request editor-demo < sample.json >/dev/null && node first-job/worker.mjs work-next --id editor-demo"
-      ],
+      "args": ["-c", "node first-job/worker.mjs work-checked editor-demo < sample.json"],
       "inAgents": true
     },
     {
       "label": "primitive-read-saved",
-      "detail": "Print the stored result without running the function.",
+      "detail": "Print the stored result only if it matches sample.json. Never runs the function.",
       "type": "process",
       "options": { "cwd": "${workspaceFolder}" },
-      "command": "node",
-      "args": ["first-job/worker.mjs", "result", "editor-demo"],
+      "command": "sh",
+      "args": ["-c", "node first-job/worker.mjs result-checked editor-demo < sample.json"],
       "inAgents": true
     }
   ]
