@@ -140,6 +140,7 @@ test("only a missing export can be submitted again, with the same key and month"
   await page.idle();
   assert.equal(page.start.disabled, false);
   assert.deepEqual(page.methods(), ["PUT", "GET", "GET"]);
+  assert.match(page.status.textContent, /Starting again may create new work/);
 
   page.start.click();
   await page.idle();

@@ -51,4 +51,4 @@ Only **Start** sends PUT. After a lost reply choose **Check saved key**. From th
 
 [`refetchInterval`](https://tanstack.com/query/v5/docs/framework/react/reference/useQuery) schedules one GET at a time, normally every two seconds. A 503 delays the next check by at least `Retry-After`. Each view starts at most 30 checks within a minute. Closing it cancels the read and leaves the worker running. Reopen later to check again. The download route checks the stored bytes when clicked.
 
-To run the client checks, also copy [export-query.check.mjs](export-query.check.mjs) and [openapi.json](openapi.json) beside the three files in the React project. Run `node --test export-query.check.mjs` with Node 24.20 on 24.x. Tests use the real Query observers and simulated responses. The Express package and demo page stay unchanged.
+To run the client checks, also copy [export-query.check.mjs](export-query.check.mjs) and [openapi.json](openapi.json) beside the three files in the React project. Run `node --test export-query.check.mjs` with Node 24.24+ on 24.x. Tests use the real Query observers and simulated responses. The Express package and demo page stay unchanged.

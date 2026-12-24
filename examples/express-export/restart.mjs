@@ -107,9 +107,14 @@ try {
   await stopServer(first);
   console.log(`Stopped    server pid ${first.child.pid} exited on SIGTERM`);
 
-  const worker = await run(dir, "worker.mjs", "work-next");
+  const summary = async () => JSON.parse((await run(dir, "worker.mjs", "summary")).output);
+  const pending = databaseHash();
+  assert.deepEqual(await summary(), { pending: 1, completed: 0 });
+  assert.equal(databaseHash(), pending, "Checking queue counts changed the pending export");
+  const worker = await run(root, fileURLToPath(new URL("finish-november.mjs", import.meta.url)));
   assert.partialDeepStrictEqual(JSON.parse(worker.output), expected);
   const finished = databaseHash();
+  assert.deepEqual(await summary(), { pending: 0, completed: 1 });
   console.log(`Finished   worker pid ${worker.pid} saved ${expected.rows} rows with the server stopped`);
 
   const second = await startServer(root);

@@ -2,14 +2,16 @@
   "name": "express-export-example",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24.20.0 <25" },
+  "engines": { "node": ">=24.24.0 <25 || >=26.15.1 <27" },
   "scripts": {
     "starter": "primitive-first-worker --init",
     "test": "node --test export.test.mjs poll.test.mjs export-button.test.mjs",
+    "finish-november": "node finish-november.mjs",
+    "summary": "cd first-export && node worker.mjs summary",
     "work-next": "cd first-export && node worker.mjs work-next"
   },
   "dependencies": {
-    "@primitivesystemsdev/first-worker": "0.1.1",
+    "@primitivesystemsdev/first-worker": "0.19.2",
     "express": "5.3.0"
   }
 }

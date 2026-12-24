@@ -6,11 +6,11 @@ Building a client? [Import the OpenAPI 3.1 contract](CONTRACT.md) to try the thr
 
 ## Watch the worker finish after Express exits
 
-Use Node 24.20+ on 24.x and npm 11. From the repository root run
+Use npm 11 with Node 24.24+ on 24.x or 26.15.1+ on 26.x. From the repository root run
 
 ```sh
-cd examples/express-export
-npm ci --ignore-scripts
+cd examples/express-export &&
+npm ci --ignore-scripts &&
 node restart.mjs
 ```
 
@@ -25,19 +25,21 @@ Run `npm test` in the same folder. Only installation needs internet access. The 
 Stay in `examples/express-export` for both commands on a private machine. The local server treats every caller as one demo user. Use synthetic data only.
 
 ```sh
-npm run starter
+npm run starter &&
 node server.mjs
 ```
 
-The starter refuses an existing `first-export` directory. Choose the form or curl for the same November request.
+The starter refuses to overwrite an existing `first-export`. Keep any old directory with its database. Installing the package leaves generated workers unchanged. For the new `summary` command, use a fresh checkout. Choose either the form or curl below.
+
+The [November command](finish-november.mjs) uses the same synthetic owner and key as the demo server. It checks the saved month and picks up only that ID. `npm run work-next` can pick up someone else’s request. Use it only when the oldest pending export is ready to run.
 
 ### From the export page
 
 1. Open the local page printed by the server. Click **Start 2026-11 export** once. When you see **Request saved**, close the tab and stop Express with Ctrl+C.
-2. Run `npm run work-next` in the same directory, then `node server.mjs`.
+2. Run `npm run finish-november` in the same directory, then `node server.mjs`.
 3. Open the new page URL. Choose **Check status**, then **Download CSV (100,000 rows)**. The first button stays disabled once the page finds the receipt.
 
-The [page](report.html) uses a [form adapter](export-button.mjs) that sends a PUT only when you submit. If that reply is lost, it uses GET to check the same key. A missing export lets you submit again. Closing the tab stops the checks and leaves the saved request alone.
+The [page](report.html) uses a [form adapter](export-button.mjs) that sends a PUT only when you submit. If that reply is lost, it uses GET to check the same key. A 404 enables the button again. Check the account, key and database before deciding whether to start new work. Closing the tab stops the checks and leaves the saved request alone.
 
 To reuse the form, take the stable key and month from the signed-in user's export history. Keep the form and API on the same origin. The demo serves only the HTML and two modules alongside the routes. Keep the SQLite database outside any public directory.
 
@@ -49,14 +51,24 @@ In a second Bash or Zsh terminal, paste the `export URL=...` line printed by the
 curl -i -X PUT -H 'Content-Type: application/json' -d '{"month":"2026-11"}' "$URL"
 ```
 
-Expect HTTP 202 and `Location: /exports/november`. Repeat the request if the reply goes missing. A different month under the same key returns 409. If another writer is busy, wait for the 503 response’s `Retry-After` interval and retry the same request.
-
-Stop Express with Ctrl+C. In the first terminal, finish one request and restart the API.
+Expect HTTP 202 and `Location: /exports/november`. If the reply is lost, check the original key on the same account and database before sending another PUT.
 
 ```sh
-npm run work-next
+curl -i "$URL"
+```
+
+Continue only after a 200 for month `2026-11`. If it already succeeded, skip pickup. Stop on a different month or 409. A 404 or a lost GET leaves the original save unconfirmed. [Check the account and queue](CONTRACT.md#recover-after-a-lost-reply) before deciding whether to submit again. On 503 wait for `Retry-After` and retry GET.
+
+For a pending export, stop Express with Ctrl+C. In the first terminal, check the queue, finish one request and restart the API.
+
+```sh
+npm run summary &&
+npm run finish-november &&
+npm run summary &&
 node server.mjs
 ```
+
+With one fresh request, the read-only counts change from `{"pending":1,"completed":0}` to `{"pending":0,"completed":1}`. These totals cover the whole queue. Only the account-scoped GET checks your request.
 
 Paste the new `export URL=...` line in the second terminal because the port can change. Read the saved request without another PUT.
 
@@ -65,11 +77,11 @@ curl -fsS "$URL"
 curl -fsS "$URL/file" | wc -c
 ```
 
-Expect `succeeded`, 100,000 rows and 2,377,880 bytes. Stop the server again. Another `npm run work-next` reports `idle`. The CSV stays in `first-export/first-export.sqlite`. Keep the folder private.
+Expect `succeeded`, 100,000 rows and 2,377,880 bytes. Stop the server again. Repeating `npm run finish-november` reads the same saved result. The CSV stays in `first-export/first-export.sqlite`. Keep the folder private.
 
 ## Resume from a browser tab
 
-Keep the original key and month with the signed-in user's export history. A page on the same origin as the API can import [the status reader](poll.mjs). Serve that module with your client code. The local demo only serves the API.
+Keep the original key and month with the signed-in user's export history. A page on the same origin as the API can import [the status reader](poll.mjs). Serve that module with your client code. The demo serves this reader at `/poll.mjs`.
 
 ```js
 import { resumeExport } from "./poll.mjs";
@@ -102,4 +114,4 @@ Give the router a dedicated SQLite connection in autocommit mode. Otherwise a la
 
 Choose a fresh key of 1 to 64 ASCII letters, digits, hyphens or underscores for each report and keep it for retries. The router derives a worker ID from the signed-in user and the key on every read and write. Missing authentication returns 401. An unknown export returns 404. A file that is still pending returns 409. A completed export with missing or mismatched bytes returns 500 on GET and HEAD. Keep its key and investigate the stored export before retrying. This small demo reads and hashes the whole file in memory on each download. The word `alice` in the CSV is a fixed sample label.
 
-This adapter shares the table layout of first-worker 0.1.1. Point the web app and worker at the same dedicated `first-export.sqlite` on persistent local disk. Rerun the tests before upgrading. SQLite calls are synchronous and downloads buffer the whole CSV. For a real service, limit requests and storage, set a retention policy and arrange repeated worker pickup. Two workers can compute the same report. Only one saves it. See the [optional TypeScript comparison](../first-export/README.md#try-the-same-export-as-a-typescript-job) to check the same calculation offline with the SDK.
+This adapter shares the table layout of first-worker 0.19.2. Point the web app and worker at the same dedicated `first-export.sqlite` on persistent local disk. Rerun the tests before upgrading. SQLite calls are synchronous and downloads buffer the whole CSV. For a real service, limit requests and storage, set a retention policy and arrange repeated worker pickup. Two workers can compute the same report. Only one saves it. See the [optional TypeScript comparison](../first-export/README.md#try-the-same-export-as-a-typescript-job) to check the same calculation offline with the SDK.
