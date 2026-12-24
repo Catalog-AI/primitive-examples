@@ -4,45 +4,46 @@ A GitHub App can save a [completed workflow job](https://docs.github.com/en/webh
 and return HTTP 202 before computing a report. What happens if the receiver
 exits and GitHub never gets that reply?
 
-Try a shortened, synthetic delivery with Node 24.20+ on the 24.x line.
-The example runs offline without a server, account or package install.
+Try a synthetic delivery offline with Node 24.24+ on 24.x or 26.15.1+ on
+26.x. No server, account or package install is needed.
 
-## Save the delivery twice
+## Save the delivery and lose the reply
 
-From the repository root, generate the SQLite worker once. Use the included
-`delivery.json` in place of the generator's generic sample.
+From the repository root, generate a fresh worker once. The receiver uses
+`delivery.json` in place of the generator's generic sample. Discard its reply
+and let the process exit.
 
 ```sh
-cd examples/workflow-job-report
-node ../first-worker.mjs --init --from './timings.mts#summarize'
-node receive.mts
-node receive.mts
-node first-job/worker.mjs pending
+cd examples/workflow-job-report &&
+node ../first-worker.mjs --init --from './timings.mts#summarize' &&
+node receive.mts > /dev/null
 ```
 
-Each receiver prints a 202 receipt and exits. Both calls use the same delivery
-ID, so only one request is pending. Close the terminal if you like.
+Already have a queue? Keep its original files. Skip setup to recover an
+existing delivery. If the client lacks `readJobStatusChecked`, keep using
+that version's instructions and try this exercise in a fresh checkout.
 
-## Pick up the report after restart
+## Pick up only this report after restart
 
 Return to `examples/workflow-job-report`. Review [the calculation](timings.mts)
-before running it with your normal Node permissions. The worker picks the
-oldest pending request without needing its ID.
+before running it with your normal Node permissions. The first command
+confirms the saved delivery against the original repository, job and step
+timings without resubmitting. It prints the matching ID for the worker.
 
 ```sh
-node first-job/worker.mjs work-next
-node first-job/worker.mjs result de1e0000-0000-4000-8000-000000000001
-node receive.mts
-node first-job/worker.mjs work-next
+id=$(node receive.mts confirm) &&
+node first-job/worker.mjs work-next --id "$id" &&
+node receive.mts report
 ```
 
-The failing test step (3) took 73,000 ms. Setup (2) took 4,000 ms. Step 1
-wins the tie with step 5 at 2,000 ms. Skipped steps and missing or reversed
-timings count as untimed. Redelivery now returns 200 with the saved receipt,
-and the next worker is idle.
+Other pending jobs stay in place. The last command checks the same delivery
+again before reading the report. Step 3 took 73,000 ms, step 2 took 4,000 ms
+and step 1 won the tie with step 5 at 2,000 ms. Skipped steps and missing or
+reversed timings count as untimed.
 
-Run `node --test receive.test.mjs` in this directory to repeat the exercise
-with a fresh temporary queue, even if you skipped setup.
+Run `node receive.mts` again to simulate redelivery. It returns 200 with
+the completed receipt. Run `node --test receive.test.mjs` for a fresh
+temporary queue, even if you skipped setup.
 
 ## Connect an existing receiver
 
@@ -53,12 +54,12 @@ the delivery and authorizes the repository. Pass `X-GitHub-Delivery`,
 
 - Other events return 204. The receiver saves IDs and step timings, omitting
   names and URLs. A projected input over 256 KiB returns 413.
-- A helper timeout or changed input under the same ID returns 503. GitHub
+- A confirmed mismatch under the same ID returns 409. Stop and check the
+  original event. A 503 leaves the outcome unknown. Keep the original queue
+  and delivery for confirmation. GitHub
   [doesn't retry automatically](https://docs.github.com/en/webhooks/testing-and-troubleshooting-webhooks/redelivering-webhooks).
-  Check `node first-job/worker.mjs status ID`. To confirm a lost reply, replay
-  the original delivery with the same ID. Status alone cannot confirm the input.
 - GitHub [expects a 2xx within ten seconds](https://docs.github.com/en/webhooks/using-webhooks/best-practices-for-using-webhooks#respond-within-10-seconds).
   This small calculation usually fits inline. Use a worker for longer reports
   or restart recovery. Keep the queue on one persistent machine and arrange
-  separate `work-next` calls. A retry can repeat the calculation, so keep it
-  free of side effects.
+  separate pickups. A retry can repeat the calculation, so keep it free of
+  side effects.
