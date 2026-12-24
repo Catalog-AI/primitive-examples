@@ -61,6 +61,38 @@ The first POST returns `202`. Confirmation returns `200` with `pending` or `succ
 
 To remove the plugin, use `codex plugin remove first-worker@primitive-tools`. To remove a marketplace you added just for this test, use `codex plugin marketplace remove primitive-tools`. Removing the plugin leaves any worker files and saved requests on disk.
 
+## Add a first worker in OpenCode V2
+
+Use the [standalone guide](https://github.com/primitivesystemsdev/examples/blob/b54844101a7e395ab2f814305f7fde4e39ce091f/examples/first-worker-plugin/skills/add-background-job/SKILL.md) to save a request and finish the job after the caller exits. The [input plugin](check-job-input.md#check-a-sample-in-opencode) is optional and only checks JSON.
+
+Review the guide before installing. In a new trusted project, run this in Bash or Zsh with `curl` and `shasum` before opening OpenCode. It installs one [project skill](https://opencode.ai/docs/skills/#discovery) and stops if `.opencode` exists. Check for [another copy](https://opencode.ai/docs/skills/#precedence) in parent directories or your user settings first.
+
+```sh
+(
+  mkdir -m 700 .opencode &&
+  cd .opencode &&
+  rev=b54844101a7e395ab2f814305f7fde4e39ce091f &&
+  curl -qfsS "https://raw.githubusercontent.com/primitivesystemsdev/examples/$rev/examples/first-worker-plugin/skills/add-background-job/SKILL.md" -o guide.part &&
+  printf '%s  guide.part\n' da08b439118e7ceb35d9a8d3e8f1068402e9d9150eb9cf4412c05e15117a88f4 | shasum -a 256 -c - &&
+  mkdir -p skills/add-background-job &&
+  mv guide.part skills/add-background-job/SKILL.md
+)
+```
+
+Continue only after `guide.part: OK` and a successful move. If the download or check fails, discard the partial file and remove the empty directory you just created before retrying.
+
+With a reviewed checkout, you can instead add the absolute path to `examples/first-worker-plugin/skills` to the [`skills` array](https://opencode.ai/docs/skills/#sources) in the project's `opencode.json`. Keep that checkout pinned.
+
+Open a new session in that project. Once OpenCode has loaded its skills, type `@add-background-job` and check the skill before sending the prompt. In OpenCode 2.6.7 the first API response can show an empty list while the server starts. Check again in the same session before reinstalling.
+
+> @add-background-job Show me how to save a sample invoice, close the terminal and pick up that same invoice without submitting it again.
+
+Keep the agent’s [skill permissions](https://opencode.ai/docs/skills/#permissions) in place. Review downloads, writes and code execution before approving them.
+
+The guide pins first-worker 0.19.4. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Confirm the original input in a fresh process, then finish just that pending job. Expect `{"count":3,"total":250}` in cents.
+
+To remove the guide, remove only `.opencode/skills/add-background-job/SKILL.md` or the single source entry you added. Keep any saved queue.
+
 ## Try a first worker in Copilot CLI
 
 Review the [catalog](../.github/plugin/marketplace.json) and [add-background-job skill](../examples/first-worker-plugin/skills/add-background-job/SKILL.md). This plugin adds one skill and no hooks or MCP servers. Installation downloads files from GitHub.
