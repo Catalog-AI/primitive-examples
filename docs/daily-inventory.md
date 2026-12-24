@@ -42,6 +42,36 @@ Apply the optional [table](../saas-starter/daily-inventory.sql) to a development
 2. Commit each approval before starting a provider call. Use a regular Postgres client for the authenticated callback below so you don’t hold a transaction open during network requests.
 3. After a later invocation reports ready, call `dailyReport(sql, who, from, through)` on a signed-in owner's download request. A successful receipt alone cannot release a report. `dailyReport` returns a CSV only when every requested date has a settled success from the same project, environment and model digest.
 
+### Run a scheduled report on Railway
+
+Use a separate [Railway cron service](https://docs.railway.com/cron-jobs) for this command. Leave your web service running. Start in development with the table and approvals above. Try `npm run test:daily` in `saas-starter` first. That test uses a temporary Postgres database and a simulated provider.
+
+Keep the [service root](https://docs.railway.com/deployments/monorepo) at the repository root so the command can load `jobs/inventory.json`. Use Node 24.24+ on 24.x. Set the build command to `npm ci --prefix saas-starter --ignore-scripts` and the [restart policy](https://docs.railway.com/deployments/restart-policy) to **Never**.
+
+Set two server variables. Use `POSTGRES_URL` for the database with the approved rows. Set `INVENTORY_WINDOW` to JSON like this, replacing the IDs and dates with values from your server's records. Choose 1 to 31 consecutive completed UTC days.
+
+```json
+{"who":{"user":7,"team":11,"membership":23},"from":"2024-07-05","through":"2024-07-05"}
+```
+
+Start with this read-only command. It needs no Primitive key.
+
+```sh
+node saas-starter/railway.mjs
+```
+
+The [command](../saas-starter/railway.mjs) reads Postgres, closes the connection and prints a single state. Both `pending` and `ready` exit 0. Only `ready` means every day has a result. Other states exit 1. Check the configuration, current membership and approved days before going further.
+
+**The following command can spend credit.** Get approval for the project, window, schedule and budget before enabling it. Set `JOBS_API_URL` to `https://primitivesystems.dev`. Keep that project's `JOBS_API_KEY` in the service's private variables. Then use this start command.
+
+```sh
+node saas-starter/railway.mjs --advance-approved
+```
+
+Each invocation calls `advanceSchedule` once. It can collect a finished report and start the next approved day. The date range stays fixed. Change it only after reviewing the next approvals. Railway skips a scheduled run if the previous one is still running.
+
+If you see `unconfirmed`, a run may already exist. Pause the schedule, keep the original row and submission key, and wait for the 90-second lease to expire. Read the same window without the flag. A database read cannot settle a lost provider reply. To recover it, use the original approval and key on the next authorized invocation. Never create a new row just to retry.
+
 ## How do I call this from Vercel Cron?
 
 What if two callbacks arrive for the same day? Try `npm run test:daily` in `saas-starter` first. The [test](../saas-starter/verify-daily.mjs) sends two simultaneous requests to [the handler](../saas-starter/cron.mjs) against the same Postgres rows. Only one job starts. It also drops a reply after acceptance and recovers the original job on a later callback. The test simulates delivery and the job service. It installs no schedule.

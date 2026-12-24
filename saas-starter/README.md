@@ -12,7 +12,7 @@ For a result that goes back into Postgres, the [separate forecast test](../docs/
 
 To show completed reports when an owner returns, try the [optional completion webhook](../docs/completion-webhooks.md). The same test covers delivery before and after the app recovers its receipt. Six concurrent requests leave one completion in PostgreSQL. With the signing secret unset, the page uses the manual status check.
 
-If you need a row for every day, the [daily report test](../docs/daily-inventory.md) keeps each approved closing balance in a separate table. Run `npm run test:daily` in this directory after installation. It checks recovery and shows how [one callback a day](../docs/daily-inventory.md#can-one-cron-invocation-a-day-keep-up) can collect yesterday’s result and submit today’s approved work. No timer is installed.
+If you need a row for every day, the [daily report test](../docs/daily-inventory.md) keeps each approved closing balance in a separate table. Run `npm run test:daily` in this directory after installation. It checks recovery and shows how [one callback a day](../docs/daily-inventory.md#can-one-cron-invocation-a-day-keep-up) can collect yesterday’s result and submit today’s approved work. No timer is installed. If you're using Railway, [check a saved report without spending credit](../docs/daily-inventory.md#run-a-scheduled-report-on-railway).
 
 ## Run the proof locally
 
