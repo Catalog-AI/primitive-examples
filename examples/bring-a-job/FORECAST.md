@@ -3,8 +3,9 @@
 A run ID alone cannot tell you whether a hosted answer matched the forecast you approved. Keep the original local answer beside the receipt so a new Next.js instance can check it. This example returns only the three forecast counts after the SDK verifies the exact run.
 
 [Run a stock forecast locally](../first-worker-package/README.md#forecast-stock-for-a-serverless-app).
-Keep the completed `demo-1` request. [Stage it as `measure`](../first-worker-package/README.md#take-a-finished-calculation-to-a-serverless-app)
-and [check the bundle](README.md#check-the-bundle). Stop here for a local comparison.
+Keep the completed `demo-1` request. The forecast instructions stage it as
+`measure` and compare it with the saved answer. [Check the bundle](README.md#check-the-npm-forecast)
+and keep the preview folder printed by the command. Stop here for a local comparison.
 
 To continue, use a separately approved, unchanged deployment in a development
 project. Use Node 24.24+ on 24.x and install `@primitivesystemsdev/sdk@0.2.3`
