@@ -51,11 +51,15 @@ export function describeJob(root, spec) {
   return { spec, sha256: locate(root, spec).sha256 };
 }
 
+function revisionCommand(separate) {
+  return "--init --from FILE#EXPORT --name LABEL" + (separate ? " --separate-state" : "");
+}
+
 // Only preview and work-next load the entry. A .ts file can also be valid CommonJS.
-export function moduleHint(spec) {
+export function moduleHint(spec, separate = false) {
   if (!spec.includes(".ts#")) return "";
   return '\nIf your .ts file uses ESM exports and its nearest package.json sets "type": "commonjs",\n' +
-    "use .mts and rerun --init --from with the new path and an unused --name.\n" +
+    `use .mts and rerun ${revisionCommand(separate)} with the new path and an unused label.\n` +
     "Saved requests stay in their original queue.";
 }
 
@@ -144,7 +148,7 @@ function reviewedEntry(config) {
     throw new Problem(
       "The entry file changed. Restore the reviewed version to finish this request.",
       "The entry file changed. Restore the reviewed version or initialize a separate worker " +
-      "with --init --from FILE#EXPORT --name LABEL.",
+      `with ${revisionCommand(config.state === "separate")}.`,
     );
   }
   return entry;
@@ -156,7 +160,7 @@ function checkNewRequest(config) {
   } catch {
     throw new Problem(
       "No new request saved. The reviewed entry changed or is unavailable. " +
-      "Restore it or initialize a separate worker with --init --from FILE#EXPORT --name LABEL.",
+      `Restore it or initialize a separate worker with ${revisionCommand(config.state === "separate")}.`,
     );
   }
 }
@@ -172,7 +176,7 @@ async function calculate(config, input) {
     const reason =
       "Node could not load the job module. Check ESM, dependencies and explicit file extensions. " +
       "Node ignores tsconfig paths and bundler aliases.";
-    const hint = moduleHint(config.spec);
+    const hint = moduleHint(config.spec, config.state === "separate");
     throw new Problem(`${reason} Check the saved status before retrying.${hint}`, reason + hint);
   }
   const fn = module[entry.name];

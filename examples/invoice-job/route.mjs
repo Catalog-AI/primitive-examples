@@ -1,9 +1,12 @@
 // POST /invoices saves a job and returns 202. GET /invoices/:id reads its progress.
+// POST /invoices/requests/confirm checks a lost POST reply without saving anything.
 // Keep this file beside report.mts. Run first-job/worker.mjs as a separate process.
 import { hash } from "node:crypto";
-import { readJobResult, readJobStatus, requestJobChecked } from "./first-job/client.mjs";
+import { readJobResult, readJobStatus, readJobStatusChecked, requestJobChecked } from "./first-job/client.mjs";
 
 const path = "/invoices";
+// Two segments, so this can never match an invoice ID.
+const confirmPath = `${path}/requests/confirm`;
 const maxBytes = 16_384;
 const maxAmounts = 1_000;
 const maxCents = 100_000_000;
@@ -20,8 +23,8 @@ export async function handleInvoiceRequest(request, owner) {
   if (typeof owner !== "string" || !owner.trim()) return reply(401, { error: "unauthenticated" });
 
   const { pathname } = new URL(request.url);
-  if (pathname === path) {
-    if (request.method === "POST") return submit(request, owner);
+  if (pathname === path || pathname === confirmPath) {
+    if (request.method === "POST") return pathname === path ? submit(request, owner) : confirm(request, owner);
     return reply(405, { error: "method_not_allowed" }, { allow: "POST" });
   }
   const id = pathname.startsWith(`${path}/`) ? pathname.slice(path.length + 1) : "";
@@ -30,29 +33,49 @@ export async function handleInvoiceRequest(request, owner) {
   return reply(405, { error: "method_not_allowed" }, { allow: "GET" });
 }
 
-async function submit(request, owner) {
+// Both POST routes use this, so a check compares exactly what a submission saves.
+async function readJob(request, owner) {
   if (!/^application\/json\s*(;|$)/i.test(request.headers.get("content-type") ?? "")) {
-    return reply(415, { error: "json_required" });
+    return { refused: reply(415, { error: "json_required" }) };
   }
   let job;
   try {
     const bytes = await readBody(request);
-    if (!bytes) return reply(413, { error: "too_large" });
+    if (!bytes) return { refused: reply(413, { error: "too_large" }) };
     job = parseJob(bytes);
   } catch {
     // Give every malformed body the same reply without repeating its contents.
   }
-  if (!job) return reply(400, { error: "invalid_invoice" });
+  if (!job) return { refused: reply(400, { error: "invalid_invoice" }) };
 
   // The same amounts always produce the same bytes, so a retry finds the same job.
-  const saved = await requestJobChecked(queueId(owner, job.id), Buffer.from(JSON.stringify(job.cents)));
+  const input = Buffer.from(JSON.stringify(job.cents));
+  return { key: queueId(owner, job.id), input, statusUrl: `${path}/${job.id}` };
+}
+
+async function submit(request, owner) {
+  const { refused, key, input, statusUrl } = await readJob(request, owner);
+  if (refused) return refused;
+  const saved = await requestJobChecked(key, input);
   if (!saved.ok) {
     // Never use a status lookup to guess which request was saved.
     if (saved.outcome === "conflict") return reply(409, { error: "id_conflict" });
     return reply(503, { error: "save_unknown" });
   }
-  const statusUrl = `${path}/${job.id}`;
   return reply(202, { statusUrl }, { location: statusUrl });
+}
+
+// Read only. Never submit work or return a result. The worker can verify the saved result internally.
+async function confirm(request, owner) {
+  const { refused, key, input, statusUrl } = await readJob(request, owner);
+  if (refused) return refused;
+  const found = await readJobStatusChecked(key, input);
+  if (!found.ok) {
+    if (found.outcome === "conflict") return reply(409, { error: "id_conflict" });
+    // A missing job and an unreadable queue look the same.
+    return reply(503, { error: "status_unknown" });
+  }
+  return reply(200, { statusUrl, status: found.receipt.status }, { location: statusUrl });
 }
 
 async function poll(owner, id) {

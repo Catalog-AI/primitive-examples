@@ -47,6 +47,8 @@ const consumer = `
 const dispatch = (...call) => run("--input-type=module", "-e", consumer, JSON.stringify(call));
 const send = (...call) => JSON.parse(dispatch(...call));
 const expected = (status, body, location = null) => ({ status, body, location, cache: "no-store" });
+const confirmPath = "/invoices/requests/confirm";
+const unconfirmed = expected(503, { error: "status_unknown" });
 
 test("rejects bad requests without saving anything", async () => {
   const { handleInvoiceRequest } = await import(pathToFileURL(join(app, "route.mjs")).href);
@@ -67,6 +69,8 @@ test("rejects bad requests without saving anything", async () => {
   const endless = new ReadableStream({ pull(stream) { chunks++; stream.enqueue(new Uint8Array(4096)); } });
   assert.equal(await post(endless), 413);
   assert.ok(chunks < 10);
+  // The file checks below also prove that confirming creates no queue.
+  assert.deepEqual(send("alice", confirmPath, valid), unconfirmed);
   const expectedFiles = separate ? [...jobFiles, "state"].sort() : jobFiles;
   assert.deepEqual(readdirSync(jobDir).sort(), expectedFiles);
   if (separate) assert.deepEqual(readdirSync(join(jobDir, "state")), []);
@@ -98,6 +102,7 @@ test("finishes each owner's job after the requesting process exits", () => {
   renameSync(config, config + ".away");
   try {
     assert.deepEqual(send("alice", "/invoices", job), expected(503, { error: "save_unknown" }));
+    assert.deepEqual(send("alice", confirmPath, job), unconfirmed);
   } finally {
     renameSync(config + ".away", config);
   }
@@ -105,7 +110,20 @@ test("finishes each owner's job after the requesting process exits", () => {
   // Bob loses the reply. The worker finishes before Bob repeats the POST.
   const second = { ...job, cents: [7] };
   assert.equal(dispatch("bob", "/invoices", second, true), "");
+
+  // Bob can confirm the save first. Carol sees nothing and the queue stays the same.
+  const summary = () => run("first-job/worker.mjs", "summary");
+  const confirmed = (status) => expected(200, { statusUrl, status }, statusUrl);
+  const queued = summary();
+  assert.deepEqual(send("bob", confirmPath, second), confirmed("pending"));
+  assert.deepEqual(send("bob", confirmPath, { ...second, cents: [8] }), conflict);
+  assert.deepEqual(send("carol", confirmPath, second), unconfirmed);
+  assert.equal(summary(), queued);
+
   assert.equal(JSON.parse(workNext()).status, "succeeded");
+  assert.deepEqual(send("bob", confirmPath, second), confirmed("succeeded"));
+  assert.deepEqual(send("alice", confirmPath, { ...job, cents: [125, 75, 50] }), conflict);
+  assert.deepEqual(send("alice", confirmPath, job), confirmed("succeeded"));
   assert.deepEqual(send("bob", "/invoices", second), accepted);
   assert.deepEqual(send("bob", statusUrl), done(1, 7));
   assert.deepEqual(send("alice", statusUrl), done(3, 250));

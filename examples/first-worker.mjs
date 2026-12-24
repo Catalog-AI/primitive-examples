@@ -93,8 +93,16 @@ function runCase(requestId, flags, records) {
   return { requestId, exits, records, rows, sha256 };
 }
 
-function functionGuide(directory) {
-  return readFileSync(new URL("./first-job.md", import.meta.url), "utf8").replaceAll("first-job/", directory + "/");
+function namedOptions(label, separate) {
+  return `--name ${label}${separate ? " --separate-state" : ""}`;
+}
+
+function functionGuide(directory, separate) {
+  const next = directory === "first-job-v2" ? "v3" : "v2";
+  return readFileSync(new URL("./first-job.md", import.meta.url), "utf8")
+    .replace("--name v2", namedOptions(next, separate))
+    .replaceAll("first-job-v2", "first-job-" + next)
+    .replaceAll("first-job/", directory + "/");
 }
 
 // Create one directory directly under the app. An occupied name, including
@@ -130,7 +138,7 @@ async function writeFunction(root, spec, directory, readme, separate) {
   for (const [name, data] of files) {
     writeFileSync(join(target, name), data, { flag: "wx", mode: 0o600 });
   }
-  return moduleHint(spec);
+  return moduleHint(spec, separate);
 }
 
 function stateSetup(directory) {
@@ -152,7 +160,7 @@ Keep a separate volume per job and environment.
 }
 
 async function installFunction(spec, directory, separate) {
-  const hint = await writeFunction(process.cwd(), spec, directory, functionGuide(directory), separate);
+  const hint = await writeFunction(process.cwd(), spec, directory, functionGuide(directory, separate), separate);
   console.log(`Created ${directory}. Review job.json and your code before running preview or work-next.${hint}
 Keep the app and ${directory} on one private disk that survives restarts.
 A serverless app's disk is disposable and can lose the queue.${separate ? "\n" + stateSetup(directory) : ""}
@@ -186,7 +194,7 @@ ${hostedGuide}`);
 // of any existing app, package manager or first-job directory.
 async function installExample(separate) {
   const root = "invoice-worker";
-  const readme = functionGuide("first-job")
+  const readme = functionGuide("first-job", separate)
     .replaceAll("./src/report.ts", "./report.mts")
     .replace("Run from the app package that owns the entry.",
       "Run every command inside `invoice-worker/`, the app root for this guide. " +
@@ -233,7 +241,9 @@ In a second terminal in invoice-worker, run
   node first-job/worker.mjs result demo-1
 
 To accept invoices over HTTP, call route.mjs from your own server and keep the
-worker running separately. See route.md for authentication and rate limits.
+worker running separately. After a lost reply, POST the same invoice to
+/invoices/requests/confirm to check without resubmitting. See route.md
+for authentication, response codes and rate limits.
 This test uses a private copy. Run it before editing the report.
 
   node --test route.test.mjs
@@ -241,8 +251,9 @@ This test uses a private copy. Run it before editing the report.
 After saving, run node first-job/worker.mjs summary to count pending and completed jobs.
 See first-job/README.md for time limits and how to stop the worker.
 To edit report.mts, finish pending work first. After editing, rerun this
-installer here with --init --from ./report.mts#buildReport --name v2.
-Use first-job-v2 for the new code. See first-job/README.md for details.`);
+installer here with --init --from ./report.mts#buildReport ${namedOptions("v2", separate)}.
+See first-job-v2/README.md for setup. The example route still points to
+first-job. Keep earlier IDs on their original queue.`);
 }
 
 async function installStarter(spec, directory, example, separate) {
@@ -310,7 +321,8 @@ if ((!custom && !example && (separate || args.length > 1)) || (args.length === 1
   } catch (error) {
     if (error.code === "EEXIST") {
       console.error(custom
-        ? `${directory} already exists. Choose an unused --name for a separate queue.`
+        ? `${directory} already exists. To recover a request, keep its original queue, ID and input bytes. ` +
+          `Only for a new queue, choose an unused label with ${namedOptions("LABEL", separate)}.`
         : "The destination already exists. Choose another working directory.");
     } else {
       console.error(custom
