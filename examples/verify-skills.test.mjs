@@ -68,20 +68,21 @@ test("reject linked directories and invalid client names", (t) => {
   assert.match(check(t, "unknown").run().stderr, /Use --offline/);
 });
 
-const tagRef = "refs/tags/skills-v1.10.0";
+const tagRef = "refs/tags/skills-v1.11.0";
+const oldTag = "refs/tags/skills-v1.10.0";
 
-function checkTagCopy(file, run, name, pinned, tagged, guide) {
-  const selector = name + "@skills-v1.10.0";
+function checkTagCopy(file, run, name, pinned, tagged, guide, ref = tagRef) {
+  const selector = name + "@" + ref.slice("refs/tags/".length);
   assert.ok(guide.includes('"' + selector + '"'));
   assert.notEqual(run(selector).status, 0, "A pinned install cannot stand in for a tag");
   writeFileSync(file, tagged);
   const result = run(selector);
   assert.equal(result.status, 0, result.stderr);
-  assert.ok(result.stdout.includes(name + " GitHub CLI " + tagRef));
+  assert.ok(result.stdout.includes(name + " GitHub CLI " + ref));
   assert.notEqual(run(pinned).status, 0, "A tag cannot stand in for a pinned install");
   assert.notEqual(run(name).status, 0, "Never infer a tag from the file");
   assert.notEqual(run(name + "@skills-v1.10.1").status, 0);
-  writeFileSync(file, tagged.replace(tagRef, "refs/tags/skills-v1.10.1"));
+  writeFileSync(file, tagged.replace(ref, "refs/tags/skills-v1.10.1"));
   assert.match(run(selector).stderr, /differs from/);
   writeFileSync(file, tagged.replace("github-tree-sha:", "github-tree-bad:"));
   assert.match(run(selector).stderr, /differs from/);
@@ -286,6 +287,7 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
   const currentTree = "405269fed826745f7ea31188d0f714c23eab8a2e";
   const current = installed(file, rev, currentTree, true);
   const tagged = installed(file, tagRef, currentTree);
+  const priorTagged = installed(file, oldTag, currentTree);
   writeFileSync(file, installed(file, ref190, tree190, true));
   assert.notEqual(run(name + "@" + ref190).status, 0, "New bytes must fail under the 1.9.0 pin");
   writeFileSync(file, installed(releasedNode, rev, currentTree, true));
@@ -340,6 +342,7 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
   }
   writeFileSync(file, current);
   checkTagCopy(file, run, name, selected, tagged, guide);
+  checkTagCopy(file, run, name, selected, priorTagged, guide, oldTag);
   writeFileSync(file, current);
   // A verified GitHub CLI install can coexist with different bytes under .github.
   const native = join(project, ".github", "skills", name, "SKILL.md");
@@ -402,8 +405,12 @@ test("verify the FastAPI guide and its pinned GitHub metadata", (t) => {
   assert.ok(guide.includes(editableRef));
   const currentTree = "a6742a98676c8886ee70a7af8a922b01e50faa47";
   const released = new URL("./fixtures/first-fastapi-worker-534e444.txt", import.meta.url);
-  const installed = render(released, rev, currentTree);
-  const tagged = render(released, tagRef, currentTree, false);
+  const priorRef = "534e444b6ec5ee6e6693484d974293cac0628af3";
+  const priorTagged = render(released, oldTag, currentTree, false);
+  assert.ok(guide.includes(priorRef));
+  const calculationTree = "36c93571792fcad7c05fa4844327dbf5d603616b";
+  const installed = render(file, rev, calculationTree);
+  const tagged = render(file, tagRef, calculationTree, false);
   writeFileSync(file, render(file, editableRef, editableTree));
   assert.notEqual(run(name + "@" + editableRef).status, 0);
   for (const [fixture, pin, tree] of [
@@ -413,6 +420,7 @@ test("verify the FastAPI guide and its pinned GitHub metadata", (t) => {
     [standalone, "6c2f9ded1c57ded2e94e6a9c85f4452219f444d8", "ec76cd3af23e59e2813c28c0413591e203389ba9"],
     [approval, "148c67ddc86b4c6aad49a8094ce1ce98913b7b82", "4784df92eab2f62b8020f94d5cd1bf9c82c4c3b8"],
     [editable, editableRef, editableTree],
+    [released, priorRef, currentTree],
   ]) {
     writeFileSync(file, render(fixture, pin, tree));
     const earlier = run(name + "@" + pin);
@@ -424,6 +432,7 @@ test("verify the FastAPI guide and its pinned GitHub metadata", (t) => {
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /codex first-fastapi-worker matches/);
   checkTagCopy(file, run, name, selected, tagged, guide);
+  checkTagCopy(file, run, name, selected, priorTagged, guide, oldTag);
   writeFileSync(file, installed);
   checkKiroCopy(project, run, name, selected);
   assert.notEqual(run(name).status, 0);

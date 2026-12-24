@@ -14,7 +14,7 @@ The two checklists help with workload selection and retry analysis using public 
 
 ## Try a first FastAPI worker
 
-[Open the FastAPI worker skill](../skills/first-fastapi-worker/SKILL.md) to test a calculation after the API stops. It uses Python, SQLite and a small stock forecast. The guide includes setup commands. Keep it separate from the read-only checklists.
+[Open the FastAPI worker skill](../skills/first-fastapi-worker/SKILL.md) to test a calculation after the API stops. Start with [your own Python function](../python/first_worker/README.md#run-your-own-function) or use the stock forecast. Both examples save an approved request in SQLite. Keep it separate from the read-only checklists.
 
 If your team already uses uv, [share the worker in a dependency group](../python/first_worker/uv-project.md). The example keeps its SQLite database outside the app and runs in a separate environment.
 
@@ -23,7 +23,7 @@ For an [editable app](../python/first_worker/README.md#create-an-editable-projec
 In a trusted project, preview the skill using GitHub CLI 2.94.0. Set `client` to `codex`, `github-copilot`, `cursor`, `opencode`, `claude-code` or [`kiro-cli`](#use-a-worker-in-kiro-cli).
 
 ```sh
-rev=534e444b6ec5ee6e6693484d974293cac0628af3
+rev=c0c98865c6935b6dadf50b9fca12bc23000b610f
 skill=first-fastapi-worker
 client=codex
 gh skill preview primitivesystemsdev/examples "skills/$skill@$rev"
@@ -42,12 +42,13 @@ To verify the whole file, including GitHub's metadata, keep the same shell and s
 node examples/verify-skills.mjs --offline --gh-installed ../my-app "$skill@$rev" "$client"
 ```
 
-If you installed without `--pin` and the file has `github-ref: refs/tags/skills-v1.10.0` with no `github-pinned` field, replace `"$skill@$rev"` in the check above with `"first-fastapi-worker@skills-v1.10.0"`.
+If you installed without `--pin` and the file has `github-ref: refs/tags/skills-v1.11.0` with no `github-pinned` field, replace `"$skill@$rev"` in the check above with `"first-fastapi-worker@skills-v1.11.0"`. For a copy with `github-ref: refs/tags/skills-v1.10.0`, use `"first-fastapi-worker@skills-v1.10.0"` instead.
 
 For a previous install, keep `rev` set to its original full commit. Open the relevant revision below to review it. For a pending request, keep the project that created it. [Check how the calculation is saved](../python/first_worker/PROJECT.md#if-the-calculation-changes) before upgrading.
 
 | Earlier FastAPI guide | Commit |
 | --- | --- |
+| Forecast and PDF with local receipt recovery | [`534e444b`](https://github.com/primitivesystemsdev/examples/tree/534e444b6ec5ee6e6693484d974293cac0628af3/skills/first-fastapi-worker) |
 | Editable Python project from Git | [`25fed65c`](https://github.com/primitivesystemsdev/examples/tree/25fed65ceb413ca22fd320588ea12ecb456d1f66/skills/first-fastapi-worker) |
 | Worker that waits for approval and an optional PDF | [`148c67dd`](https://github.com/primitivesystemsdev/examples/tree/148c67ddc86b4c6aad49a8094ce1ce98913b7b82/skills/first-fastapi-worker) |
 | Standalone Python worker | [`6c2f9ded`](https://github.com/primitivesystemsdev/examples/tree/6c2f9ded1c57ded2e94e6a9c85f4452219f444d8/skills/first-fastapi-worker) |
@@ -100,7 +101,7 @@ To check the installed guide and GitHub metadata, run this from an up-to-date ch
 node examples/verify-skills.mjs --offline --gh-installed ../my-app "$skill@$rev" "$client"
 ```
 
-If you installed without `--pin` and the file has `github-ref: refs/tags/skills-v1.10.0` with no `github-pinned` field, replace `"$skill@$rev"` in the check above with `"first-node-csv-worker@skills-v1.10.0"`.
+If you installed without `--pin` and the file has `github-ref: refs/tags/skills-v1.11.0` with no `github-pinned` field, replace `"$skill@$rev"` in the check above with `"first-node-csv-worker@skills-v1.11.0"`. For a copy with `github-ref: refs/tags/skills-v1.10.0`, use `"first-node-csv-worker@skills-v1.10.0"` instead.
 
 For an earlier GitHub CLI install, check its original selector in place of `"$skill@$rev"` before upgrading.
 
