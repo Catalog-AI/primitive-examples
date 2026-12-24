@@ -34,22 +34,20 @@ this router with your app’s sign-in. Each request can carry different
 inputs. Two customers can use the ID `march` and see different invoice
 counts after a restart.
 
-Choose one setup. Both use synthetic data, Python 3.11+ with SQLite,
-uv and Bash or Zsh. Setup may download dependencies.
+Choose one setup. Use CPython 3.11+ with SQLite and Bash or Zsh.
 
 **Without a checkout**, review the [source](https://github.com/primitivesystemsdev/examples/tree/78f37bb746fa1b322c924fa1c5f9df520a7dbfd5/python)
 and download [the 0.0.3 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-78f37bb7/primitive_fastapi_forecast_demo-0.0.3-py3-none-any.whl)
 into an empty private directory outside your app. Check the digest against
-a trusted copy. In that directory use `shasum` to verify the wheel and run
-the tests.
+a trusted copy. In that directory, verify the wheel with `shasum` and
+create `report_jobs/` using only the standard library. To list the options
+without creating any files, replace `report_jobs --app-jobs` with `--help` below.
 
 ```sh
 wheel=primitive_fastapi_forecast_demo-0.0.3-py3-none-any.whl
 printf '%s  %s\n' 'f4f6f8e8a075c1f51d948e8c010973ee4f13125567c8809ab627706dd16797fe' "$wheel" |
   shasum -a 256 -c - &&
-  env -u PYTHONPATH -u PYTHONHOME uvx --isolated --from "./$wheel" primitive-forecast-init report_jobs --app-jobs &&
-  uv run --isolated --no-project --with fastapi==0.168.3 --with httpx==0.29.0 \
-    python -EB -m unittest -v report_jobs.test_jobs
+  env -u PYTHONHOME PYTHONPATH="./$wheel" python3 -BPS -c 'from first_worker.scaffold import main; main()' report_jobs --app-jobs
 ```
 
 **From a checkout**, run this instead at the repository root.
@@ -58,9 +56,22 @@ printf '%s  %s\n' 'f4f6f8e8a075c1f51d948e8c010973ee4f13125567c8809ab627706dd1679
 demo=$(mktemp -d "$HOME/report-demo.XXXXXX") &&
   mkdir "$demo/report_jobs" &&
   cp python/LICENSE python/first_worker/app_jobs/{*.py,README.md} "$demo/report_jobs/" &&
-  cd "$demo" &&
-  uv run --isolated --no-project --with fastapi==0.168.3 --with httpx==0.29.0 \
-    python -EB -m unittest -v report_jobs.test_jobs
+  cd "$demo"
+```
+
+**Test the generated router** only after setup succeeds. Stay in the parent
+of `report_jobs/`. If your Python environment already has FastAPI, Pydantic 2
+and HTTPX, run these synthetic tests offline.
+
+```sh
+python3 -EB -m unittest -v report_jobs.test_jobs
+```
+
+Otherwise, run the same tests in isolation with uv. This may download dependencies.
+
+```sh
+uv run --isolated --no-project --with fastapi==0.168.3 --with httpx==0.29.0 \
+  python -EB -m unittest -v report_jobs.test_jobs
 ```
 
 Expect two passing tests. [Connect the router](app_jobs/README.md#connect-your-existing-app)
