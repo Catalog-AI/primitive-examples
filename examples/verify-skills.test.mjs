@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const verify = fileURLToPath(new URL("verify-skills.mjs", import.meta.url));
 const source = new URL("../skills", import.meta.url);
+const releasedNode = new URL("./fixtures/first-node-csv-worker-1.9.0.txt", import.meta.url);
 function check(t, ...clients) {
   const project = mkdtempSync(join(tmpdir(), "skill-copies-"));
   t.after(() => rmSync(project, { recursive: true, force: true }));
@@ -79,6 +80,20 @@ function checkKiroCopy(project, run, name, selected) {
   assert.match(run(undefined, ["kiro-cli"]).stderr, /Use --offline/);
 }
 
+test("verify the current worker source separately from older pinned installs", t => {
+  const { project } = check(t);
+  const run = () => spawnSync(process.execPath,
+    [verify, "--offline", "--worker-source", project, "codex", "claude-code"], { encoding: "utf8" });
+  const file = join(project, ".agents", "skills", "first-node-csv-worker", "SKILL.md");
+  const result = run();
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(result.stdout.includes("skills-v1.10.0"));
+  writeFileSync(file, readFileSync(file, "utf8").replace("first-worker@0.9.0", "first-worker@0.8.1"));
+  assert.match(run().stderr, /differs from/);
+  cpSync(releasedNode, file);
+  assert.notEqual(run().status, 0);
+});
+
 test("check the declared source, sync lock and actual worker copy independently", t => {
   const { project } = check(t);
   const name = "first-node-csv-worker";
@@ -96,11 +111,13 @@ test("check the declared source, sync lock and actual worker copy independently"
     { cwd: project, encoding: "utf8" });
   writeFileSync(join(project, "package.json"), JSON.stringify(pkg));
   writeLock();
+  const file = join(project, ".agents", "skills", name, "SKILL.md");
+  assert.notEqual(verifyCopy().status, 0, "The new source cannot satisfy the previous sync lock");
+  cpSync(releasedNode, file);
   const result = verifyCopy();
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /Verified the synced worker guide/);
   const dir = join(project, ".agents", "skills", name);
-  const file = join(dir, "SKILL.md");
   const original = readFileSync(file, "utf8");
   writeFileSync(file, original.replace("Node.js", "Node.JS"));
   assert.match(verifyCopy().stderr, /differs from the reviewed file/);
@@ -133,6 +150,9 @@ test("require an enabled project worker in Copilot's list without echoing other 
   const name = "first-node-csv-worker";
   const path = join(".agents", "skills", name);
   const item = { name, path, enabled: true, source: "project" };
+  const file = join(project, path, "SKILL.md");
+  assert.notEqual(copilotList(project, [item]).status, 0);
+  cpSync(releasedNode, file);
   const result = copilotList(project, [{ name: "unrelated" }, item]);
   assert.equal(result.status, 0, result.stderr);
   for (const input of [
@@ -143,7 +163,6 @@ test("require an enabled project worker in Copilot's list without echoing other 
     assert.notEqual(failed.status, 0);
     assert.doesNotMatch(failed.stderr, /unrelated/);
   }
-  const file = join(project, path, "SKILL.md");
   rmSync(file);
   symlinkSync(new URL("../skills/first-node-csv-worker/SKILL.md", import.meta.url), file);
   assert.match(copilotList(project, [item]).stderr, /one regular/);
@@ -156,6 +175,7 @@ test("Copilot accepts the reviewed offline ZIP layout and rejects a changed or l
   const listed = () => copilotList(project, [{ name, path, enabled: true, source: "project" }]);
   const license = join(project, path, "LICENSE");
   const original = new URL("../skills/LICENSE", import.meta.url);
+  cpSync(releasedNode, join(project, path, "SKILL.md"));
   cpSync(original, license);
   const result = listed();
   assert.equal(result.status, 0, result.stderr);
@@ -222,7 +242,10 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
   const ref180 = "3a580cbc86d1ae1593cc221f2b6396f962a45d27";
   assert.ok(guide.includes(ref180));
   const from180 = installed(guide180, ref180, tree180, true);
-  const current = installed(file, rev, "16da1ae796b3bdf19b6338dd43a9ec41b4386c11", true);
+  const tree190 = "16da1ae796b3bdf19b6338dd43a9ec41b4386c11";
+  const current = installed(releasedNode, rev, tree190, true);
+  writeFileSync(file, installed(file, rev, tree190, true));
+  assert.notEqual(run(selected).status, 0, "The updated guide cannot stand in for 1.9.0");
   writeFileSync(file, installed(file, ref180, tree180, true));
   assert.notEqual(run(name + "@" + ref180).status, 0, "The updated guide cannot stand in for 1.8.0");
   writeFileSync(file, installed(file, ref170, tree170, true));
@@ -276,7 +299,7 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
   assert.equal(run(selected).status, 0);
   assert.match(listed(native).stderr, /different worker guide/);
   assert.equal(listed(file).status, 0);
-  cpSync(new URL("../skills/first-node-csv-worker/SKILL.md", import.meta.url), native);
+  cpSync(releasedNode, native);
   assert.equal(listed(native).status, 0);
   writeFileSync(native, readFileSync(native, "utf8").replace("first-worker@0.8.1", "first-worker@0.8.0"));
   assert.match(listed(native).stderr, /different worker guide/);

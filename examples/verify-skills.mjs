@@ -18,6 +18,11 @@ const [mode, project, ...targets] = args;
 // This includes all generated metadata. Do not ignore or strip unknown fields.
 const githubRef = "1c8d8c0fa3f0806a2dc78775eea4d6eb149e726a";
 const implementation = "first-node-csv-worker";
+// Raw source copies have no GitHub CLI metadata or release commit.
+const workerSource = {
+  version: "1.10.0",
+  sha256: "303f445f8ea084abcfc1be7f156682506059938ba8643faae76c00235c352fd9",
+};
 const previousRef = "8f6e0a1c22a05813a5874589dac04fca12fd3eb0";
 const previousWorker = implementation + "@" + previousRef;
 const releaseWorkerRef = "264ef394656c39d15d70ad373f37b7743a7a31be";
@@ -97,6 +102,7 @@ const githubCopies = new Map([
   }],
   [pinnedWorker, {
     ref: workerRef,
+    fixture: "1.9.0",
     source: "5bfef0cf3a44be11a0f968e5599eb82266bbbfbecb9ef414731d145c10a99a9a",
     installed: "eeefbd789a13778b2a88de46000367557f7ce71066caf8f41d01d2f3cfd56c0e",
     size: 10695,
@@ -184,6 +190,7 @@ const githubCopies = new Map([
 ]);
 const synced = mode === "--synced-worker";
 const copilot = mode === "--copilot-worker";
+const rawWorker = mode === "--worker-source";
 const github = mode === "--gh-installed";
 const selection = github ? targets.shift() : undefined;
 const copy = githubCopies.get(selection);
@@ -198,9 +205,9 @@ if (synced) {
   assert(offline && args.length === 1, "From the project root, use --offline --copilot-worker");
   await checkCopilotWorker();
 } else if (args.length) {
-  assert(offline && (github ? copy : mode === "--installed") && project && targets.length &&
+  assert(offline && (github ? copy : rawWorker || mode === "--installed") && project && targets.length &&
     targets.every(t => clients.has(t)) && new Set(targets.map(t => clients.get(t))).size === targets.length,
-  "Use --offline --installed PATH or --offline --gh-installed PATH SKILL[@REV] " +
+  "Use --offline --installed PATH, --offline --worker-source PATH or --offline --gh-installed PATH SKILL[@REV] " +
     `followed by one client per directory (${[...clients.keys()].join(", ")})`);
 }
 async function read(path) {
@@ -214,6 +221,13 @@ async function read(path) {
 }
 // Implementation skills contain commands and use separate pins. The two
 // read-only aliases on the public site do not include them.
+if (rawWorker) {
+  const dir = new URL("../skills/" + implementation + "/", import.meta.url);
+  assert.deepEqual(await readdir(dir), ["SKILL.md"]);
+  const bytes = await readFile(new URL("SKILL.md", dir));
+  assert.equal(hash("sha256", bytes), workerSource.sha256, "Worker guide source changed");
+  await checkCopies(implementation, bytes, "skills-v" + workerSource.version + " sha256:" + workerSource.sha256);
+}
 if (selection?.startsWith(forecast + "@")) {
   const dir = new URL("../skills/" + forecast + "/", import.meta.url);
   assert.deepEqual(await readdir(dir), ["SKILL.md"]);
@@ -234,7 +248,7 @@ if ([implementation, legacyTag, previousWorker, releaseWorker, worker140, worker
 const skills = offline ? [] : JSON.parse(await read(index + "/index.json")).skills;
 if (!offline) assert.deepEqual(skills.map(s => s.name).sort(), Object.keys(aliases).sort());
 for (const [name, alias] of Object.entries(aliases)) {
-  if (synced || copilot || (github && selection !== name)) continue;
+  if (synced || copilot || rawWorker || (github && selection !== name)) continue;
   const dir = new URL("../skills/" + name + "/", import.meta.url);
   assert.deepEqual(await readdir(dir), ["SKILL.md"]);
   const bytes = await readFile(new URL("SKILL.md", dir));
