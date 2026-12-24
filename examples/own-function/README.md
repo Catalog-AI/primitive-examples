@@ -25,6 +25,7 @@ For a first run, [try the three-invoice example](../../docs/first-worker.md#star
 
 | What you need | How to run it |
 | --- | --- |
+| Move your own calculation off a serverless route | [Build a job from a completed request](../bring-a-job/README.md) and check it locally before uploading code. |
 | Finish a report while your server is offline | [Review and run one hosted job](#run-the-same-report-on-primitive) from a saved local request. |
 | Save a report and stop the dev server | [Svelte CLI add-on](sv/README.md) adds a page to a new SvelteKit app so you can check the result after restarting. |
 | Finish the request you saved before closing the editor | [VS Code tasks or Neovim with Overseer](editor/README.md) run one ID at a time. |

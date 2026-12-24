@@ -200,7 +200,9 @@ For your own function, run the same commands from the trusted ESM package that o
 
 This exercise stays on your machine. It doesn't deploy the function or submit a job to Primitive Systems, and you start the worker yourself. Your route still calls the function directly until you change it. When you do, save the request and its owner before replying, then check the owner before returning the result. [Choose where the job runs](#choose-where-the-job-runs) before using the hosted service.
 
-If the worker needs to survive losing the machine, [compare the same function with an SDK job](../examples/own-function/README.md#compare-the-same-report-with-the-typescript-sdk). Check its parser, cancellation and output locally, then verify the bundle before deciding whether to deploy it.
+For a serverless app, [turn your own completed calculation into a TypeScript job](../examples/bring-a-job/README.md). Compare its answer to the saved result before uploading anything. The calculation must fit in one self-contained `.ts` file.
+
+To write the adapter yourself, [compare the same function with an SDK job](../examples/own-function/README.md#compare-the-same-report-with-the-typescript-sdk). Check its parser, cancellation and output locally, then verify the bundle before deciding whether to deploy it.
 
 ### Did my request save?
 
