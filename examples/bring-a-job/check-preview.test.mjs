@@ -55,11 +55,11 @@ function fixture(t, name = "my-job") {
     comparison: join(stage, "comparison.json"), validate: join(root, "validate.json"), preview: join(root, "preview.json"),
   };
   const args = [stage, paths.validate, paths.preview];
-  function run(edit = () => {}) {
+  function run(edit = () => {}, ...extra) {
     const records = structuredClone(original);
     edit(records);
     for (const [key, value] of Object.entries(records)) writeFileSync(paths[key], JSON.stringify(value));
-    return command(...args);
+    return command(...args, ...extra);
   }
   return { root, stage, paths, args, files, contents, run };
 }
@@ -72,6 +72,56 @@ test("matching files and previews pass despite new plan IDs, times and file orde
     assert.ok(child.stdout.includes(`Both offline previews match the 3 staged files for ${name}.`));
     assert.match(child.stdout, /986 bytes/);
     assert.match(child.stdout, /does not approve or start a deployment/);
+  }
+});
+
+test("an optional credit limit checks both estimates without changing the default", t => {
+  const { run } = fixture(t);
+  const flag = "--max-credit-micro-usd";
+  const estimates = (edit = () => {}) => ({ validate, preview }) => {
+    for (const record of [validate, preview]) {
+      Object.assign(record, { priceRevision: secret, reservedSeconds: 90, maxCreditMicroUsd: 1234, maxIncrementalMicroUsd: 0 });
+    }
+    edit(validate, preview);
+  };
+
+  const legacy = `Both offline previews match the 3 staged files for my-job.\nThe bundle is 986 bytes with SHA-256 ${"a".repeat(64)}.\nThis compares saved files only. It does not approve or start a deployment.\n`;
+  for (const edit of [undefined, estimates(first => { first.maxCreditMicroUsd = secret; })]) {
+    const child = run(edit);
+    assert.deepEqual([child.status, child.stdout, child.stderr], [0, legacy, ""]);
+  }
+
+  for (const limit of ["1234", "2000", "9007199254740991"]) {
+    const child = run(estimates(), flag, limit);
+    assert.equal(child.status, 0, child.stderr);
+    assert.ok(child.stdout.startsWith(legacy));
+    assert.match(child.stdout, /reserves 90 seconds and up to 1234 micro-USD/);
+    assert.ok(child.stdout.includes(`your limit of ${limit} micro-USD`));
+    assert.match(child.stdout, /offline check did not contact an account, check a balance or approve a run/);
+  }
+  for (const limit of ["0", "1233"]) fails(run(estimates(), flag, limit), /exceeds --max-credit/);
+
+  for (const [key, value] of [["priceRevision", "other"], ["maxCreditMicroUsd", 1235]]) {
+    fails(run(estimates((_, second) => { second[key] = value; }), flag, "2000"), /differs between previews/);
+  }
+  fails(run(undefined, flag, "2000"), /VALIDATE_JSON needs an estimate/, /PREVIEW_JSON needs an estimate/);
+  for (const [key, value] of [
+    ["priceRevision", ""], ["priceRevision", "  "], ["priceRevision", 1], ["reservedSeconds", 30], ["reservedSeconds", "90"],
+    ["maxCreditMicroUsd", 0], ["maxCreditMicroUsd", 1.5], ["maxCreditMicroUsd", secret],
+    ["maxCreditMicroUsd", 2 ** 53], ["maxIncrementalMicroUsd", 1], ["maxIncrementalMicroUsd", undefined],
+  ]) {
+    const child = run(estimates((...both) => { for (const estimate of both) estimate[key] = value; }), flag, "2000");
+    fails(child, /VALIDATE_JSON needs an estimate/, /PREVIEW_JSON needs an estimate/);
+  }
+
+  for (const limit of ["", "-1", "+1", "01", "1.0", "1e3", " 1", "1\n", "1usd", "9007199254740992", secret]) {
+    const child = run(estimates(), flag, limit);
+    assert.equal(child.status, 2, child.stderr);
+    assert.equal(child.stdout, "");
+    assert.match(child.stderr, /needs a nonnegative whole number of micro-USD/);
+  }
+  for (const extra of [[flag], [flag, "2000", secret], ["--other", "2000"]]) {
+    fails(run(estimates(), ...extra), /Use node check-preview\.mjs/);
   }
 });
 

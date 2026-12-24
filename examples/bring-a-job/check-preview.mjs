@@ -5,6 +5,7 @@ import { join } from "node:path";
 
 class CheckError extends Error {}
 const problems = [];
+let failureCode = 1;
 const stop = message => { throw new CheckError(message); };
 const expect = (ok, message) => { if (!ok) problems.push(message); };
 const isHash = value => typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
@@ -29,10 +30,42 @@ function readStaged(stage, path) {
   return read(file, path);
 }
 
-function compare([stage, validatePath, previewPath, ...extra]) {
-  if (!stage || !validatePath || !previewPath || extra.length) {
-    stop("Use node check-preview.mjs STAGE_DIRECTORY VALIDATE_JSON PREVIEW_JSON");
+function parseLimit(text) {
+  const limit = Number(text);
+  if (!/^(0|[1-9][0-9]*)$/.test(text) || !Number.isSafeInteger(limit)) {
+    failureCode = 2;
+    stop("--max-credit-micro-usd needs a nonnegative whole number of micro-USD, up to 9007199254740991. Use digits only, with no leading zeros, sign, unit, exponent or spaces.");
   }
+  return limit;
+}
+
+// A deployment can cost nothing while each run still reserves credit.
+function checkCredit(validate, preview, limit) {
+  const valid = [["VALIDATE_JSON", validate], ["PREVIEW_JSON", preview]].map(([label, estimate]) => {
+    const ok = typeof estimate?.priceRevision === "string" && estimate.priceRevision.trim() !== "" &&
+      estimate.reservedSeconds === 90 && isSize(estimate.maxCreditMicroUsd) && estimate.maxIncrementalMicroUsd === 0;
+    expect(ok, `${label} needs an estimate with a priceRevision, reservedSeconds of 90, a positive whole maxCreditMicroUsd and maxIncrementalMicroUsd of 0. Save it again with CLI 0.2.0.`);
+    return ok;
+  });
+  if (!valid.every(Boolean)) return "";
+  const { priceRevision, maxCreditMicroUsd } = validate;
+  if (priceRevision !== preview.priceRevision || maxCreditMicroUsd !== preview.maxCreditMicroUsd) {
+    expect(false, "The priceRevision or maxCreditMicroUsd differs between previews. Repeat both with CLI 0.2.0.");
+    return "";
+  }
+  if (maxCreditMicroUsd > limit) {
+    expect(false, `One run reserves ${maxCreditMicroUsd} micro-USD. This exceeds --max-credit-micro-usd (${limit}). Review the job settings or stay local.`);
+    return "";
+  }
+  return `\nThe saved estimates show no added deployment cost, but one run reserves 90 seconds and up to ${maxCreditMicroUsd} micro-USD of credit.\nThat is within your limit of ${limit} micro-USD. This offline check did not contact an account, check a balance or approve a run.`;
+}
+
+function compare([stage, validatePath, previewPath, ...extra]) {
+  const capped = extra.length === 2 && extra[0] === "--max-credit-micro-usd";
+  if (!stage || !validatePath || !previewPath || (extra.length && !capped)) {
+    stop("Use node check-preview.mjs STAGE_DIRECTORY VALIDATE_JSON PREVIEW_JSON [--max-credit-micro-usd LIMIT]");
+  }
+  const limit = capped ? parseLimit(extra[1]) : null;
   const comparison = parse(readStaged(stage, "comparison.json"), "comparison.json");
   const name = comparison?.name;
   if (typeof name !== "string" || !/^[a-z][a-z0-9-]{0,30}$/.test(name) || name === "calculation") {
@@ -69,7 +102,8 @@ function compare([stage, validatePath, previewPath, ...extra]) {
   for (const [key, label, valid] of [["bytes", "Bundle size", isSize], ["digest", "Bundle hash", isHash], ["bodyHash", "Upload body hash", isHash]]) {
     expect(valid(local[key]) && local[key] === plan[key], `${label} is invalid or differs between previews. Repeat both with the same stage, CLI 0.2.0 and esbuild 0.28.2.`);
   }
-  return `Both offline previews match the 3 staged files for ${name}.\nThe bundle is ${local.bytes} bytes with SHA-256 ${local.digest}.\nThis compares saved files only. It does not approve or start a deployment.`;
+  const credit = capped ? checkCredit(local, plan, limit) : "";
+  return `Both offline previews match the 3 staged files for ${name}.\nThe bundle is ${local.bytes} bytes with SHA-256 ${local.digest}.\nThis compares saved files only. It does not approve or start a deployment.${credit}`;
 }
 
 let result;
@@ -78,5 +112,5 @@ try { result = compare(process.argv.slice(2)); } catch (error) {
 }
 if (problems.length) {
   console.error(["Preview check failed.", ...problems.map(text => "- " + text)].join("\n"));
-  process.exitCode = 1;
+  process.exitCode = failureCode;
 } else console.log(result);

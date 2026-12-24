@@ -70,6 +70,12 @@ node "$bring/check-preview.mjs" "$stage" "$scratch/validate.json" "$scratch/prev
 
 Both CLI commands build offline. The last command compares the bundle size and hashes between the two previews. It also checks the bytes of `jobs/measure.ts`, `jobs/measure.json` and `jobs/calculation.ts` against the saved comparison. A match tells you the local builds agree. Ignore both plan IDs. Nothing was uploaded, and this check says nothing about the target account or cost.
 
+To check whether one run fits your budget, set a limit in microdollars. This example uses 10,000, or one US cent. For the synthetic forecast with no target set, CLI 0.2.0 estimated zero extra cost to deploy and a hold of 9,000 microdollars for one run. The 90 reserved seconds include overhead. The check fails if the saved estimates disagree or the hold exceeds your limit. Review the job settings before going further. These estimates can go stale. The check reads local files only. It sets no spending cap and approves no run.
+
+```sh
+node "$bring/check-preview.mjs" "$stage" "$scratch/validate.json" "$scratch/preview.json" --max-credit-micro-usd 10000
+```
+
 The trial allows 30 seconds and one attempt. Local replay allows 256 KiB each way. Staging counts the UTF-8 bytes in the serialized JSON request, including its `input` wrapper. A sample can fit locally and exceed the hosted limit of 256 KiB. In that case, run a smaller sample with a new ID.
 
 The inline JSON result must fit in 64 KiB. Staging checks the size recorded on the receipt. If the worker omits it, use a current worker for a fresh sample in a separate app.

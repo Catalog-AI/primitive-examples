@@ -61,9 +61,12 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           Review all staged files first. This executes your calculation locally
           with your permissions. Use only trusted offline code with no side effects.
           Compare the result with the saved answer for the same input bytes.
-  --check-preview DIRECTORY VALIDATE_JSON PREVIEW_JSON
+  --check-preview DIRECTORY VALIDATE_JSON PREVIEW_JSON [--max-credit-micro-usd LIMIT]
           Check saved offline validate and deploy --dry-run output against
           the staged files. Never runs the staged code or deploys anything.
+          A run can reserve credit even if deploying costs nothing. Set a limit in
+          whole micro-USD to check the saved estimates for one attempt.
+          This stays offline. It never checks an account or approves a run.
   --help Print this help without running anything
 
   --run-free-sample
@@ -403,8 +406,10 @@ const custom = args[0] === "--init" && args[1] === "--from" &&
 const trial = trials.get(args[0]);
 const simple = !args.length || (args.length === 1 &&
   ["--json", "--check-input", "--init", "--run-free-sample", "--help"].includes(args[0]));
-const validTrial = trial && args.length === trial.count + 1 &&
-  args.slice(1).every(value => value && !value.startsWith("-"));
+// check-preview.mjs validates the limit so it can explain a bad value.
+const capped = args[0] === "--check-preview" && args.length === 6 && args[4] === "--max-credit-micro-usd";
+const validTrial = trial && (capped || args.length === trial.count + 1) &&
+  args.slice(1, trial.count + 1).every(value => value && !value.startsWith("-"));
 if (!custom && !example && !forecast && (separate || (!simple && !validTrial))) {
   console.error(`Unexpected arguments. Run primitive-first-worker --help for examples.\n\n${usage.split("\n", 1)[0]}`);
   process.exitCode = 2;
