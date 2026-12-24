@@ -1,0 +1,40 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "first-worker",
+  "version": "1.0.0",
+  "description": "Add a first background worker to a web app. Save a report, stop the caller and recover a pending or finished job from a fresh process.",
+  "author": {
+    "name": "Agentic Commerce Inc.",
+    "url": "https://primitivesystems.dev"
+  },
+  "homepage": "https://github.com/primitivesystemsdev/examples/blob/main/docs/plugins.md#try-a-first-worker-in-codex",
+  "repository": "https://github.com/primitivesystemsdev/examples",
+  "keywords": [
+    "background-jobs",
+    "nodejs",
+    "typescript",
+    "sqlite",
+    "fastapi",
+    "django"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "First Worker",
+        "shortDescription": "Finish a report after a restart",
+        "longDescription": "Test a local Node.js worker with synthetic data, check whether a TypeScript calculation can run on its own and recover a saved request after a lost reply. Includes guidance for FastAPI and Django. This plugin contains one skill and no servers, hooks or credentials.",
+        "developerName": "Primitive Systems",
+        "category": "Developer Tools",
+        "websiteURL": "https://primitivesystems.dev",
+        "privacyPolicyURL": "https://primitivesystems.dev/privacy",
+        "termsOfServiceURL": "https://primitivesystems.dev/terms",
+        "supportURL": "https://primitivesystems.dev/support",
+        "defaultPrompt": [
+          "Can my report finish after I close the terminal? Try a local restart with a synthetic job.",
+          "Can I run my TypeScript function in a separate process? Check the export before setup.",
+          "My worker saved a request but I lost the reply. Check its status without submitting it again."
+        ]
+      }
+    }
+  }
+}

@@ -14,7 +14,7 @@ const o = await load(repo, ".agents/plugins/marketplace.json");
 assert.equal(cfg.name, "primitive-systems");
 assert.equal(c.name, "primitive-tools");
 assert.equal(o.name, c.name);
-assert.equal(o.plugins.length, 1);
+assert.equal(o.plugins.length, 2);
 assert.equal(c.plugins.length, 2);
 const worker = c.plugins[1];
 const workerSkills = ["first-node-csv-worker", "first-fastapi-worker", "first-django-worker", "approved-job-receipt"];
@@ -56,6 +56,37 @@ const readme = await readFile(new URL("README.md", repo), "utf8");
 const release = "https://github.com/primitivesystemsdev/examples/releases/tag/plugin-v" + cfg.version;
 assert.ok(readme.includes("](" + release + ")"), "README.md: review the plugin ZIP link for " + cfg.version);
 const guide = await readFile(new URL("docs/plugins.md", repo), "utf8");
+// First Worker is a single local skill. It must not activate the docs plugin or any tools.
+const first = new URL("examples/first-worker-plugin/", repo);
+const firstCfg = await load(first, "plugin.json");
+assert.deepEqual(o.plugins[1], {
+  name: "first-worker",
+  source: { source: "local", path: "./examples/first-worker-plugin" },
+  policy: { installation: "AVAILABLE", authentication: "ON_INSTALL" },
+  category: "Developer Tools",
+});
+assert.equal(firstCfg.name, o.plugins[1].name);
+assert.equal(firstCfg.version, "1.0.0");
+assert.deepEqual(Object.keys(firstCfg).sort(), [
+  "$schema", "author", "description", "extensions", "homepage", "keywords", "name", "repository", "version",
+]);
+assert.deepEqual(Object.keys(firstCfg.extensions), ["com.openai"]);
+assert.deepEqual(Object.keys(firstCfg.extensions["com.openai"]), ["interface"]);
+assert.equal(firstCfg.extensions["com.openai"].interface.displayName, "First Worker");
+const firstSkill = "skills/add-background-job/SKILL.md";
+const firstFiles = (await readdir(first, { recursive: true, withFileTypes: true })).map(entry => {
+  assert.ok(entry.isDirectory() || entry.isFile());
+  return relativePath(fileURLToPath(first), entry.parentPath + sep + entry.name).split(sep).join("/");
+});
+assert.deepEqual(firstFiles.sort(), ["LICENSE", "plugin.json", "skills", "skills/add-background-job", firstSkill]);
+assert.deepEqual(await readFile(new URL("LICENSE", first)), await readFile(new URL("LICENSE", repo)));
+const skillGuide = await readFile(new URL(firstSkill, first), "utf8");
+assert.match(skillGuide, /^---\nname: add-background-job\ndescription: [^\n]+\n---\n/);
+assert.ok(skillGuide.includes("confirm report-1 < sample.json"));
+assert.ok(skillGuide.includes("work-next --id demo-1"));
+assert.ok(guide.includes("codex plugin add first-worker@primitive-tools"));
+assert.ok(guide.includes("first-worker:add-background-job"));
+
 assert.ok(guide.includes("](" + release + ")"), "docs/plugins.md: review the plugin ZIP link for " + cfg.version);
 const skills = new URL(worker.source + "/", repo);
 assert.ok(guide.includes("claude plugin install --scope local " + worker.name + "@" + c.name));
@@ -191,5 +222,6 @@ for (const [dir, files] of [[root, allowed], [skills, cached]]) {
   }
   assert.equal(files.size, 0);
 }
+console.log(firstCfg.name, firstCfg.version, "1 Codex skill, no hooks or servers");
 console.log(worker.name, workerSkills.length, "Claude Code implementation skills, no hooks or servers");
 console.log(cfg.name, cfg.version, "2 verified documentation skills, 1 public MCP server, no executables or hooks");
