@@ -117,6 +117,13 @@ class Jobs:
         """, (self.revision,))
         return self._run(job)
 
+    def has_other_pending(self):
+        """Report whether another revision has pending work, without write access."""
+        with self.connect("ro") as db:
+            return db.execute("""
+                SELECT 1 FROM app_jobs WHERE result IS NULL AND revision<>? LIMIT 1
+            """, (self.revision,)).fetchone() is not None
+
     def work_request(self, owner, key):
         """Run only this owner's pending request at the current revision."""
         if type(key) is not str or not key:

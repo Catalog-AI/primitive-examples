@@ -37,6 +37,7 @@ def main():
 
     try:
         saved = jobs.work_one()
+        blocked = not saved and jobs.has_other_pending()
     except sqlite3.Error as error:
         if getattr(error, "sqlite_errorcode", None) == sqlite3.SQLITE_CANTOPEN:
             raise SystemExit(
@@ -49,6 +50,13 @@ def main():
         ) from None
     if saved:
         print("Saved a result.")
+    elif blocked:
+        raise SystemExit(
+            "Approved work is pending under another calculation revision. "
+            "Run work on this queue from the original reviewed release. "
+            "Keep the exact bytes of calculation.py, including line endings. "
+            "Do not run init, edit the queue or approve the work again."
+        )
     else:
         print("No pending jobs for this calculation revision.")
 
