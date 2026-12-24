@@ -1,7 +1,9 @@
 import { hash } from "node:crypto";
 import { initTRPC, TRPCError } from "@trpc/server";
 import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
-import { readJobResult, readJobStatus, requestJobChecked } from "./invoice-worker/first-job/client.mjs";
+import {
+  readJobResult, readJobStatus, readJobStatusChecked, requestJobChecked,
+} from "./invoice-worker/first-job/client.mjs";
 
 const t = initTRPC.context<{ owner: string | null }>().create({
   isDev: false,
@@ -34,14 +36,25 @@ function invoice(value: unknown) {
 // Two accounts can use the same invoice ID. Never return the internal queue key.
 const key = (owner: string, id: string) => hash("sha256", JSON.stringify([owner, id]));
 
+// Submit and confirm must produce identical bytes for the same amounts.
+const encode = (cents: string[]) => Buffer.from(JSON.stringify(cents.map(Number)));
+
 export const router = t.router({
   submit: signedIn.input(invoice).mutation(async ({ ctx, input }) => {
-    const bytes = Buffer.from(JSON.stringify(input.cents.map(Number)));
-    const saved = await requestJobChecked(key(ctx.owner, input.id), bytes);
+    const saved = await requestJobChecked(key(ctx.owner, input.id), encode(input.cents));
     if (!saved.ok) {
       throw new TRPCError({ code: saved.outcome === "conflict" ? "CONFLICT" : "SERVICE_UNAVAILABLE" });
     }
     return { id: input.id };
+  }),
+
+  // This only reads. As a mutation, tRPC requires POST and keeps cents out of the URL.
+  confirm: signedIn.input(invoice).mutation(async ({ ctx, input }) => {
+    const read = await readJobStatusChecked(key(ctx.owner, input.id), encode(input.cents));
+    if (!read.ok) {
+      throw new TRPCError({ code: read.outcome === "conflict" ? "CONFLICT" : "SERVICE_UNAVAILABLE" });
+    }
+    return { status: read.receipt.status };
   }),
 
   status: signedIn.input(invoiceId).query(async ({ ctx, input }) => {

@@ -12,7 +12,7 @@
     "@trpc/server": "11.37.2"
   },
   "devDependencies": {
-    "@primitivesystemsdev/first-worker": "0.8.1",
+    "@primitivesystemsdev/first-worker": "0.11.0",
     "@trpc/client": "11.37.2",
     "@types/node": "24.19.5",
     "typescript": "5.9.3"
