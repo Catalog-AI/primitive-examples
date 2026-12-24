@@ -1,8 +1,18 @@
 // POST /reports/:id saves a job and returns 202. GET the same path for its status.
+// POST /reports/:id/confirm checks the original bytes without saving or running work.
 // GET /reports/:id/result returns the owner's verified JSON once the worker finishes.
 import { Buffer } from "node:buffer";
 import { createHash } from "node:crypto";
 import * as sampleClient from "./first-job/client.mjs";
+
+// A queue created by an older generator may have only the two original calls.
+type Checked = (id: string, input: Uint8Array) => Promise<
+  Awaited<ReturnType<typeof sampleClient.requestJob>> | { ok: false; outcome: "conflict" }
+>;
+type Client = Pick<typeof sampleClient, "requestJob" | "readJobStatus"> & {
+  requestJobChecked?: Checked;
+  readJobStatusChecked?: Checked;
+};
 
 const maxBytes = 262_144;
 const defaultPath = "/reports";
@@ -67,14 +77,14 @@ export async function bindReportWorker(
   }
   const reader = await loadReader();
   const root = reader.workerDirectory(directory);
-  const client: typeof sampleClient = await import(new URL("client.mjs", root).href);
+  const client: Client = await import(new URL("client.mjs", root).href);
   return (request: Request, userId: string) => handle(request, userId, client, accepts, directory, basePath);
 }
 
 async function handle(
   request: Request,
   userId: string,
-  { requestJob, readJobStatus }: typeof sampleClient,
+  client: Client,
   accepts: (value: unknown) => boolean,
   directory?: string,
   basePath = defaultPath,
@@ -84,10 +94,15 @@ async function handle(
 
   const pathname = new URL(request.url).pathname;
   const route = pathname.startsWith(basePath)
-    && /^\/([a-z0-9][a-z0-9-]{0,63})(\/result)?$/.exec(pathname.slice(basePath.length));
+    && /^\/([a-z0-9][a-z0-9-]{0,63})(\/result|\/confirm)?$/.exec(pathname.slice(basePath.length));
   if (!route) return reply(404, { error: "not_found" });
 
-  const [, reportId, download] = route;
+  const [, reportId, suffix] = route;
+  const download = suffix === "/result";
+  const confirm = suffix === "/confirm";
+  if (confirm && request.method !== "POST") {
+    return reply(405, { error: "method_not_allowed" }, { allow: "POST" });
+  }
   if (download && request.method !== "GET") {
     return reply(405, { error: "method_not_allowed" }, { allow: "GET" });
   }
@@ -96,7 +111,7 @@ async function handle(
   const jobId = createHash("sha256").update(JSON.stringify([userId, reportId])).digest("hex");
 
   if (request.method === "GET") {
-    const read = await readJobStatus(jobId);
+    const read = await client.readJobStatus(jobId);
     // The client does not separate a missing job from a failed read, so neither do we.
     // Another user's report gets this same reply.
     if (!read.ok) return reply(503, { error: "status_unavailable" });
@@ -131,10 +146,16 @@ async function handle(
     return reply(400, { error: "invalid_report" });
   }
 
-  // Send the original bytes, not reserialized JSON, so that a retry can match.
-  const saved = await requestJob(jobId, input);
-  if (saved.ok) return progress(saved.receipt.status, { location: pathname });
-  // After save_unknown, the caller should repeat this POST with the same path and bytes.
-  // A status read cannot confirm which input was saved, so do not substitute one here.
+  // Older clients can still save. Never fall back to a save for confirmation.
+  const submitOrCheck = confirm ? client.readJobStatusChecked : client.requestJobChecked ?? client.requestJob;
+  if (!submitOrCheck) return reply(503, { error: "status_unavailable" });
+  const saved = await submitOrCheck(jobId, input); // Compare the original bytes, including whitespace.
+  if (saved.ok) {
+    const location = `${basePath}/${reportId}`;
+    if (confirm) return reply(200, { status: saved.receipt.status }, { location });
+    return progress(saved.receipt.status, { location });
+  }
+  if (saved.outcome === "conflict") return reply(409, { error: "id_conflict" });
+  if (confirm) return reply(503, { error: "status_unavailable" });
   return reply(503, { error: saved.outcome === "unknown" ? "save_unknown" : "not_saved" });
 }
