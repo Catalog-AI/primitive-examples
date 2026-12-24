@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { hash } from "node:crypto";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
@@ -17,12 +17,14 @@ const starter = [
   "check-result-sdk.mjs", "jobs/csv-export.ts", "jobs/csv-export.json",
 ];
 const route = ["route.mjs", "route.test.mjs.template", "route.md"];
+const bring = ["sample.mjs", "stage.mjs", "replay.mjs", "check-preview.mjs"];
 const files = [
   cli, "examples/function-worker.mjs", "examples/own-function/serve.mjs", "examples/first-job.md",
   "examples/function-client.mjs", "examples/function-client.d.mts",
   "examples/check-job-input.mjs", "examples/worker-crash.mjs", "examples/hosted-export.mjs",
   ...starter.map(name => "examples/first-export/" + name),
   ...route.map(name => "examples/invoice-job/" + name),
+  ...bring.map(name => "examples/bring-a-job/" + name),
 ];
 assert.equal(process.version, "v24.24.0");
 assert.equal(pkg.name, "@primitivesystemsdev/first-worker");
@@ -222,6 +224,40 @@ try {
   runIn(dir, separate, "work-next");
   assert.equal(runIn(dir, separate, "result", "sum-1").toString(), "10\n");
   assert.equal(runIn(dir, job, "result", "sum-1").toString(), "5\n");
+  // Stage and compare a saved .ts job through the installed bin without touching its queue.
+  const staging = join(dir, "staging");
+  mkdirSync(staging, { mode: 0o700 });
+  writeFileSync(join(staging, "total.ts"),
+    "export function total({ a, b }: { a: number; b: number }): number { return a + b; }");
+  const local = (cmd, args, input) => execFileSync(cmd, args, {
+    cwd: staging, env, timeout: 30000, input, stdio: "pipe",
+  });
+  const refused = (args, input, message) => assert.throws(() => local(bin, args, input), (error) =>
+    noCounts(error) && error.stderr.toString().includes(message));
+  local(bin, ["--init", "--from", "./total.ts#total"]);
+  const original = '{"a":2,"b":3}';
+  assert.deepEqual(JSON.parse(local(process.execPath, [job, "request", "total-1"], original)), {
+    id: "total-1", status: "pending",
+  });
+  assert.deepEqual(JSON.parse(local(process.execPath, [job, "work-next", "--id", "total-1"])), {
+    ...done, id: "total-1",
+  });
+  const saved = readdirSync(staging, { recursive: true }).filter(name => name.endsWith("requests.sqlite"));
+  assert.equal(saved.length, 1);
+  const queued = readFileSync(join(staging, saved[0]));
+  const stage = ["--stage-job", "total-1", "measure", "review"];
+  refused(stage, '{"a":2, "b":3}', "identical input bytes");
+  // Staging needs an unused path, so this also proves the refusal left nothing behind.
+  assert.equal(local(bin, stage, original).toString(),
+    "Staged jobs/measure.ts locally. Inspect all three job files before running them.\n");
+  assert.deepEqual(JSON.parse(local(bin, ["--compare-job", "review"], original)), {
+    mode: "local", matchesSavedResult: true, job: "measure",
+  });
+  // Only dispatch is checked here. Real CLI previews need a separate build.
+  refused(["--check-preview", "review", "validate.json", "preview.json"], undefined,
+    "VALIDATE_JSON is missing or unreadable.");
+  assert(readFileSync(join(staging, saved[0])).equals(queued), "Staging changed the queue");
+  assert.deepEqual(summary(staging, job), { pending: 0, completed: 1 });
   console.log(pkg.name, pkg.version, digest, "offline checks passed");
 } finally {
   rmSync(dir, { recursive: true, force: true });
