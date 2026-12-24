@@ -1,5 +1,10 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { createInventoryHandler } from "./report.mjs";
 import spec from "../../jobs/inventory-batch.json" with { type: "json" };
 
@@ -209,4 +214,39 @@ test("120 stores can share a seed, 121 or a missing position must stop", async (
   const extra = fixture([...stores, original]);
   assert.equal((await extra.invoke("POST")).status, 503);
   assert.equal(extra.service.calls, 0);
+});
+
+test("stage a standalone function without enabling submissions or replacing files", async t => {
+  const root = mkdtempSync(join(tmpdir(), "inventory stage "));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const script = fileURLToPath(new URL("./stage.mjs", import.meta.url));
+  const stage = (...args) => spawnSync(process.execPath, [script, ...args], { cwd: root, encoding: "utf8" });
+  const index = name => readFileSync(join(root, name, "index.ts"), "utf8");
+
+  assert.equal(stage("inventory", "--with-typo").status, 1);
+  const result = stage("inventory");
+  assert.equal(result.status, 0, result.stderr);
+  const entry = index("inventory");
+  assert.match(entry, /submitToken: undefined/);
+  assert.doesNotMatch(entry, /INVENTORY_JOBS_SUBMIT/);
+  assert.equal(stage("inventory", "--with-submit").status, 1);
+  assert.equal(index("inventory"), entry);
+  assert.equal(stage("approved", "--with-submit").status, 0);
+  assert.match(index("approved"), /submitToken: Deno\.env\.get\("INVENTORY_JOBS_SUBMIT"\)/);
+
+  const staged = pathToFileURL(join(root, "inventory/examples/edge-inventory/report.mjs"));
+  const { createInventoryHandler: create } = await import(staged.href);
+  const read = (auth, options) => create(auth, { ...options, submitToken: undefined });
+  const { invoke, item, service, finish } = fixture();
+  assert.equal((await invoke("POST", owner, read)).status, 503);
+  assert.equal(service.calls, 0);
+  assert.equal(item.permit_id, permit);
+  await invoke("POST"); // The app loses the response after the run ID was saved.
+  assert.equal((await invoke("GET", owner, read)).status, 202);
+  finish();
+  assert.equal((await invoke("GET", next, read)).status, 404);
+  const csv = await invoke("GET", owner, read);
+  assert.equal(csv.status, 200);
+  assert.match(await csv.text(), /1,300,100000,49423,1324626/);
+  assert.equal(service.posts.length, 1);
 });
