@@ -13,6 +13,54 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/f637efe38a935da93032973ac542ec45a5544d01",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/f637efe38a935da93032973ac542ec45a5544d01/examples/agentos-forecast/README.md",
+      "title": "Recover a stock forecast in a later AgentOS session",
+      "content_text": "The second tool call gets a new ID. Use the approved plan and owner to find the original forecast, then read the result without giving the new session permission to queue a job.",
+      "date_published": "2026-12-24T13:32:05Z",
+      "tags": [
+        "agentos",
+        "typescript",
+        "sqlite"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/ccf2741abbb06b4cf015e708ea54640747d6a081",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/ccf2741abbb06b4cf015e708ea54640747d6a081/worker-pilot/guide/README.md",
+      "title": "How many background workers does a burst of reports need?",
+      "content_text": "The last report runs for 15 seconds and takes 62 seconds to reach the customer. Change the deadline or try three slots. The interactive guide runs locally in the browser.",
+      "date_published": "2026-12-24T13:25:05Z",
+      "tags": [
+        "queueing",
+        "background-jobs",
+        "nodejs"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/951090a8e4035f8f92ec894a31123a0ca9815337",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/951090a8e4035f8f92ec894a31123a0ca9815337/docs/verify-a-job-output.md",
+      "title": "Keep a verified CSV when the next download fails",
+      "content_text": "Check a job’s saved receipt before writing the CSV under its final name. Retry with a missing ID and verify the last good file is still there.",
+      "date_published": "2026-12-24T12:58:39Z",
+      "tags": [
+        "python",
+        "csv",
+        "nodejs"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/1a0192dce0bf04f7cdaa390bb64d6a4ac62d517b",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/1a0192dce0bf04f7cdaa390bb64d6a4ac62d517b/docs/first-worker.md",
+      "title": "Run one approved job with its own time limit",
+      "content_text": "An older request still needs review. Pick up the approved report by ID with a 20-minute limit and check the saved result before retrying it.",
+      "date_published": "2026-12-24T12:50:58Z",
+      "tags": [
+        "nodejs",
+        "timeout",
+        "sqlite"
+      ]
+    },
+    {
       "id": "https://github.com/primitivesystemsdev/examples/commit/67de8b1c0a56bb33c1f7bd6b918539c9c0b3b2bb",
       "url": "https://github.com/primitivesystemsdev/examples/blob/67de8b1c0a56bb33c1f7bd6b918539c9c0b3b2bb/examples/own-function/INSTALL.md",
       "title": "Did the report save when the connection dropped?",

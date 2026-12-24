@@ -11,7 +11,7 @@ Six report requests arrive within ten seconds. The longest takes 45 seconds to r
 | E | 10 s | 10 s |
 | F | 10 s | 15 s |
 
-[Try two or three slots in a browser](../worker-pilot/guide/README.md). The example works offline and uses the same FIFO calculation as the CLI.
+[Try two or three slots in a browser](https://primitivesystemsdev.github.io/examples/) or [build an offline copy](../worker-pilot/guide/README.md). Both use the same FIFO calculation as the CLI.
 
 ## Follow report F
 
@@ -35,6 +35,10 @@ You need Bash or Zsh, npm 11, and Node 24.24+ on 24.x or 26.15.1+ on 26.x. This 
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.18.0 --size 60000 4 --demo
 ```
+
+## Try a real export
+
+[Measure six 100,000-row exports](../worker-pilot/measure-exports.md) on your machine. In ten trials the replay always predicted two slots would fit a 200 ms deadline. The split across two real queues missed it in eight trials.
 
 ## Use your own timings
 
@@ -65,6 +69,27 @@ For your own data, save a local file with just the two numbers per line. Run `./
 Each row is arrival, then run time without queue wait, in whole milliseconds. Measure arrivals from one common zero and keep them in order. Leave out headers, IDs, quotes, blank lines and leading zeros. Arrivals can be 0 to 86400000, and runs and the deadline 1 to 86400000. Use LF or CRLF. The limits are 10,000 rows, 256 KiB and 64 slots.
 
 Record a real busy window. Account for every attempt, including failures and unfinished jobs. An unfinished job's elapsed time is only a minimum, so follow every arrival through to completion. If some times are missing, a replay of the remaining jobs can be too optimistic.
+
+### Capture arrivals before they queue
+
+If a single Node process sees both the incoming requests and the start of each task, [record just the timing pairs](../worker-pilot/observe.mjs). From the checkout root, this example holds two jobs until both have arrived.
+
+```js
+import { createWindow } from "./worker-pilot/observe.mjs";
+import { setTimeout as delay } from "node:timers/promises";
+
+const batch = createWindow();
+const a = batch.arrive();
+await delay(5);
+const b = batch.arrive();
+await a.run(() => delay(30));
+await b.run(() => delay(20));
+process.stdout.write(batch.csv());
+```
+
+Call `arrive()` once per incoming request. Wrap only the actual work in `run()`. Job B waits for A here. Counting that wait inside B’s run time would charge it twice in a replay.
+
+The helper keeps elapsed times in memory. It rounds arrivals down and run times up to whole milliseconds, with a minimum run time of 1 ms. A failed task still contributes its run time and passes its error back to the caller. `csv()` refuses an unfinished window. For workers running in other processes, collect equivalent timings from the queue and worker logs.
 
 ## Read the JSON
 
