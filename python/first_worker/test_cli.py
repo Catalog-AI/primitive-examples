@@ -116,6 +116,52 @@ class ScaffoldTest(unittest.TestCase):
         self.assertEqual(plain, report)
 
 
+class AppQueueTest(unittest.TestCase):
+    def test_setup_mistakes_leave_the_original_queue_intact(self):
+        from .app_jobs.jobs import Jobs
+
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        source = Path(__file__).with_name("app_jobs")
+        package = root / "report_jobs"
+        package.mkdir()
+        for name in ("__init__.py", "__main__.py", "jobs.py", "calculation.py"):
+            (package / name).write_bytes((source / name).read_bytes())
+
+        def reject(action, path, message):
+            result = subprocess.run(
+                [sys.executable, "-EBS", "-m", "report_jobs", action, str(path)],
+                cwd=root,
+                capture_output=True,
+                text=True,
+                timeout=15,
+            )
+            self.assertEqual(result.returncode, 1)
+            self.assertEqual(result.stdout, "")
+            self.assertIn(message, result.stderr)
+            self.assertNotIn("Traceback", result.stderr)
+            self.assertNotIn(str(root), result.stderr)
+
+        path = root / "private jobs.sqlite"
+        reject("work", path.name, "absolute path")
+        reject("work", path, "Do not run init")
+        reject("init", path.parent / "missing" / path.name, "parent directory")
+        self.assertFalse(path.exists())
+
+        jobs = Jobs(path)
+        jobs.init()
+        pending = jobs.submit(1, "march", {"invoices": [50, 75], "payment": 125})
+        saved = path.read_bytes()
+        reject("init", path, "Nothing changed")
+        unrelated = root / "unrelated.sqlite"
+        unrelated.write_bytes(b"unrelated data")
+        reject("work", unrelated, "Check the original queue")
+        self.assertEqual(unrelated.read_bytes(), b"unrelated data")
+        self.assertEqual(path.read_bytes(), saved)
+        self.assertEqual(jobs.read(1, "march"), pending)
+        self.assertTrue(jobs.work_one())
+        self.assertEqual(jobs.read(1, "march")["result"], {"minimumInvoices": 2})
+
+
 class WorkCommandTest(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()

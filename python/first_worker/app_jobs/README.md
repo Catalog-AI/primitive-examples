@@ -40,6 +40,11 @@ mkdir -m 700 "$HOME/.report-jobs" &&
   python -EBS -m report_jobs init "$REPORT_DB"
 ```
 
+Stop if either command fails. An existing file may hold approved work.
+If the worker cannot open it, check the absolute path, disk mount and
+permissions in both terminals. Keep the original queue. Running `init` at
+a new path would leave the old requests behind.
+
 Mount the router in your existing FastAPI app. Here `current_owner` is
 your app's authentication dependency. It must check access on every read
 and submission. Return a stable `int` from 1 through `2**63 - 1` or a
