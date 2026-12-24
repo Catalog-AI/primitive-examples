@@ -8,7 +8,7 @@ Start with the app you have. Quick work can stay in the request.
 - For a first FastAPI app with several owners, [keep an existing invoice handler](python/first_worker/README.md#already-have-the-approved-invoices-on-your-server) or [add the authenticated report router](python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app). Replace its sample policy with the app's own owner and approval checks.
 - If the app and worker run on one machine and share the same durable local disk, keep the queue local in SQLite. With `--separate-state`, [mount the same volume for both](examples/first-worker-package/README.md#keep-the-queue-on-a-docker-volume). Run `prepare-state` only for a new queue, never to recover a request.
 - For Netlify, [time the calculation and simulate a lost reply](examples/netlify-forecast/README.md). Keep short work on the existing host. A status check must never start a run.
-- On a temporary or serverless disk, a local queue can lose requests. For a self-contained TypeScript calculation, check the [hosted limits](docs/first-worker.md#choose-where-the-job-runs). If there’s no function yet, offer the [local stock forecast](examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app) with `--init --forecast`. With permission, [compare a finished synthetic request locally](docs/first-worker.md#take-the-finished-calculation-to-a-serverless-app). Staging invokes the trusted worker. Review the staged source before running it. Get separate approval for deployment and for any paid run.
+- On a temporary or serverless disk, a local queue can lose requests. For a self-contained TypeScript calculation, check the [hosted limits](docs/first-worker.md#choose-where-the-job-runs). If there’s no function yet, offer the [local stock forecast](examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app) with `--init --forecast`. For an existing TypeScript export, offer the [optional entry check](docs/first-worker.md#can-the-function-run-on-its-own) before setup. Review the source and get permission before running it. With permission, [compare a finished synthetic request locally](docs/first-worker.md#take-the-finished-calculation-to-a-serverless-app). Staging invokes the trusted worker. Review the staged source before running it. Get separate approval for deployment and for any paid run.
 
 The `first-worker` CLI and the SQLite workers it generates run on your machine. The CLI deploys nothing. Ask before using `--run-free-sample`, which submits a hosted job.
 
@@ -16,7 +16,7 @@ A hosted job runs a separately deployed TypeScript bundle. Python stays in your 
 
 For machine-readable guidance, read the [AI Catalog](https://primitivesystems.dev/.well-known/ai-catalog.json). You can [verify the server card from the homepage](docs/mcp.md#discover-the-docs-endpoint) with three public requests, before connecting an MCP client.
 
-For local commands in first-worker 0.18.0, use Node 24.24+ on 24.x or 26.15.1+ on 26.x. Finish work saved with 0.6.x on Node 24 before starting a separate queue on Node 26.
+For local commands in first-worker 0.19.0, use Node 24.24+ on 24.x or 26.15.1+ on 26.x. Finish work saved with 0.6.x on Node 24 before starting a separate queue on Node 26.
 
 If the developer is deciding whether to host a finished calculation, [check one run against their budget](docs/first-worker.md#check-the-cost-before-uploading-a-job). Use the saved validation and dry-run output with the original stage. A passing check leaves deployment and spending decisions to the developer.
 
