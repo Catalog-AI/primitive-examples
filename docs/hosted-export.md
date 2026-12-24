@@ -7,17 +7,29 @@ The worker saves an export and crashes before it can acknowledge the request. Di
 
 ## Try the export without cloning the repo
 
-**Get permission first.** This command starts a real job on shared capacity without a confirmation prompt. Choose one client and run it once. Turn off automatic retries in any script or agent that launches it.
+Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, with npm 11, in a new folder.
 
-Use Node 24.24+ on 24.x and npm 11 in a new folder. Review [the command](../examples/first-worker.mjs) and [the client](../examples/hosted-export.mjs) before running the [published package](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.8.1).
+**Check locally first.** npm downloads [first-worker 0.12.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.12.0) if needed. If you already have this version cached, add `--offline` right after `npx` to keep npm offline too. The check runs in SQLite and never contacts Primitive.
 
 ```sh
-npx --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.1 --run-free-sample
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.12.0 --json
 ```
 
-When stderr is a terminal, the client reports its progress there. Read the final JSON from stdout. Keep the same process running through cleanup. Three checks took [about 86](#verify-the-retry-with-the-published-cli), [107](#observed-on-december-18-2026) and [165 seconds](#repeat-check-on-december-19-2026-utc) to verify the file. Leave time for cleanup too.
+Expect exit code 0 and `"exercise":"first-worker"`. The `same` case has one record and `changed` has two. This verifies only the local retry.
 
-Check for exit code 0 and these fields in the JSON.
+**Then get the owner's explicit approval.** The next command starts a real job on shared capacity without a confirmation prompt. `--yes` only accepts npm's install prompt. Without approval, stop here and report the local result.
+
+Review [the command](../examples/first-worker.mjs) and [the client](../examples/hosted-export.mjs). Choose one client and run it once. Turn off automatic retries in any script or agent that launches it.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.12.0 --run-free-sample
+```
+
+Keep the terminal open. The client can pause for up to 100 intervals of five seconds while polling, plus time for network requests. Allow it to finish cleanup. Progress appears only when stderr is a terminal. Read the final JSON from stdout.
+
+Three earlier checks took [about 86](#verify-the-retry-with-the-published-cli), [107](#observed-on-december-18-2026) and [165 seconds](#repeat-check-on-december-19-2026-utc) to verify the file. The latest used the [published 0.8.1 package](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.8.1). We checked 0.12.0 locally. Its `hosted-export.mjs` matches the file in 0.8.1 byte for byte.
+
+A completed hosted retry needs exit code 0 and these fields in the JSON.
 
 ```json
 {
@@ -34,7 +46,9 @@ Check for exit code 0 and these fields in the JSON.
 
 `attempts` lists the exit codes. The client sends the same request twice under one key, and `replayMatched` confirms that both receipts point to one run. A revoked token returns 401. Physical deletion happens later.
 
-**If the command stops without a result**, treat both the run and cleanup as unconfirmed. Don't start another trial to check. The client keeps the file and token in memory. If the process is killed, it may lose the token before requesting deletion. Access expires within one hour.
+Both checks use a fixed sample. For your own function, [compare a saved calculation with a deployable job](../examples/bring-a-job/README.md) on your machine before you upload code.
+
+**If the command stops without a result**, treat the run as unconfirmed. Treat cleanup as unconfirmed too, unless stderr says token revocation was confirmed. Don't start another trial to check. The client keeps the file and token in memory. If the process is killed, it may lose the token before requesting deletion. Access expires within one hour.
 
 If you prefer [Python 3.11+](../python/README.md#verify-a-free-hosted-export-from-python), the standard library client can run the same exercise. From a checkout, you can also use `node examples/hosted-export.mjs --run-free-sample`. Each is an alternative to the published command and starts its own trial.
 
@@ -57,13 +71,7 @@ A 429 can mean a request limit or shared capacity. A trial can have runs remaini
 
 Stop submitting jobs. If the example received a trial token, it requests deletion and checks for revocation before it exits. If cleanup failed, report it as unconfirmed. Do not open another trial, change the key or buy credits to get around a limit.
 
-If you came from npm, replace the hosted flag with `--json`. After npm has the package, this runs entirely on your machine.
-
-```sh
-npx --offline --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.1 --json
-```
-
-Look for one local record when the ID stays the same and two when it changes. This check can’t confirm a hosted run. If you have a checkout, you can also test how the client handles a limit. Run these commands from the repository root.
+If you came from npm, use the [offline check](#try-the-export-without-cloning-the-repo). It can’t confirm a hosted run. If you have a checkout, you can also test how the client handles a limit. Run these commands from the repository root.
 
 ```sh
 node examples/check.mjs
