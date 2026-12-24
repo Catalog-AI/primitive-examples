@@ -228,9 +228,9 @@ Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. Stop on any
 
 Next, [check the bundle offline](../examples/bring-a-job/README.md#check-the-bundle) in the same terminal. Without a checkout, replace `node "$bring/check-preview.mjs"` in its last command with `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.13.0 --check-preview`.
 
-A match covers this input on your machine. A hosted job starts with a new request and never reads your SQLite queue. Before you [connect the app](../examples/bring-a-job/README.md#connect-the-app), check four things.
+A match covers this input on your machine. A hosted job starts with a new request and never reads your SQLite queue. You can [test the server-side handoff](../examples/bring-a-job/README.md#did-the-deployed-calculation-match) with simulated responses first. Before you [connect the app](../examples/bring-a-job/README.md#connect-the-app), check four things.
 
-- The trial allows 30 seconds and one attempt. Input and result can each be up to 256 KiB. For longer work, change the timeout in both `jobs/measure.ts` and `jobs/measure.json`, up to [one hour per attempt](#choose-where-the-job-runs).
+- The trial allows 30 seconds and one attempt. The local worker accepts up to 256 KiB each way. For a hosted run, keep the request within 256 KiB and the inline JSON result within 64 KiB. For longer work, change the timeout in both `jobs/measure.ts` and `jobs/measure.json`, up to [one hour per attempt](#choose-where-the-job-runs).
 - The parser and schema come from one sample. Tighten both for your real inputs. Test valid and invalid inputs and validate again after editing.
 - A hosted job can’t call an API or query your database. Read the data in your app and send only the fields the calculation needs.
 - Get approval to upload the code and set the active version. Ask separately before sending input or spending credit on a run.
