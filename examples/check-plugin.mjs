@@ -238,6 +238,7 @@ for (const name of ["primitive-background-jobs", "diagnose-job-retries"]) {
 }
 // Claude caches the whole source directory, including the two unselected checklists.
 const cached = new Set(["LICENSE", "approved-job-receipt/references/acceptance.md"]);
+cached.add("index.json");
 for (const name of [...workerSkills, ...Object.keys(reviewed)]) cached.add(name + "/SKILL.md");
 for (const [dir, files] of [[root, allowed], [skills, cached]]) {
   for (const entry of await readdir(dir, { recursive: true, withFileTypes: true })) {
@@ -247,6 +248,21 @@ for (const [dir, files] of [[root, allowed], [skills, cached]]) {
   }
   assert.equal(files.size, 0);
 }
+// OpenCode downloads every entry. Advertise only the four implementation skills.
+// Each version includes the SHA-256 of every downloaded file, in listed order.
+const catalog = [];
+for (const name of workerSkills) {
+  const files = ["SKILL.md"];
+  if (name === "approved-job-receipt") files.push("references/acceptance.md");
+  const digests = [];
+  for (const file of files) {
+    digests.push(hash("sha256", await readFile(new URL(name + "/" + file, skills))));
+  }
+  catalog.push({ name, version: digests.join("."), files });
+}
+const expectedIndex = Buffer.from(JSON.stringify({ skills: catalog }, null, 2) + "\n");
+assert.ok((await readFile(new URL("index.json", skills))).equals(expectedIndex),
+  "skills/index.json must match the exact OpenCode sources and versions");
 console.log(firstCfg.name, firstCfg.version, "1 skill shared by Codex, Copilot CLI and Claude Code, no hooks or servers");
 console.log(worker.name, workerSkills.length, "Claude Code implementation skills, no hooks or servers");
 console.log(cfg.name, cfg.version, "2 verified documentation skills, 1 public MCP server, no executables or hooks");

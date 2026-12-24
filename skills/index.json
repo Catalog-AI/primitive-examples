@@ -1,0 +1,33 @@
+{
+  "skills": [
+    {
+      "name": "first-node-csv-worker",
+      "version": "dfa9bf770e47be57d47028ae390e23c352f92744195c9d9b20b1ba213d0470f6",
+      "files": [
+        "SKILL.md"
+      ]
+    },
+    {
+      "name": "first-fastapi-worker",
+      "version": "7a17138cab6b592bcc355ca216f7888d8496a67261162774024ba3bd1612a64f",
+      "files": [
+        "SKILL.md"
+      ]
+    },
+    {
+      "name": "first-django-worker",
+      "version": "b9776b1ca1ee56001f735e1cbc17594e189b82dbfdf303b63bdb3611c8623630",
+      "files": [
+        "SKILL.md"
+      ]
+    },
+    {
+      "name": "approved-job-receipt",
+      "version": "a5ec8f9ba4df0947c92ed7763cd7d9aa52d989540800aeea7087b6e4e5736b57.96783680f7dc52972e8537d5b285c4b6252db2e7f760c54fbf04bc6024e3df30",
+      "files": [
+        "SKILL.md",
+        "references/acceptance.md"
+      ]
+    }
+  ]
+}

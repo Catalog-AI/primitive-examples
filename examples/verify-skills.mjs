@@ -19,7 +19,7 @@ const [mode, project, ...targets] = args;
 const githubRef = "1c8d8c0fa3f0806a2dc78775eea4d6eb149e726a";
 const implementation = "first-node-csv-worker";
 // Raw source copies have no GitHub CLI metadata or release commit.
-const workerSource = "b50ccb0be086a7c500d9f4e2e83d7b2a574f0e646bc660d7bcf2395bc5723de2";
+const workerSource = "dfa9bf770e47be57d47028ae390e23c352f92744195c9d9b20b1ba213d0470f6";
 const django = "first-django-worker";
 const djangoSource = "b9776b1ca1ee56001f735e1cbc17594e189b82dbfdf303b63bdb3611c8623630";
 const previousRef = "8f6e0a1c22a05813a5874589dac04fca12fd3eb0";
@@ -90,12 +90,14 @@ const githubCopies = new Map([
   }],
   [implementation + "@" + guides118, {
     ref: guides118,
+    fixture: "1.18.0",
     source: "b50ccb0be086a7c500d9f4e2e83d7b2a574f0e646bc660d7bcf2395bc5723de2",
     installed: "be5217320e37420e646846e2003683f2a692cb3095124bb9f73997f2397bf7a9",
     size: 29603,
   }],
   [implementation + "@skills-v1.18.0", {
     ref: "refs/tags/skills-v1.18.0",
+    fixture: "1.18.0",
     source: "b50ccb0be086a7c500d9f4e2e83d7b2a574f0e646bc660d7bcf2395bc5723de2",
     installed: "c5c01a430f22ad0742d41991201359910c59ec076b64da13bc092555eb425170",
     size: 29527,

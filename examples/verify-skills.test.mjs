@@ -20,7 +20,9 @@ const ref115 = "e468c1d48883b3864a82cbc10b29fec8a86ce637";
 const ref116 = "79c181cd83125861446784131e7aca853a30f7d7";
 const ref117 = "bf1c6ba766ce66b83b6e32142b4db3c7a6c1696d";
 const ref118 = "8800d7122cbdd03a14dc673cb9f4a569fc12303a";
-const guide118 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const guide118 = name => name === "first-node-csv-worker"
+  ? new URL("./fixtures/" + name + "-1.18.0.txt", import.meta.url)
+  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const guide117 = name => name === "first-fastapi-worker" || name === "first-node-csv-worker"
   ? new URL("./fixtures/" + name + "-1.17.0.txt", import.meta.url)
   : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
@@ -215,6 +217,8 @@ test("verify the current worker source separately from older pinned installs", t
   cpSync(guide116("first-node-csv-worker"), file);
   assert.notEqual(run().status, 0);
   cpSync(guide115("first-node-csv-worker"), file);
+  assert.notEqual(run().status, 0);
+  cpSync(guide118("first-node-csv-worker"), file);
   assert.notEqual(run().status, 0);
 });
 
