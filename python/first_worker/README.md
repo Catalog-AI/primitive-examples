@@ -82,6 +82,16 @@ the calculation. If the reply is lost, GET the saved path as the same owner.
 Match `revision` and `inputSha256` to the approval. Never approve again
 just to recover the reply.
 
+### Already have the approved invoices on your server?
+
+Keep your routes and
+[use the existing-handler example](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/f2816d81b458e6a8aca7b6f973d2129679368940/README.md#already-have-the-invoices-on-your-server).
+With the unchanged 0.0.3 package named `report_jobs`, review and save only
+`handoff.py` from that commit alongside the package. Verify its SHA-256
+(`59c592967229c94d925d936fa2992ad33244dd7b9ed9777a66533d7c9012806a`).
+Use the same queue and original approved snapshot. Run `test_handoff.py`
+inside the starter only. It imports the starter's demo app.
+
 ## Run your own function
 
 Use this path for a single trusted batch that returns named integer totals.
