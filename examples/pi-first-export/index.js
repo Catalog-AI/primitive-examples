@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { pipeline } from "node:stream/promises";
 import { promisify } from "node:util";
-import { checkJobInput } from "../check-job-input.mjs";
+import { checkJobInput, workerRuntimeError } from "../check-job-input.mjs";
 
 const run = promisify(execFile);
 const cli = fileURLToPath(new URL("../first-worker.mjs", import.meta.url));
@@ -23,9 +23,10 @@ export default function firstExport(pi) {
       if (ctx.isProjectTrusted?.() !== true) {
         return ctx.ui.notify("Use a private project you trust in Pi.", "warning");
       }
-      const [major, minor] = process.versions.node.split(".").map(Number);
-      if (major !== 24 || minor < 20 || process.versions.bun || process.getBuiltinModule("node:sea").isSea()) {
-        return ctx.ui.notify("Run the npm version of Pi on Node 24.20+ (24.x).", "error");
+      // Keep this extension on Node 24 and check the generator's minimum before prompting.
+      if (!process.versions.node.startsWith("24.") || workerRuntimeError() ||
+          process.versions.bun || process.getBuiltinModule("node:sea").isSea()) {
+        return ctx.ui.notify("Run the npm version of Pi on Node 24.24.0+ (24.x).", "error");
       }
 
       const { cwd, signal } = ctx;
