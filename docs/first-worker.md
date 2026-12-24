@@ -13,7 +13,7 @@ Keep quick work in the request. If a calculation blocks the event loop and can s
 | Existing web app on Render | [Save one invoice on a private service](../examples/invoice-job/render/README.md). Use a paid disk and a second request to check the result after a restart. |
 | Docker Compose on one machine | [Put the queue on its own volume](../examples/invoice-job/compose/README.md). Replace the worker with a job pending and [read the saved invoice over HTTP](../examples/invoice-job/compose/HTTP.md). |
 | Python and SQLite | [Run a forecast without installing packages](#try-a-python-worker). Check that a second pickup skips the saved result. |
-| Django Tasks with a private disk | [See why `enqueue()` can still block the request](../python/django_invoice/request.md). [Run the Django example](../python/django_invoice/README.md) in a fresh folder. [Add the backend beside `manage.py`](../python/django_invoice/README.md#connect-an-existing-development-project) to submit a task after commit. |
+| Django Tasks with a private disk | [See why `enqueue()` can still block the request](../python/django_invoice/request.md). [Run the request test from a ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/django-request-434a48f0). [Add the backend beside `manage.py`](../python/django_invoice/README.md#connect-an-existing-development-project) to submit a task after commit. |
 | A FastAPI app on one machine | [Run your own Python function](../python/first_worker/README.md#run-your-own-function) or [try a forecast](../python/first_worker/README.md#start-from-one-verified-wheel). Stop FastAPI after the 202 and read the result at the same URL after restart. |
 | A FastAPI app with sign-in and more than one owner | [Add the authenticated report router](../python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app). Replace its sample policy with your own owner and approval checks. Two customers can use the same ID and get different results. |
 | A serverless route and a long, self-contained TypeScript calculation | [Try a stock forecast](../examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app) or finish your own calculation locally. Then [stage and compare a standalone job](#take-the-finished-calculation-to-a-serverless-app). [Check the hosted limits](#choose-where-the-job-runs). With approval, [run a free export](hosted-export.md#try-the-export-without-cloning-the-repo) and verify the file after a retry. |
@@ -32,7 +32,7 @@ Did you start with first-worker 0.6.x? Finish those requests on patched Node 24 
 Try an editable TypeScript worker that totals three invoices in cents. In a real app, keep a sum this small inline. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. No checkout, account, API key or web server is needed. If you already have the example from 0.8.0 or later, keep its files and skip setup. Otherwise start in a private folder without `invoice-worker/`. npm downloads the CLI on first use.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.15.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.15.1 --init --example &&
 cd invoice-worker
 ```
 
@@ -83,7 +83,7 @@ If your team generates clients, [try the invoice OpenAPI contract](../examples/i
 Stay in `invoice-worker/`. The route tests leave this queue untouched. Keep any serving worker stopped during manual pickup. Check the input without running the function. Expect `"ok":true` for `[50, 75, 125]`. This checks JSON and number precision. For example, `[-1]` is valid JSON but the report rejects negative amounts.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.15.0 --check-input < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.15.1 --check-input < sample.json
 ```
 
 Review `report.mts` and `first-job/job.json`. Preview executes the function with your normal Node permissions and saves nothing to the queue.
@@ -163,7 +163,7 @@ Run setup once from the app package. Choose npm or pnpm. If `first-job/` exists,
 **npm 11**
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.15.0 --init --from './src/report.ts#buildReport'
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.15.1 --init --from './src/report.ts#buildReport'
 ```
 
 **pnpm**
@@ -171,7 +171,7 @@ npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@
 Change to the package containing `src/report.ts` and `sample.json`, for example `cd apps/web`. Check `pwd`. With pnpm 10.34.10 and 11.29.1, `dlx` rejects `--filter`. Running from the workspace root can select an unrelated file with the same name.
 
 ```sh
-pnpm --config.ignore-scripts=true dlx @primitivesystemsdev/first-worker@0.15.0 --init --from './src/report.ts#buildReport'
+pnpm --config.ignore-scripts=true dlx @primitivesystemsdev/first-worker@0.15.1 --init --from './src/report.ts#buildReport'
 ```
 
 After setup succeeds, check the entry and export in `first-job/job.json`. Review the code and dependencies. Get permission to run their top-level code in the worker environment.
@@ -236,23 +236,25 @@ Use a named export from one self-contained `.ts` file and a [small JSON object](
 
 Stage the job in Bash or Zsh with npm 11. The calculation runs in the comparison step.
 
+The hosted limit of 256 KiB includes the `{"input":…}` wrapper. Starting in 0.15.1, `--stage-job` checks the serialized request before writing any files. If it is too large, save a smaller sample under a new ID. Keep the original bytes for the original request.
+
 ```sh
 umask 077
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/bring-job.XXXXXXXX") &&
 stage="$scratch/review" &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.15.0 --stage-job sample-1 measure "$stage" < sample.json &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.15.1 --stage-job sample-1 measure "$stage" < sample.json &&
 cat "$stage/jobs/"*
 ```
 
 **Stop and read all three files.** Staging doesn't check your source for imports, secrets, network calls or file access. The next command runs the code with your normal permissions. Continue in the same terminal only if you trust all of it.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.15.0 --compare-job "$stage" < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.15.1 --compare-job "$stage" < sample.json
 ```
 
 Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. Stop on any error. The comparison has a 30-second limit, so start a long calculation with a smaller synthetic input and finish that request locally first.
 
-Next, [check the bundle offline](../examples/bring-a-job/README.md#check-the-bundle) in the same terminal. Without a checkout, replace `node "$bring/check-preview.mjs"` in its last command with `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.15.0 --check-preview`.
+Next, [check the bundle offline](../examples/bring-a-job/README.md#check-the-bundle) in the same terminal. Without a checkout, replace `node "$bring/check-preview.mjs"` in its last command with `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.15.1 --check-preview`.
 
 A match covers this input on your machine. A hosted job starts with a new request and never reads your SQLite queue. You can [test the server-side handoff](../examples/bring-a-job/README.md#did-the-deployed-calculation-match) with simulated responses first. Before you [connect the app](../examples/bring-a-job/README.md#connect-the-app), check four things.
 
@@ -374,7 +376,7 @@ If `first-job-v2` exists, choose an unused label and change it on every line. St
 With pnpm, stay in the app package and replace `npx --workspaces=false --ignore-scripts --yes` on the first line with `pnpm --config.ignore-scripts=true dlx`.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.15.0 --init --from ./src/report.ts#buildReport --name v2
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.15.1 --init --from ./src/report.ts#buildReport --name v2
 ```
 
 Review the new entry and dependencies. With permission to run their top-level code, check the new worker.
@@ -405,7 +407,7 @@ After an edit, a `first-job` created with 0.4.0 or later rejects new IDs with `N
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Review the [command](../examples/first-worker.mjs) and [worker](../examples/worker-crash.mjs) first.
 
 ```sh
-npx --ignore-scripts --yes @primitivesystemsdev/first-worker@0.15.0
+npx --ignore-scripts --yes @primitivesystemsdev/first-worker@0.15.1
 ```
 
 npm downloads the package on first use. The worker runs offline with temporary SQLite files and needs no account or API key. On a restricted runner, set `TMPDIR` (`TEMP` on Windows) to a writable local directory before starting npm. The exercise never submits a job or changes the app.
@@ -516,7 +518,7 @@ Using Pi? [Load the extension for one session](../examples/pi-first-export/READM
 For the local starter use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Start in a private working directory that has no `first-export` entry. Read the [worker](../examples/first-export/worker.mjs) and [tests](../examples/first-export/worker.test.mjs) before running it.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.15.0 --init &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.15.1 --init &&
 cd first-export &&
 node --test worker.test.mjs &&
 node worker.mjs request november 2026-11 &&
@@ -610,7 +612,7 @@ A [Primitive Systems job](https://primitivesystems.dev/docs) can run a bounded T
 Using Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11 in Bash or Zsh, check the original JSON bytes before a parser can round this synthetic ID.
 
 ```sh
-printf '%s' '{"orderId":9007199254740993}' | npx --ignore-scripts --yes @primitivesystemsdev/first-worker@0.15.0 --check-input
+printf '%s' '{"orderId":9007199254740993}' | npx --ignore-scripts --yes @primitivesystemsdev/first-worker@0.15.1 --check-input
 ```
 
 Expect exit 1. If your schema accepts string IDs, quote the digits and try again. Exit 0 reports byte counts. From a checkout, pipe the same input to `node examples/first-worker.mjs --check-input`. This command uses the [job input checker](check-job-input.md) and also flags integers outside JavaScript's safe range, even if they round-trip. It accepts one synthetic value on stdin and never saves or submits it.

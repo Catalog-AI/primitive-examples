@@ -94,8 +94,7 @@ After the check passes, open a new session in your project and ask this.
 
 [See when the view returns](../python/django_invoice/request.md) with each backend. Try a rollback, discard a reply
 and read the original receipt before considering another submission.
-The [downloadable project](../python/django_invoice/README.md#start-from-an-empty-folder)
-also runs without a coding assistant.
+[Download the request test](https://github.com/primitivesystemsdev/examples/releases/tag/django-request-434a48f0) to run both backends without a checkout or coding assistant.
 
 ## Try a first FastAPI worker
 
