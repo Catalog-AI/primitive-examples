@@ -2,6 +2,9 @@
 
 If your web host discards local files between requests, keep the SQLite queue off that host. Start on the machine where a trusted `first-job/` request succeeded. Stage a standalone job and check its answer against the saved result before considering a paid run.
 
+Starting with Django instead? [Compare an invoice match with the saved Django task](../django-match/README.md)
+using the same local replay and bundle checks.
+
 ## Try it locally
 
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x. In Bash or Zsh, start at the root of this checkout. Keep the same shell and stop on any error. The comparison needs no packages or account.
