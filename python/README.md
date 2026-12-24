@@ -10,6 +10,8 @@ Checking the first export? [Compare delivery time with a deadline in Jupyter](#d
 
 Already have a Python app? In the `python/` directory of this checkout, [run a forecast across process exits without an HTTP server](first_worker/PROJECT.md#run-the-worker-without-http). The caller and worker use only the standard library.
 
+Using Streamlit? [Show the finished FastAPI forecast](first_worker/README.md#give-a-dashboard-the-result-without-the-queue) after the API and worker have both stopped. The viewer only needs one JSON file.
+
 Using asyncio? [Check what was saved after cancelling an await](async-stock.md) and finish the forecast in a separate process.
 
 Using Nushell? [Find a missing forecast in two overlapping exports](nushell_receipts/README.md) from the local SQLite worker.
