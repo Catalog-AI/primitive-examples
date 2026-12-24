@@ -9,7 +9,11 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkStdinSample, workerRuntimeError } from "./check-job-input.mjs";
 
+const hostedGuide = "https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#try-the-export-without-cloning-the-repo";
 const usage = `Usage: primitive-first-worker [--json | --check-input | --init [--example | --from ./file.ts#exportName [--name LABEL]] | --run-free-sample | --help]
+
+A local queue needs one private disk that survives restarts, shared by the app
+and worker. A serverless app's disk is disposable and can lose the queue.
 
 Stops a local worker after it saves a CSV, retries it with the same request ID,
 then repeats the exercise with a changed ID.
@@ -30,13 +34,22 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           Request a job from Node with first-job/client.mjs.
           On macOS or Linux, keep picking up requests in the foreground
           with node first-job/worker.mjs serve after reviewing your code.
+          Each call stops at 30 seconds by default, including startup.
+          For a 15-minute job, allow time for startup with --timeout-ms 1200000.
+          Ctrl-C stops new pickups. An active call keeps its limit.
+          After the first save, node first-job/worker.mjs summary prints counts only.
+          Use pending for IDs or status ID for one request.
           Append --name v2 to create a separate first-job-v2 directory.
           Use 1-32 lowercase letters, digits or hyphens. Start with a letter or digit.
   --help  Print this help without running anything
 
   --run-free-sample
+          Optional way to evaluate managed execution without a persistent host.
           Start a real job on primitivesystems.dev with 200 synthetic rows.
-          Get explicit approval before using the shared, limited capacity.
+          This fixed export does not upload, run or test your code.
+          It needs network access. Get explicit approval before using the
+          shared, limited capacity. Read this first.
+          ${hostedGuide}
           Progress goes to an interactive terminal on stderr. The result is JSON on stdout.
           The client requests cleanup when it has a trial token.
           Every other option stays offline.
@@ -106,8 +119,11 @@ async function writeFunction(root, spec, directory, readme) {
 async function installFunction(spec, directory) {
   const hint = await writeFunction(process.cwd(), spec, directory, functionGuide(directory));
   console.log(`Created ${directory}. Review job.json and your code before running preview or work-next.${hint}
-Use a private directory and a small, synthetic input. Use a new ID throughout
-if the input changes. Run these commands together from this directory.
+Keep the app and ${directory} on one private disk that survives restarts.
+A serverless app's disk is disposable and can lose the queue.
+
+Use a small, synthetic input. Use a new ID throughout if the input changes.
+Run these commands together from this directory.
 
   node ${directory}/worker.mjs request demo-1 < sample.json &&
   node ${directory}/worker.mjs work-next --id demo-1 &&
@@ -117,7 +133,17 @@ if the input changes. Run these commands together from this directory.
 For an optional preview that runs your function without saving, see ${directory}/README.md.
 That guide also shows how to queue and read a result from Node.
 To keep working on macOS or Linux, run node ${directory}/worker.mjs serve
-from this directory. The default time limit is 30 seconds per call.`);
+from this directory. The default time limit is 30 seconds per call.
+For a 15-minute calculation, add --timeout-ms 1200000 for a 20-minute limit.
+Ctrl-C stops new pickups. An active call can finish within its limit.
+
+After saving, use node ${directory}/worker.mjs summary to count pending and
+completed jobs. If you lost the receipt, repeat the original request with
+the same ID and input bytes. See ${directory}/README.md for recovery steps.
+
+No persistent host? One optional sample shows managed execution. It needs
+network access and permission, and runs only a fixed synthetic export.
+${hostedGuide}`);
 }
 
 // Use a .mts entry even inside a CommonJS project. Keep the example independent
@@ -153,6 +179,8 @@ export function buildReport(cents: number[]) {
   for (const [name, data] of route) writeFileSync(join(root, name), data, create);
   await writeFunction(root, "./report.mts#buildReport", "first-job", readme);
   console.log(`Created invoice-worker without running the report or saving any requests.
+Keep it on one private disk that survives restarts. A serverless app's disk
+is disposable and can lose the queue.
 
   cd invoice-worker
 
@@ -174,6 +202,8 @@ This test uses a private copy. Run it before editing the report.
 
   node --test route.test.mjs
 
+After saving, run node first-job/worker.mjs summary to count pending and completed jobs.
+See first-job/README.md for time limits and how to stop the worker.
 To edit report.mts, finish pending work first. After editing, rerun this
 installer here with --init --from ./report.mts#buildReport --name v2.
 Use first-job-v2 for the new code. See first-job/README.md for details.`);
@@ -278,8 +308,15 @@ if ((!custom && !example && args.length > 1) || (args.length === 1 && !["--json"
 The worker stopped after saving and before acknowledging, so it was retried.
 Reusing the original request ID let the database reject a second write.
 
+A local queue needs one private disk that survives restarts, shared by the app
+and worker. A serverless app's disk is disposable and can lose the queue.
 Keep a workload local if a worker you already run meets its deadline.
 To keep a runnable SQLite worker, run this command again with --init.
+
+No persistent host? The optional --run-free-sample runs a fixed 200-row
+export on Primitive. It needs network access and explicit approval.
+Read --help before using shared capacity.
+
 See ${guide}`);
     }
   } catch (error) {

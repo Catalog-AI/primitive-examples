@@ -405,6 +405,22 @@ test("request rejects bad input and IDs without saving a job", (t) => {
   printed(job(app, ["work-next"]), { status: "idle" });
 });
 
+test("work-next fails when a helper exits cleanly instead of returning a result", (t) => {
+  const { app, entry } = makeApp(t);
+  writeFileSync(entry, "export function buildReport(rows: number[]) { if (!rows.length) process.exit(0); return rows.length; }");
+  passed(init(app));
+  passed(job(app, ["request", "demo-1"], "[]"));
+  const stopped = job(app, ["work-next"]);
+  failed(stopped);
+  assert.equal(stopped.stdout, "");
+  assert.match(stopped.stderr, /status demo-1/);
+  assertPending(app);
+
+  passed(job(app, ["request", "demo-2"], "[8]"));
+  printed(job(app, ["work-next", "--id", "demo-2"]), { id: "demo-2", status: "succeeded", bytes: 1 });
+  assert.equal(passed(job(app, ["result", "demo-2"])).stdout, "1\n");
+});
+
 test("a throw leaves the request pending and available to the next worker", (t) => {
   const { app, marker } = makeApp(t);
   passed(init(app));

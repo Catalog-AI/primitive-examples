@@ -181,23 +181,25 @@ async function run(args) {
   const action = args[0];
   const next = action === "work-next";
   const pending = action === "pending";
+  const summary = action === "summary";
   // requestJobChecked uses this action. It saves exactly like request, but reports
   // a mismatch as JSON with exit code 0 so the client never has to read stderr.
   const checked = action === "request-checked";
   const request = checked || action === "request";
   const id = args[next || pending ? 2 : 1];
-  const withoutId = args.length === 1 && (next || pending);
+  const withoutId = args.length === 1 && (next || pending || summary);
   const withId = next || pending ? args.length === 3 && args[1] === (next ? "--id" : "--after") :
     args.length === 2 && (request || action === "status" || action === "result");
   if (!withoutId && !(withId && safeId.test(id))) {
-    throw new Problem("Use preview < sample.json (runs your code), work-next [--id ID], pending [--after ID], request ID < sample.json, status ID, result ID or serve [--timeout-ms N].");
+    throw new Problem("Use preview < sample.json (runs your code), work-next [--id ID], pending [--after ID], summary, request ID < sample.json, status ID, result ID or serve [--timeout-ms N].");
   }
-  const config = readConfig();
+  const config = summary ? null : readConfig();
   const binding = JSON.stringify(config);
   const input = request ? await readInput(action) : null;
-  const readOnly = action === "status" || action === "result" || pending;
+  const readOnly = action === "status" || action === "result" || pending || summary;
   const path = join(import.meta.dirname, "requests.sqlite");
-  if (pending && !statSync(path, { throwIfNoEntry: false })) {
+  if ((pending || summary) && !statSync(path, { throwIfNoEntry: false })) {
+    if (summary) throw new Problem("No queue exists for this worker. Save a request first.");
     if (id) throw new Problem("No saved request has this ID.");
     return { ids: [], more: false };
   }
@@ -210,6 +212,16 @@ async function run(args) {
       id TEXT PRIMARY KEY NOT NULL, binding TEXT NOT NULL, input TEXT NOT NULL,
       result TEXT, sha256 TEXT, CHECK ((result IS NULL) = (sha256 IS NULL))
     ) STRICT`);
+    if (summary) {
+      // Count one snapshot. Every row must have either both result fields or neither.
+      const totals = db.prepare(`SELECT
+        count(*) FILTER (WHERE result IS NULL AND sha256 IS NULL) AS pending,
+        count(*) FILTER (WHERE result IS NOT NULL AND sha256 IS NOT NULL) AS completed
+        FROM requests WHERE id IS NOT NULL AND binding IS NOT NULL AND input IS NOT NULL
+        HAVING pending + completed = (SELECT count(*) FROM requests)`).get();
+      if (!totals) throw new Problem("Inconsistent queue. No counts are available.");
+      return totals;
+    }
     if (pending) {
       // Rows are never deleted, so a completed ID still marks its place in the queue.
       const after = id ? db.prepare("SELECT rowid FROM requests WHERE id = ?").get(id) : { rowid: 0 };
@@ -243,12 +255,22 @@ async function run(args) {
       if (!row) return { status: "idle" };
       // No write lock during calculation. A crash leaves the request pending.
       // Workers can race, so use this only for repeatable calculations.
+      // A CLI helper can call process.exit(0) instead of returning a value.
+      const earlyExit = (code) => {
+        if (code !== 0) return;
+        process.exitCode = 1;
+        const error = new Problem("The job exited before returning a result.");
+        writeSync(2, explain(error, row.id).message + "\n");
+      };
+      process.once("exit", earlyExit);
       let result;
       try {
         if (row.binding !== binding) throw new Problem("The saved job definition changed.");
         result = await calculate(config, row.input);
       } catch (error) {
         throw explain(error, row.id);
+      } finally {
+        process.off("exit", earlyExit);
       }
       db.prepare("UPDATE requests SET result = ?, sha256 = ? WHERE id = ? AND result IS NULL")
         .run(result, digest(result), row.id);

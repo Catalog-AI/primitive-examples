@@ -14,6 +14,7 @@ const usage = `Usage:
   node worker.mjs work ID             Build the CSV and save it
   node worker.mjs work-next           Finish the oldest pending export
   node worker.mjs status ID           Print pending or succeeded as JSON
+  node worker.mjs summary             Print pending and completed counts as JSON
   node worker.mjs csv ID              Write the finished CSV to stdout
   node worker.mjs --help              Print this help
 
@@ -89,13 +90,23 @@ function run(command, id, month) {
   }
   const db = new DatabaseSync(file, {
     timeout: 5_000,
-    readOnly: command === "status" || command === "csv",
+    readOnly: command === "status" || command === "csv" || command === "summary",
   });
   try {
     if (command === "request") db.exec(`CREATE TABLE IF NOT EXISTS exports (
       id TEXT PRIMARY KEY, month TEXT NOT NULL,
       rows INTEGER, bytes INTEGER, sha256 TEXT, csv TEXT
     )`);
+    if (command === "summary") {
+      // Count one snapshot. A partial export must not look like a finished one.
+      const totals = db.prepare(`SELECT
+        count(*) FILTER (WHERE sha256 IS NULL AND csv IS NULL AND rows IS NULL AND bytes IS NULL) AS pending,
+        count(*) FILTER (WHERE sha256 IS NOT NULL AND csv IS NOT NULL AND rows IS NOT NULL AND bytes IS NOT NULL) AS completed
+        FROM exports WHERE id IS NOT NULL AND month IS NOT NULL
+        HAVING pending + completed = (SELECT count(*) FROM exports)`).get();
+      if (!totals) throw Error("Inconsistent queue.");
+      return JSON.stringify(totals) + "\n";
+    }
     if (command === "csv") return readCsv(db, id);
     if (command === "request") saveRequest(db, id, month);
     if (command === "work-next") {
@@ -112,7 +123,7 @@ function run(command, id, month) {
 function validArgs(args) {
   const [command, id, month] = args;
   if (command === "request") return args.length === 3 && idPattern.test(id) && monthPattern.test(month);
-  if (command === "work-next") return args.length === 1;
+  if (command === "work-next" || command === "summary") return args.length === 1;
   return ["work", "status", "csv"].includes(command) && args.length === 2 && idPattern.test(id);
 }
 
@@ -134,7 +145,9 @@ if (import.meta.main) {
     try {
       process.stdout.write(run(...args));
     } catch (error) {
-      console.error(`Failed: ${error.message}`);
+      console.error(args[0] === "summary"
+        ? "Failed: Cannot read the export queue. Check first-export.sqlite in this directory."
+        : `Failed: ${error.message}`);
       process.exitCode = 1;
     }
   }
