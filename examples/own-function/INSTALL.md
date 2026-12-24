@@ -43,12 +43,25 @@ your function.
 
 ## If a step fails
 
-If `request` cannot confirm the save, check the original queue first.
-Repeat it with the same `sample.json` only if saving the sample is still
-intended. An ID that already has different input keeps its original request.
-Use a new report ID for new input.
+If you lose the reply to `request`, do not repeat it. Open a terminal in the
+same app root and check the original request without saving anything.
 
-If `work` fails, inspect the function and input before retrying. To see which job IDs are still waiting, run
+```sh
+node report-worker/report-demo.mjs confirm
+```
+
+- If it is pending, run `work`. If it is finished, run `download`.
+- On a nonzero exit, stop. Check that this is the original app, that
+  `report-worker/first-job/` and its `requests.sqlite` were not moved or
+  replaced, and that `sample.json` is unchanged. Then run `confirm` again.
+
+A failed check does not prove that nothing was saved. Repeating `request` can
+create a new job in a missing or replacement queue. Do so only if you have
+ruled out an earlier save and still want to save the sample.
+
+`work` and `download` make the same check first and stop if it fails.
+If `work` fails after that check, inspect the function and input before
+retrying. To see which job IDs are still waiting, run
 
 ```sh
 node report-worker/first-job/worker.mjs pending

@@ -56,7 +56,7 @@
       "name": "report-worker",
       "type": "registry:item",
       "title": "Queue a TypeScript report from a Node route",
-      "description": "Add a local background worker to a Node.js app. Save a report in SQLite, finish it after the caller exits and download the result for one user. Requires Node 24.24+ on 24.x and an empty report-worker directory.",
+      "description": "Add a local background worker to a Node.js app. Save a TypeScript report request in SQLite, confirm it after a lost reply and download the result as the same user. Requires Node 24.24+ on 24.x and an empty report-worker directory.",
       "files": [
         {
           "path": "LICENSE",
