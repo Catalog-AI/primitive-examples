@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -176,6 +176,39 @@ test("first-job saves the original request without loading the function, then No
   assert.equal(readFileSync(join(dir, "worker.mjs"), "utf8"), replacement);
   assert.ok(!readdirSync(dir).includes("ran"));
   assert.deepEqual(readFileSync(join(dir, "requests.sqlite")), prior);
+});
+
+test("the unmodified sample completes as .mts under a CommonJS package", async t => {
+  const { cwd: parent, ctx, command, notices } = fixture(t, "first-job");
+  const cwd = join(parent, "pi-worker-trial");
+  mkdirSync(join(cwd, "src"), { recursive: true });
+  writeFileSync(join(parent, "package.json"), '{"type":"commonjs"}');
+  const sample = new URL("../own-function/", import.meta.url);
+  copyFileSync(new URL("src/report.ts", sample), join(cwd, "src", "report.mts"));
+  copyFileSync(new URL("sample.json", sample), join(cwd, "sample.json"));
+  ctx.cwd = cwd;
+
+  // The hint depends only on the entered path. This .ts file does not exist.
+  let prompt;
+  ctx.ui.input = async () => "./src/report.ts#buildReport";
+  ctx.ui.confirm = async (_, message) => { prompt = message; return false; };
+  await command("", ctx);
+  assert.match(prompt, /"commonjs", cancel and use an \.mts file/);
+  assert.deepEqual(readdirSync(cwd).sort(), ["sample.json", "src"]);
+
+  ctx.ui.input = async (_, example) => example;
+  ctx.ui.confirm = async (_, message) => { prompt = message; return true; };
+  await command("", ctx);
+  assert.ok(prompt.includes("./src/report.mts#buildReport"));
+  assert.doesNotMatch(prompt, /"commonjs", cancel and use an \.mts file/);
+  assert.deepEqual(notices, ["info"]);
+
+  const worker = (...args) => JSON.parse(execFileSync(process.execPath,
+    ["first-job/worker.mjs", ...args], { cwd, env: {}, timeout: 10000 }));
+  assert.equal(worker("work-next", "--id", "report-1").status, "succeeded");
+  assert.deepEqual(worker("result", "report-1"),
+    { region: "São Paulo", requests: 20, p95Ms: 260, overBudget: 2 });
+  assert.deepEqual(worker("summary"), { pending: 0, completed: 1 });
 });
 
 test("an interrupted readback directs the user to confirm without another save", async t => {
