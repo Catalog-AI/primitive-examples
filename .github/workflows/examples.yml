@@ -60,8 +60,13 @@ jobs:
           set -eu
           postgres_bin="$(find /usr/lib/postgresql -name initdb -type f | sort -V | tail -n 1)"
           test -x "$postgres_bin"
+          starter="$(mktemp -d "$RUNNER_TEMP/saas-starter.XXXXXXXX")"
+          revision="$(node --input-type=module -e 'import { revision } from "./proof-app.mjs"; console.log(revision)')"
+          git init --quiet "$starter"
+          git -C "$starter" fetch --no-tags --quiet --depth=1 https://github.com/nextjs/saas-starter.git "$revision"
+          git -C "$starter" checkout --quiet "$revision" -- lib/auth/session.ts lib/db
           npm ci --ignore-scripts --no-fund --no-audit
-          PATH="$(dirname "$postgres_bin"):$PATH" npm test
+          PATH="$(dirname "$postgres_bin"):$PATH" npm test -- "$starter"
       - name: Recover a lost response in a fresh Next.js app
         env:
           NEXT_TELEMETRY_DISABLED: "1"
