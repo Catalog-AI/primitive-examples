@@ -1,7 +1,7 @@
 // From the repository root, run node --test examples/invoice-openapi/check.mjs
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, renameSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -9,6 +9,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const spec = JSON.parse(readFileSync(new URL("./openapi.json", import.meta.url), "utf8"));
 const post = spec.paths["/invoices"].post;
+const confirmPath = "/invoices/requests/confirm";
+const confirmation = spec.paths[confirmPath].post;
 const get = spec.paths["/invoices/{id}"].get;
 const json = "application/json";
 const input = post.requestBody.content[json];
@@ -57,7 +59,7 @@ async function setup(t) {
   // Invoke the generated Web handler directly. No network request is made.
   const seen = new Set();
   async function call(path, init, owner, status, expected) {
-    const operation = init.method === "POST" ? post : get;
+    const operation = init.method === "POST" ? spec.paths[path].post : get;
     const response = await handleInvoiceRequest(new Request(`https://app.example${path}`, init), owner);
     const label = `${operation.operationId} ${status}`;
     assert.equal(response.status, status, label);
@@ -76,24 +78,27 @@ async function setup(t) {
     seen.add(label);
     return body;
   }
-  function submit(status, body = invoice, { owner = "alice", type = json, expected } = {}) {
-    return call("/invoices", {
+  const send = path => (status, body = invoice, { owner = "alice", type = json, expected } = {}) =>
+    call(path, {
       method: "POST", headers: { "content-type": type },
       body: typeof body === "string" ? body : JSON.stringify(body),
     }, owner, status, expected);
-  }
   const poll = (status, path, owner = "alice", expected) => call(path, { method: "GET" }, owner, status, expected);
-  return { app, worker, submit, poll, seen };
+  return { app, worker, submit: send("/invoices"), confirm: send(confirmPath), poll, seen };
 }
 
 test("follow the documented invoice through every declared response", async (t) => {
-  const { app, worker, submit, poll, seen } = await setup(t);
+  const { app, worker, submit, confirm, poll, seen } = await setup(t);
   assert.equal(post.operationId, "submitInvoice");
   assert.equal(post.requestBody.required, true);
   const link = post.responses[202].links.ReadInvoice;
   assert.equal(link.operationId, "getInvoice");
   assert.equal(get.operationId, link.operationId);
   assert.deepEqual(link.parameters, { id: "$request.body#/id" });
+  assert.equal(confirmation.operationId, "confirmInvoice");
+  assert.deepEqual(confirmation.requestBody, post.requestBody);
+  assert.deepEqual(confirmation.responses[200].links.ReadInvoice, link);
+  assert.deepEqual(confirmation.responses[200].headers, post.responses[202].headers);
   const [id] = get.parameters;
   assert.equal(id.in, "path");
   assert.equal(id.name, "id");
@@ -101,13 +106,25 @@ test("follow the documented invoice through every declared response", async (t) 
   assert.ok(accepts(id.schema, invoice.id));
   assert.ok(accepts(input.schema, invoice));
 
+  const queue = join(app, "first-job/requests.sqlite");
+  await confirm(503);
+  assert.equal(existsSync(queue), false, "A check must not create a queue");
   const { statusUrl } = await submit(202);
   assert.equal(statusUrl, `/invoices/${invoice.id}`);
+  const pending = readFileSync(queue);
+  await confirm(200, JSON.stringify(invoice, null, 2));
+  await confirm(503, invoice, { owner: "bob" });
+  await confirm(503, { ...invoice, id: "missing" });
+  await confirm(409, { ...invoice, cents: [...invoice.cents].reverse() });
+  assert.deepEqual(readFileSync(queue), pending);
   await poll(202, statusUrl);
   await poll(503, statusUrl, "bob");
   await poll(503, "/invoices/missing");
+  await poll(503, "/invoices/requests"); // Still a valid invoice ID.
   await submit(409, { ...invoice, cents: [...invoice.cents].reverse() });
   assert.equal(worker("work-next").status, "succeeded");
+  const done = { statusUrl, status: "succeeded" };
+  await confirm(200, invoice, { expected: done });
   await poll(200, statusUrl);
 
   // Simulate an unconfirmed save by hiding only the disposable app's job definition.
@@ -115,6 +132,7 @@ test("follow the documented invoice through every declared response", async (t) 
   renameSync(config, config + ".away");
   try {
     await submit(503);
+    await confirm(503);
   } finally {
     renameSync(config + ".away", config);
   }
@@ -129,17 +147,21 @@ test("follow the documented invoice through every declared response", async (t) 
   await submit(202, second, { owner: "bob" });
   assert.equal(worker("work-next").status, "succeeded");
   await submit(202, second, { owner: "bob" });
+  await confirm(200, second, { owner: "bob", expected: done });
+  await confirm(409, invoice, { owner: "bob" });
   await poll(200, statusUrl, "bob", { status: "succeeded", result: { count: 1, total: 7 } });
   await poll(200, statusUrl);
   assert.deepEqual(worker("pending").ids, []);
 
-  await submit(400, "{");
-  await submit(401, invoice, { owner: "" });
-  await submit(413, JSON.stringify(invoice).padEnd(16_385));
-  await submit(415, invoice, { type: "text/plain" });
+  for (const send of [submit, confirm]) {
+    await send(400, "{");
+    await send(401, invoice, { owner: "" });
+    await send(413, JSON.stringify(invoice).padEnd(16_385));
+    await send(415, invoice, { type: "text/plain" });
+  }
   await poll(401, statusUrl, "");
   await poll(404, "/invoices/Bad-ID");
-  const declared = [post, get].flatMap((op) =>
+  const declared = [post, confirmation, get].flatMap((op) =>
     Object.keys(op.responses).map((status) => `${op.operationId} ${status}`));
   assert.deepEqual([...seen].sort(), declared.sort());
 });

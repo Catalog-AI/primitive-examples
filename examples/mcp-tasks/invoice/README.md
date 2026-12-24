@@ -6,14 +6,18 @@ read from the [OpenAPI schema](../../invoice-openapi/openapi.json) to one tool.
 
 | OpenAPI | MCP |
 | --- | --- |
-| `getInvoice`, fixed to `GET /invoices/november` | `read_demo_invoice_status`, called with `{}` |
-| Valid `202` | `pending` |
-| Valid `200` | `succeeded`, without the count or total |
-| Other route replies | `isError` with `Invoice status unknown.` |
-| `submitInvoice` | No tool |
+| `confirmInvoice`, `POST /invoices/requests/confirm` | `read_demo_invoice_status`, called with `{}` |
+| Valid `200` | `pending` or `succeeded`, without amounts or a result |
+| Any other reply | `isError` with `Invoice status unknown.` |
+| `submitInvoice`, `getInvoice` | No tool |
 
-The server sets the synthetic owner, `demo-owner`. The assistant cannot choose
-an owner or invoice through this tool.
+This `POST` only reads. It compares the owner, ID and amounts with the saved
+job. `getInvoice` checks only the owner and ID, so it can report an older job
+that had different amounts.
+
+The server always checks the synthetic invoice `november` for `demo-owner`
+with amounts `[50, 75, 125]`. The assistant cannot change any of these
+through the tool.
 
 ## Run the check
 
@@ -25,14 +29,17 @@ npm ci --ignore-scripts --workspaces=false &&
 node --test invoice/status.test.ts
 ```
 
-Expect two passing tests. [They](status.test.ts) check the OpenAPI responses,
-then use real stdio clients to disconnect, reconnect, try another owner and send
-invalid input. Only installation needs the internet. No model or token is needed.
+Expect three passing tests. [They](status.test.ts) use real stdio clients. Two run
+the generated route to check reconnects, a missing invoice, another owner and an
+older job with different amounts. The third checks the OpenAPI operation and uses
+a stub route to send malformed replies. Only installation needs the internet. No
+model or token is needed.
 
 ## Try it with your own client
 
 Stay in `examples/mcp-tasks`. Start with a fresh checkout and generate the
-worker once. Stop if setup fails or the directory already exists.
+worker once. It must come from first-worker 0.12.0 or later. Stop if setup fails
+or the directory already exists.
 
 ```sh
 (cd invoice && node ../../first-worker.mjs --init --example)
@@ -42,8 +49,9 @@ Read the generated code in `invoice/invoice-worker/` before running it,
 especially `route.mjs` and `first-job/worker.mjs`. The MCP server loads that
 `route.mjs` from beside `status.ts`.
 
-Now submit the known invoice yourself. This calls the route in process, so
-nothing is sent to `demo.invalid`.
+Now submit the synthetic invoice yourself. Keep the amounts unchanged, or the
+tool will report unknown. This calls the route in process, so nothing is sent to
+`demo.invalid`.
 
 ```sh
 node --input-type=module <<'JS'
@@ -65,9 +73,8 @@ console.log("Confirmed /invoices/november");
 JS
 ```
 
-Continue only if it prints `Confirmed /invoices/november`. If the assertion
-shows `503`, wait before repeating the identical request. Stop on a `409` or
-if the second attempt also fails.
+If the submission reply is lost or you see `503`, check the same invoice with
+the tool below before trying another submission. Stop on `409`.
 
 Print the command and absolute argument for your local stdio client.
 
@@ -92,9 +99,21 @@ reads as pending.
 
 ## What the status tells you
 
-A `pending` status by itself does not authorize the worker to run. Confirm the
-`202` from your own POST before relying on a status. An earlier request could
-have saved a different amount under the same ID.
+`pending` and `succeeded` mean a saved job matches this owner, ID and exact
+amounts. Neither says who submitted it, and `pending` does not authorize the
+worker to run.
+
+An unknown reply can mean a missing job, different amounts under the same ID,
+an unreadable queue or an invalid response. Check the original input and
+queue, then call the tool again. Stop if the match is still uncertain.
+
+Repeating a submission can create work if the original never arrived. Only
+repeat it if you still want that exact job to run. A `202` acknowledges the
+job. On `409`, stop and check the input. A `503` leaves the save uncertain.
+
+Workers generated before 0.12.0 have no confirmation endpoint, so this tool
+reports unknown for them. Do not fall back to `getInvoice`, which cannot compare
+amounts.
 
 These limits apply only to this MCP tool. An assistant with shell access
 could still run the commands above.
@@ -102,7 +121,8 @@ could still run the commands above.
 ## Use it with real accounts
 
 Replace `demo-owner` with the account ID your server has verified, and pass it to
-the route on every read. Never accept it as a tool argument. A local stdio process
+the route on every read. Never accept it as a tool argument. Load the ID and
+amounts from your own record of that account's request. A local stdio process
 can serve one signed-in user. A shared server must authenticate each request
 and look up the owner each time, so an expired or switched login cannot keep
 reading the previous account's jobs.

@@ -6,14 +6,12 @@ import { z } from "zod";
 const route = new URL("./invoice-worker/route.mjs", import.meta.url);
 const { handleInvoiceRequest } = await import(route.href);
 
-// Only getInvoice. Validate both HTTP status and body before projecting the state.
-const pending = z.strictObject({ status: z.literal("pending") });
-const succeeded = z.strictObject({
-  status: z.literal("succeeded"),
-  result: z.strictObject({
-    count: z.int().min(1).max(1_000),
-    total: z.int().min(0).max(100_000_000_000),
-  }),
+// Only confirmInvoice, for one synthetic invoice. It matches the ID and amounts and saves nothing.
+const statusUrl = "/invoices/november";
+const invoice = JSON.stringify({ id: "november", cents: [50, 75, 125] });
+const confirmed = z.strictObject({
+  statusUrl: z.literal(statusUrl),
+  status: z.enum(["pending", "succeeded"]),
 });
 
 serveStdio(() => {
@@ -28,12 +26,15 @@ serveStdio(() => {
     },
     async () => {
       try {
-        // In-process GET. No network, URL arguments or caller-selected owner.
-        const request = new Request("http://demo.invalid/invoices/november");
+        // In-process, read-only POST. No network and nothing chosen by the caller.
+        const request = new Request("http://demo.invalid/invoices/requests/confirm", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: invoice,
+        });
         const response: Response = await handleInvoiceRequest(request, "demo-owner");
-        const schema = response.status === 202 ? pending : response.status === 200 ? succeeded : null;
-        if (schema) {
-          const { status } = schema.parse(await response.json());
+        if (response.status === 200 && response.headers.get("location") === statusUrl) {
+          const { status } = confirmed.parse(await response.json());
           return {
             content: [{ type: "text" as const, text: JSON.stringify({ status }) }],
             structuredContent: { status },

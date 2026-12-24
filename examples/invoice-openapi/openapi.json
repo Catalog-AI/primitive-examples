@@ -3,14 +3,14 @@
   "info": {
     "title": "Invoice worker for a Node API",
     "version": "0.8.0",
-    "description": "Local example for the unmodified first-worker 0.8.0 and 0.8.1 invoice route. Your server must authenticate both operations and supply the verified account ID to handleInvoiceRequest. Add your own security scheme before exposing this API. The API and worker share a private, persistent disk on one machine."
+    "description": "The read-only confirmation operation requires an invoice handler newer than first-worker 0.11.0. Your server must authenticate every operation and supply the verified account ID to handleInvoiceRequest. Add your own security scheme before exposing this API. The API and worker share a private, persistent disk on one machine."
   },
   "paths": {
     "/invoices": {
       "post": {
         "operationId": "submitInvoice",
         "summary": "Save an invoice job",
-        "description": "For a lost reply, repeat the same POST under the same account with the same ID and amounts in order. Only poll after a 202 confirms your input.",
+        "description": "This operation can create a job. After a lost reply, use confirmInvoice with the same account, ID and ordered amounts to check without saving again.",
         "requestBody": {
           "required": true,
           "description": "Up to 16,384 bytes of UTF-8 JSON. Send cents as plain integers without decimal points or exponents.",
@@ -42,54 +42,72 @@
               "ReadInvoice": {"operationId": "getInvoice", "parameters": {"id": "$request.body#/id"}}
             }
           },
-          "400": {
-            "description": "Malformed JSON, invalid fields or amounts outside the accepted number syntax. Nothing was saved.",
-            "headers": {"Cache-Control": {"$ref": "#/components/headers/NoStore"}},
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/InvalidInvoice"},
-                "example": {"error": "invalid_invoice"}
-              }
-            }
-          },
+          "400": {"$ref": "#/components/responses/InvalidInvoiceResponse"},
           "401": {"$ref": "#/components/responses/Unauthenticated"},
-          "409": {
-            "description": "The ID already has different amounts, ordering or a different job definition. Stop. The saved job is unchanged. Choose a new ID only for a new invoice.",
-            "headers": {"Cache-Control": {"$ref": "#/components/headers/NoStore"}},
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/InvoiceConflict"},
-                "example": {"error": "id_conflict"}
-              }
-            }
-          },
-          "413": {
-            "description": "The body is over 16,384 bytes. This request saved nothing.",
-            "headers": {"Cache-Control": {"$ref": "#/components/headers/NoStore"}},
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/InvoiceTooLarge"},
-                "example": {"error": "too_large"}
-              }
-            }
-          },
-          "415": {
-            "description": "Content-Type is not application/json. This request saved nothing.",
-            "headers": {"Cache-Control": {"$ref": "#/components/headers/NoStore"}},
-            "content": {
-              "application/json": {
-                "schema": {"$ref": "#/components/schemas/InvoiceJsonRequired"},
-                "example": {"error": "json_required"}
-              }
-            }
-          },
+          "409": {"$ref": "#/components/responses/InvoiceConflictResponse"},
+          "413": {"$ref": "#/components/responses/InvoiceTooLargeResponse"},
+          "415": {"$ref": "#/components/responses/InvoiceJsonRequiredResponse"},
           "503": {
-            "description": "The save is unconfirmed. Retry the identical POST as the same account. A 202 confirms it. Stop on 409. A GET cannot confirm the input.",
+            "description": "The save is unconfirmed. Use confirmInvoice to check without writing. Repeating the original submission can create a job if the first attempt never reached the queue.",
             "headers": {"Cache-Control": {"$ref": "#/components/headers/NoStore"}},
             "content": {
               "application/json": {
                 "schema": {"$ref": "#/components/schemas/InvoiceSaveUnknown"},
                 "example": {"error": "save_unknown"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/invoices/requests/confirm": {
+      "post": {
+        "operationId": "confirmInvoice",
+        "summary": "Check an invoice after a lost reply without submitting it again",
+        "description": "Use the same authenticated account, ID and amounts in order. This reads the original queue without saving a request, running a job or returning a result. A 200 confirms the input. Stop on 409 or 503.",
+        "requestBody": {
+          "required": true,
+          "description": "Up to 16,384 bytes of UTF-8 JSON. Send cents as plain integers without decimal points or exponents.",
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/InvoiceRequest"},
+              "example": {"id": "november", "cents": [50, 75, 125]}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The saved request matches. Check status and follow statusUrl to poll or fetch the result.",
+            "headers": {
+              "Cache-Control": {"$ref": "#/components/headers/NoStore"},
+              "Location": {
+                "description": "Same value as statusUrl.",
+                "required": true,
+                "schema": {"$ref": "#/components/schemas/StatusUrl"}
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/InvoiceConfirmed"},
+                "example": {"statusUrl": "/invoices/november", "status": "pending"}
+              }
+            },
+            "links": {
+              "ReadInvoice": {"operationId": "getInvoice", "parameters": {"id": "$request.body#/id"}}
+            }
+          },
+          "400": {"$ref": "#/components/responses/InvalidInvoiceResponse"},
+          "401": {"$ref": "#/components/responses/Unauthenticated"},
+          "409": {"$ref": "#/components/responses/InvoiceConflictResponse"},
+          "413": {"$ref": "#/components/responses/InvoiceTooLargeResponse"},
+          "415": {"$ref": "#/components/responses/InvoiceJsonRequiredResponse"},
+          "503": {
+            "description": "The request is missing for this account or cannot be verified. Check the original queue. Do not assume the submission failed.",
+            "headers": {"Cache-Control": {"$ref": "#/components/headers/NoStore"}},
+            "content": {
+              "application/json": {
+                "schema": {"$ref": "#/components/schemas/InvoiceStatusUnknown"},
+                "example": {"error": "status_unknown"}
               }
             }
           }
@@ -135,7 +153,7 @@
             }
           },
           "503": {
-            "description": "The job is missing, belongs to someone else or cannot be read. If the POST was confirmed, wait and GET again. Otherwise, repeat the POST first.",
+            "description": "The job is missing, belongs to someone else or cannot be read. After confirmation, wait and GET again. Otherwise check the original input with confirmInvoice.",
             "headers": {"Cache-Control": {"$ref": "#/components/headers/NoStore"}},
             "content": {
               "application/json": {
@@ -151,6 +169,46 @@
   "components": {
     "headers": {"NoStore": {"required": true, "schema": {"type": "string", "enum": ["no-store"]}}},
     "responses": {
+      "InvalidInvoiceResponse": {
+        "description": "Malformed JSON, invalid fields or amounts outside the accepted number syntax. Nothing was saved.",
+        "headers": {"Cache-Control": {"$ref": "#/components/headers/NoStore"}},
+        "content": {
+          "application/json": {
+            "schema": {"$ref": "#/components/schemas/InvalidInvoice"},
+            "example": {"error": "invalid_invoice"}
+          }
+        }
+      },
+      "InvoiceConflictResponse": {
+        "description": "The ID already has different amounts, ordering or a different job definition. Stop. The saved job is unchanged. Choose a new ID only for a new invoice.",
+        "headers": {"Cache-Control": {"$ref": "#/components/headers/NoStore"}},
+        "content": {
+          "application/json": {
+            "schema": {"$ref": "#/components/schemas/InvoiceConflict"},
+            "example": {"error": "id_conflict"}
+          }
+        }
+      },
+      "InvoiceTooLargeResponse": {
+        "description": "The body is over 16,384 bytes. This request saved nothing.",
+        "headers": {"Cache-Control": {"$ref": "#/components/headers/NoStore"}},
+        "content": {
+          "application/json": {
+            "schema": {"$ref": "#/components/schemas/InvoiceTooLarge"},
+            "example": {"error": "too_large"}
+          }
+        }
+      },
+      "InvoiceJsonRequiredResponse": {
+        "description": "Content-Type is not application/json. This request saved nothing.",
+        "headers": {"Cache-Control": {"$ref": "#/components/headers/NoStore"}},
+        "content": {
+          "application/json": {
+            "schema": {"$ref": "#/components/schemas/InvoiceJsonRequired"},
+            "example": {"error": "json_required"}
+          }
+        }
+      },
       "Unauthenticated": {
         "description": "No verified account. Sign in and repeat the request as the same account.",
         "headers": {"Cache-Control": {"$ref": "#/components/headers/NoStore"}},
@@ -188,6 +246,15 @@
         "type": "object",
         "required": ["statusUrl"],
         "properties": {"statusUrl": {"$ref": "#/components/schemas/StatusUrl"}},
+        "additionalProperties": false
+      },
+      "InvoiceConfirmed": {
+        "type": "object",
+        "required": ["statusUrl", "status"],
+        "properties": {
+          "statusUrl": {"$ref": "#/components/schemas/StatusUrl"},
+          "status": {"type": "string", "enum": ["pending", "succeeded"]}
+        },
         "additionalProperties": false
       },
       "InvoicePending": {
@@ -266,6 +333,12 @@
         "type": "object",
         "required": ["error"],
         "properties": {"error": {"type": "string", "enum": ["save_unknown"]}},
+        "additionalProperties": false
+      },
+      "InvoiceStatusUnknown": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {"error": {"type": "string", "enum": ["status_unknown"]}},
         "additionalProperties": false
       },
       "InvoiceNotFound": {
