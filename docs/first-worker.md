@@ -23,18 +23,18 @@ Did you start with first-worker 0.6.x? Finish those requests on patched Node 24 
 
 ## Start without a function
 
-Try an editable TypeScript worker that totals three invoices in cents. In a real app, keep a sum this small inline. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. No checkout, account, API key or web server is needed. If you already created the 0.8.0 or 0.8.1 example, keep its files and skip setup. Otherwise start in a private folder without `invoice-worker/`. npm downloads the CLI on first use.
+Try an editable TypeScript worker that totals three invoices in cents. In a real app, keep a sum this small inline. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. No checkout, account, API key or web server is needed. If you already have the example from 0.8.0 or later, keep its files and skip setup. Otherwise start in a private folder without `invoice-worker/`. npm downloads the CLI on first use.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.1 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.9.0 --init --example &&
 cd invoice-worker
 ```
 
-Stop if setup fails. Stay inside `invoice-worker/` for every step. A parent app can have a different `first-job/`.
+Stop if setup fails. Stay inside `invoice-worker/` for every step. A parent app can have a different `first-job/`. For your first job, skip to [Save an invoice request](#save-an-invoice-request).
 
 ### Recover a lost HTTP reply
 
-Review `report.mts`, [the route](../examples/invoice-job/route.mjs) and [its tests](../examples/invoice-job/route.test.mjs.template). Run this inside an unedited 0.8.0 or 0.8.1 example. If an older project lacks the route, keep it intact and generate the example in a different directory.
+Review `report.mts`, [the route](../examples/invoice-job/route.mjs) and [its tests](../examples/invoice-job/route.test.mjs.template). Run this inside an unedited example from 0.8.0 or later. If an older project lacks the route, keep it intact and generate the example in a different directory.
 
 ```sh
 node --test route.test.mjs
@@ -56,10 +56,10 @@ If your team generates clients, [try the invoice OpenAPI contract](../examples/i
 
 ### Save an invoice request
 
-The tests leave your queue untouched. To keep a request, stay in `invoice-worker/`. Check the input without running the function. Expect `"ok":true` for `[50, 75, 125]`. This checks JSON and number precision. For example, `[-1]` is valid JSON but the report rejects negative amounts.
+Stay in `invoice-worker/`. The route tests leave this queue untouched. Check the input without running the function. Expect `"ok":true` for `[50, 75, 125]`. This checks JSON and number precision. For example, `[-1]` is valid JSON but the report rejects negative amounts.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.1 --check-input < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.9.0 --check-input < sample.json
 ```
 
 Review `report.mts` and `first-job/job.json`. Preview executes the function with your normal Node permissions and saves nothing to the queue.
@@ -74,7 +74,13 @@ Expect `{"count":3,"total":250}`. Save the same input in SQLite. If you already 
 node first-job/worker.mjs request demo-1 < sample.json
 ```
 
-Stop if the request fails. Once you have a `pending` receipt for `demo-1`, close the terminal. In a new terminal inside `invoice-worker/`, run just that request. The worker calculates the report again.
+Stop if the request fails. After you get a `pending` receipt for `demo-1`, count the jobs without printing IDs. Skip both `summary` commands if you generated this worker before 0.9.0. Installing a newer CLI leaves existing workers unchanged.
+
+```sh
+node first-job/worker.mjs summary
+```
+
+If `demo-1` is the only request, expect `{"pending":1,"completed":0}`. Close the terminal. In a new terminal inside `invoice-worker/`, run just that request. The worker calculates the report again.
 
 ```sh
 node first-job/worker.mjs work-next --id demo-1 &&
@@ -83,6 +89,13 @@ node first-job/worker.mjs result demo-1
 ```
 
 Look for `succeeded`, 23 bytes and the same JSON as the preview. The receipt excludes the final newline. Finish pending work before editing the function. Follow `first-job/README.md` to call it from Node or set up a separate queue after an edit.
+
+Run `node first-job/worker.mjs summary` again after the job finishes. With only `demo-1`, expect `{"pending":0,"completed":1}`.
+
+- Pending includes running and interrupted jobs. Counts can't tell them apart.
+- Zero pending means every request saved in this queue has a result.
+- With no queue, `summary` fails instead of printing zeros. Any failure leaves the counts unknown.
+- Counts don't confirm a save. After a lost reply, repeat the request with the same ID and bytes.
 
 [Compare the saved `demo-1` result with a TypeScript SDK job](../examples/invoice-job/README.md) before deciding whether a longer calculation needs hosting.
 
@@ -118,16 +131,16 @@ For a fresh setup, choose one block and run both lines together. Follow this gui
 **npm 11**
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.1 --init --from ./src/report.ts#buildReport &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.9.0 --init --from ./src/report.ts#buildReport &&
 node first-job/worker.mjs request sample-1 < sample.json
 ```
 
 **pnpm** (tested with 10.34.10 and 11.29.1)
 
-In a workspace, first change to the package containing `src/report.ts` and `sample.json`, for example `cd apps/web`. These pnpm versions reject `--filter` with `dlx`, and the shell reads `sample.json` from your current directory.
+In a workspace, first change to the package containing `src/report.ts` and `sample.json`, for example `cd apps/web`. These pnpm versions reject `--filter` with `dlx`. If the workspace root has files with the same names, the command can succeed there using the wrong function and sample. Check `pwd` before you start.
 
 ```sh
-pnpm --config.ignore-scripts=true dlx @primitivesystemsdev/first-worker@0.8.1 --init --from './src/report.ts#buildReport' &&
+pnpm --config.ignore-scripts=true dlx @primitivesystemsdev/first-worker@0.9.0 --init --from './src/report.ts#buildReport' &&
 node first-job/worker.mjs request sample-1 < sample.json
 ```
 
@@ -148,6 +161,8 @@ node first-job/worker.mjs result sample-1
 ```
 
 If a calculation throws, check the ID in the error. For a function worker created with 0.2.1 or later, `node first-job/worker.mjs pending` lists up to 20 waiting IDs. With 0.3.0 or later, if `more` is true, run `node first-job/worker.mjs pending --after LAST_ID` with the last ID on the page. You can [run one later report by ID](../examples/first-job.md) while you investigate the oldest request. That earlier request keeps its place.
+
+If a helper calls `process.exit(0)` for empty input, a 0.9.0 worker fails and leaves the request pending. Older workers can exit 0 without a result. Return to the caller and have your exported function return the correct JSON, such as `[]`. Put the fix in [a new queue](#run-an-edited-or-second-function).
 
 For your own function, run the same commands from the trusted ESM package that owns the file. Change the path and export name, and supply a small synthetic `sample.json`. The function should take one JSON value and return plain JSON, up to 256 KiB each way. Node ignores `tsconfig.json` paths and needs file extensions in relative imports. [Check that Node can load the module](../examples/first-job.md#check-the-module-before-saving-a-request) before saving a request.
 
@@ -234,8 +249,10 @@ The maximum for `serve` is one hour per call. If the app can't share persistent 
 
 After editing `buildReport`, create a separate worker from the same directory in Bash or Zsh. For a second function, put it in its own file and change the path, export and sample below. Adding it to `report.ts` changes the entry that `first-job` checks.
 
+With pnpm, stay in the app package and replace `npx --workspaces=false --ignore-scripts --yes` on the first line with `pnpm --config.ignore-scripts=true dlx`.
+
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.1 --init --from ./src/report.ts#buildReport --name v2 &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.9.0 --init --from ./src/report.ts#buildReport --name v2 &&
 node first-job-v2/worker.mjs request sample-1 < sample.json &&
 node first-job-v2/worker.mjs work-next --id sample-1 &&
 node first-job-v2/worker.mjs status sample-1 &&
@@ -255,7 +272,7 @@ After an edit, a `first-job` created with 0.4.0 or later rejects new IDs with `N
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Review the [command](../examples/first-worker.mjs) and [worker](../examples/worker-crash.mjs) first.
 
 ```sh
-npx --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.1
+npx --ignore-scripts --yes @primitivesystemsdev/first-worker@0.9.0
 ```
 
 npm downloads the package on first use. The worker runs offline with temporary SQLite files and needs no account or API key. On a restricted runner, set `TMPDIR` (`TEMP` on Windows) to a writable local directory before starting npm. The exercise never submits a job or changes the app.
@@ -365,7 +382,7 @@ Using Pi? [Choose `/first-job` from the terminal’s slash menu](../examples/pi-
 For the local starter use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Start in a private working directory that has no `first-export` entry. Read the [worker](../examples/first-export/worker.mjs) and [tests](../examples/first-export/worker.test.mjs) before running it.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.1 --init &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.9.0 --init &&
 cd first-export &&
 node --test worker.test.mjs &&
 node worker.mjs request november 2026-11 &&
@@ -457,7 +474,7 @@ A [Primitive Systems job](https://primitivesystems.dev/docs) can run a bounded T
 Using Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11 in Bash or Zsh, check the original JSON bytes before a parser can round this synthetic ID.
 
 ```sh
-printf '%s' '{"orderId":9007199254740993}' | npx --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.1 --check-input
+printf '%s' '{"orderId":9007199254740993}' | npx --ignore-scripts --yes @primitivesystemsdev/first-worker@0.9.0 --check-input
 ```
 
 Expect exit 1. If your schema accepts string IDs, quote the digits and try again. Exit 0 reports byte counts. From a checkout, pipe the same input to `node examples/first-worker.mjs --check-input`. This command uses the [job input checker](check-job-input.md) and also flags integers outside JavaScript's safe range, even if they round-trip. It accepts one synthetic value on stdin and never saves or submits it.
