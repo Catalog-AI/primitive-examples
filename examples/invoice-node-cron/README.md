@@ -1,12 +1,13 @@
 # Recover a saved job after node-cron loses the reply
 
 A billing task asks a worker for October's invoice total. The scheduler
-exits before the caller gets a receipt. Should you submit the request again?
+exits before the caller gets a receipt. Was the request saved? Check with
+`confirm` and the original input before you do anything else.
 
 Run this with Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11.
-Run from `examples/invoice-node-cron/`. Installation fetches the two packages
-used to reproduce the lost reply, node-cron 4.6.0 and first-worker 0.8.1. The test runs locally with synthetic
-amounts and needs no account, server or credentials.
+Run from `examples/invoice-node-cron/`. Installation fetches node-cron 4.6.1
+and first-worker 0.19.2. The test runs locally with synthetic amounts and
+needs no account, server or credentials.
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund &&
@@ -22,45 +23,83 @@ jobs. The test removes its temporary directory when it finishes.
    Each calls `request` in a new Node process with a different month as its
    ID. SQLite saves both requests. The [test task](./submit.mjs.fixture)
    deliberately exits with code 42 before either reply gets back.
-2. The [caller](./recover.test.mjs) checks `pending`, then retries with
-   the same IDs and the same input. There are still just two jobs.
-3. A fresh process runs `work-next --id` for each month. Another reads
-   each saved `result`. One final pickup returns `idle`.
+2. The [caller](./recover.test.mjs) lists both pending IDs, then runs
+   `confirm` for each month with the original bytes. Both return `pending`.
+   Confirming saves nothing and runs no calculation.
+3. One more `confirm` changes an October amount and returns `conflict`.
+   The original bytes still match the saved request.
+4. A fresh process runs `work-next --id` for each month. Another reads
+   each saved `result`. The final `summary` shows two completed jobs and
+   none pending.
 
-On node-cron 4.6.0 a missing reply can leave a caller waiting. The
-`executeTimeout` here bounds that wait. An error or timeout doesn't tell
-you whether a request was saved, and it won't cancel a saved job.
+We reproduced the missing rejection in node-cron and [sent a fix](https://github.com/node-cron/node-cron/pull/654),
+merged as [`206c655`](https://github.com/node-cron/node-cron/commit/206c655d1f59c3329915332e8ed6bad7efa0d468).
+It rejects outstanding calls when the background process exits unexpectedly.
+node-cron 4.6.1 predates that commit, so a missing reply can still leave a
+caller waiting. The `executeTimeout` here bounds the wait at five seconds.
+An error or timeout doesn't tell you whether a request was saved, and it
+won't cancel a saved job.
 
 ## Try one handoff by hand
 
-From this directory, use a fresh private folder for the generated worker.
+In terminal 1, start from this directory and create a fresh private folder.
+If setup fails, stop.
 
 ```sh
 mkdir billing-demo && cd billing-demo &&
 node ../node_modules/@primitivesystemsdev/first-worker/examples/first-worker.mjs --init --example &&
-cd invoice-worker &&
+cd invoice-worker && pwd -P
+```
+
+Copy the printed path. Save October once. Then close terminal 1 and pretend you never saw the reply.
+
+```sh
 node first-job/worker.mjs request october < sample.json
 ```
 
-Continue only after `october` returns `pending`. Close the terminal. Open another in `billing-demo/invoice-worker` and retry.
+Open terminal 2. Substitute the printed path and confirm the same file.
 
 ```sh
-node first-job/worker.mjs request october < sample.json &&
-node first-job/worker.mjs pending &&
-node first-job/worker.mjs work-next --id october &&
-node first-job/worker.mjs result october &&
-node first-job/worker.mjs work-next
+cd '/PASTE/THE/PRINTED/PATH' &&
+node first-job/worker.mjs confirm october < sample.json
 ```
 
-The replay should show one pending ID. Expect a total of 250 and then
-`idle`. Stop on any failed request. A result fetched by ID alone could
-belong to older input.
+**Read `status` before the next command.**
+
+- `pending` means this exact input is saved. Continue below.
+- `succeeded` means the job already finished. Run only the `result` command.
+- `conflict` means the saved input or job definition differs. Stop here,
+  even though the command exits with code 0. Check the original request
+  before choosing a new ID for a separate job.
+- If the command fails, the save is still unknown. Leave `request` and
+  `work-next` alone. Restore the original queue if it's missing, then
+  confirm again. Check that queue before deciding to submit again.
+
+After `pending`, pick up October by name.
+
+```sh
+node first-job/worker.mjs work-next --id october &&
+node first-job/worker.mjs result october
+```
+
+Expect `{"count":3,"total":250}`.
+
+## Use it with your node-cron task
+
+Before calling `request`, save the job ID and exact input bytes privately. Scope
+each ID to an account, year and month, such as `acct42-2026-10`. If a call
+rejects or times out, pass those stored bytes to `confirm`. Rebuilding the
+JSON can change its whitespace and cause a conflict.
 
 Use one host with persistent private storage shared by the scheduler and
-worker. In an app, scope each ID to an owner, year and month. Reuse it
-only for the same input. Keep external side effects safe to repeat.
-The forced exit is for this test only. Wall-clock scheduling and recovery
-of a half-finished payment are outside this test.
+worker. Workers generated before 0.11.0 lack `confirm`, and updating the
+package leaves them unchanged. Finish their pending jobs with the original
+worker and generate a new one for new requests.
+
+Keep external side effects out of the calculation because a worker can
+repeat it after an interruption. The forced exit is for this test only.
+Wall-clock scheduling and recovery of a half-finished payment are outside
+this test.
 
 For a quick sum, call the function directly. Use this handoff when the
 caller needs to leave and another process will finish the work.

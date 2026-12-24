@@ -7,7 +7,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { createTask } from 'node-cron';
 
-test('recover both saved invoices after the scheduler stops replying', async (t) => {
+test('confirm both saved invoices after the scheduler stops replying', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'cron-invoices-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const installer = fileURLToPath(
@@ -21,6 +21,7 @@ test('recover both saved invoices after the scheduler stops replying', async (t)
   copyFileSync(new URL('submit.mjs.fixture', import.meta.url), entry);
 
   // Only the two manual calls enqueue work. Bound the wait for a missing reply.
+  // node-cron 4.6.1 predates the merged fix in node-cron/node-cron#654.
   const errors = [];
   const task = createTask('0 0 1 1 *', entry, {
     executeTimeout: 5000,
@@ -49,16 +50,27 @@ test('recover both saved invoices after the scheduler stops replying', async (t)
   const ids = ['october', 'november'];
   const input = readFileSync(join(cwd, 'sample.json'));
   assert.deepEqual(worker(['pending']), { ids, more: false });
+
+  // Confirm compares the original bytes without saving or running anything.
   for (const id of ids) {
-    const receipt = worker(['request', id], input);
-    assert.deepEqual(receipt, { id, status: 'pending' });
+    assert.deepEqual(worker(['confirm', id], input), { id, status: 'pending' });
   }
+
+  // Add one cent to the last amount. A conflict exits with code 0, so check status.
+  const changed = input.toString().replace(/\d+(?=\D*$)/, (cents) => String(Number(cents) + 1));
+  assert.equal(worker(['confirm', 'october'], changed).status, 'conflict');
+  assert.equal(worker(['confirm', 'october'], input).status, 'pending');
   assert.deepEqual(worker(['pending']), { ids, more: false });
+
   for (const id of ids) {
-    assert.equal(worker(['work-next', '--id', id]).status, 'succeeded');
+    const receipt = worker(['work-next', '--id', id]);
+    assert.equal(receipt.id, id);
+    assert.equal(receipt.status, 'succeeded');
+    assert.equal(worker(['confirm', id], input).status, 'succeeded');
     assert.deepEqual(worker(['result', id]), { count: 3, total: 250 });
   }
-  assert.deepEqual(worker(['work-next']), { status: 'idle' });
-  t.diagnostic('Daemon exited with code 42 as planned. Both retries reused the saved jobs.');
+  assert.deepEqual(worker(['summary']), { pending: 0, completed: 2 });
+  t.diagnostic('Daemon exited with code 42 as planned. Confirm matched both saved requests.');
+  t.diagnostic('A changed amount returned conflict. The saved October request still matched.');
   t.diagnostic('October and November each total 250. No pending jobs remain.');
 });
