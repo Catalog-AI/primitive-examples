@@ -1,0 +1,15 @@
+{
+  "name": "stock-year",
+  "timeoutSeconds": 1800,
+  "maxAttempts": 1,
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "seed": { "type": "integer", "minimum": 1, "maximum": 2147483646 },
+      "reserve": { "type": "integer", "minimum": 0, "maximum": 3650 },
+      "years": { "type": "integer", "minimum": 1, "maximum": 100000000 }
+    },
+    "required": ["seed", "reserve", "years"],
+    "additionalProperties": false
+  }
+}

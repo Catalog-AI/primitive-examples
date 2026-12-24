@@ -59,6 +59,7 @@ In a pnpm workspace, [start in the package that owns your function](docs/first-w
 | Starting point | Next step |
 | --- | --- |
 | TypeScript or JavaScript | [Wrap a pure function](docs/first-worker.md#save-and-finish-one-request) · [Submit it from your server](docs/first-worker.md#queue-it-from-your-server) · [Set a deadline for one report](docs/first-worker.md#run-a-15-minute-calculation) · [Keep the worker running](docs/first-worker.md#keep-the-worker-running-beside-your-app) |
+| Netlify Functions | [Save a forecast receipt in Blobs](examples/netlify-forecast/README.md) and check it after the function exits. Test the lost reply locally. |
 | Render | [Keep the invoice queue on a private service and recover it from your web app](examples/invoice-job/render/README.md) · Requires a paid service and disk |
 | Docker Compose | [Keep the queue when a worker container is replaced](examples/invoice-job/compose/README.md) · [Make an HTTP request and read it from a new container](examples/invoice-job/compose/HTTP.md) |
 | NestJS | [Finish one approved invoice from a standalone command](examples/invoice-nest/README.md) |
@@ -319,11 +320,11 @@ Using Factory Droid or sharing a skill across checkouts? [Pin the worker guide i
 | Keep your sign-in and run a report after FastAPI stops | [`first-fastapi-worker`](skills/first-fastapi-worker/SKILL.md) |
 | Check why Django’s `enqueue()` still blocks a view | [`first-django-worker`](skills/first-django-worker/SKILL.md) |
 
-Start in an empty private folder. You need Git, npm 11 and Node 24.24+ on 24.x. Read the [pinned guides](https://github.com/primitivesystemsdev/examples/tree/e468c1d48883b3864a82cbc10b29fec8a86ce637/skills) before downloading the installer and repository.
+Start in an empty private folder. You need Git, npm 11 and Node 24.24+ on 24.x. Read the [pinned guides](https://github.com/primitivesystemsdev/examples/tree/79c181cd83125861446784131e7aca853a30f7d7/skills) before downloading the installer and repository.
 
 ```sh
 skill=first-node-csv-worker
-rev=e468c1d48883b3864a82cbc10b29fec8a86ce637
+rev=79c181cd83125861446784131e7aca853a30f7d7
 npx --workspaces=false --ignore-scripts skills@1.12.2 add "primitivesystemsdev/examples@$rev" \
   --skill "$skill" --agent codex --copy --no-telemetry
 ```
