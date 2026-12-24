@@ -9,29 +9,31 @@ import { setTimeout as pause } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { SignJWT } from "jose";
 import { fixture, listen } from "./fixture.mjs";
-import { prepare, revision } from "./proof-app.mjs";
+import { prepare, revision, withCheckout } from "./proof-app.mjs";
 import { startPostgres } from "./proof-postgres.mjs";
 import { delivery } from "./proof-completions.mjs";
 
 assert(
   process.getuid?.() > 0 && ["linux", "darwin"].includes(process.platform),
 );
-if (process.argv[2] === "--both") {
-  for (const mode of [[], ["--monthly"]]) {
-    execFileSync(
-      process.execPath,
-      [process.argv[1], ...mode, ...process.argv.slice(3)],
-      { stdio: "inherit" },
-    );
-  }
-  process.exit(0);
-}
+const both = process.argv[2] === "--both";
 const monthly = process.argv[2] === "--monthly";
-const args = process.argv.slice(monthly ? 3 : 2);
+const args = process.argv.slice(both || monthly ? 3 : 2);
 assert(
   args.length <= 1,
   "Pass only an optional checkout of nextjs/saas-starter",
 );
+if (both) {
+  // Share one checkout. Each child checks every digest again in prepare().
+  await withCheckout(args[0], (checkout) => {
+    for (const mode of [[], ["--monthly"]]) {
+      execFileSync(process.execPath, [process.argv[1], ...mode, checkout], {
+        stdio: "inherit",
+      });
+    }
+  });
+  process.exit(0);
+}
 const read = (file) => readFile(new URL(file, import.meta.url), "utf8");
 const [guide, route] = await Promise.all([
   read("./README.md"),

@@ -2,8 +2,18 @@
 // Fetch exact bytes without installer or build scripts from the upstream checkout.
 import assert from "node:assert/strict";
 import { hash } from "node:crypto";
-import { mkdir, readFile, writeFile, cp, symlink } from "node:fs/promises";
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import timers from "node:timers/promises";
 
 export const revision = "6e33e58b1e553a41fe22e6b941a7229a002de361";
 const files = {
@@ -19,37 +29,80 @@ const files = {
     "5a710a65173f1c510ebe80d425fbaa0696bdc850f77be850e3bff22e5bcc5ebb",
 };
 
-// Give a stalled read one fresh deadline. Never retry a rejected source or digest.
+// Accept whole seconds up to one minute. Dates and longer waits fail promptly.
+function retryDelay(response) {
+  const value = response.headers.get("retry-after") ?? "";
+  if (/^\d+$/.test(value) && Number(value) <= 60) return Number(value) * 1000;
+}
+
+// Allow one retry per file, for a stalled read or a 429 with a short Retry-After.
+// Never retry a rejected source or digest.
 async function download(name) {
   const url = `https://raw.githubusercontent.com/nextjs/saas-starter/${revision}/${name}`;
+  let limited = false;
   for (let attempt = 0; attempt < 2; attempt++) {
     const signal = AbortSignal.timeout(20000);
+    let delay;
     try {
       const response = await fetch(url, { redirect: "error", signal });
-      assert.equal(response.status, 200, name);
       assert.ok(
         !response.redirected && response.url === url,
         `Unexpected source for ${name}`,
       );
-      return Buffer.from(await response.arrayBuffer());
+      if (attempt === 0 && response.status === 429)
+        delay = retryDelay(response);
+      if (delay === undefined) {
+        assert.equal(response.status, 200, name);
+        return Buffer.from(await response.arrayBuffer());
+      }
+      // Honor the wait even if discarding the body fails.
+      await response.body?.cancel().catch(() => {});
     } catch (error) {
       // Reading the body can reject with AbortError after the deadline fires.
       if (!signal.aborted || !["TimeoutError", "AbortError"].includes(error?.name))
         throw error;
     }
+    if (delay !== undefined) {
+      limited = true;
+      await timers.setTimeout(delay);
+    }
   }
-  throw new Error(`Timed out twice downloading ${name}`);
+  throw new Error(
+    limited
+      ? `Timed out downloading ${name} after a 429`
+      : `Timed out twice downloading ${name}`,
+  );
 }
 
-export async function prepare(app, checkout) {
+// Check each file before writing it, even when the parent already verified it.
+async function copyPinned(target, checkout) {
   for (const [name, digest] of Object.entries(files)) {
     const bytes = checkout
       ? await readFile(resolve(checkout, name))
       : await download(name);
     assert.equal(hash("sha256", bytes), digest, name);
-    await mkdir(dirname(join(app, name)), { recursive: true });
-    await writeFile(join(app, name), bytes, { flag: "wx" });
+    await mkdir(dirname(join(target, name)), { recursive: true });
+    await writeFile(join(target, name), bytes, { flag: "wx" });
   }
+}
+
+// Lend the caller a checkout. Only a directory created here is ever removed.
+export async function withCheckout(checkout, use) {
+  if (checkout !== undefined) {
+    assert.ok(checkout, "Expected a path to the starter");
+    return use(resolve(checkout));
+  }
+  const staged = await mkdtemp(join(tmpdir(), "saas-starter-"));
+  try {
+    await copyPinned(staged);
+    return await use(staged);
+  } finally {
+    await rm(staged, { recursive: true, force: true });
+  }
+}
+
+export async function prepare(app, checkout) {
+  await copyPinned(app, checkout);
   const source = import.meta.dirname;
   await cp(join(source, "app"), join(app, "app"), { recursive: true });
   await cp(join(source, "package.json"), join(app, "package.json"));
