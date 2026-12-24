@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { checkStdinSample, workerRuntimeError } from "./check-job-input.mjs";
 
 const hostedGuide = "https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#try-the-export-without-cloning-the-repo";
-const usage = `Usage: primitive-first-worker [--json | --check-input | --init [(--example | --forecast | --from ./file.ts#exportName [--name LABEL]) [--separate-state]] | --stage-job ... | --compare-job ... | --check-preview ... | --run-free-sample | --help]
+const usage = `Usage: primitive-first-worker [--json | --check-input | --size DEADLINE_MS MAX_SLOTS [--demo] | --init [(--example | --forecast | --from ./file.ts#exportName [--name LABEL]) [--separate-state]] | --stage-job ... | --compare-job ... | --check-preview ... | --run-free-sample | --help]
 
 A local queue needs one private disk that survives restarts, shared by the app
 and worker. A serverless app's disk is disposable and can lose the queue.
@@ -20,6 +20,10 @@ then repeats the exercise with a changed ID.
 Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
 
   --json  Print one JSON observation for CI
+  --size DEADLINE_MS MAX_SLOTS [--demo]
+          Replay a queue offline. Compare 1 through MAX_SLOTS (1-64) in JSON.
+          Pipe arrivalMs,runMs pairs, one per line, ordered by arrival, no header.
+          DEADLINE_MS (1-86400000) includes queue wait. Use --demo for six reports.
   --check-input
           Read one synthetic JSON value from stdin offline (262144 bytes max).
           Print only byte counts or a diagnostic. Never save or submit the sample.
@@ -409,6 +413,7 @@ const forecast = args.length === 2 && args[0] === "--init" && args[1] === "--for
 const named = args.length === 5 && args[3] === "--name" && /^[a-z0-9][a-z0-9-]{0,31}$/.test(args[4]);
 const custom = args[0] === "--init" && args[1] === "--from" &&
   (args.length === 3 || named) && !args[2].startsWith("-");
+const sizing = args[0] === "--size";
 const trial = trials.get(args[0]);
 const simple = !args.length || (args.length === 1 &&
   ["--json", "--check-input", "--init", "--run-free-sample", "--help"].includes(args[0]));
@@ -416,7 +421,7 @@ const simple = !args.length || (args.length === 1 &&
 const capped = args[0] === "--check-preview" && args.length === 6 && args[4] === "--max-credit-micro-usd";
 const validTrial = trial && (capped || args.length === trial.count + 1) &&
   args.slice(1, trial.count + 1).every(value => value && !value.startsWith("-"));
-if (!custom && !example && !forecast && (separate || (!simple && !validTrial))) {
+if (!custom && !example && !forecast && (separate || (!simple && !validTrial && !sizing))) {
   console.error(`Unexpected arguments. Run primitive-first-worker --help for examples.\n\n${usage.split("\n", 1)[0]}`);
   process.exitCode = 2;
 } else if (runtimeError && args[0] !== "--help") {
@@ -433,6 +438,14 @@ if (!custom && !example && !forecast && (separate || (!simple && !validTrial))) 
   const child = spawnSync(process.execPath, [file, ...args.slice(1)], { stdio: "inherit", env: {} });
   if (child.status === null) console.error("Could not complete the local job command.");
   process.exitCode = child.status ?? 1;
+} else if (sizing) {
+  const { runSizing } = await import("../worker-pilot/size.mjs");
+  try {
+    console.log(JSON.stringify(await runSizing(args.slice(1))));
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 2;
+  }
 } else if (args[0] === "--check-input") {
   try {
     const result = await checkStdinSample();

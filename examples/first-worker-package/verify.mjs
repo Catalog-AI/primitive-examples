@@ -22,6 +22,7 @@ const files = [
   cli, "examples/function-worker.mjs", "examples/own-function/serve.mjs", "examples/first-job.md",
   "examples/function-client.mjs", "examples/function-client.d.mts",
   "examples/check-job-input.mjs", "examples/worker-crash.mjs", "examples/hosted-export.mjs",
+  "worker-pilot/size.mjs", "worker-pilot/replay.mjs", "worker-pilot/scenarios.mjs",
   ...starter.map(name => "examples/first-export/" + name),
   ...route.map(name => "examples/invoice-job/" + name),
   ...bring.map(name => "examples/bring-a-job/" + name),
@@ -85,6 +86,13 @@ try {
     cwd: dir, env, timeout: 10000, input: '{"orderId":"9007199254740993"}',
   });
   assert.equal(JSON.parse(input).ok, true);
+  const sizing = JSON.parse(run(bin, "--size", "60000", "4", "--demo"));
+  assert.equal(sizing.firstOnTimeSlots, 3);
+  assert.deepEqual(sizing.comparisons.map(c => c.late), [5, 1, 0, 0]);
+  const measured = execFileSync(bin, ["--size", "3000", "2"], {
+    cwd: dir, env, timeout: 10000, input: "0,2000\n500,2000\n",
+  });
+  assert.equal(JSON.parse(measured).firstOnTimeSlots, 2);
   run(bin, "--init");
   for (const name of starter) {
     assert(readFileSync(join(dir, "first-export", name)).equals(

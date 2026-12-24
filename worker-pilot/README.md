@@ -4,6 +4,8 @@ Compare one recurring calculation on a repaired worker with the estimated cost a
 
 For one burst, the [batch calculator](https://primitivesystems.dev/tools/job-deadline) compares full-speed slots. Use this worksheet when retries, missing results, monthly costs or rollback could change the decision.
 
+Have arrival times and durations? [Replay the queue with different worker counts](../docs/how-many-background-workers.md) to see which requests miss their deadline and how long jobs wait.
+
 ## Check the peak before writing code
 
 From the examples checkout, open `worker-pilot/` and use Node 24.20 or later on the 24.x line. All commands here run offline with Node's built-in modules. No package installation, signup or credentials are needed. The links to the website are optional.
