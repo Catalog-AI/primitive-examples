@@ -6,6 +6,7 @@ This runs on one machine with Python 3.11+ and SQLite. No account, hosted job or
 
 **First FastAPI worker?** [Build an editable project with your coding agent](../../skills/first-fastapi-worker/SKILL.md) or [try the CLI with uvx](#try-it-from-github-with-uv). You can stop the API, inspect the saved request and finish it from a second terminal without cloning this repository.
 
+- **Have a calculation to run?** [Create a worker for your own function](#run-your-own-function). Edit one file before approving a batch.
 - **Already have a Python app?** [Run the worker without an HTTP server](PROJECT.md#run-the-worker-without-http) using just Python and SQLite from this checkout.
 - **[Download one wheel](#start-from-one-verified-wheel)** to create the project offline without Git or uv.
 - **Have your own forecast?** [Replace the calculation and recover a lost reply](own-forecast.md). Compare the saved result with a known answer.
@@ -14,6 +15,38 @@ This runs on one machine with Python 3.11+ and SQLite. No account, hosted job or
 - **[Create an editable project](#create-an-editable-project)** to get a new folder with 11 files, including the FastAPI app and worker.
 - **Using Shiny for Python?** [Run the same forecast in a second process](../shiny_stock/README.md) when the result only needs to last for the current session.
 - **Already have a Django admin app?** [Add stock reports to it](../stock_reports/README.md#use-it-in-a-development-app) and try a single local job.
+
+## Run your own function
+
+Use this path for a single trusted batch that returns named integer totals.
+You can edit the input and the calculation in one Python file. If your app
+already has a worker that can finish this job, start there.
+
+Download [the 0.0.1 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-fd7519f4/primitive_fastapi_forecast_demo-0.0.1-py3-none-any.whl)
+into an empty private directory outside your app. Use Bash or Zsh, CPython
+3.11+ with SQLite, and `shasum`. Review the
+[pinned source](https://github.com/primitivesystemsdev/examples/tree/fd7519f4472d08dab4a202c5c0379cceda1b114b/python).
+Check the digest against a trusted copy before running the generator.
+
+```sh
+wheel=primitive_fastapi_forecast_demo-0.0.1-py3-none-any.whl
+check_calculation_wheel() {
+  printf '%s  %s\n' 'ea6a5ef5d027f4a378414700f2dc27fd57f5f04f857e4c5c7fbed4de572c2592' "$wheel" | shasum -a 256 -c -
+}
+check_calculation_wheel &&
+  PYTHONPATH="./$wheel" python3 -BPS -c 'from first_worker.scaffold import main; main()' my-worker --calculation
+```
+
+Open `my-worker/README.md`. Its [two-terminal walkthrough](CALCULATION.md)
+uses uv to install FastAPI. Try the timesheet unchanged. Save the receipt,
+stop the server and run the worker separately. After restart, the original
+path should return 75 minutes, 13,500 cents and one duplicate.
+
+For a different calculation, create a fresh project and edit
+`first_worker/model.py` before starting the API. The request carries no
+code or batch. [Use the project environment](CALCULATION.md#use-a-different-calculation)
+if your function imports installed packages. Keep the project and its
+SQLite file private. The worker can repeat a calculation after a crash.
 
 ## Start from one verified wheel
 

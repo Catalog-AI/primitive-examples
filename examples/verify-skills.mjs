@@ -57,12 +57,14 @@ const pinnedForecast = forecast + "@" + forecastRef;
 const githubCopies = new Map([
   [forecast + "@skills-v1.10.0", {
     ref: "refs/tags/skills-v1.10.0",
+    fixture: "534e444",
     source: "3f5ecb13a70490cffb5345effae2a01a4b9e93c7b6ccca753a713da06cc95727",
     installed: "e1d55dbd3e4866ac5f73d7bd35688daed42d7bbedaed1060416e55ee1e2dac15",
     size: 9684,
   }],
   [pinnedForecast, {
     ref: forecastRef,
+    fixture: "534e444",
     source: "3f5ecb13a70490cffb5345effae2a01a4b9e93c7b6ccca753a713da06cc95727",
     installed: "cef6884f6274af3aefc15115f283c64deca29972cc1502944439c3bc63ea4c72",
     size: 9760,

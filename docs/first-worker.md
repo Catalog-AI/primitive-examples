@@ -11,7 +11,7 @@ Keep quick work in the request. If a calculation blocks the event loop and can s
 | A blank folder and Node.js | [Create an editable TypeScript worker](#start-without-a-function). Preview an invoice total and verify the saved answer after restart. |
 | A Node app on one machine with persistent disk | [Save a TypeScript request](#move-a-typescript-function-out-of-the-request), stop the caller and start the worker. On a VPS, keep one worker running with [systemd](../examples/own-function/systemd/README.md) or [PM2](../examples/own-function/pm2/README.md). |
 | Python and SQLite | [Run a forecast without installing packages](#try-a-python-worker). Check that a second pickup skips the saved result. |
-| A FastAPI app on one machine | [Verify the wheel and create a project](../python/first_worker/README.md#start-from-one-verified-wheel). Stop FastAPI after the 202 and fetch the forecast at the same URL after restart. |
+| A FastAPI app on one machine | [Run your own Python function](../python/first_worker/README.md#run-your-own-function) or [try a forecast](../python/first_worker/README.md#start-from-one-verified-wheel). Stop FastAPI after the 202 and read the result at the same URL after restart. |
 | A serverless route and a long, self-contained TypeScript calculation | [Check the hosted limits](#choose-where-the-job-runs). With approval, [run a free export](hosted-export.md#try-the-export-without-cloning-the-repo) and verify the file after a retry. |
 | A job that has to query a live database or call an API while it runs | [Choose a networked runtime](compare.md). Time the reads separately before moving the calculation. |
 
