@@ -9,6 +9,9 @@ import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 
 const name = "read_demo_invoice_status";
+const statusUrl = "/invoices/november";
+const confirmPath = "/invoices/requests/confirm";
+const cents = [50, 75, 125];
 
 async function fixture(t: TestContext) {
   // Use this package's locked dependencies, never an existing invoice-worker.
@@ -47,7 +50,8 @@ async function expectState(client: Client, status: "pending" | "succeeded" | "un
   assert.deepEqual(result.content, [{ type: "text", text }]);
 }
 
-test("read one invoice across a stdio restart without submitting or running work", { timeout: 60_000 }, async t => {
+// A real generated worker with its own empty queue.
+async function generated(t: TestContext) {
   const root = await fixture(t);
   const run = (cwd: string, ...args: string[]) =>
     execFileSync(process.execPath, args, { cwd, env: {}, encoding: "utf8", timeout: 30_000 });
@@ -55,27 +59,37 @@ test("read one invoice across a stdio restart without submitting or running work
   const app = join(root, "invoice-worker");
   const worker = (command: string) => JSON.parse(run(app, "first-job/worker.mjs", command));
   const { handleInvoiceRequest } = await import(pathToFileURL(join(app, "route.mjs")).href);
-  async function save(owner: string, cents: number[]) {
-    const request = new Request("http://demo.invalid/invoices", {
+  const post = (path: string) => async (owner: string, amounts: number[]) => {
+    const request = new Request(`http://demo.invalid${path}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ id: "november", cents }),
+      body: JSON.stringify({ id: "november", cents: amounts }),
     });
     const response = await handleInvoiceRequest(request, owner);
     return { status: response.status, body: await response.json() };
-  }
+  };
+  return { root, app, worker, save: post("/invoices"), confirm: post(confirmPath) };
+}
 
-  // Only the test app submits. Neither a failed save nor another owner's result confirms this one.
+test("read one invoice across a stdio restart without submitting or running work", { timeout: 60_000 }, async t => {
+  const { root, app, worker, save, confirm } = await generated(t);
+
+  // Checking a missing invoice must not create it.
+  await session(root, client => expectState(client, "unknown"));
+  assert.deepEqual(await confirm("demo-owner", cents), { status: 503, body: { error: "status_unknown" } });
+  assert.deepEqual(worker("pending").ids, []);
+
+  // Only the test app submits. Neither a failed save nor another owner's identical invoice confirms this one.
   const definition = join(app, "first-job/job.json");
   await rename(definition, definition + ".away");
-  assert.deepEqual(await save("demo-owner", [50, 75, 125]), { status: 503, body: { error: "save_unknown" } });
+  assert.deepEqual(await save("demo-owner", cents), { status: 503, body: { error: "save_unknown" } });
   await rename(definition + ".away", definition);
-  assert.equal((await save("other-owner", [7])).status, 202);
+  assert.equal((await save("other-owner", cents)).status, 202);
   assert.equal(worker("work-next").status, "succeeded");
   await session(root, client => expectState(client, "unknown"));
+  assert.deepEqual(worker("pending").ids, []);
 
-  const saved = { status: 202, body: { statusUrl: "/invoices/november" } };
-  assert.deepEqual(await save("demo-owner", [50, 75, 125]), saved);
+  assert.deepEqual(await save("demo-owner", cents), { status: 202, body: { statusUrl } });
   assert.deepEqual(await save("demo-owner", [1]), { status: 409, body: { error: "id_conflict" } });
   const before = await session(root, async client => {
     const { tools } = await client.listTools();
@@ -98,27 +112,54 @@ test("read one invoice across a stdio restart without submitting or running work
   assert.equal(worker("work-next").status, "idle");
 });
 
-test("project only the getInvoice examples and hide malformed replies", { timeout: 15_000 }, async t => {
+test("never report an older job with the same ID and different amounts", { timeout: 60_000 }, async t => {
+  const { root, worker, save, confirm } = await generated(t);
+  // The count and total match the demo invoice, so a result alone could not tell them apart.
+  const older = [100, 100, 50];
+  assert.equal((await save("demo-owner", older)).status, 202);
+  await session(root, async client => {
+    await expectState(client, "unknown");
+    assert.equal(worker("pending").ids.length, 1);
+    assert.equal(worker("work-next").status, "succeeded");
+    assert.deepEqual(await confirm("demo-owner", older), { status: 200, body: { statusUrl, status: "succeeded" } });
+    assert.deepEqual(await confirm("demo-owner", cents), { status: 409, body: { error: "id_conflict" } });
+    await expectState(client, "unknown");
+  });
+  assert.equal(worker("work-next").status, "idle");
+});
+
+test("call only confirmInvoice and hide malformed replies", { timeout: 15_000 }, async t => {
   const root = await fixture(t);
   const spec = JSON.parse(await readFile(new URL("../../invoice-openapi/openapi.json", import.meta.url), "utf8"));
-  const get = spec.paths["/invoices/{id}"].get;
-  assert.equal(get.operationId, "getInvoice");
-  const example = (code: number) => get.responses[code].content["application/json"].example;
-  const good = example(200);
+  const operation = spec.paths[confirmPath].post;
+  assert.equal(operation.operationId, "confirmInvoice");
+  assert.ok(operation.responses[200]);
+  assert.equal(operation.responses[202], undefined); // It confirms a job. It never accepts one.
+
+  const good = { statusUrl, status: "succeeded" };
   const replies = [
-    [202, example(202)], [200, good],
-    [200, { ...good, result: { ...good.result, note: "private" } }],
-    [200, { ...good, result: { ...good.result, count: "private" } }],
-    [200, example(202)], [202, good], [500, good],
+    [200, { statusUrl, status: "pending" }, statusUrl], [200, good, statusUrl],
+    [202, good, statusUrl], [409, good, statusUrl], [500, good, statusUrl],
+    [200, good, null], [200, good, "/invoices/december"], [200, good, `http://demo.invalid${statusUrl}`],
+    [200, { status: "succeeded" }, statusUrl],
+    [200, { ...good, statusUrl: "/invoices/december" }, statusUrl],
+    [200, { ...good, status: "private" }, statusUrl],
+    [200, { ...good, result: { count: 3, total: 250 } }, statusUrl],
+    [200, "private, not JSON", statusUrl],
   ];
   await mkdir(join(root, "invoice-worker"));
   await writeFile(join(root, "invoice-worker/route.mjs"), `
     const replies = ${JSON.stringify(replies)};
-    export function handleInvoiceRequest(request, owner) {
-      if (request.method !== "GET" || request.url !== "http://demo.invalid/invoices/november" ||
+    const invoice = ${JSON.stringify(JSON.stringify({ id: "november", cents }))};
+    export async function handleInvoiceRequest(request, owner) {
+      if (request.method !== "POST" || request.url !== "http://demo.invalid${confirmPath}" ||
+          request.headers.get("content-type") !== "application/json" || await request.text() !== invoice ||
           owner !== "demo-owner" || !replies.length) throw Error("private");
-      const [status, body] = replies.shift();
-      return Response.json(body, { status });
+      const [status, body, location] = replies.shift();
+      return new Response(typeof body === "string" ? body : JSON.stringify(body), {
+        status,
+        headers: { "content-type": "application/json", ...(location && { location }) },
+      });
     }
   `);
   await session(root, async client => {
