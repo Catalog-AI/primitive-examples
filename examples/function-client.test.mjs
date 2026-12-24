@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { hash } from "node:crypto";
-import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -75,11 +75,13 @@ test("invalid arguments never start the child, missing status does not create a 
   for (const id of [null, "", "bad id", "a/../b", "b".repeat(65)]) {
     assert.deepEqual(await app.requestJob(id, input), invalid);
     assert.deepEqual(await app.requestJobChecked(id, input), invalid);
+    assert.deepEqual(await app.readJobStatusChecked(id, input), invalid);
     assert.deepEqual(await app.readJobStatus(id), invalid);
   }
   for (const body of [undefined, input.toString(), new Uint8Array(), Buffer.alloc(262145)]) {
     assert.deepEqual(await app.requestJob("demo", body), invalid);
     assert.deepEqual(await app.requestJobChecked("demo", body), invalid);
+    assert.deepEqual(await app.readJobStatusChecked("demo", body), invalid);
   }
   for (const timeoutMs of [0, 1.2, -3, Infinity, 60001]) {
     assert.deepEqual(await app.requestJob("demo", input, { timeoutMs }), invalid);
@@ -244,6 +246,113 @@ test("an older, missing, malformed or failed worker never implies a conflict", a
   assert(!existsSync(app.imports));
 });
 
+// Capture the file names too, so a leftover SQLite sidecar counts as a change.
+function snapshot(app) {
+  const files = readdirSync(app.dir).sort();
+  const sha256 = hash("sha256", readFileSync(app.db));
+  const db = new DatabaseSync(app.db, { readOnly: true });
+  try {
+    return { files, sha256, rows: db.prepare("SELECT * FROM requests").all().map(row => ({ ...row })) };
+  } finally {
+    db.close();
+  }
+}
+
+test("a checked status never creates or initializes a queue", async t => {
+  const app = await fixture(t);
+  const files = readdirSync(app.dir).sort();
+  assert.deepEqual(await app.readJobStatusChecked("sample-1", input), unknown);
+  assert.deepEqual(readdirSync(app.dir).sort(), files);
+
+  // SQLite treats an empty file as a valid database. A writable open could add the table.
+  writeFileSync(app.db, "");
+  assert.deepEqual(await app.readJobStatusChecked("sample-1", input), unknown);
+  assert.equal(readFileSync(app.db).length, 0);
+  assert(!existsSync(app.imports));
+});
+
+test("a checked status confirms the exact input and definition without changing the queue", async t => {
+  const app = await fixture(t);
+  const pending = { ok: true, receipt: { id: "sample-1", status: "pending" } };
+  const reformatted = Buffer.from(JSON.stringify(JSON.parse(input.toString())));
+  assert.deepEqual(await app.requestJobChecked("sample-1", input), pending);
+  const before = snapshot(app);
+
+  const bytes = Buffer.from(input);
+  const reply = app.readJobStatusChecked("sample-1", bytes);
+  bytes.fill(0);
+  assert.deepEqual(await reply, pending);
+  assert.deepEqual(await app.readJobStatusChecked("sample-1", reformatted), conflict);
+  assert.deepEqual(await app.readJobStatusChecked("missing", input), unknown);
+
+  const confirm = (id, body) => {
+    const { status, stdout } = spawnSync(process.execPath, [app.worker, "confirm", id],
+      { input: body, encoding: "utf8", env: {}, timeout: 15_000 });
+    return { status, stdout };
+  };
+  assert.deepEqual(confirm("sample-1", input), { status: 0, stdout: '{"id":"sample-1","status":"pending"}\n' });
+  assert.deepEqual(confirm("sample-1", reformatted), { status: 0, stdout: '{"id":"sample-1","status":"conflict"}\n' });
+  assert.deepEqual(confirm("missing", input), { status: 1, stdout: "" });
+
+  const definition = join(app.dir, "job.json");
+  const reviewed = readFileSync(definition);
+  writeFileSync(definition, JSON.stringify({ ...JSON.parse(reviewed.toString()), sha256: "0".repeat(64) }));
+  assert.deepEqual(await app.readJobStatusChecked("sample-1", input), conflict);
+  writeFileSync(definition, reviewed);
+
+  assert.deepEqual(snapshot(app), before);
+  assert(!existsSync(app.imports));
+});
+
+test("a partial restore cannot confirm a saved request or a conflict", async t => {
+  const app = await fixture(t);
+  await app.requestJob("source", input);
+  const db = new DatabaseSync(app.db);
+  try {
+    // A copied table can lose constraints along with part of the data.
+    db.exec(`ALTER TABLE requests RENAME TO original;
+      CREATE TABLE requests AS SELECT * FROM original;
+      INSERT INTO requests SELECT * FROM original;
+      INSERT INTO requests SELECT 'lost', '{}', input, NULL, NULL FROM original;
+      INSERT INTO requests SELECT 'bad-spec', json_set(binding, '$.spec', '???'), input, NULL, NULL FROM original;
+      INSERT INTO requests SELECT 'partial', binding, input, NULL, 'orphan' FROM original;`);
+  } finally {
+    db.close();
+  }
+  const before = snapshot(app);
+  for (const id of ["source", "lost", "bad-spec", "partial"]) {
+    assert.deepEqual(await app.readJobStatusChecked(id, input), unknown);
+  }
+  assert.deepEqual(snapshot(app), before);
+  assert(!existsSync(app.imports));
+});
+
+test("a checked status recovers a completed job after its source moves", async t => {
+  const app = await fixture(t);
+  await app.requestJobChecked("sample-1", input);
+  const receipt = app.command("work-next");
+  assert.deepEqual(receipt, succeeded("sample-1", "5"));
+  const source = join(app.dir, "..", "sum.mts");
+  renameSync(source, `${source}.moved`);
+  const before = snapshot(app);
+
+  const reply = await app.readJobStatusChecked("sample-1", input);
+  assert.deepEqual(reply, { ok: true, receipt });
+  assert.deepEqual(await app.readJobResult(reply.receipt), { ok: true, value: 5 });
+  assert.deepEqual(await app.readJobStatusChecked("sample-1", Buffer.from('{"values":[9,9]}')), conflict);
+  assert.deepEqual(snapshot(app), before);
+  assert.equal(readFileSync(app.imports, "utf8"), "1");
+
+  // The request still matches, but its result no longer matches the saved digest.
+  const db = new DatabaseSync(app.db);
+  try {
+    db.prepare("UPDATE requests SET result = ?").run("6");
+  } finally {
+    db.close();
+  }
+  assert.deepEqual(await app.readJobStatusChecked("sample-1", input), unknown);
+});
+
 test("a saved result keeps its exact JSON value without running the job again", async t => {
   const largest = "é".repeat(131071); // 262144 bytes with its quotes.
   const values = [false, null, 0, "", "São Paulo 東京 🎉\n", { b: [1, { "é": null }], a: "x" }, largest];
@@ -315,6 +424,7 @@ test("an invalid receipt or option never starts a child", async t => {
   for (const options of [{ timeoutMs: 0 }, { timeoutMs: 60001 }, { timeoutMs: "300" }, throws("timeoutMs")]) {
     assert.deepEqual(await app.requestJob("demo", input, options), invalid);
     assert.deepEqual(await app.requestJobChecked("demo", input, options), invalid);
+    assert.deepEqual(await app.readJobStatusChecked("demo", input, options), invalid);
     assert.deepEqual(await app.readJobStatus("demo", options), invalid);
     assert.deepEqual(await app.readJobResult(receipt, options), invalid);
   }

@@ -125,10 +125,17 @@ try {
     ));
   }
   const invoke = (expression) => JSON.parse(run(process.execPath, "--input-type=module", "-e",
-    `import { requestJob, readJobStatus, readJobResult } from "./first-job/client.mjs";
+    `import { requestJob, readJobStatus, readJobStatusChecked, readJobResult } from "./first-job/client.mjs";
      console.log(JSON.stringify(await ${expression}));`));
   const prior = { ok: true, receipt: done };
   assert.deepEqual(invoke('readJobStatus("sum-1")'), prior);
+  const confirm = (id, json) => invoke(
+    `readJobStatusChecked(${JSON.stringify(id)}, Buffer.from(${JSON.stringify(json)}))`,
+  );
+  assert.deepEqual(confirm("sum-1", '{"a":2,"b":3}'), prior);
+  assert.deepEqual(confirm("sum-1", '{"a":2, "b":3}'), { ok: false, outcome: "conflict" });
+  assert.deepEqual(confirm("absent", '{"a":2,"b":3}'), { ok: false, outcome: "unknown" });
+  assert.deepEqual(summary(dir, job), { pending: 0, completed: 1 });
   assert.deepEqual(invoke('readJobResult((await readJobStatus("sum-1")).receipt)'), { ok: true, value: 5 });
   assert(readFileSync(join(dir, "first-job/_serve.mjs")).equals(
     readFileSync(new URL("examples/own-function/serve.mjs", root))

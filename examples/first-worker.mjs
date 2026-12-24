@@ -39,6 +39,8 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           Ctrl-C stops new pickups. An active call keeps its limit.
           After the first save, node first-job/worker.mjs summary prints counts only.
           Use pending for IDs or status ID for one request.
+          After a lost reply, confirm ID < sample.json checks the original
+          bytes and definition without making a new request.
           Append --name v2 to create a separate first-job-v2 directory.
           Use 1-32 lowercase letters, digits or hyphens. Start with a letter or digit.
   --separate-state
@@ -171,8 +173,9 @@ For a 15-minute calculation, add --timeout-ms 1200000 for a 20-minute limit.
 Ctrl-C stops new pickups. An active call can finish within its limit.
 
 After saving, use node ${directory}/worker.mjs summary to count pending and
-completed jobs. If you lost the receipt, repeat the original request with
-the same ID and input bytes. See ${directory}/README.md for recovery steps.
+completed jobs. If you lost the receipt, check the same ID and original bytes
+with node ${directory}/worker.mjs confirm demo-1 < sample.json before retrying.
+Stop on conflict or error. See ${directory}/README.md for recovery steps.
 
 No persistent host? One optional sample shows managed execution. It needs
 network access and permission, and runs only a fixed synthetic export.

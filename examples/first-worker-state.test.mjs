@@ -36,7 +36,7 @@ function ok(result) {
 
 const install = (cwd, ...args) => ok(node(cwd, [command, "--init", ...args]));
 const work = (app, directory, ...args) =>
-  node(app, [join(directory, "worker.mjs"), ...args], args[0].startsWith("request") ? input : undefined);
+  node(app, [join(directory, "worker.mjs"), ...args], (args[0].startsWith("request") || args[0] === "confirm") ? input : undefined);
 
 function prepare(app, directory = "first-job") {
   const out = JSON.parse(ok(work(app, directory, "prepare-state")));
@@ -100,7 +100,11 @@ for (const [label, args, project, directory] of [
     assert.equal(JSON.parse(readFileSync(join(job, "job.json"), "utf8")).state, "separate");
 
     assert.equal(existsSync(db), false);
+    assert.equal(work(app, directory, "confirm", "demo-1").status, 1);
+    assert.equal(existsSync(db), false);
     prepare(app, directory);
+    assert.equal(work(app, directory, "confirm", "demo-1").status, 1);
+    assert.deepEqual(savedRows(db), []);
 
     // The caller uses the generated client, then dies without any cleanup.
     const caller = node(app, ["--input-type=module", "-e", `
@@ -124,6 +128,11 @@ for (const [label, args, project, directory] of [
     renameSync(volume, state);
     assert.doesNotMatch(readFileSync(join(job, "worker.mjs"), "utf8"), /stale worker/);
 
+    assert.deepEqual(JSON.parse(ok(work(app, directory, "confirm", "demo-1"))),
+      { id: "demo-1", status: "pending" });
+    const mismatch = node(app, [join(directory, "worker.mjs"), "confirm", "demo-1"], input + "\n");
+    assert.deepEqual(JSON.parse(ok(mismatch)), { id: "demo-1", status: "conflict" });
+    assert.deepEqual(savedRows(db), [before]);
     await serveOne(t, app, directory);
     const rows = savedRows(db);
     assert.equal(rows.length, 1);
@@ -138,6 +147,25 @@ for (const [label, args, project, directory] of [
     assert.equal(existsSync(join(job, "requests.sqlite")), false);
   });
 }
+
+test("a checked read refuses a restored row inconsistent with the volume", (t) => {
+  const app = tempApp(t);
+  install(app, "--from", "./job.mjs#total", flag);
+  prepare(app);
+  ok(work(app, "first-job", "request", "demo-1"));
+  const path = join(app, "first-job", "state", "requests.sqlite");
+  const db = new DatabaseSync(path);
+  try {
+    db.exec("UPDATE requests SET binding = json_set(binding, '$.spec', './other.mjs#total')");
+  } finally {
+    db.close();
+  }
+  const before = savedRows(path);
+  const reply = work(app, "first-job", "confirm", "demo-1");
+  assert.equal(reply.status, 1);
+  assert.equal(reply.stdout, "");
+  assert.deepEqual(savedRows(path), before);
+});
 
 test("the invoice route test uses fresh state and leaves the original queue intact", (t) => {
   const root = tempApp(t);

@@ -18,19 +18,28 @@ class Problem extends Error {
   }
 }
 
-// Resolve a project-relative entry without importing it or following a symlink.
-// This pins only the entry file. Its dependencies still belong to your app.
-function locate(root, spec) {
+// A saved job can outlive its entry file. Check the spec independently of the source.
+function parseSpec(spec) {
   const [file, name, ...extra] = spec.split("#");
   if (extra.length || !name || !/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name) ||
       !file.startsWith("./") || !/\.(?:mjs|m?ts)$/.test(file) || /\.d\.m?ts$/.test(file)) {
     throw new Problem("Use ./path/to/file.ts#exportName, or the same form with .mts or .mjs.");
   }
-  let path = root;
-  for (const part of file.slice(2).split("/")) {
+  const parts = file.slice(2).split("/");
+  for (const part of parts) {
     if (!/^[A-Za-z0-9_-][A-Za-z0-9_. -]*$/.test(part) || /[. ]$/.test(part) || part === "node_modules") {
       throw new Problem("Choose a file in this app using a relative path with simple names.");
     }
+  }
+  return { parts, name };
+}
+
+// Resolve a project-relative entry without importing it or following a symlink.
+// This pins only the entry file. Its dependencies still belong to your app.
+function locate(root, spec) {
+  const { parts, name } = parseSpec(spec);
+  let path = root;
+  for (const part of parts) {
     path = join(path, part);
     if (lstatSync(path).isSymbolicLink()) throw new Problem("Choose an entry without symbolic links.");
   }
@@ -264,6 +273,34 @@ function requireBinding(db, binding) {
   }
 }
 
+// Verify one complete row before reporting either a match or a conflict.
+function confirmReceipt(db, id, input, binding, separate) {
+  const rows = db.prepare("SELECT id, binding, input, result, sha256 FROM requests WHERE id = ? LIMIT 2").all(id);
+  const [saved] = rows;
+  if (!saved) throw new Problem("No saved request has this ID.");
+  function hasDefinition(text) {
+    if (typeof text !== "string") return false;
+    const job = JSON.parse(text);
+    if (typeof job?.spec !== "string" || typeof job.sha256 !== "string" ||
+        !/^[0-9a-f]{64}$/.test(job.sha256)) return false;
+    parseSpec(job.spec);
+    return separate
+      ? job.state === "separate" && job.queue === basename(import.meta.dirname)
+      : job.state === undefined && job.queue === undefined;
+  }
+  const { result, sha256 } = saved;
+  if (rows.length !== 1 || saved.id !== id || (separate && saved.binding !== binding) ||
+      !hasDefinition(binding) || !hasDefinition(saved.binding) ||
+      typeof saved.input !== "string" || !checkJobInput(Buffer.from(saved.input)).ok ||
+      (result === null) !== (sha256 === null) ||
+      (result !== null && (typeof result !== "string" || Buffer.byteLength(result) > 262144 ||
+        JSON.stringify(JSON.parse(result)) !== result))) {
+    throw new Problem("Inconsistent queue. Could not confirm this request.");
+  }
+  const status = receipt(saved);
+  return saved.input === input && saved.binding === binding ? status : { id, status: "conflict" };
+}
+
 async function run(args) {
   const action = args[0];
   const next = action === "work-next";
@@ -274,12 +311,14 @@ async function run(args) {
   // a mismatch as JSON with exit code 0 so the client never has to read stderr.
   const checked = action === "request-checked";
   const request = checked || action === "request";
+  // Compare stdin with a saved request. Never save, replay or check the current source.
+  const confirm = action === "confirm";
   const id = args[next || pending ? 2 : 1];
   const withoutId = args.length === 1 && (next || pending || summary || prepare);
   const withId = next || pending ? args.length === 3 && args[1] === (next ? "--id" : "--after") :
-    args.length === 2 && (request || action === "status" || action === "result");
+    args.length === 2 && (request || confirm || action === "status" || action === "result");
   if (!withoutId && !(withId && safeId.test(id))) {
-    throw new Problem("Use preview < sample.json (runs your code), work-next [--id ID], pending [--after ID], summary, request ID < sample.json, status ID, result ID or serve [--timeout-ms N].");
+    throw new Problem("Use preview < sample.json (runs your code), work-next [--id ID], pending [--after ID], summary, request ID < sample.json, confirm ID < sample.json (read-only match check), status ID, result ID or serve [--timeout-ms N].");
   }
   let config;
   try {
@@ -291,8 +330,8 @@ async function run(args) {
   }
   const separate = config?.state === "separate";
   const binding = JSON.stringify(config);
-  const input = request ? await readInput(action) : null;
-  const readOnly = action === "status" || action === "result" || pending || summary;
+  const input = (request || confirm) ? await readInput(action) : null;
+  const readOnly = confirm || action === "status" || action === "result" || pending || summary;
   const path = queuePath(separate);
   if (prepare) {
     if (!separate) throw new Problem("prepare-state requires a worker generated with --separate-state.");
@@ -332,6 +371,7 @@ async function run(args) {
         .all(after.rowid);
       return { ids: rows.slice(0, 20).map(row => row.id), more: rows.length > 20 };
     }
+    if (confirm) return confirmReceipt(db, id, input, binding, separate);
     const get = db.prepare("SELECT * FROM requests WHERE id = ?");
     if (request) {
       // A replay must still recover its receipt when the source has moved.
