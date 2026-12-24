@@ -6,7 +6,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 
 from forecast_routes import forecast_routes
 
-from . import local
+from . import CALCULATION, local
 
 
 def create_app(
@@ -25,6 +25,8 @@ def create_app(
             raise HTTPException(403)
         return owner
 
+    if CALCULATION and background:
+        raise ValueError("Use a separate worker for a custom calculation.")
     app = FastAPI(openapi_url=None)
     app.include_router(
         forecast_routes(
@@ -32,6 +34,7 @@ def create_app(
             local.LocalJob(database),
             reader=reader,
             approver=approver,
+            calculation=CALCULATION,
             on_accepted=partial(local.work, database) if background else None,
         )
     )

@@ -34,8 +34,12 @@ def _public_path(scope):
     return quote("/" + path.lstrip("/"))
 
 
-def forecast_routes(database, api: Inventory, *, reader, approver, on_accepted=None):
-    routes = APIRouter(prefix="/forecasts")
+def forecast_routes(
+    database, api: Inventory, *, reader, approver, on_accepted=None, calculation=None
+):
+    routes = APIRouter(prefix="/calculations" if calculation else "/forecasts")
+    approve = calculation.approve if calculation else start
+    observe = calculation.status if calculation else refresh
     headers = {"Cache-Control": "private, no-store"}
 
     def respond(operation, owner, revision):
@@ -43,8 +47,11 @@ def forecast_routes(database, api: Inventory, *, reader, approver, on_accepted=N
             with closing(connect(database)) as db:
                 data = operation(db, api, owner, revision)
         except MissingForecast:
-            return JSONResponse({"error": "Forecast not found"}, 404, headers)
+            label = "Calculation" if calculation else "Forecast"
+            return JSONResponse({"error": f"{label} not found"}, 404, headers)
         except Stopped:
+            if calculation:
+                return JSONResponse({"error": "Check the saved local receipt."}, 409, headers)
             return JSONResponse(
                 {"error": "Forecast not confirmed. Check Runs and project settings."},
                 409,
@@ -52,18 +59,18 @@ def forecast_routes(database, api: Inventory, *, reader, approver, on_accepted=N
             )
         if data["state"] != "pending":
             return JSONResponse(data, 200, headers)
-        code = 202 if operation is start else 200
+        code = 202 if operation is approve else 200
         return JSONResponse(data, code, {**headers, "Retry-After": "5"})
 
     # Synchronous routes keep blocking SQLite and HTTP calls off the event loop.
-    @routes.post("/{revision}", responses={202: ACCEPTED})
+    @routes.post("/{revision}", responses={} if calculation else {202: ACCEPTED})
     def submit(
         request: Request,
         revision: str,
         tasks: BackgroundTasks,
         owner: int = Depends(approver),
     ):
-        response = respond(start, owner, revision)
+        response = respond(approve, owner, revision)
         if response.status_code == 202:
             # The status route below is GET on this same path.
             response.headers["Location"] = _public_path(request.scope)
@@ -74,6 +81,6 @@ def forecast_routes(database, api: Inventory, *, reader, approver, on_accepted=N
 
     @routes.get("/{revision}")
     def status(revision: str, owner: int = Depends(reader)):
-        return respond(refresh, owner, revision)
+        return respond(observe, owner, revision)
 
     return routes

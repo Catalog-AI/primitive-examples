@@ -16,7 +16,9 @@ APP_FILES = (
 )
 
 
-def project_files(*, with_pdf=False):
+def project_files(*, with_pdf=False, calculation=False):
+    if calculation and with_pdf:
+        raise ValueError("PDF reports require the forecast example.")
     package = distribution("primitive-fastapi-forecast-demo")
     files = {name: package.locate_file(name).read_bytes() for name in APP_FILES}
     license_text = package.read_text("licenses/LICENSE")
@@ -26,7 +28,7 @@ def project_files(*, with_pdf=False):
     files["README.md"] = package.locate_file("first_worker/PROJECT.md").read_bytes()
     files[".gitignore"] = b".venv/\n__pycache__/\nfirst-worker.sqlite*\n"
     files["pyproject.toml"] = f"""[project]
-name = "stock-forecast"
+name = "{'local-calculation' if calculation else 'stock-forecast'}"
 version = "0.0.0"
 classifiers = ["Private :: Do Not Upload"]
 requires-python = {json.dumps(package.metadata["Requires-Python"])}
@@ -36,13 +38,28 @@ dependencies = {json.dumps(package.requires)}
         script = package.locate_file("forecast_pdf/forecast_pdf.py")
         files["forecast_pdf.py"] = script.read_bytes()
         files[".gitignore"] += b"stock-risk.pdf\n"
+    if calculation:
+        files["first_worker/__init__.py"] = b"from . import calculation as CALCULATION\n"
+        for source, destination in (
+            ("calculation.py", "first_worker/calculation.py"),
+            ("example_model.py", "first_worker/model.py"),
+            ("CALCULATION.md", "README.md"),
+        ):
+            files[destination] = package.locate_file("first_worker/" + source).read_bytes()
+        files[".gitignore"] += b"calculation.sqlite*\n"
     return files
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("directory", type=Path)
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--calculation",
+        action="store_true",
+        help="Create a one-batch FastAPI project with an editable Python function.",
+    )
+    mode.add_argument(
         "--with-pdf",
         action="store_true",
         help="Include forecast_pdf.py. Only building a PDF needs ReportLab.",
@@ -52,7 +69,7 @@ def main():
     if folder.parent != Path(".") or folder.name in ("", ".."):
         parser.error("Choose a new folder name in the current directory.")
 
-    files = project_files(with_pdf=args.with_pdf)
+    files = project_files(with_pdf=args.with_pdf, calculation=args.calculation)
     try:
         folder.mkdir(mode=0o700)
     except FileExistsError:
@@ -66,6 +83,9 @@ def main():
                 stream.write(data)
     except OSError as error:
         parser.error(f"Incomplete project. Check the new directory. {error.strerror}")
+    if args.calculation:
+        print(f"Created {folder}. Review first_worker/model.py and follow README.md.")
+        return
     print(f"Created {folder}. See README.md to run the worker without HTTP.")
     print("For FastAPI, open it in two terminals.")
     print("Start with uv run python -m first_worker serve")

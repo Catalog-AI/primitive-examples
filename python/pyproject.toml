@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "primitive-fastapi-forecast-demo"
-version = "0.0.0"
+version = "0.0.1"
 description = "Run a local FastAPI forecast and pick it up after shutdown"
 requires-python = ">=3.11"
 classifiers = ["Private :: Do Not Upload"]
@@ -24,6 +24,9 @@ only-include = [
     "first_worker/local.py",
     "first_worker/scaffold.py",
     "first_worker/PROJECT.md",
+    "first_worker/CALCULATION.md",
+    "first_worker/calculation.py",
+    "first_worker/example_model.py",
     "forecast_pdf/forecast_pdf.py",
     "forecast_routes.py",
     "forecasts.py",
