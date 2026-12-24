@@ -1,6 +1,6 @@
 ---
 name: first-node-csv-worker
-description: Add a first Node.js background worker for a TypeScript or JavaScript function. Return HTTP 202, check the original input after a lost reply, resume a saved SQLite job, keep a Docker volume across restarts or retry a CSV export.
+description: Add a first Node.js background worker for a TypeScript or JavaScript function. Try a stock forecast locally when choosing a worker for a serverless app, then compare a staged copy offline. Return HTTP 202, check the original input after a lost reply, resume a saved SQLite job, keep a Docker volume across restarts or retry a CSV export.
 ---
 
 # Run a Node.js calculation or CSV export after a restart
@@ -9,12 +9,67 @@ Keep quick work inline. Fix slow queries or reuse an existing worker. For a lost
 
 For Docker or Compose, go to **Keep the queue when a container is replaced** before any setup or container change. For CSV, go to **Try a CSV retry**. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Keep 0.6.x queues on patched Node 24. Update the runtime before opening an existing queue. Keep its original files. Use private persistent disk and synthetic data. Confirm downloads and file creation. Stop on errors. Never overwrite files.
 
+For a first serverless worker, try the [stock forecast](#forecast-stock-for-a-serverless-app). For an editable HTTP handler, start with [invoices](#start-with-an-editable-typescript-example).
+
+## Forecast stock for a serverless app
+
+Run this on your machine. If your host discards local files, it can lose the SQLite queue. This trial needs no account or deployment.
+
+With permission to download the package and create files, start in a private directory without `forecast-worker/`.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.14.0 --init --forecast &&
+cd forecast-worker &&
+cat forecast.ts sample.json package.json first-job/job.json
+```
+
+Stop and review the files. The next commands save a request and run `forecast.ts` with your normal permissions. Get permission for both.
+
+```sh
+node first-job/worker.mjs request demo-1 < sample.json &&
+node first-job/worker.mjs work-next --id demo-1 &&
+node first-job/worker.mjs result demo-1
+```
+
+Expect `{"trials":10000,"stockouts":623,"totalShortfall":9774}`. Demand exceeded the 350 units in stock in 623 of the 10,000 simulated months. The total shortfall was 9,774 units. The seed is fixed and demand is synthetic.
+
+### Compare a staged copy offline
+
+This optional step copies the finished calculation into a new local directory. It uploads and deploys nothing. Stay in `forecast-worker/` and leave `forecast.ts`, `sample.json` and `first-job/` unchanged. Staging runs your trusted worker’s read-only `confirm` command on `demo-1`. Keep the original queue mounted.
+
+With permission to create the copy, use Bash or Zsh. The completed ID is `demo-1` and the job name is `measure`.
+
+```sh
+umask 077
+scratch=$(mktemp -d "${TMPDIR:-/tmp}/bring-job.XXXXXXXX") &&
+stage="$scratch/review" &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.14.0 --stage-job demo-1 measure "$stage" < sample.json &&
+cat "$stage/jobs/"*
+```
+
+Review all three files. The comparison runs the code with your permissions and a 30-second limit. With permission, continue in the same terminal so `$stage` stays set.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.14.0 --compare-job "$stage" < sample.json
+```
+
+Require `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. Stop on any error. Keep `comparison.json` private and use a fresh path for each staging run.
+
+To stage your own finished function, run from the directory containing `first-job/` with its completed ID and exact saved input. These limits apply.
+
+- The source is a pure named export from one self-contained `.ts` file. The `.mts` invoice and named workers such as `first-job-v2/` are unsupported.
+- Use a JSON object with 1–16 required fields. Start names with an ASCII letter and use at most 39 more ASCII letters, digits or underscores. Scalar values are booleans, strings of 1–100 UTF-16 code units or numbers from −1 billion to 1 billion.
+- An array field holds 1–1,000 numbers or 1–1,000 flat records. Every record needs the same 1–16 fields and types, with no nested arrays or objects.
+- Staging requires a saved result of at most 64 KiB of UTF-8 JSON. A local worker allows 256 KiB each way. For a hosted run, the whole JSON request including the `input` wrapper must fit in 256 KiB.
+
+A match covers this one sample. Before accepting new inputs, tighten the parser and schema and test both. Deployment and paid runs each need separate approval.
+
 ## Start with an editable TypeScript example
 
 No function yet? Start in a trusted directory without `invoice-worker/`.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.12.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.14.0 --init --example &&
 cd invoice-worker
 ```
 
@@ -51,7 +106,7 @@ Use a pure named ESM export Node can load directly. Accept and return JSON up to
 In the trusted package, supply `sample.json` with a known answer. Substitute your `.ts`, `.mts` or `.mjs` entry and export. Use `.mts` in CommonJS and forward slashes in paths. For spaces, quote the entire argument.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.12.0 --init --from ./src/report.ts#buildReport
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.14.0 --init --from ./src/report.ts#buildReport
 ```
 
 ## Check the input and preview the result
@@ -59,7 +114,7 @@ npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@
 Verify path, export and SHA-256 in `first-job/job.json`. Only the entry is pinned. Keep dependencies stable and SQLite private. Setup and this JSON check run no app code and save no requests. Require `ok: true`. Validate fields separately.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.12.0 --check-input < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.14.0 --check-input < sample.json
 ```
 
 Review the function, imports and top-level code. Get permission to run them. Preview and pickup use normal permissions. Avoid secrets, network and outside effects. Logs and warnings can reveal data. Preview has no timeout or receipt.
@@ -186,7 +241,7 @@ Ask whether the app has ever saved jobs. If yes or unsure, do not replace the co
 `--separate-state` requires CLI 0.10.0 or later. It works only with new function or invoice workers, not the CSV starter. Get permission to create files.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.12.0 --init --example --separate-state &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.14.0 --init --example --separate-state &&
 cd invoice-worker
 ```
 
@@ -245,7 +300,7 @@ For an optional complete setup, review the [Compose guide](https://github.com/pr
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and synthetic data. Review the [CLI and worker](https://github.com/primitivesystemsdev/examples/tree/d455fb4add323a6ca56c431c106f99a16a1ebefa/examples) first. With permission to download the pinned package using npm 11, run the local check.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.12.0 --json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.14.0 --json
 ```
 
 For a reviewed checkout instead, set `cli="$PWD/examples/first-worker.mjs"` at its root and run `node "$cli" --json`. Both routes use temporary SQLite files and leave the project unchanged.
@@ -257,7 +312,7 @@ Require exit 0, `schemaVersion: 1`, `csvsEqual: true` and two cases. Both cases 
 Review `examples/first-export/` in the source above. Use a private directory the developer chose where `first-export` does not exist and will not match a workspace pattern. Only run `--init` with permission to create the starter. Preserve any existing or partial directory. For the checkout route, replace the first line below with `node "$cli" --init &&`.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.12.0 --init &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.14.0 --init &&
 cd first-export &&
 node --test worker.test.mjs &&
 node worker.mjs request november 2026-11 &&

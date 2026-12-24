@@ -10,11 +10,13 @@ Use a small, non-sensitive input to generate a private file. Keep the owner chec
 
 ### Check a calculation you already have
 
-Before building the Next.js adapter, [compare your saved result with a staged job](first-worker.md#take-the-finished-calculation-to-a-serverless-app). With first-worker 0.13.0, this runs on your machine without an account or a paid run. The built-in CSV example won't work here. You need
+Choosing a worker for a new app? [Try a stock forecast](../examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app) on your development machine. Keep the local queue there. Use `demo-1` for the finished request and `measure` for the staged job.
+
+Before building the Next.js adapter, [compare your saved result with a staged job](first-worker.md#take-the-finished-calculation-to-a-serverless-app). With first-worker 0.14.0, this runs on your machine without an account or a paid run. The built-in CSV example won't work here. You need
 
 - a succeeded request in the normal `first-job/` directory, made by a worker you trust
 - a named export from one self-contained `.ts` file, unchanged since that request and free of imports and I/O
-- the exact input bytes from that request, as a flat JSON object of synthetic data
+- the exact input bytes from that request, as a small JSON object of synthetic data. It can include [a batch of records with the same fields and types](../examples/bring-a-job/README.md#check-the-bundle)
 
 Read the staged files before comparing, because the comparison runs them with your permissions. A match covers one input on your machine. Hosted behavior, access and cost still need their own checks. Before deploying, tighten the input schema and test valid and invalid inputs. Use your job's name, input, timeout and attempt limit in the estimate and submission examples below.
 

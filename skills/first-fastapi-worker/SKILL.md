@@ -1,6 +1,6 @@
 ---
 name: first-fastapi-worker
-description: Choose inline work, BackgroundTasks or a restartable FastAPI worker. Start an editable app, add an authenticated report router, test recovery in the Full Stack FastAPI Template or run one approved batch. Recover saved SQLite jobs after restart.
+description: Choose inline work, BackgroundTasks or a restartable FastAPI worker. Start an editable app, queue an approved payment after commit, add a report router, test recovery in the Full Stack FastAPI Template or run one approved batch. Recover saved SQLite jobs after restart.
 ---
 
 # Finish a FastAPI calculation after the server stops
@@ -16,6 +16,7 @@ Choose one path before downloading anything.
 - **New app** — [edit a starter](#start-an-editable-app) and test a lost reply without opening a port.
 - **Full Stack FastAPI Template** — [keep its sign-in and test two users](#use-the-full-stack-fastapi-template).
 - **Other authenticated app** — [mount a router](#add-a-worker-to-an-existing-fastapi-app) for different inputs on each request.
+- **Stored invoices** — [queue a batch after commit](#add-a-worker-to-an-existing-fastapi-app) from your existing handlers.
 - **One fixed batch** — [run your own function](#run-your-own-function) returning named integer totals.
 - **Forecast, PDF, standalone run or callback trial** — [run the stock sample](#run-the-stock-forecast), optionally [testing BackgroundTasks](#test-backgroundtasks).
 
@@ -63,9 +64,15 @@ uv run --isolated --no-project --with fastapi==0.168.3 --with httpx==0.29.0 \
 
 Expect two passing tests. Two synthetic owners use `march` and get different invoice counts. No account is needed. Stop here for a trial.
 
-Agree on the app changes first. Follow [Connect your existing app](https://github.com/primitivesystemsdev/examples/blob/78f37bb746fa1b322c924fa1c5f9df520a7dbfd5/python/first_worker/app_jobs/README.md#connect-your-existing-app) to mount `report_jobs`. Get the stable owner ID (integer from 1 through `2**63 - 1` or `uuid.UUID`) from your authentication dependency on every read and submission, never from the body. Check explicit operator approval on the server for the exact owner, request ID, calculation revision and batch. Save the path and approved inputs before POST.
+**Already have handlers and approved invoice rows?** Keep your routes. Follow [the starter’s guide](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/faf8fee484daf790b4efff94d941401389cb1d72/README.md#already-have-the-invoices-on-your-server). Keep the generated 0.0.3 `report_jobs/` unchanged. Review [handoff.py](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/faf8fee484daf790b4efff94d941401389cb1d72/handoff.py), which is not in the wheel, and check its SHA-256 (`59c592967229c94d925d936fa2992ad33244dd7b9ed9777a66533d7c9012806a`). With permission, copy it beside `report_jobs/` and use `ReportHandoff`. Keep your authentication and approval checks.
 
-Initialize a fresh private SQLite file once outside the release directory. Use the same absolute `REPORT_DB` in both processes. Run one worker at a time. Each invocation picks the oldest pending job for its revision. Verify the result at the original path after restart and stop here.
+In the app’s synchronous handlers, keep CSRF checks. Load the immutable revision and ordered, approved batch from the authenticated owner’s stored payment request. Finish the app transaction before calling `reports.submit(owner, key, row.revision, row.batch)`. Even `return reports.submit(...)` inside `with db:` runs before the commit. Use a separate private SQLite file for the queue.
+
+To check a lost POST reply, call `reports.receipt(owner, key, row.revision, row.batch)` with the original input and no fresh grant. Stop if the receipt is missing, mismatched or unavailable. A committed payment alone does not prove the request was queued. [test_payment_commit.py](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/faf8fee484daf790b4efff94d941401389cb1d72/test_payment_commit.py) covers a failed commit and a missing queue after commit.
+
+**Need a new route instead?** Agree on the app changes first. Follow [Connect your existing app](https://github.com/primitivesystemsdev/examples/blob/78f37bb746fa1b322c924fa1c5f9df520a7dbfd5/python/first_worker/app_jobs/README.md#connect-your-existing-app) to mount `report_jobs`. Get the stable owner ID (integer from 1 through `2**63 - 1` or `uuid.UUID`) from your authentication dependency on every read and submission, never from the body. Check explicit operator approval on the server for the exact owner, request ID, calculation revision and batch. Save the path and approved inputs before POST.
+
+For either path, initialize a fresh private SQLite queue once outside the release directory. To resume a job, use the original queue. Use the same absolute `REPORT_DB` in both processes. Run one worker at a time. Each invocation picks the oldest pending job for its revision. Verify the result at the original path after restart and stop here.
 
 ### Run your own function
 

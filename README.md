@@ -4,15 +4,15 @@ Save a job, close the terminal and read the result after a separate worker finis
 
 - **App and worker on one machine with persistent disk?** Try the local SQLite worker below. No account required.
 - **Using FastAPI?** [Start with a working app](https://github.com/primitivesystemsdev/fastapi-background-worker), [add a worker to your app](python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app) or [keep the Full Stack FastAPI Template’s sign-in](python/first_worker/full-stack-fastapi.md).
-- **Serverless app?** [Compare a TypeScript job with a saved local result](docs/first-worker.md#take-the-finished-calculation-to-a-serverless-app) before deploying. A [hosted job](https://primitivesystems.dev/) runs after the request ends with no outbound network access.
+- **Serverless app?** [Try a stock forecast](examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app) or [compare your own TypeScript calculation with a saved result](docs/first-worker.md#take-the-finished-calculation-to-a-serverless-app) before deploying. A [hosted job](https://primitivesystems.dev/) runs after the request ends with no outbound network access.
 - **Already have a worker?** Keep it if it meets your deadline. [Compare runtimes](docs/compare.md) if the job needs a database connection, external API or native binary.
 
 ## Run your first background job
 
-Start in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. This downloads [first-worker 0.13.0](examples/first-worker-package/README.md) and creates an [editable invoice example](docs/first-worker.md#start-without-a-function). [Coding agents should ask first](AGENTS.md).
+Start in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. This downloads [first-worker 0.14.0](examples/first-worker-package/README.md) and creates an [editable invoice example](docs/first-worker.md#start-without-a-function). [Coding agents should ask first](AGENTS.md).
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.13.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.14.0 --init --example &&
 cd invoice-worker &&
 pwd
 ```

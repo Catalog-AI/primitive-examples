@@ -15,6 +15,7 @@ The app saves a request and exits. A second process finds it still pending. A wo
 Both examples use Python 3.11+ and SQLite on one machine. Use persistent disk for requests you want to keep. No account or queue service is needed.
 
 - **Already have FastAPI and sign-in?** [Mount a router in your app](#add-a-worker-to-an-existing-fastapi-app). Use your own owner and approval checks.
+- **Already have handlers and approved invoice rows?** [Keep your routes and queue the report after commit](#already-have-the-approved-invoices-on-your-server).
 - **Using the Full Stack FastAPI Template?** [Add a report for a signed-in user](full-stack-fastapi.md) and verify a second user cannot read it.
 - **Have a calculation to run?** [Create a worker for your own function](#run-your-own-function). Edit one file before approving a batch.
 - **Already have a Python app?** [Run the worker without an HTTP server](PROJECT.md#run-the-worker-without-http) using just Python and SQLite from this checkout.
@@ -84,13 +85,29 @@ just to recover the reply.
 
 ### Already have the approved invoices on your server?
 
-Keep your routes and
-[use the existing-handler example](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/f2816d81b458e6a8aca7b6f973d2129679368940/README.md#already-have-the-invoices-on-your-server).
-With the unchanged 0.0.3 package named `report_jobs`, review and save only
-`handoff.py` from that commit alongside the package. Verify its SHA-256
+Skip the router. Keep your synchronous handlers, sign-in and CSRF checks, and
+[follow the starter's guide](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/faf8fee484daf790b4efff94d941401389cb1d72/README.md#already-have-the-invoices-on-your-server).
+Generate `report_jobs/` from the 0.0.3 wheel as above and leave it unchanged.
+Review [handoff.py](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/faf8fee484daf790b4efff94d941401389cb1d72/handoff.py),
+which is not in the wheel, and check its SHA-256
 (`59c592967229c94d925d936fa2992ad33244dd7b9ed9777a66533d7c9012806a`).
-Use the same queue and original approved snapshot. Run `test_handoff.py`
-inside the starter only. It imports the starter's demo app.
+With permission to change the app, copy only that file beside `report_jobs/`
+to use `ReportHandoff`. You don't need extra routes or auth changes.
+
+Load the immutable revision and ordered, approved batch from the signed-in
+owner's stored payment request. Finish the app transaction before calling
+`reports.submit(owner, key, row.revision, row.batch)`. Even
+`return reports.submit(...)` inside `with db:` runs before the commit.
+Keep the queue in a separate private SQLite file.
+
+To check a lost POST reply, call
+`reports.receipt(owner, key, row.revision, row.batch)` with the original input.
+It needs no fresh grant. Stop if the receipt is missing, mismatched or
+unavailable. A committed payment alone doesn't prove the request was queued.
+Run [the payment test](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/faf8fee484daf790b4efff94d941401389cb1d72/test_payment_commit.py)
+inside the starter to see what happens when a commit fails or the queue
+is unavailable after commit. Keep `test_handoff.py` there too. It imports
+the starter’s demo app.
 
 ## Run your own function
 
