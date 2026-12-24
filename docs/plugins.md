@@ -15,7 +15,7 @@ node examples/verify-skills.mjs --offline "$check" "$project" codex
 
 Expect `codex first-node-csv-worker matches`. For Django, use `skill=first-django-worker` and `check=--django-source`. For FastAPI, set `skill=first-fastapi-worker` and `check=--fastapi-source`. For Claude Code, use `.claude` in place of `.agents` and `claude-code` in place of `codex`. The commands stop if the project already has that guide. Copying it starts no worker.
 
-**No checkout?** [Add one guide with the skills CLI](../README.md#install-the-first-nodejs-worker-skill-in-your-project) or install the [Node](#build-a-first-csv-export-worker), [FastAPI](#try-a-first-fastapi-worker) or [Django](#try-a-first-django-worker) guide in a trusted project with GitHub CLI. If the project machine has no GitHub login, [transfer one reviewed skill offline](offline-skills.md).
+**No checkout?** [Try a first background job in Claude Code](#build-a-worker-in-claude-code), [add one guide with the skills CLI](../README.md#install-the-first-nodejs-worker-skill-in-your-project) or install the [Node](#build-a-first-csv-export-worker), [FastAPI](#try-a-first-fastapi-worker) or [Django](#try-a-first-django-worker) guide in a trusted project with GitHub CLI. If the project machine has no GitHub login, [transfer one reviewed skill offline](offline-skills.md).
 
 [Connect just the public documentation server to one project](mcp-clients.md#connect-one-project) in Codex or Claude Code to compare a slow TypeScript job with your current worker. No Primitive account or plugin is required. If you prefer to stay offline, [add the two checklists](#compare-workers-inside-a-project) instead.
 
@@ -467,12 +467,39 @@ If a [custom agent](https://kiro.dev/docs/custom-agents/configuration-reference/
 
 ## Build a worker in Claude Code
 
-Use `first-worker` for a [SQLite export](../skills/first-node-csv-worker/SKILL.md), a [FastAPI forecast](../skills/first-fastapi-worker/SKILL.md), a [Django task after commit](../skills/first-django-worker/SKILL.md) or an [approved AI SDK tool call](../skills/approved-job-receipt/SKILL.md) whose result the owner can read after closing the chat. If you already installed an individual skill, check for duplicates before adding this plugin.
+Choose one plugin. `worker-quickstart` has the [single restart and recovery skill](../examples/first-worker-plugin/skills/add-background-job/SKILL.md) used by Codex and Copilot CLI. In Claude Code, `first-worker` is the [four-guide bundle](#use-the-four-worker-guides).
 
-From a trusted project, add the catalog for this checkout. If you already use `primitive-tools`, replace the first command with `claude plugin marketplace update primitive-tools`.
+Review the [catalog](../.claude-plugin/marketplace.json). With permission to download it and change local settings, run this in a trusted project. If you already use this catalog, replace the first command with `claude plugin marketplace update primitive-tools`.
 
 ```sh
 claude plugin marketplace add --scope local https://github.com/primitivesystemsdev/examples.git
+claude plugin list --available --json
+```
+
+The catalog can also show up in other projects. The install below enables the skill only here. Claude Code can add a Git ignore entry for local settings.
+
+### Try one job after a restart
+
+Look for `worker-quickstart@primitive-tools` version `1.0.3` from `./examples/first-worker-plugin`. To enable it just for you in this project, run
+
+```sh
+claude plugin install --scope local worker-quickstart@primitive-tools
+claude plugin details worker-quickstart@primitive-tools
+```
+
+Expect one skill, `add-background-job`, and no hooks or servers. Installing the plugin starts no worker. In a new Claude Code session, try
+
+```text
+/worker-quickstart:add-background-job Can a report finish after my app exits? Ask before downloads, writes or execution. In a new private folder, save one synthetic invoice locally. Exit the caller, confirm the same request from a fresh process, then finish just that ID if pending. Don't deploy anything.
+```
+
+The local Node trial uses first-worker 0.19.4. Expect `{"count":3,"total":250}` in cents. To remove the plugin, run `claude plugin uninstall --scope local worker-quickstart@primitive-tools`. Your files and saved requests stay on disk. If this was your only plugin from the catalog and you added it locally for this trial, remove that entry with `claude plugin marketplace remove --scope local primitive-tools`.
+
+### Use the four worker guides
+
+Use `first-worker` for a [SQLite export](../skills/first-node-csv-worker/SKILL.md), a [FastAPI forecast](../skills/first-fastapi-worker/SKILL.md), a [Django task after commit](../skills/first-django-worker/SKILL.md) or an [approved AI SDK tool call](../skills/approved-job-receipt/SKILL.md) whose result the owner can read after closing the chat. If you already installed an individual skill, check for duplicates before adding this plugin.
+
+```sh
 claude plugin install --scope local first-worker@primitive-tools
 claude plugin details first-worker@primitive-tools
 ```
