@@ -261,6 +261,38 @@ The current handler needs `readJobStatusChecked` (worker 0.11.0+) to
 confirm. Keep older queues intact. Repeating the original submission can
 create a missing job. Do that only if still approved.
 
+## When the input already lives on your server
+
+A customer clicks **Run report** and closes the tab before the server replies. If your app already stores the approved input, it can check that exact request on the next visit. The browser can discard the data. For uploads, use the [client upload example](#serve-a-report-from-a-node-app).
+
+Run the [server lookup test](report-route.test.mjs) from this directory in the examples checkout on Node 24.24+ on 24.x or 26.15.1+ on 26.x. It creates a real temporary worker, discards the first HTTP response and finishes the approved calculation. It also changes access while a result is being read.
+
+```sh
+node --test report-route.test.mjs
+```
+
+For the sample latency report, [generate the worker](../../docs/first-worker.md#save-and-finish-one-request) in the app package. Place [report-route.mjs](report-route.mjs) next to the generated `first-job/` directory, outside the frontend bundle. In your existing server route, pass an unread Web `Request` to the handler.
+
+```js
+import { createReportHandler } from './report-route.mjs';
+
+// Route both GET and POST for one report revision to this handler.
+export const handleReport = createReportHandler(lookupReport);
+```
+
+Implement `lookupReport(request, action)` with your session and report store. Confirm the owner, revision and permission to `save` or `read` every time. Verify CSRF protection for saves. Return `null` to deny access. For an allowed request, return the stored pair below.
+
+- `key` is a globally unique, opaque ID you assigned to that owner's approved revision.
+- `input` is a `Uint8Array` with the original JSON bytes. Keep the whitespace. The worker compares every byte.
+
+Send an empty POST only when the customer approves the report. On a return visit, send GET. It checks the same stored bytes without creating work. A pending request returns 202.
+
+From the app directory, run `node first-job/worker.mjs work-next --id REPORT_KEY` with the approved key on the same private disk. Once the worker finishes, GET returns 200 and the result. The handler checks access again before showing the answer.
+
+A 409 means the saved input or definition differs. Stop and check the original revision. For a lost reply or a 503, keep the original ID, check the mount and retry GET. A missing job and an unreadable queue can both give a 503.
+
+Set timeouts and rate limits in the app. The input and result checks match [this report](src/report.ts). Adapt both when you change the function.
+
 ## Check a new report before saving it
 
 `request` checks the JSON. Only `buildReport` knows which fields it needs.
