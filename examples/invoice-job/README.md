@@ -7,6 +7,11 @@ Building a Node API? [Generate the HTTP handler](../../docs/first-worker.md#star
 and [check a lost save reply](../../docs/first-worker.md#recover-a-lost-http-reply)
 without installing the SDK. The steps below compare a completed CLI job with the SDK job.
 
+**Strict TypeScript server?** Look for `invoice-worker/route.d.mts` next to `route.mjs`.
+If the import reports TS7016 on the unmodified 0.19.3 example and the declaration is missing,
+copy [route.d.mts](route.d.mts) there. Leave the existing worker and queue in place.
+Check the [import path](route.md#add-it-to-your-api) from both the source and compiled handler.
+
 [Finish the local invoice example](../first-worker-package/README.md#run-your-first-typescript-job) first.
 Keep `invoice-worker/` intact. From that directory, check that `demo-1` says `succeeded` and `bytes` is 23.
 

@@ -16,7 +16,7 @@ const starter = [
   "README.md", "worker.mjs", "worker.test.mjs", "verify-job.mjs", "check-result.mjs",
   "check-result-sdk.mjs", "jobs/csv-export.ts", "jobs/csv-export.json",
 ];
-const route = ["route.mjs", "route.test.mjs.template", "route.md"];
+const route = ["route.mjs", "route.d.mts", "route.test.mjs.template", "route.md"];
 const bring = ["forecast.ts", "forecast-sample.json", "sample.mjs", "stage.mjs", "replay.mjs", "check-entry.mjs", "check-preview.mjs"];
 const files = [
   cli, "examples/function-worker.mjs", "examples/own-function/serve.mjs", "examples/first-job.md",

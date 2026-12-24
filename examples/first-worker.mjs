@@ -253,7 +253,7 @@ async function installExample(separate) {
       "Map each user’s local request ID to a unique queue ID and reuse it on retries.")
     .replace("From the parent directory,", "From `invoice-worker/`,");
   // Read these before creating anything, so a missing file leaves no directory behind.
-  const route = ["route.mjs", "route.test.mjs.template", "route.md"].map((name) =>
+  const route = ["route.mjs", "route.d.mts", "route.test.mjs.template", "route.md"].map((name) =>
     [name.replace(/\.template$/, ""), readFileSync(new URL("./invoice-job/" + name, import.meta.url))],
   );
   mkdirSync(root, { mode: 0o700 });

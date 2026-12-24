@@ -1,6 +1,6 @@
 {
   "name": "@primitivesystemsdev/first-worker",
-  "version": "0.19.3",
+  "version": "0.19.4",
   "description": "Create a local SQLite job queue and Node.js background worker. Start with an invoice example (--init --example) or your own TypeScript or JavaScript function.",
   "license": "MIT",
   "keywords": ["background-jobs", "job-queue", "sqlite", "worker", "typescript", "nodejs"],
@@ -27,6 +27,7 @@
     "examples/function-client.d.mts",
     "examples/first-job.md",
     "examples/invoice-job/route.mjs",
+    "examples/invoice-job/route.d.mts",
     "examples/invoice-job/route.test.mjs.template",
     "examples/invoice-job/route.md",
     "examples/check-job-input.mjs",
