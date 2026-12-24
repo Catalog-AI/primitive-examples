@@ -108,6 +108,13 @@ change.
 If staff already approve invoices in Django admin, [add two actions](admin_report.md)
 to queue a match and reopen its result. Use a separate queue for that test.
 
+### What if the web app only has temporary disk?
+
+Keep the completed queue on this machine. From a checkout, you can
+[compare a TypeScript job with the saved Django result](https://github.com/primitivesystemsdev/examples/blob/main/examples/django-match/README.md)
+and preview the bundle offline. Only the calculation moves. Your Django
+backend, staff permissions and SQLite file stay local.
+
 ## Transfer the ZIP
 
 To build a ZIP from source, run this once at the repository root. It
