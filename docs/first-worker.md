@@ -4,6 +4,8 @@ A customer clicks **Export**, closes the tab and returns after a deploy. They sh
 
 Keep quick work in the request. If a calculation blocks the event loop and can stop with the app, consider a [Node worker thread](#would-a-worker-thread-be-enough). If a job runner you already operate can meet the deadline, start there.
 
+No framework yet? [Save one stock forecast, close the terminal and pick up that exact job](worker-after-restart.md). This runs locally with Node.js and SQLite.
+
 ## Where will the worker run?
 
 | What you have | First test |

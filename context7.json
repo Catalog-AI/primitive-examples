@@ -4,5 +4,6 @@
   "public_key": "pk_EqYD3IFDSDpCfJ7YEE6PP",
   "projectTitle": "Primitive Systems examples for a first background worker",
   "description": "Create a first Node.js background worker in an empty folder or start with your own TypeScript or JavaScript function. Pick up a saved request after the web app restarts. Start with SQLite, then compare a managed TypeScript job with the local result. Includes Next.js and FastAPI routes, a GitHub Copilot and Claude Code skill, Cloudflare Queues, Django admin, Hono, Langflow and n8n examples. Covers HTTP 202, lost replies, tool approval and private downloads.",
+  "excludeFolders": ["examples/fixtures"],
   "folders": ["docs", "saas-starter", "nextjs", "python", "queue-bridge", "examples", "worker-pilot", "hono", "tanstack-start", "sveltekit", "nuxt", "astro", "workflow-devkit", "ai-sdk-worker", "n8n", "skills/first-node-csv-worker", "skills/first-fastapi-worker", "skills/first-django-worker", "skills/approved-job-receipt"]
 }
