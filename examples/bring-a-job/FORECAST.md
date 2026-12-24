@@ -51,3 +51,56 @@ Supply the two app functions. Use a read-only database connection here. On each 
 | 409 `unknown` | A submission might still be completing. Check the same URL later. If unresolved, ask the operator to reconcile the original request. |
 
 For an unresolved receipt, preserve the original row and approval. Keep the idempotency key private. A recorded `reconcileId` is a lead for a scoped operator read, never proof of an approved result. Do not pick a run from history, edit the claim or submit again to recover a reply.
+
+## Add a status control
+
+Copy [forecast-control.mjs](forecast-control.mjs) beside this client component. The snippets use TypeScript with `allowJs` enabled and `checkJs` off.
+
+```tsx
+// components/saved-forecast.tsx
+"use client"
+import { useEffect, useRef } from "react"
+import { mountForecastControl } from "./forecast-control.mjs"
+
+export function SavedForecast({ id, accountId }: { id: string; accountId: string }) {
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => mountForecastControl(root.current, { id }), [id, accountId])
+  // The key removes the old answer as soon as the ID or account changes.
+  return <div key={`${accountId}:${id}`} ref={root} />
+}
+```
+
+```tsx
+// app/dashboard/forecast/page.tsx
+import { SavedForecast } from "@/components/saved-forecast"
+import { loadApprovedForecast } from "@/server/forecast-access"
+
+export const dynamic = "force-dynamic"
+
+export default async function Page() {
+  const approved = await loadApprovedForecast()
+  if (!approved) return <p>No saved forecast is available for this account.</p>
+  return (
+    <>
+      <noscript>Enable JavaScript to check your saved forecast.</noscript>
+      <SavedForecast id={approved.requestId} accountId={approved.accountId} />
+    </>
+  )
+}
+```
+
+In `loadApprovedForecast()`, check the current session and access to the saved request. Return `null` for both missing and denied requests. Otherwise return the original `requestId` and a non-secret `accountId`. Change `accountId` when the signed-in user, workspace or project changes.
+
+Loading the page does not check the forecast. Each click sends at most one GET to `/api/forecasts/<id>` and waits up to 15 seconds. The control does not poll, retry or submit. It shows numbers only for a valid 200 `matched` reply.
+
+Keep these checks on the server.
+
+- Check the session and forecast permission on every GET with `authorizeForecast`. Hiding the control does not protect the route.
+- Keep the dashboard private and uncached. Send only the request ID and `accountId` to this component, never the target, receipt or read key.
+- Verify the exact run in `forecastGET`. The browser checks only the reply's format and limits.
+- Limit how often a user can call the route. A new click can cause another SDK read.
+- Answer this path without redirects. A login, `basePath` or `trailingSlash` redirect appears as an unreadable status. If you use either setting, change the URL in the helper to match.
+
+The reply omits the request ID and account. If another tab changes the session, use your app’s sign-in events to clear this page and reload it. A key change in this component only takes effect when React renders it again.
+
+Run `node --test examples/bring-a-job/forecast-control.test.mjs` from the repository root to check the control with simulated clicks and replies. This test needs no account.
