@@ -39,22 +39,41 @@ For a first run, [try the three-invoice example](../../docs/first-worker.md#star
 
 ## Install the report in an existing app
 
-If your app already uses shadcn, you can add the worker, typed HTTP handler
-and result reader together. From the app root, review the
-[14 files](https://github.com/primitivesystemsdev/examples/blob/67de8b1c0a56bb33c1f7bd6b918539c9c0b3b2bb/registry.json) and [instructions](https://github.com/primitivesystemsdev/examples/blob/67de8b1c0a56bb33c1f7bd6b918539c9c0b3b2bb/examples/own-function/INSTALL.md) first.
+If your app already stores the approved input, [serve the report with `report-route.mjs`](INSTALL.md#serve-an-approved-report).
+If it must save input sent by the caller, [bind `requests.mts` to your own queue](INSTALL.md#connect-your-app).
+One install adds both handlers, the worker and the result reader.
+
+From the app root, review the
+[16 files](https://github.com/primitivesystemsdev/examples/blob/4e164e83998948962394abbd6cc33561c92792ef/registry.json) and [instructions](https://github.com/primitivesystemsdev/examples/blob/4e164e83998948962394abbd6cc33561c92792ef/examples/own-function/INSTALL.md) first.
 Use Node 24.24+ on 24.x, npm 11 and Bash or Zsh. Keep the directory private.
 
 ```sh
 mkdir -m 700 report-worker &&
-npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add primitivesystemsdev/examples/report-worker#67de8b1c0a56bb33c1f7bd6b918539c9c0b3b2bb --yes
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add primitivesystemsdev/examples/report-worker#4e164e83998948962394abbd6cc33561c92792ef --yes
 ```
 
 The [GitHub installer](https://ui.shadcn.com/docs/registry/github) uses
-the commit after `#`. If the directory exists or setup stops partway
-through, inspect it before continuing. Keep any saved requests.
+the commit after `#`. The [shadcn MCP alias](../../docs/shadcn.md) for 1.1.0
+installs the same files. If the directory exists or setup stops partway
+through, inspect it before continuing. Do not overwrite app files or saved requests.
 
-Already have a TypeScript report? [Bind the handler to your own queue](INSTALL.md#connect-your-app)
-at server startup. The sample keeps its own queue inside `report-worker/`.
+Before editing the installed files, run this check from the app root.
+
+```sh
+node report-worker/check-approved.mjs
+```
+
+It copies named source files into a private temporary directory. With a fake
+lookup, it checks a lost POST reply, rechecks the owner and has a worker pick up
+one specific job. Expect a 64-byte latency report with `p95Ms` of 260.
+It leaves your installed queues untouched.
+
+If a POST reply gets lost in your app, the next step depends on the handler.
+
+- With `report-route.mjs`, send only GET. The server looks up the same job and
+  checks its stored bytes without creating work.
+- With `requests.mts`, POST the exact original bytes to `/reports/:id/confirm`
+  as the same user. Only 200 confirms the save. [GET cannot confirm the input](#lost-the-save-reply).
 
 Need two jobs in the same app? [Add a second route and queue](INSTALL.md#add-a-second-job-without-replacing-the-first).
 A request to `/percentiles/test-1` can finish while `/reports/test-1` stays
@@ -63,6 +82,7 @@ If you already installed the handler, compare your copy of
 [`requests.mts`](requests.mts) before updating it. Keep your queues in place.
 
 To try the sample, review the installed code and run these commands separately.
+The sample keeps its own queue inside `report-worker/`.
 
 ```sh
 node report-worker/report-demo.mjs request
