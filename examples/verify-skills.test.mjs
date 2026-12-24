@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,7 +12,8 @@ const ref190 = "534e444b6ec5ee6e6693484d974293cac0628af3";
 const releasedNode = new URL("./fixtures/first-node-csv-worker-1.9.0.txt", import.meta.url);
 const pinnedNode = new URL("./fixtures/first-node-csv-worker-1.10.0.txt", import.meta.url);
 function check(t, ...clients) {
-  const project = mkdtempSync(join(tmpdir(), "skill-copies-"));
+  // Match the subprocess cwd even when macOS points TMPDIR through /var.
+  const project = realpathSync(mkdtempSync(join(tmpdir(), "skill-copies-")));
   t.after(() => rmSync(project, { recursive: true, force: true }));
   for (const dir of [".agents", ".claude"]) cpSync(source, join(project, dir, "skills"), { recursive: true });
   return {
@@ -519,11 +520,16 @@ for (const [name, tree, previous] of [
     assert.equal(result.status, 0, result.stderr);
     assert.ok(result.stdout.includes("codex " + name + " matches"));
     assert.ok(result.stdout.includes(name + " GitHub CLI " + rev));
+    const amp = run(selected, ["amp"]);
+    assert.equal(amp.status, 0, amp.stderr);
+    assert.ok(amp.stdout.includes("amp " + name + " matches"));
+    assert.match(run(selected, ["amp", "codex"]).stderr, /one client per directory/);
     checkKiroCopy(project, run, name, selected);
     checkTagCopy(file, run, name, selected, tagged, guide, tag);
     for (const [selector, text] of [[selected, pinned], [name + "@skills-v1.12.0", tagged]]) {
       writeFileSync(file, text.replace("\n# ", "\n! "));
       assert.match(run(selector).stderr, /differs from/);
+      assert.match(run(selector, ["amp"]).stderr, /differs from/);
     }
   });
 }

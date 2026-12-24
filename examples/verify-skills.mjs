@@ -268,7 +268,7 @@ const selection = github ? targets.shift() : undefined;
 const copy = githubCopies.get(selection);
 if (github) {
   clients.set("kiro-cli", ".kiro");
-  for (const client of ["github-copilot", "cursor", "opencode"]) clients.set(client, ".agents");
+  for (const client of ["github-copilot", "cursor", "opencode", "amp"]) clients.set(client, ".agents");
 }
 if (synced || copilot) {
   // Never infer the expected revision from a project file or the installation.
