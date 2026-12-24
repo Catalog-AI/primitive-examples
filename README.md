@@ -3,7 +3,7 @@
 Save a job, close the terminal and read the result after a separate worker finishes. [Choose where it runs](docs/first-worker.md#where-will-the-worker-run).
 
 - **App and worker on one machine with persistent disk?** Try the local SQLite worker below. No account required.
-- **Using FastAPI?** [Add a worker to your own app](python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app) or [try a Python function](python/first_worker/README.md#run-your-own-function).
+- **Using FastAPI?** [Start with a working app](https://github.com/primitivesystemsdev/fastapi-background-worker), [add a worker to your app](python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app) or [keep the Full Stack FastAPI Template’s sign-in](python/first_worker/full-stack-fastapi.md).
 - **Serverless app?** A [hosted TypeScript job](https://primitivesystems.dev/) can run a self-contained calculation after the request ends. It has no outbound network access.
 - **Already have a worker?** Keep it if it meets your deadline. [Compare runtimes](docs/compare.md) if the job needs a database connection, external API or native binary.
 

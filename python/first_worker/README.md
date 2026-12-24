@@ -1,10 +1,18 @@
 # Start a FastAPI job and pick it up after the server stops
 
-A shop has 300 units in stock. How often would it run out over 100,000 simulated months? Accept the request, stop FastAPI **before any worker starts**, then run the calculation and retrieve the result at the original status URL.
+For a short callback you can afford to lose when FastAPI stops, start with [BackgroundTasks](https://fastapi.tiangolo.com/tutorial/background-tasks/). If a report has to survive a restart, save the request before returning 202. A separate worker can finish it later. You can also [try the built-in callback on a saved request](#can-fastapi-backgroundtasks-pick-up-the-job).
 
-This runs on one machine with Python 3.11+ and SQLite. No account, hosted job or queue service is needed.
+**Starting a new app?** Use the [FastAPI background worker template](https://github.com/primitivesystemsdev/fastapi-background-worker). From the root of a fresh copy, run this with Python 3.11+ and uv. The first run may download dependencies.
 
-**First FastAPI worker?** [Build an editable project with your coding agent](../../skills/first-fastapi-worker/SKILL.md) or [try the CLI with uvx](#try-it-from-github-with-uv). You can stop the API, inspect the saved request and finish it from a second terminal without cloning this repository.
+```sh
+uv run --locked --group demo python -B test_restart.py
+```
+
+The app saves a request and exits. A second process finds it still pending. A worker matches a 125-cent payment to two invoices. A fresh app reads `{"minimumInvoices": 2}`. The test removes its temporary queue when it finishes.
+
+**Prefer a CLI?** [Build an editable project with your coding agent](../../skills/first-fastapi-worker/SKILL.md) or [try the forecast with uvx](#try-it-from-github-with-uv). A shop has 300 units in stock. How often would it run out over 100,000 simulated months? Stop FastAPI **before any worker starts**, then run the calculation and retrieve the result at the original status URL.
+
+Both examples use Python 3.11+ and SQLite on one machine. Use persistent disk for requests you want to keep. No account or queue service is needed.
 
 - **Already have FastAPI and sign-in?** [Mount a router in your app](#add-a-worker-to-an-existing-fastapi-app). Use your own owner and approval checks.
 - **Using the Full Stack FastAPI Template?** [Add a report for a signed-in user](full-stack-fastapi.md) and verify a second user cannot read it.
