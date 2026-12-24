@@ -20,6 +20,8 @@ const githubRef = "1c8d8c0fa3f0806a2dc78775eea4d6eb149e726a";
 const implementation = "first-node-csv-worker";
 // Raw source copies have no GitHub CLI metadata or release commit.
 const workerSource = "cdcc9a0b9715ed7e29dfe33643968f9f73a39054829315cee452e96dcefdc8ba";
+const django = "first-django-worker";
+const djangoSource = "681cb72a94ee56e4aabd0ce044442d7a415541ab974c72f5b7e298af470901d1";
 const previousRef = "8f6e0a1c22a05813a5874589dac04fca12fd3eb0";
 const previousWorker = implementation + "@" + previousRef;
 const releaseWorkerRef = "264ef394656c39d15d70ad373f37b7743a7a31be";
@@ -321,6 +323,8 @@ const synced = mode === "--synced-worker";
 const copilot = mode === "--copilot-worker";
 const rawWorker = mode === "--worker-source";
 const rawForecast = mode === "--fastapi-source";
+const rawDjango = mode === "--django-source";
+const rawSource = rawWorker || rawForecast || rawDjango;
 const github = mode === "--gh-installed";
 const selection = github ? targets.shift() : undefined;
 const copy = githubCopies.get(selection);
@@ -337,9 +341,10 @@ if (synced || copilot) {
   if (synced) await checkSyncedWorker(pin);
   else await checkCopilotWorker(pin);
 } else if (args.length) {
-  assert(offline && (github ? copy : rawWorker || rawForecast || mode === "--installed") && project && targets.length &&
+  assert(offline && (github ? copy : rawSource || mode === "--installed") && project && targets.length &&
     targets.every(t => clients.has(t)) && new Set(targets.map(t => clients.get(t))).size === targets.length,
-  "Use --offline with --installed PATH, --worker-source PATH, --fastapi-source PATH or --gh-installed PATH SKILL[@REV] " +
+  "Use --offline with --installed PATH, --worker-source PATH, --fastapi-source PATH, --django-source PATH " +
+    "or --gh-installed PATH SKILL[@REV] " +
     `followed by one client per directory (${[...clients.keys()].join(", ")})`);
 }
 async function read(path) {
@@ -363,6 +368,7 @@ if (github) {
 for (const [name, raw, sourceHash] of [
   [implementation, rawWorker, workerSource],
   [forecast, rawForecast, forecastSource],
+  [django, rawDjango, djangoSource],
 ]) {
   if (!raw && selectedGuide !== name) continue;
   const dir = new URL("../skills/" + name + "/", import.meta.url);
@@ -378,7 +384,7 @@ for (const [name, raw, sourceHash] of [
 const skills = offline ? [] : JSON.parse(await read(index + "/index.json")).skills;
 if (!offline) assert.deepEqual(skills.map(s => s.name).sort(), Object.keys(aliases).sort());
 for (const [name, alias] of Object.entries(aliases)) {
-  if (synced || copilot || rawWorker || rawForecast || (github && selection !== name)) continue;
+  if (synced || copilot || rawSource || (github && selection !== name)) continue;
   const dir = new URL("../skills/" + name + "/", import.meta.url);
   assert.deepEqual(await readdir(dir), ["SKILL.md"]);
   const bytes = await readFile(new URL("SKILL.md", dir));

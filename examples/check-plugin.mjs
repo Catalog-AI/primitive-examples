@@ -17,7 +17,7 @@ assert.equal(o.name, c.name);
 assert.equal(o.plugins.length, 1);
 assert.equal(c.plugins.length, 2);
 const worker = c.plugins[1];
-const workerSkills = ["first-node-csv-worker", "first-fastapi-worker", "approved-job-receipt"];
+const workerSkills = ["first-node-csv-worker", "first-fastapi-worker", "first-django-worker", "approved-job-receipt"];
 assert.deepEqual(worker, {
   name: "first-worker",
   source: "./skills",
@@ -25,7 +25,7 @@ assert.deepEqual(worker, {
   skills: workerSkills.map(name => "./" + name),
   license: "MIT",
 });
-assert.match(worker.description, /CSV.*FastAPI.*AI SDK/);
+assert.match(worker.description, /CSV.*FastAPI.*Django.*AI SDK/);
 for (const plugin of [cc, o.plugins[0], c.plugins[0]]) assert.equal(plugin.name, cfg.name);
 for (const item of [cc, c.plugins[0]]) {
   assert.equal(item.version, cfg.version);
@@ -65,6 +65,13 @@ for (const name of workerSkills) {
   assert.match(text, /^---\nname: [\w-]+\n(?:license: MIT\n)?description: .+\n---\n/);
   assert.doesNotMatch(text, /!\x60/);
   assert.ok(guide.includes("/" + worker.name + ":" + name));
+  if (name === "first-django-worker") {
+    const setup = await readFile(new URL("python/django_invoice/README.md", repo), "utf8");
+    const archive = text.match(/https:\/\/github\.com\/primitivesystemsdev\/examples\/releases\/download\/django-invoice-[a-f0-9]{8}\/django-invoice\.zip/);
+    const digest = text.match(/\b[a-f0-9]{64}\b/);
+    assert.ok(archive && setup.includes(archive[0]), "Use the Django guide's reviewed download");
+    assert.ok(digest && setup.includes(digest[0]), "Use the Django guide's ZIP digest");
+  }
   if (name === "first-fastapi-worker") {
     const setup = await readFile(new URL("python/first_worker/README.md", repo), "utf8");
     const command = text.match(/^uvx --isolated --from 'git\+https:\/\/github\.com\/primitivesystemsdev\/examples\.git@[0-9a-f]{40}#subdirectory=python' primitive-forecast-init my-worker$/m);

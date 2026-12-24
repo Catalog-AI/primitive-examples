@@ -13,7 +13,7 @@ cp "skills/$skill/SKILL.md" "$project/.agents/skills/$skill/" &&
 node examples/verify-skills.mjs --offline "$check" "$project" codex
 ```
 
-Expect `codex first-node-csv-worker matches`. For Python, set `skill=first-fastapi-worker` and `check=--fastapi-source`. For Claude Code, use `.claude` in place of `.agents` and `claude-code` in place of `codex`. The commands stop if the project already has that guide. Copying it starts no worker.
+Expect `codex first-node-csv-worker matches`. For Django, use `skill=first-django-worker` and `check=--django-source`. For FastAPI, set `skill=first-fastapi-worker` and `check=--fastapi-source`. For Claude Code, use `.claude` in place of `.agents` and `claude-code` in place of `codex`. The commands stop if the project already has that guide. Copying it starts no worker.
 
 **No checkout?** Install the [Node](#build-a-first-csv-export-worker) or [FastAPI](#try-a-first-fastapi-worker) guide in a trusted project with GitHub CLI. If the project machine has no GitHub login, [transfer one reviewed skill offline](offline-skills.md).
 
@@ -29,11 +29,12 @@ The two checklists help with workload selection and retry analysis using public 
 
 ## Choose the check for your copy
 
-Use the check that matches how the worker guide reached your project. Run the first two from the root of an examples checkout.
+Use the check that matches how the worker guide reached your project. Run the source checks from the root of an examples checkout.
 
 | Copy | Check |
 | --- | --- |
 | Unmodified Node `SKILL.md` copied from the checkout | `--worker-source PATH CLIENT` |
+| Unmodified Django `SKILL.md` copied from the checkout | `--django-source PATH CLIENT` |
 | Unmodified FastAPI `SKILL.md` copied from the checkout | `--fastapi-source PATH CLIENT` |
 | Either guide installed with `gh skill install` | `--gh-installed PATH SKILL@REVISION CLIENT` |
 | Either guide from a release ZIP | [Compare both files with the ZIP](offline-skills.md#add-the-reviewed-copy) |
@@ -47,6 +48,36 @@ GitHub CLI adds metadata to the file, so its copies fail the source checks. `--g
 For either GitHub CLI install below, change `client=codex` to `client=amp`. If you already have the shared project copy, verify it first. The offline check covers the file on disk.
 
 From your project, run `amp skills list` to check discovery. [Amp uses the first matching skill name](https://ampcode.com/docs/customize/skills#skill-sources-and-precedence). A copy under `~/.config/agents/skills/`, `~/.agents/skills/` or `~/.config/amp/skills/` takes priority over `.agents/skills/` in the project. Listing skills in another shell doesn't refresh an open session.
+
+## Try a first Django worker
+
+If `enqueue()` still blocks your view, check the configured task backend first.
+Django's `ImmediateBackend` runs inline. If the project already has a worker,
+use it. For a new queue on one private machine, [review the Django guide](../skills/first-django-worker/SKILL.md).
+It uses a synthetic invoice match with Django 6.1.4 and a separate Python process.
+
+To add the guide to a Codex project, start at the root of a reviewed checkout
+of these examples. Replace `../my-app` with the existing project directory.
+Stop if it already contains the guide.
+
+```sh
+project=../my-app
+skill=first-django-worker
+test -d "$project" &&
+  mkdir -p "$project/.agents/skills" &&
+  mkdir "$project/.agents/skills/$skill" &&
+  cp "skills/$skill/SKILL.md" "$project/.agents/skills/$skill/" &&
+  node examples/verify-skills.mjs --offline --django-source "$project" codex
+```
+
+Expect `codex first-django-worker matches`. In a fresh session, try this.
+
+> Show me where my Django view commits. Can a worker finish the task if I close the app? Keep the existing task backends. Show me the plan before downloading or changing anything.
+
+The example saves work only after commit. Try a rollback, discard a reply
+and read the original receipt before considering another submission.
+The [downloadable project](../python/django_invoice/README.md#start-from-an-empty-folder)
+also runs without a coding assistant.
 
 ## Try a first FastAPI worker
 
@@ -301,7 +332,7 @@ If a [custom agent](https://kiro.dev/docs/custom-agents/configuration-reference/
 
 ## Build a worker in Claude Code
 
-Use `first-worker` for a [SQLite export](../skills/first-node-csv-worker/SKILL.md), a [FastAPI forecast](../skills/first-fastapi-worker/SKILL.md) or an [approved AI SDK tool call](../skills/approved-job-receipt/SKILL.md) whose result the owner can read after closing the chat. If you already installed an individual skill, check for duplicates before adding this plugin.
+Use `first-worker` for a [SQLite export](../skills/first-node-csv-worker/SKILL.md), a [FastAPI forecast](../skills/first-fastapi-worker/SKILL.md), a [Django task after commit](../skills/first-django-worker/SKILL.md) or an [approved AI SDK tool call](../skills/approved-job-receipt/SKILL.md) whose result the owner can read after closing the chat. If you already installed an individual skill, check for duplicates before adding this plugin.
 
 From a trusted project, add the catalog for this checkout. If you already use `primitive-tools`, replace the first command with `claude plugin marketplace update primitive-tools`.
 
@@ -311,13 +342,14 @@ claude plugin install --scope local first-worker@primitive-tools
 claude plugin details first-worker@primitive-tools
 ```
 
-Expect three skills, no hooks and no servers. Claude Code saves the selection in `.claude/settings.local.json` and caches the [skills directory](../skills/). This plugin loads only the three implementation skills. The install runs no worker and needs no Primitive key.
+Expect four skills, no hooks and no servers. Claude Code saves the selection in `.claude/settings.local.json` and caches the [skills directory](../skills/). This plugin loads only the four implementation skills. The install runs no worker and needs no Primitive key.
 
 In a new session, choose one.
 
 ```text
 /first-worker:first-node-csv-worker Show me how to test a lost reply with synthetic data. Ask before downloading anything or writing files.
 /first-worker:first-fastapi-worker Can I close FastAPI after sending a 202 and finish the forecast in a terminal? Show the steps before installing anything.
+/first-worker:first-django-worker My view calls enqueue() but the response still waits. Check the task backend before changing anything.
 /first-worker:approved-job-receipt How can the same user reopen a receipt without launching the tool a second time? Start with a local test.
 ```
 

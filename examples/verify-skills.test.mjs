@@ -455,6 +455,29 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
   assert.match(check(t, "github-copilot", "codex").run(name).stderr, /one client per directory/);
 });
 
+test("check only raw Django guides at the selected project paths", t => {
+  const { project, run } = check(t, "codex");
+  const verifyDjango = () => spawnSync(process.execPath,
+    [verify, "--offline", "--django-source", project, "codex", "claude-code"], { encoding: "utf8" });
+  const result = verifyDjango();
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /codex first-django-worker matches/);
+  assert.match(result.stdout, /claude-code first-django-worker matches/);
+  assert.match(result.stdout, /first-django-worker sha256:[a-f0-9]{64} local/);
+  assert.notEqual(run("first-django-worker").status, 0);
+
+  const dir = join(project, ".claude", "skills", "first-django-worker");
+  const file = join(dir, "SKILL.md");
+  const original = readFileSync(file);
+  const changed = Buffer.from(original);
+  changed[0] ^= 1;
+  writeFileSync(file, changed);
+  assert.match(verifyDjango().stderr, /differs from/);
+  rmSync(file);
+  writeFileSync(join(dir, "guide.md"), original);
+  assert.match(verifyDjango().stderr, /one regular SKILL.md/);
+});
+
 const releasedCalculation = new URL("./fixtures/first-fastapi-worker-c0c9886.txt", import.meta.url);
 
 test("check the FastAPI router source separately from installed GitHub copies", t => {
