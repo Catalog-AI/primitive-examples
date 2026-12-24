@@ -16,6 +16,10 @@ npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@
 
 Compare `records` in the two JSON cases. Reusing the request ID saves one record. Changing it saves two, even though `csvsEqual` is true. Both cases report `"exits":[42,0]` because the first attempt stops on purpose. To keep a queue and inspect it after restart, [create an editable worker](first-worker.md#keep-a-worker-you-can-edit).
 
+## Let an assistant check a local job
+
+For an app you control, [turn one OpenAPI operation into a local MCP tool](../examples/mcp-tasks/invoice/README.md). It checks a saved invoice after a client restart. The assistant sees `pending` or `succeeded` without the invoice amount. The example runs on your machine, separately from the public documentation server.
+
 ## Connect one project
 
 Choose one setup to connect without installing the plugin or skills. Skip this step if the plugin already connects the same server. Check the publisher and URL before allowing tool calls. The estimates come from Primitive Systems. Compare them with the alternatives you already run.
