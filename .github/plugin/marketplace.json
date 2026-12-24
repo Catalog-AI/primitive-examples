@@ -4,7 +4,7 @@
     "name": "Agentic Commerce Inc."
   },
   "metadata": {
-    "description": "Diagnose BullMQ stalls and delayed starts or compare TypeScript jobs, retries and costs."
+    "description": "Try a first background job, diagnose BullMQ delays or compare TypeScript jobs, retries and costs."
   },
   "plugins": [
     {
@@ -35,6 +35,12 @@
         "ref": "v0.1.4",
         "sha": "673cf3e1ca5ce6bfbb5510050a71fea7063f05bf"
       }
+    },
+    {
+      "name": "first-worker",
+      "source": "./examples/first-worker-plugin",
+      "description": "Add a first background worker to a web app. Save a report, stop the caller and recover a pending or finished job from a fresh process.",
+      "version": "1.0.2"
     }
   ]
 }

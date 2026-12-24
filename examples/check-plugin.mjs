@@ -39,7 +39,7 @@ assert.equal(o.plugins[0].policy.installation, "AVAILABLE");
 const github = await load(repo, ".github/plugin/marketplace.json");
 assert.equal(github.name, c.name);
 assert.equal(github.owner.name, c.owner.name);
-assert.equal(github.plugins.length, 2);
+assert.equal(github.plugins.length, 3);
 assert.deepEqual(github.plugins[0], c.plugins[0]);
 const diagnostic = github.plugins[1];
 assert.equal(diagnostic.name, "worker-delay");
@@ -66,7 +66,14 @@ assert.deepEqual(o.plugins[1], {
   category: "Developer Tools",
 });
 assert.equal(firstCfg.name, o.plugins[1].name);
-assert.equal(firstCfg.version, "1.0.1");
+assert.deepEqual(github.plugins[2], {
+  name: firstCfg.name,
+  source: o.plugins[1].source.path,
+  description: firstCfg.description,
+  version: firstCfg.version,
+});
+assert.ok(guide.includes("copilot plugin install " + firstCfg.name + "@" + github.name));
+assert.equal(firstCfg.version, "1.0.2");
 assert.deepEqual(Object.keys(firstCfg).sort(), [
   "$schema", "author", "description", "extensions", "homepage", "keywords", "name", "repository", "version",
 ]);
@@ -227,6 +234,6 @@ for (const [dir, files] of [[root, allowed], [skills, cached]]) {
   }
   assert.equal(files.size, 0);
 }
-console.log(firstCfg.name, firstCfg.version, "1 Codex skill, no hooks or servers");
+console.log(firstCfg.name, firstCfg.version, "1 skill shared by Codex and Copilot CLI, no hooks or servers");
 console.log(worker.name, workerSkills.length, "Claude Code implementation skills, no hooks or servers");
 console.log(cfg.name, cfg.version, "2 verified documentation skills, 1 public MCP server, no executables or hooks");

@@ -40,20 +40,41 @@ codex plugin marketplace add "$PWD"
 codex plugin list --marketplace primitive-tools --available --json
 ```
 
-Look for `first-worker@primitive-tools` version `1.0.1`. The separate `primitive-systems` plugin connects to the public docs. To install just First Worker, run
+Look for `first-worker@primitive-tools` version `1.0.2`. The separate `primitive-systems` plugin connects to the public docs. To install just First Worker, run
 
 ```sh
 codex plugin add first-worker@primitive-tools
 codex plugin list --marketplace primitive-tools --json
 ```
 
-If you installed 1.0.0 from this checkout, review the new files and rerun the add command above. Check that the installed entry is enabled and shows 1.0.1. In a new Codex session, select `first-worker:add-background-job` and try this request.
+If you installed 1.0.0 or 1.0.1 from this checkout, review the new files and rerun the add command above. Check that the installed entry is enabled and shows 1.0.2. In a new Codex session, select `first-worker:add-background-job` and try this request.
 
 > Can a report finish after I close the terminal? Try a restart in a temporary directory with the invoice sample. Keep my app unchanged. Show me the pending count, the total in cents and the final count.
 
 Expect one pending request, then a total of 250 cents and one completed job. Keep the same trial folder as the working directory for each shell call. The commands name the worker inside `invoice-worker/` so a fresh shell cannot pick up a different `first-job/` beside it. The skill also covers a lost reply and using a function from your app.
 
 To remove the plugin, use `codex plugin remove first-worker@primitive-tools`. To remove a marketplace you added just for this test, use `codex plugin marketplace remove primitive-tools`. Removing the plugin leaves any worker files and saved requests on disk.
+
+## Try a first worker in Copilot CLI
+
+Review the [catalog](../.github/plugin/marketplace.json) and [add-background-job skill](../examples/first-worker-plugin/skills/add-background-job/SKILL.md). This plugin adds one skill and no hooks or MCP servers. Installation downloads files from GitHub.
+
+Run `copilot plugin marketplace list`. If `primitive-tools` is missing, run `copilot plugin marketplace add primitivesystemsdev/examples`. If it already points to this repository, run `copilot plugin marketplace update primitive-tools`. Stop if the name points elsewhere.
+
+```sh
+copilot plugin marketplace browse primitive-tools
+```
+
+Look for `first-worker`. To install just this plugin, run the following commands.
+
+```sh
+copilot plugin install first-worker@primitive-tools
+copilot plugin list
+```
+
+In a new session, open `/skills` and look for `add-background-job` from `first-worker`. Check the source if another skill has the same name. Copilot can use the skill when you ask about your first background job. Review the proposed steps before allowing downloads, writes or execution. The optional local restart test saves one request, then returns 250 cents in a fresh process.
+
+Remove the plugin with `copilot plugin uninstall first-worker@primitive-tools`. This leaves saved jobs on disk.
 
 ## Choose the check for your copy
 
