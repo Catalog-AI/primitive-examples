@@ -287,8 +287,15 @@ Preview runs the function with your normal permissions. Expect
     node first-job/worker.mjs preview < sample.json &&
     node first-job/worker.mjs request demo-1 < sample.json)
 
-Only continue after a successful receipt for demo-1.
-A second terminal in this same directory works too.
+Open another terminal in this same directory. Even if you missed the receipt,
+check the original input without saving again.
+
+  (cd ./invoice-worker &&
+    node first-job/worker.mjs confirm demo-1 < sample.json)
+
+Read the JSON status. Stop on errors or "conflict", even with exit code 0.
+For "succeeded", run node ./invoice-worker/first-job/worker.mjs result demo-1.
+For "pending", run the next block if no worker is already processing demo-1.
 
   (cd ./invoice-worker &&
     node first-job/worker.mjs work-next --id demo-1 &&
@@ -495,7 +502,10 @@ if (!custom && !example && !forecast && (separate || (!simple && !validTrial && 
     if (forecast) await installForecast(separate);
     else await installStarter(args[2], directory, example, separate);
   } catch (error) {
-    if (error.code === "EEXIST") {
+    if (error.code === "EEXIST" && example) {
+      console.error("invoice-worker already exists. A new directory starts a separate queue. " +
+        "For a lost reply, use confirm on your original trusted worker with the same ID and input bytes.");
+    } else if (error.code === "EEXIST") {
       console.error(custom
         ? `${directory} already exists. To recover a request, keep its original queue, ID and input bytes. ` +
           `Only for a new queue, choose an unused label with ${namedOptions("LABEL", separate)}.`
