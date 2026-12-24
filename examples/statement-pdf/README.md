@@ -60,6 +60,8 @@ This is a local simulation. The receipt lives in the parent’s memory and disap
 
 If a buyer can wait for one render, call `render` directly. To let them close the page and come back later, save the approved snapshot in a private SQLite queue. This adds process startup and disk I/O.
 
+For [Next.js App Router](next/README.md), use a fresh checkout of this repository. The route and worker share a private disk on one persistent host. The smaller download above covers the original demo and omits the Next.js route and generator.
+
 Use Node 24.20+ on 24.x. After the locked install above, review [the worker entry](local.mts) and its imports. They run with your normal Node permissions. Start in a fresh copy of `examples/statement-pdf`. The first command downloads the pinned CLI if needed. Stop if the installer fails.
 
 ```sh
