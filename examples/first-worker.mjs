@@ -207,9 +207,9 @@ To keep working on macOS or Linux, run node ${directory}/worker.mjs serve
 from this directory. The default time limit is 30 seconds per call.
 For a 15-minute calculation, add --timeout-ms 1200000 for a 20-minute limit.
 Ctrl-C stops new pickups. An active call can finish within its limit.
-With the loop stopped, limit one approved job on macOS or Linux:
-  node ${directory}/worker.mjs work-next --id demo-1 --timeout-ms 1200000
-Check status demo-1 after a timeout. The result may already be saved.
+For one approved job, stop the loop and add --timeout-ms 1200000 to the
+work-next --id demo-1 command above on macOS or Linux. After a timeout,
+check status demo-1. The result may already be saved.
 
 After saving, use node ${directory}/worker.mjs summary to count pending and
 completed jobs. If you lost the receipt, check the same ID and original bytes
