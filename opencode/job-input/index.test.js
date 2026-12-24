@@ -22,6 +22,7 @@ test("the Git package exposes the same tool and includes its shared checker", ()
     "examples/function-client.d.mts",
     "examples/first-job.md",
     "examples/invoice-job/route.mjs",
+    "examples/invoice-job/route.d.mts",
     "examples/invoice-job/route.test.mjs.template",
     "examples/invoice-job/route.md",
     "examples/hosted-export.mjs",

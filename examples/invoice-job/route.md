@@ -32,6 +32,14 @@ export async function handler(request) {
 }
 ```
 
+In TypeScript, use `handler(request: Request): Promise<Response>`. Keep `.mjs` in the import.
+[route.d.mts](route.d.mts) beside `route.mjs` describes the call. Pass a stable string ID
+from your server session. An `undefined` owner returns HTTP 401.
+
+`tsc` leaves the worker in place. If `src/handler.ts` builds to `dist/handler.js`,
+keep `invoice-worker/` at the project root and import `../invoice-worker/route.mjs`.
+That path works from both directories and keeps the queue out of the build output.
+
 Send these three routes to the handler, all behind the same auth.
 
 - `POST /invoices`

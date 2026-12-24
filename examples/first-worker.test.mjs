@@ -422,9 +422,11 @@ test("--init --example previews and queues an editable report in a private proje
   assert.match(setup, /cd \.\/invoice-worker[\s\S]*preview < sample.json[\s\S]*request demo-1[\s\S]*work-next[\s\S]*result demo-1[\s\S]*route\.mjs[\s\S]*route\.md[\s\S]*node --test route\.test\.mjs/);
   assert.deepEqual(readdirSync(cwd), ["invoice-worker"]);
   const app = join(cwd, "invoice-worker");
-  assert.deepEqual(readdirSync(app).sort(), ["first-job", "report.mts", "route.md", "route.mjs", "route.test.mjs", "sample.json"]);
+  assert.deepEqual(readdirSync(app).sort(), [
+    "first-job", "report.mts", "route.d.mts", "route.md", "route.mjs", "route.test.mjs", "sample.json",
+  ]);
   // The package verifier runs route.test.mjs. Here, check only the copies.
-  for (const name of ["route.mjs", "route.test.mjs", "route.md"]) {
+  for (const name of ["route.mjs", "route.d.mts", "route.test.mjs", "route.md"]) {
     const source = name === "route.test.mjs" ? name + ".template" : name;
     assert.deepEqual(readFileSync(join(app, name)), readFileSync(new URL("./invoice-job/" + source, import.meta.url)));
     if (process.platform !== "win32") assert.equal(statSync(join(app, name)).mode & 0o777, 0o600);
@@ -595,6 +597,10 @@ writeFileSync(new URL("./ran", import.meta.url), "");
       const outputs = blocks.filter((block) => !block.includes("--test")).map((block) => sh(`${block} && pwd`));
       assert.equal(outputs.length, (flag === "--example" ? 3 : 4) + (separate ? 1 : 0));
       if (flag === "--example") {
+        assert.deepEqual(
+          readFileSync(join(cwd, app, "route.d.mts")),
+          readFileSync(new URL("./invoice-job/route.d.mts", import.meta.url)),
+        );
         assert.ok(setup.includes("confirm demo-1 < sample.json"));
         const receipt = JSON.parse(outputs.at(-2).split("\n")[0]);
         assert.deepEqual(receipt, { id: "demo-1", status: "pending" });
