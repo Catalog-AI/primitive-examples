@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -158,4 +158,65 @@ test("first-job saves the original request without loading the function, then No
   assert.deepEqual(notices, ["info", "error"]);
   assert.deepEqual(worker("status", "report-1"), receipt);
   assert.deepEqual(worker("work-next"), { status: "idle" });
+
+  const dir = join(cwd, "first-job");
+  const prior = readFileSync(join(dir, "requests.sqlite"));
+  const replacement = "import { writeFileSync } from 'node:fs'; writeFileSync('ran', 'yes');";
+  writeFileSync(join(dir, "worker.mjs"), replacement);
+  await command("", ctx);
+  assert.equal(notices.at(-1), "error");
+  assert.equal(readFileSync(join(dir, "worker.mjs"), "utf8"), replacement);
+  assert.ok(!readdirSync(dir).includes("ran"));
+  assert.deepEqual(readFileSync(join(dir, "requests.sqlite")), prior);
+});
+
+test("a missing project or a declined prompt cannot start a job", async (t) => {
+  const { cwd, ctx, command, notices } = fixture(t, "first-job");
+  const missing = join(cwd, "absent");
+  await command("", { ...ctx, cwd: missing });
+  assert.deepEqual(notices, ["warning"]);
+  writeFileSync(join(cwd, "sample.json"), "[1]");
+  writeFileSync(join(cwd, "sum.mjs"), "export const sum = ([n]) => n;");
+  ctx.ui.input = async () => "./sum.mjs#sum";
+  ctx.ui.confirm = async () => false;
+  await command("", ctx);
+  assert.deepEqual(readdirSync(cwd).sort(), ["sample.json", "sum.mjs"]);
+});
+
+test("an early exit or changed entry leaves one saved request for a later process", async (t) => {
+  const { cwd, ctx, command } = fixture(t, "first-job");
+  const file = join(cwd, "double.mjs");
+  const source = `export function double(n) {
+    if (process.env.TEST_INTERRUPTION) process.exit(0);
+    return n * 2;
+  }`;
+  writeFileSync(file, source);
+  writeFileSync(join(cwd, "sample.json"), "21");
+  ctx.ui.input = async () => "./double.mjs#double";
+  let message;
+  ctx.ui.notify = (text) => { message = text; };
+  await command("", ctx);
+  assert.match(message, /1 pending and 0 completed/);
+  assert.match(message, /work-next --id report-1/);
+
+  const worker = (...args) => JSON.parse(execFileSync(process.execPath,
+    ["first-job/worker.mjs", ...args], { cwd, env: {}, timeout: 10000 }));
+  function expectFailure(env, reason) {
+    const run = spawnSync(process.execPath, ["first-job/worker.mjs", "work-next", "--id", "report-1"],
+      { cwd, env, timeout: 10000, encoding: "utf8" });
+    assert.equal(run.status, 1);
+    assert.equal(run.stdout, "");
+    assert.match(run.stderr, reason);
+    assert.deepEqual(worker("summary"), { pending: 1, completed: 0 });
+    assert.equal(worker("status", "report-1").status, "pending");
+  }
+  expectFailure({ TEST_INTERRUPTION: "1" }, /exited before returning a result/);
+  writeFileSync(file, "export const double = n => n * 3;");
+  expectFailure({}, /entry file changed/);
+  writeFileSync(file, source);
+  const receipt = worker("work-next", "--id", "report-1");
+  assert.equal(receipt.status, "succeeded");
+  assert.deepEqual(worker("work-next", "--id", "report-1"), receipt);
+  assert.deepEqual(worker("summary"), { pending: 0, completed: 1 });
+  assert.equal(worker("result", "report-1"), 42);
 });

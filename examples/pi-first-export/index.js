@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { constants } from "node:fs";
 import { lstat, open } from "node:fs/promises";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { pipeline } from "node:stream/promises";
 import { promisify } from "node:util";
@@ -32,6 +32,11 @@ export default function firstExport(pi) {
       const { cwd, signal } = ctx;
       if (signal?.aborted) return;
       const changed = () => cwd !== ctx.cwd || ctx.isProjectTrusted() !== true;
+      if (typeof cwd !== "string" || !isAbsolute(cwd) ||
+          !(await lstat(cwd).catch(() => undefined))?.isDirectory()) {
+        return ctx.ui.notify("Open a private project directory before creating a worker.", "warning");
+      }
+      if (signal?.aborted || changed()) return;
       async function node(at, argv, input) {
         signal?.throwIfAborted();
         if (changed()) throw new Error("Project changed");
@@ -120,7 +125,7 @@ async function stageJob(ctx, cwd, changed, node) {
     const check = checkJobInput(input);
     if (!check.ok) return ui.notify(check.error.message, "error");
 
-    // Only use request and status in the worker we just created. Never import the app from Pi.
+    // Use only the newly generated worker for the request and readbacks. Never import the app from Pi.
     problem = "Check the relative entry and export name. Preserve any existing first-job directory.";
     await node(cwd, [cli, "--init", "--from", spec]);
     problem = "Before retrying, run node first-job/worker.mjs status report-1.";
@@ -129,8 +134,15 @@ async function stageJob(ctx, cwd, changed, node) {
     assert.deepEqual(JSON.parse(request.stdout), pending);
     const saved = await node(dir, ["worker.mjs", "status", pending.id]);
     assert.deepEqual(JSON.parse(saved.stdout), pending);
-    ui.notify("report-1 is pending. Review first-job/job.json and your code. In a new terminal at the same root, run\n" +
-      "node first-job/worker.mjs work-next\nnode first-job/worker.mjs result report-1", "info");
+    problem = "report-1 was saved, but counts are unavailable. Check node first-job/worker.mjs status report-1.";
+    const counts = JSON.parse((await node(dir, ["worker.mjs", "summary"])).stdout);
+    assert.ok(Number.isSafeInteger(counts.pending) && Number.isSafeInteger(counts.completed));
+    ui.notify(`Saved report-1. Queue has ${counts.pending} pending and ${counts.completed} completed.\n` +
+      "Review first-job/job.json and your code. In a new terminal at the same root, run\n" +
+      "node first-job/worker.mjs status report-1\n" +
+      "node first-job/worker.mjs work-next --id report-1\n" +
+      "node first-job/worker.mjs result report-1\n" +
+      "node first-job/worker.mjs summary", "info");
   } catch {
     ui.notify(problem, "error");
   }

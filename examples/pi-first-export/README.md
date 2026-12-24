@@ -4,13 +4,40 @@ Choose **/first-job** to queue a request for an existing TypeScript or
 JavaScript function. Exit Pi before running your code. **/first-export**
 runs a complete synthetic CSV example instead.
 
+Load the extension from a pinned Git commit or from
+[a checkout of this repository](#try-it-in-an-empty-project). Both use
+`first-worker` 0.9.0. They are separate releases, so review the one you load.
+
+## Use the pinned Git extension
+
+Choose this if your app already has a trusted local function and a small,
+synthetic `sample.json`. Use the npm build of Pi 1.11.0 and Node 24.24.0+ on
+the 24.x line. [Review the extension at this commit](https://github.com/primitivesystemsdev/pi-first-worker/tree/b6156034b6a9427b20a0ac3deeb7e46101cceec1)
+first. Replace the path below with the package directory that owns the
+function and contains `sample.json`. Run the block in Bash or Zsh with Git and npm 11.
+
+```sh
+cd "/path/to/your-app" &&
+npm_config_ignore_scripts=true pi --no-session --no-tools --no-mcp --no-extensions --no-skills --no-prompt-templates --no-context-files -e git:github.com/primitivesystemsdev/pi-first-worker@b6156034b6a9427b20a0ac3deeb7e46101cceec1
+```
+
+The first load fetches the Git repository and installs its one npm
+dependency. npm install scripts are off, but the extension still runs with
+your permissions as soon as Pi loads it. Pi can also make its own network
+requests. If the pinned commit fails to load, stop. Keep the commit in the command.
+
+Trust the project in Pi only if you trust its files. The commands require
+that trust, then ask before creating a worker in your project. Select **/first-job** in the
+slash menu. If it's missing, quit. Mistyped commands and other text can reach
+a model. Follow [Queue your function](#queue-your-function) when prompted.
+
 ## Try it in an empty project
 
 Use a reviewed checkout named `examples`, the npm build of [Pi](https://pi.dev/)
 1.11.0 and Node 24.24.0+ on the 24.x line. Review [the extension](index.js)
 and the [local CLI](../first-worker.mjs) first. Pi extensions run with your
 permissions. These commands use the checked-in
-[`first-worker@0.8.1`](../first-worker-package/README.md). They register no
+[`first-worker@0.9.0`](../first-worker-package/README.md). They register no
 model tools and make no downloads, model calls or hosted requests.
 
 For the sample, start in the directory **containing** the checkout.
@@ -56,15 +83,25 @@ existing `first-job` directory alone.
 
 Exit Pi. Review `first-job/job.json`, [the worker](../function-worker.mjs),
 your module and its imports. In a new terminal at the same project root,
-use the same Node version and check the saved status. If it is `pending`,
-`work-next` picks up one request without an ID. This step runs your code
-with your normal permissions.
+use the same Node version to check the saved request.
 
 ```sh
 node first-job/worker.mjs status report-1
-node first-job/worker.mjs work-next
+```
+
+If the receipt says `pending` and no worker is active, pick up just that
+request. This step runs your code with your normal permissions. If it
+already says `succeeded`, run only the result command.
+
+```sh
+node first-job/worker.mjs work-next --id report-1 &&
 node first-job/worker.mjs result report-1
 ```
+
+To count the whole queue, run `node first-job/worker.mjs summary` from the
+same root. With one new request, expect `{"pending":1,"completed":0}` before
+`work-next` and `{"pending":0,"completed":1}` after it succeeds. Use `status`
+to check one request. Workers generated before 0.9.0 have no `summary`.
 
 Compare the saved result with the expected answer. The sample has 20
 requests, a p95 of 260 ms and two over budget. After interruption,
@@ -91,7 +128,7 @@ pending November request, run `node worker.mjs work-next` inside it.
 
 ## Keep the commands in this project
 
-From `pi-worker-trial`, use `pi install --local ../examples/examples/pi-first-export`
+These steps are for the checkout. From `pi-worker-trial`, use `pi install --local ../examples/examples/pi-first-export`
 if you want Pi to remember the path in `.pi/settings.json`. Keep the reviewed
 checkout available. Start Pi normally in the trusted project to load the
 installed extension. Use `pi remove --local ../examples/examples/pi-first-export`
