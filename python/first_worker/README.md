@@ -7,6 +7,7 @@ This runs on one machine with Python 3.11+ and SQLite. No account, hosted job or
 **First FastAPI worker?** [Build an editable project with your coding agent](../../skills/first-fastapi-worker/SKILL.md) or [try the CLI with uvx](#try-it-from-github-with-uv). You can stop the API, inspect the saved request and finish it from a second terminal without cloning this repository.
 
 - **Already have FastAPI and sign-in?** [Mount a router in your app](#add-a-worker-to-an-existing-fastapi-app). Use your own owner and approval checks.
+- **Using the Full Stack FastAPI Template?** [Add a report for a signed-in user](full-stack-fastapi.md) and verify a second user cannot read it.
 - **Have a calculation to run?** [Create a worker for your own function](#run-your-own-function). Edit one file before approving a batch.
 - **Already have a Python app?** [Run the worker without an HTTP server](PROJECT.md#run-the-worker-without-http) using just Python and SQLite from this checkout.
 - **[Download one wheel](#start-from-one-verified-wheel)** to create the project offline without Git or uv.
@@ -28,15 +29,15 @@ counts after a restart.
 Choose one setup. Both use synthetic data, Python 3.11+ with SQLite,
 uv and Bash or Zsh. Setup may download dependencies.
 
-**Without a checkout**, review the [source](https://github.com/primitivesystemsdev/examples/tree/172a3022735b7c9ce2fce495f66bc48c42085067/python)
-and download [the 0.0.2 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-172a3022/primitive_fastapi_forecast_demo-0.0.2-py3-none-any.whl)
+**Without a checkout**, review the [source](https://github.com/primitivesystemsdev/examples/tree/78f37bb746fa1b322c924fa1c5f9df520a7dbfd5/python)
+and download [the 0.0.3 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-78f37bb7/primitive_fastapi_forecast_demo-0.0.3-py3-none-any.whl)
 into an empty private directory outside your app. Check the digest against
 a trusted copy. In that directory use `shasum` to verify the wheel and run
 the tests.
 
 ```sh
-wheel=primitive_fastapi_forecast_demo-0.0.2-py3-none-any.whl
-printf '%s  %s\n' 'b93c8aa373042837e14895de3482f1b95b120283df4709509931f7791cec0038' "$wheel" |
+wheel=primitive_fastapi_forecast_demo-0.0.3-py3-none-any.whl
+printf '%s  %s\n' 'f4f6f8e8a075c1f51d948e8c010973ee4f13125567c8809ab627706dd16797fe' "$wheel" |
   shasum -a 256 -c - &&
   env -u PYTHONPATH -u PYTHONHOME uvx --isolated --from "./$wheel" primitive-forecast-init report_jobs --app-jobs &&
   uv run --isolated --no-project --with fastapi==0.168.3 --with httpx==0.29.0 \
