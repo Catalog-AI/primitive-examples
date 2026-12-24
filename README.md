@@ -323,7 +323,7 @@ In Codex, [try a restart with the First Worker plugin](docs/plugins.md#try-a-fir
 
 Using Factory Droid or sharing a skill across checkouts? [Pin the worker guide in `package.json`](docs/plugins.md#pin-the-node-guide-in-packagejson), restore it with `skills sync` and verify the installed file.
 
-**With the skills CLI**, add one guide to a project. Pick a row and use its name for `skill`.
+**With the skills CLI**, preview the repository and add one guide to a project.
 
 | What you want to do | Guide |
 | --- | --- |
@@ -331,7 +331,16 @@ Using Factory Droid or sharing a skill across checkouts? [Pin the worker guide i
 | Keep your sign-in and run a report after FastAPI stops | [`first-fastapi-worker`](skills/first-fastapi-worker/SKILL.md) |
 | Check why Django’s `enqueue()` still blocks a view | [`first-django-worker`](skills/first-django-worker/SKILL.md) |
 
-Start in an empty private folder. You need Git, npm 11 and Node 24.24+ on 24.x. Read the [pinned guides](https://github.com/primitivesystemsdev/examples/tree/79c181cd83125861446784131e7aca853a30f7d7/skills) before downloading the installer and repository.
+Start in an empty private folder. You need Git, npm 11 and Node 24.24+ on 24.x. Read the [pinned guides](https://github.com/primitivesystemsdev/examples/tree/79c181cd83125861446784131e7aca853a30f7d7/skills) first. The table links point to the latest guides. Check what the pinned copy asks your agent to do before giving it access to tools.
+
+To see all six guides without installing one, run the command below. It downloads the CLI and repository. Both commands disable CLI usage telemetry. The installer can still send a security audit request.
+
+```sh
+npx --workspaces=false --ignore-scripts skills@1.12.2 \
+  add primitivesystemsdev/examples@79c181cd83125861446784131e7aca853a30f7d7 --list --no-telemetry
+```
+
+Look under **First Worker** for `first-node-csv-worker`, `first-fastapi-worker` or `first-django-worker`. To install one, set `skill` below to its exact name.
 
 ```sh
 skill=first-node-csv-worker
@@ -340,7 +349,7 @@ npx --workspaces=false --ignore-scripts skills@1.12.2 add "primitivesystemsdev/e
   --skill "$skill" --agent codex --copy --no-telemetry
 ```
 
-Choose **Project**. Confirm only the guide you chose. Decline the optional `find-skills` install. Stop if the plan includes an overwrite or a path outside the project.
+Choose **Project**. Confirm only the guide you chose. Decline the optional `find-skills` install. Stop if the plan includes an overwrite or a path outside the project. The CLI can remember these choices in `~/.agents/.skill-lock.json`.
 
 Review `.agents/skills/<name>/SKILL.md` and `skills-lock.json`. Both `ref` and `commit` should match `$rev`. [Check the guide’s contents](docs/plugins.md#choose-the-check-for-your-copy) before starting a new session. The worker itself needs a separate installation.
 
