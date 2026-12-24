@@ -79,3 +79,6 @@ Keep a sum this small inline. For longer work, [connect the handler](README.md#u
 to server-side authentication. The app and worker share a private persistent
 disk. A saved request prevents a duplicate queue entry. Retried work can
 still repeat external effects such as sending email.
+
+Using Apollo Client? [Recover a GraphQL mutation after a 504](../graphql-cut-plan/README.md)
+walks through a disconnect during the retry and an HTTP 200 with a GraphQL error.
