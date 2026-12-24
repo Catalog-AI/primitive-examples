@@ -76,6 +76,7 @@ export function stagedRun(store, owner, id, target) {
     const expected = JSON.stringify(savedResult);
     ok(Buffer.byteLength(expected) <= 65536, "The hosted inline JSON result must fit in 64 KiB.");
     ok(sha(expected) === comparison.resultSha256);
+    ok(!JSON.parse(expected)?.artifactId, "This trial requires inline JSON. The SDK treats artifactId as a file reference.");
     ok(preview.schemaVersion === 1 && preview.backend === "local-process" &&
       preview.operation === "deploy" && preview.mode === "offline" && preview.status === "preview" &&
       preview.name === name && preview.digest === bundle && preview.entry === "jobs/" + name + ".ts" &&
@@ -134,24 +135,28 @@ export function stagedRun(store, owner, id, target) {
       const expected = JSON.stringify(savedResult);
       ok(sha(expected) === row.plan.resultSha256);
       const jobs = await connect(apiKey, scope, false);
-      const run = await jobs.runs.get(row.runId);
+      const { run, verify } = await jobs.runs.snapshot(row.runId);
       checkReceipt(run, scope);
       ok(run.id === row.runId && run.createdAt === row.createdAt && run.lineage === null);
       if (pending.includes(run.status) && run.finishedAt === null) return { status: "pending" };
       ok(terminal.includes(run.status) && Date.parse(run.finishedAt) >= Date.parse(run.createdAt));
       if (run.status !== "succeeded") return { status: "failed" };
       if (run.usage.settledAt === null) return { status: "pending" };
+      const expiresAt = run.contentExpiresAt === undefined ? Infinity : Date.parse(run.contentExpiresAt);
       ok(run.error === null && run.output != null && run.artifacts.length === 0 &&
         Number.isSafeInteger(run.costMicroUsd) && run.costMicroUsd >= 0 && run.costMicroUsd <= scope.maxCreditMicroUsd &&
-        (run.contentExpiresAt === undefined || Date.parse(run.contentExpiresAt) > Date.now()) &&
+        expiresAt > Date.now() &&
         run.usage.settlementCount === 1 && run.usage.reservedSeconds === scope.reservedSeconds &&
         Date.parse(run.usage.settledAt) >= Date.parse(run.createdAt) &&
         run.attempts.length === 1 && run.attempts[0].status === "succeeded" && run.attempts[0].launched === true);
-      const evidence = await jobs.runs.verify(row.runId);
+      const evidence = await verify();
       ok(evidence.platformVerified && evidence.backend === scope.backend &&
         evidence.costMicroUsd === run.costMicroUsd && same(evidence.attempts, run.attempts) &&
         same(evidence.usage, run.usage) && evidence.artifacts.length === 0);
-      return { status: same(run.output, JSON.parse(expected)) ? "matched" : "different" };
+      const status = same(run.output, JSON.parse(expected)) ? "matched" : "different";
+      // The result may have expired while we waited for evidence.
+      ok(expiresAt > Date.now());
+      return { status };
     } catch {
       return { status: "unverified" };
     }

@@ -1,4 +1,4 @@
-// Node 24, real SDK 0.2.2, synthetic transport only. No service or credentials.
+// Node 24, SDK 0.2.3, synthetic transport only. No service or credentials.
 import assert from "node:assert/strict";
 import { hash } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -114,7 +114,7 @@ function fixture(t) {
   return { app, current, api, calls, posts, id };
 }
 
-test("count UTF-8 bytes of the inline answer before saving or sending", async t => {
+test("check inline result size and file references before saving or sending", async t => {
   const { app, current, calls } = fixture(t);
   const trial = app();
   function withResult(value) {
@@ -123,6 +123,7 @@ test("count UTF-8 bytes of the inline answer before saving or sending", async t 
   }
   const exact = "é".repeat(32767); // Two bytes each, plus two JSON quotes.
   await assert.rejects(trial.prepare(withResult(exact + "a")), /64 KiB/);
+  await assert.rejects(trial.prepare(withResult({ artifactId: "build-124", bytes: 570 })), /file reference/);
   assert.equal(current(), null);
   await trial.prepare(withResult(exact));
   assert.equal(current().status, "prepared");
@@ -146,7 +147,7 @@ test("commit the claim before one POST, restart and check only its result", asyn
   api.me.scopes = ["read"];
   api.version.active = false;
   assert.deepEqual(await app().check("fixture", savedResult), { status: "matched" });
-  assert.deepEqual(calls, ["GET /me", "GET /runs/" + id, "GET /runs/" + id, "GET /runs/" + id + "/evidence"]);
+  assert.deepEqual(calls, ["GET /me", "GET /runs/" + id, "GET /runs/" + id + "/evidence"]);
   api.detail.output.p95Ms++;
   assert.deepEqual(await app().check("fixture", savedResult), { status: "different" });
   api.evidence.attempts[0].exitCode = 1;
@@ -214,4 +215,18 @@ test("wrong or expired results never count as a match", async t => {
     assert.equal((await app().check("fixture", savedResult)).status, status);
   }
   assert.ok(calls.every(call => call.startsWith("GET ")));
+});
+
+test("stop if the report expires while fetching platform evidence", async t => {
+  const { app, api, calls, posts } = fixture(t);
+  const { reviewSha256 } = await app().prepare(sample);
+  const reply = await app().submit("fixture", reviewSha256, originalBytes);
+  assert.equal(reply.status, "accepted");
+  const deadline = Date.parse("2026-01-02T00:00:15Z");
+  api.detail.contentExpiresAt = new Date(deadline).toISOString();
+  calls.length = 0;
+  t.mock.method(Date, "now", () => calls.at(-1)?.endsWith("/evidence") ? deadline : deadline - 1);
+  assert.deepEqual(await app().check("fixture", savedResult), { status: "unverified" });
+  assert.ok(calls.at(-1).endsWith("/evidence"));
+  assert.equal(posts.length, 1);
 });
