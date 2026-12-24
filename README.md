@@ -102,6 +102,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Offer a first Node.js worker in Backstage | [Stop a CSV worker before or after the write and check what the retry saved](examples/backstage/README.md) |
 | Run a marimo notebook calculation after closing the app | [Approve a forecast, stop the server and compare the saved results after a restart](python/marimo_stock/README.md) |
 | Generate a PDF in Node after the request ends | Queue a 50-page statement and return the verified PDF from [Express](examples/statement-pdf/README.md#return-the-pdf-after-the-app-exits) or [Next.js App Router](examples/statement-pdf/next/README.md) |
+| Add a background job to the Full Stack FastAPI Template | [Use CurrentUser and recover an invoice report after the API stops](python/first_worker/full-stack-fastapi.md) |
 | Generate a PDF in a Python background worker | [Approve a forecast in FastAPI and save the original PDF after the worker exits](python/forecast_pdf/README.md) |
 | Run a forecast after Gradio stops | [Queue one calculation, restart Gradio and change the margin without rerunning it](python/gradio_stock/README.md) |
 | Keep a Shiny for Python dashboard responsive | [Change an order while a worker simulates 100,000 months of demand](python/shiny_stock/README.md) |
