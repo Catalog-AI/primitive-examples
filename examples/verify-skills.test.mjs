@@ -72,6 +72,19 @@ test("reject linked directories and invalid client names", (t) => {
 const tagRef = "refs/tags/skills-v1.11.0";
 const oldTag = "refs/tags/skills-v1.10.0";
 
+function githubInstall(name, path, ref, tree, pin) {
+  const [, title, description, , , ...body] = readFileSync(path, "utf8").split("\n");
+  return [
+    "---", description, "metadata:",
+    "    github-path: skills/" + name,
+    ...(pin ? ["    github-pinned: " + ref] : []),
+    "    github-ref: " + ref,
+    "    github-repo: https://github.com/primitivesystemsdev/examples",
+    "    github-tree-sha: " + tree,
+    title, "---", ...body,
+  ].join("\n");
+}
+
 function checkTagCopy(file, run, name, pinned, tagged, guide, ref = tagRef) {
   const selector = name + "@" + ref.slice("refs/tags/".length);
   assert.ok(guide.includes('"' + selector + '"'));
@@ -79,6 +92,7 @@ function checkTagCopy(file, run, name, pinned, tagged, guide, ref = tagRef) {
   writeFileSync(file, tagged);
   const result = run(selector);
   assert.equal(result.status, 0, result.stderr);
+  assert.ok(result.stdout.includes(name + " matches"));
   assert.ok(result.stdout.includes(name + " GitHub CLI " + ref));
   assert.notEqual(run(pinned).status, 0, "A tag cannot stand in for a pinned install");
   assert.notEqual(run(name).status, 0, "Never infer a tag from the file");
@@ -120,13 +134,45 @@ test("verify the current worker source separately from older pinned installs", t
   assert.notEqual(run().status, 0);
 });
 
+test("the 1.12.0 Node guide needs its explicit pin for sync and Copilot", t => {
+  const { project } = check(t);
+  const name = "first-node-csv-worker";
+  const ref = "9e70ede4eef3ab1567b36ca0240359aa7f45ee0a";
+  const docs = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
+  for (const mode of ["--synced-worker", "--copilot-worker"]) {
+    assert.ok(docs.includes(mode + " " + ref));
+  }
+  const source = "primitivesystemsdev/examples";
+  const skills = [{ source, ref, skills: [name] }];
+  writeFileSync(join(project, "package.json"), JSON.stringify({ skills }));
+  const row = {
+    source, ref, sourceType: "github", commit: ref, via: ".", skillPath: "skills/" + name + "/SKILL.md",
+    computedHash: "1ed345a439d3a9a6c214d6c1344e9a8114b6febd1a250aaf2da241c7f6c8ea78",
+  };
+  writeFileSync(join(project, "skills-lock.json"), JSON.stringify({ version: 2, skills: { [name]: row } }));
+  const sync = (...args) => spawnSync(process.execPath, [verify, "--offline", "--synced-worker", ...args],
+    { cwd: project, encoding: "utf8" });
+  const item = { name, path: join(".agents", "skills", name), enabled: true, source: "project" };
+  assert.equal(sync(ref).status, 0);
+  assert.notEqual(sync().status, 0);
+  assert.equal(copilotList(project, [item], ref).status, 0);
+  assert.notEqual(copilotList(project, [item]).status, 0);
+  cpSync(pinnedNode, join(project, item.path, "SKILL.md"));
+  assert.notEqual(sync(ref).status, 0);
+  assert.notEqual(copilotList(project, [item], ref).status, 0);
+});
+
 test("check the declared source, sync lock and actual worker copy independently", t => {
   const { project } = check(t);
   const name = "first-node-csv-worker";
   const docs = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
   const section = docs.split("## Pin the Node guide in package.json\n")[1].split("\n## ")[0];
   const pkg = JSON.parse(section.match(/^\x60{3}json\n([\s\S]+?)\n\x60{3}/m)[1]);
-  const [{ source, ref }] = pkg.skills;
+  const [{ source }] = pkg.skills;
+  const ref = "68d77cadbb8e95343736f5e047e7ab6310befa3d";
+  assert.equal(pkg.skills[0].ref, "9e70ede4eef3ab1567b36ca0240359aa7f45ee0a");
+  // Exercise the previous default even after the documentation moves forward.
+  pkg.skills[0].ref = ref;
   const row = {
     source, ref, sourceType: "github", commit: ref, via: ".", skillPath: "skills/" + name + "/SKILL.md",
     computedHash: "1ac4deb125fdabc892cacf7c1533b7dbc2719eaea1d5a8fe422865307fd3171e",
@@ -238,23 +284,12 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
   const name = "first-node-csv-worker";
   const file = join(dir, "..", name, "SKILL.md");
   const guide = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
-  const [, rev] = guide.match(/rev=([a-f0-9]{40})\nskill=first-node-csv-worker/);
+  const rev = "68d77cadbb8e95343736f5e047e7ab6310befa3d";
   assert.ok(guide.includes('gh skill install primitivesystemsdev/examples "skills/$skill" --pin "$rev" --scope project'));
   const selected = name + "@" + rev;
   assert.notEqual(run(name).status, 0);
   const previous = new URL("./fixtures/first-node-csv-worker-1.0.1.txt", import.meta.url);
-  function installed(source, ref, tree, pin = false) {
-    const [, title, description, , , ...body] = readFileSync(source, "utf8").split("\n");
-    return [
-      "---", description, "metadata:",
-      "    github-path: skills/first-node-csv-worker",
-      ...(pin ? ["    github-pinned: " + ref] : []),
-      "    github-ref: " + ref,
-      "    github-repo: https://github.com/primitivesystemsdev/examples",
-      "    github-tree-sha: " + tree,
-      title, "---", ...body,
-    ].join("\n");
-  }
+  const installed = (path, ref, tree, pin = false) => githubInstall(name, path, ref, tree, pin);
   const previousRef = "8f6e0a1c22a05813a5874589dac04fca12fd3eb0";
   assert.ok(guide.includes(previousRef));
   const pinned = new URL("./fixtures/first-node-csv-worker-1.1.0.txt", import.meta.url);
@@ -405,21 +440,10 @@ test("verify the FastAPI guide and its pinned GitHub metadata", (t) => {
   const name = "first-fastapi-worker";
   const file = join(dir, "..", name, "SKILL.md");
   const guide = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
-  const [, rev] = guide.match(/rev=([a-f0-9]{40})\nskill=first-fastapi-worker/);
+  const rev = "c0c98865c6935b6dadf50b9fca12bc23000b610f";
   const selected = name + "@" + rev;
   assert.notEqual(run(selected).status, 0, "An unpinned copy must not pass");
-  function render(path, rev, tree, pin = true) {
-    const [, title, description, , , ...body] = readFileSync(path, "utf8").split("\n");
-    return [
-      "---", description, "metadata:",
-      "    github-path: skills/first-fastapi-worker",
-      ...(pin ? ["    github-pinned: " + rev] : []),
-      "    github-ref: " + rev,
-      "    github-repo: https://github.com/primitivesystemsdev/examples",
-      "    github-tree-sha: " + tree,
-      title, "---", ...body,
-    ].join("\n");
-  }
+  const render = (path, ref, tree, pin = true) => githubInstall(name, path, ref, tree, pin);
   const previous = new URL("./fixtures/first-fastapi-worker-1.3.0.txt", import.meta.url);
   const waitGuide = new URL("./fixtures/first-fastapi-worker-1.4.0.txt", import.meta.url);
   const standalone = new URL("./fixtures/first-fastapi-worker-1.5.0.txt", import.meta.url);
@@ -471,3 +495,35 @@ test("verify the FastAPI guide and its pinned GitHub metadata", (t) => {
   writeFileSync(file, installed.replace("31,002", "34,927"));
   assert.match(run(selected).stderr, /differs from/);
 });
+
+for (const [name, tree, previous] of [
+  ["first-node-csv-worker", "1ff5357a8908ad33b5aa79d9c8ea0b5a0e4b3522", pinnedNode],
+  ["first-fastapi-worker", "be5f4bd01953f66d19754253071152b7e6e19924", releasedCalculation],
+]) {
+  test("verify the 1.12.0 pin and tag independently for " + name, t => {
+    const { dir, run, project } = check(t, "codex");
+    const file = join(dir, "..", name, "SKILL.md");
+    const guide = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
+    const rev = "9e70ede4eef3ab1567b36ca0240359aa7f45ee0a";
+    const tag = "refs/tags/skills-v1.12.0";
+    assert.match(rev, /^[a-f0-9]{40}$/);
+    assert.ok(guide.includes("rev=" + rev + "\nskill=" + name));
+    const selected = name + "@" + rev;
+    const pinned = githubInstall(name, file, rev, tree, true);
+    const tagged = githubInstall(name, file, tag, tree, false);
+    assert.notEqual(run(selected).status, 0, "A raw source file is not a GitHub install");
+    writeFileSync(file, githubInstall(name, previous, rev, tree, true));
+    assert.notEqual(run(selected).status, 0, "Old guide with new metadata");
+    writeFileSync(file, pinned);
+    const result = run(selected);
+    assert.equal(result.status, 0, result.stderr);
+    assert.ok(result.stdout.includes("codex " + name + " matches"));
+    assert.ok(result.stdout.includes(name + " GitHub CLI " + rev));
+    checkKiroCopy(project, run, name, selected);
+    checkTagCopy(file, run, name, selected, tagged, guide, tag);
+    for (const [selector, text] of [[selected, pinned], [name + "@skills-v1.12.0", tagged]]) {
+      writeFileSync(file, text.replace("\n# ", "\n! "));
+      assert.match(run(selector).stderr, /differs from/);
+    }
+  });
+}

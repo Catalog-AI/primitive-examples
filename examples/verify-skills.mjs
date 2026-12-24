@@ -54,7 +54,32 @@ const editableForecastRef = "25fed65ceb413ca22fd320588ea12ecb456d1f66";
 const forecastRef = "534e444b6ec5ee6e6693484d974293cac0628af3";
 const calculationRef = "c0c98865c6935b6dadf50b9fca12bc23000b610f";
 const pinnedForecast = forecast + "@" + calculationRef;
+const guides112 = "9e70ede4eef3ab1567b36ca0240359aa7f45ee0a";
 const githubCopies = new Map([
+  [forecast + "@" + guides112, {
+    ref: guides112,
+    source: forecastSource,
+    installed: "67cf64bfded587a1ac2c7f2e5874c74ee3b0a60eee019f1871fc7466e07507d7",
+    size: 13645,
+  }],
+  [forecast + "@skills-v1.12.0", {
+    ref: "refs/tags/skills-v1.12.0",
+    source: forecastSource,
+    installed: "0a1112078a0f638ff632f01721a033b8d75188171a328dea64904a6326281fa2",
+    size: 13569,
+  }],
+  [implementation + "@" + guides112, {
+    ref: guides112,
+    source: workerSource,
+    installed: "fba2384a8896c831175fb3500d2b304acf2c2e0f225d3b6b5c588505124091ad",
+    size: 17317,
+  }],
+  [implementation + "@skills-v1.12.0", {
+    ref: "refs/tags/skills-v1.12.0",
+    source: workerSource,
+    installed: "4f3e2fba303eeccc5be32bbd74839bed8d80b760d8dcac30c460c52c4af640b3",
+    size: 17241,
+  }],
   [pinnedForecast, {
     ref: calculationRef,
     fixture: "c0c9886",
@@ -248,7 +273,7 @@ if (github) {
 if (synced || copilot) {
   // Never infer the expected revision from a project file or the installation.
   const ref = args[1] ?? workerRef;
-  assert(offline && args.length <= 2 && (ref === workerRef || ref === worker190Ref),
+  assert(offline && args.length <= 2 && [workerRef, worker190Ref, guides112].includes(ref),
     "From the project root, use --offline " + mode + " with an optional reviewed revision");
   const pin = githubCopies.get(implementation + "@" + ref);
   if (synced) await checkSyncedWorker(pin);
@@ -270,28 +295,27 @@ async function read(path) {
 }
 // Implementation skills contain commands and use separate pins. The two
 // read-only aliases on the public site do not include them.
-if (rawWorker) {
-  const dir = new URL("../skills/" + implementation + "/", import.meta.url);
-  assert.deepEqual(await readdir(dir), ["SKILL.md"]);
-  const bytes = await readFile(new URL("SKILL.md", dir));
-  const digest = hash("sha256", bytes);
-  assert.equal(digest, workerSource, "Worker guide source changed");
-  await checkCopies(implementation, bytes, "sha256:" + digest);
+// Every registered GitHub install must verify a file. Keep the historical default
+// for commands that omit a revision, even when a newer release is available.
+const selectedGuide = selection?.split("@")[0];
+if (github) {
+  assert([implementation, forecast].includes(selectedGuide) || Object.hasOwn(aliases, selection),
+    "No verifier for this GitHub install");
 }
-if (rawForecast || selection?.startsWith(forecast + "@")) {
-  const dir = new URL("../skills/" + forecast + "/", import.meta.url);
+for (const [name, raw, sourceHash] of [
+  [implementation, rawWorker, workerSource],
+  [forecast, rawForecast, forecastSource],
+]) {
+  if (!raw && selectedGuide !== name) continue;
+  const dir = new URL("../skills/" + name + "/", import.meta.url);
   assert.deepEqual(await readdir(dir), ["SKILL.md"]);
+  // Earlier releases retain their own source and installation metadata.
   const bytes = await readFile(copy?.fixture
-    ? new URL("./fixtures/first-fastapi-worker-" + copy.fixture + ".txt", import.meta.url)
+    ? new URL(`./fixtures/${name}-${copy.fixture}.txt`, import.meta.url)
     : new URL("SKILL.md", dir));
   const digest = hash("sha256", bytes);
-  if (rawForecast) assert.equal(digest, forecastSource, "FastAPI guide source changed");
-  await checkCopies(forecast, bytes, "sha256:" + digest);
-}
-if ([implementation, taggedWorker, previousWorkerTag, legacyTag, previousWorker, releaseWorker, worker140, worker150, worker160, worker161, worker170, worker180, worker190, pinnedWorker].includes(selection)) {
-  // Both 1.10.0 and 1.11.0 shipped the same Node guide. Keep each install's metadata pin.
-  const bytes = await readFile(new URL(`./fixtures/${implementation}-${copy.fixture}.txt`, import.meta.url));
-  await checkCopies(implementation, bytes, "sha256:" + hash("sha256", bytes));
+  if (raw) assert.equal(digest, sourceHash, name + " guide source changed");
+  await checkCopies(name, bytes, "sha256:" + digest);
 }
 const skills = offline ? [] : JSON.parse(await read(index + "/index.json")).skills;
 if (!offline) assert.deepEqual(skills.map(s => s.name).sort(), Object.keys(aliases).sort());
