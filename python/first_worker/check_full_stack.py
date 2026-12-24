@@ -35,6 +35,9 @@ def check(phase):
     app.dependency_overrides[get_current_user] = lambda: user
     with TestClient(app) as client:
         if phase == "submit":
+            missing = client.get(path)
+            assert missing.status_code == 404
+            assert missing.headers["cache-control"] == "no-store"
             batch = {"invoices": [50, 75], "payment": 125}
             assert client.post(path, json={**batch, "payment": 126}).status_code == 403
             user.id = UUID(int=2)
