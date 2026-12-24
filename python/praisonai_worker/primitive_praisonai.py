@@ -12,13 +12,15 @@ __all__ = ["PrimitiveRunTool"]
 
 
 class PrimitiveRunTool(BaseTool):
-    """Bind to a saved receipt after the application authorizes its owner.
+    """Check the saved Primitive run once and return its status and any approved final numbers.
 
     Use a project key with only the read scope. Without result_fields the
     tool returns status alone. Only selected top-level numbers can be shared.
     """
 
     name = "primitive_run_status"
+    # The registry uses name. The completion formatter looks up callables by __name__.
+    __name__ = name
     description = (
         "Check the saved Primitive run once and return its status and any approved final numbers."
     )

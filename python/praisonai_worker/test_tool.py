@@ -154,3 +154,22 @@ def test_private_local_errors_and_non_numbers_stay_out_of_results(transport):
         )
         assert not bound.safe_run().success
     transport.assert_not_called()
+
+
+def test_agent_can_offer_and_call_the_bound_tool(transport):
+    from praisonaiagents import Agent
+    from praisonaiagents.tools.schema import build_tool_definition
+
+    read = Mock(return_value=RUN)
+    tool = PrimitiveRunTool.for_local(read, result_fields=("stockouts",))
+    agent = Agent(name="Stock", tools=[tool])
+    # Manual invocation alone passes even if the completion omits the tool.
+    assert agent._format_tools_for_completion() == [tool.get_schema()]
+    assert build_tool_definition(tool) == tool.get_schema()
+    read.assert_not_called()
+    assert agent.execute_tool(tool.name, {}) == {
+        "status": "succeeded",
+        "output": {"stockouts": 49415},
+    }
+    read.assert_called_once_with()
+    transport.assert_not_called()

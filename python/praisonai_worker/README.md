@@ -12,7 +12,7 @@ Use a new private folder, Bash or Zsh, and Python 3.11+ with SQLite. The install
 python3 -m venv .venv &&
 . .venv/bin/activate &&
 python -m pip install --only-binary=:all: 'praisonaiagents==1.9.12' 'praisonai-tools==0.2.50' \
-  'https://github.com/primitivesystemsdev/examples/releases/download/praisonai-v0.1.0/primitive_praisonai-0.1.0-py3-none-any.whl#sha256=6a4611de7b2017cf684ba579e98998bcc84e1b5401aa42a78eebc715d237b339'
+  'https://github.com/primitivesystemsdev/examples/releases/download/praisonai-v0.1.0/primitive_praisonai-0.1.0-py3-none-any.whl#sha256=a08882241601ed2013a8db754df62e822371ac44e47dbca5c0975d26873b7cd4'
 ```
 
 Stop if setup fails. In this environment, check the catalog and resolve the installed entry point without calling a model.
@@ -86,7 +86,17 @@ def status_for_receipt(receipt, read_key):
     )
 ```
 
-Pass the returned instance in the agent’s `tools` list. Keep it out of global registries and logs. Use a key with only the `read` scope. Each call checks the project with `GET /v1/me`, then reads the saved run and verifies its version. See the [API contract](https://primitivesystems.dev/openapi.json). Keep the key and receipt on the server.
+Pass the returned instance in the agent’s `tools` list.
+
+```python
+from praisonaiagents import Agent
+
+def invoice_agent(authorized_receipt, read_key):
+    bound = status_for_receipt(authorized_receipt, read_key)
+    return Agent(name="Invoices", tools=[bound])
+```
+
+Calling `agent.execute_tool("primitive_run_status", {})` performs the lookup directly. Calling a model is a separate step. Keep the bound tool out of global registries and logs. Use a key with only the `read` scope. Each call checks the project with `GET /v1/me`, then reads the saved run and verifies its version. See the [API contract](https://primitivesystems.dev/openapi.json). Keep the key and receipt on the server.
 
 The default response contains only a status. If the agent may see a specific number, set `result_fields=("stockouts",)` for a completed stock forecast. Only named, finite top-level numbers can be returned. If a read fails, investigate the original receipt. A failed lookup cannot tell you whether to run a second job.
 
