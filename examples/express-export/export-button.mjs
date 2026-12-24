@@ -11,7 +11,7 @@
 //
 // Only submitting the form sends a PUT. The reply never proves the result, so
 // resumeExport then reads the same key with GET. Start stays disabled until a
-// read reports that nothing was saved. Other options go to resumeExport.
+// read returns 404 for this account and key. Other options go to resumeExport.
 import { resumeExport } from "./poll.mjs";
 
 export function mountExportButton(form, { key, month, submitTimeoutMs = 15_000, ...options }) {
@@ -89,7 +89,7 @@ export function mountExportButton(form, { key, month, submitTimeoutMs = 15_000, 
     } else if (outcome === "pending") {
       status.textContent = retryAfterMs ? busyText(retryAfterMs) : "Not finished yet. Check again later.";
     } else if (outcome === "missing") {
-      status.textContent = `This account has no saved ${month} export here. Check the account before starting it.`;
+      status.textContent = `No ${month} export found here. Check the account and key. Starting again may create new work.`;
     } else if (reason === "auth") {
       status.textContent = "Sign in again, then check the status.";
     } else if (reason === "month-mismatch") {

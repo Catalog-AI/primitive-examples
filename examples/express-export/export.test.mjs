@@ -210,3 +210,35 @@ test("the router never acknowledges work that the caller can roll back", async (
   assert.equal(work().status, "succeeded");
   assert.equal(work().status, "idle");
 });
+
+test("the demo operator checks the saved month and leaves an older export pending", (t) => {
+  const { dir } = setup(t);
+  const id = hash("sha256", JSON.stringify(["demo", "november"]));
+  const run = (...args) => JSON.parse(execFileSync(process.execPath, ["worker.mjs", ...args], {
+    cwd: dir, env: {}, encoding: "utf8",
+  }));
+  const finish = () => JSON.parse(execFileSync(process.execPath, [
+    fileURLToPath(new URL("finish-november.mjs", import.meta.url)),
+  ], { cwd: join(dir, ".."), env: {}, stdio: "pipe", encoding: "utf8" }));
+  run("request", "october", "2026-10");
+  assert.throws(finish, /November is unconfirmed/);
+  assert.deepEqual(run("summary"), { pending: 1, completed: 0 });
+  run("request", id, "2026-11");
+  const selected = finish();
+  assert.equal(selected.id, id);
+  assert.equal(selected.rows, 100_000);
+  assert.deepEqual(finish(), selected);
+  assert.deepEqual(run("summary"), { pending: 1, completed: 1 });
+  assert.equal(run("status", "october").status, "pending");
+});
+
+test("the demo operator refuses the right key with another month", (t) => {
+  const { dir } = setup(t);
+  const id = hash("sha256", JSON.stringify(["demo", "november"]));
+  execFileSync(process.execPath, ["worker.mjs", "request", id, "2026-12"], { cwd: dir, env: {} });
+  assert.throws(() => execFileSync(process.execPath, [
+    fileURLToPath(new URL("finish-november.mjs", import.meta.url)),
+  ], { cwd: join(dir, ".."), env: {}, stdio: "pipe" }), /November is unconfirmed/);
+  const status = execFileSync(process.execPath, ["worker.mjs", "status", id], { cwd: dir, env: {} });
+  assert.deepEqual(JSON.parse(status), { id, month: "2026-12", status: "pending" });
+});
