@@ -16,7 +16,9 @@ const guide112 = name => new URL("./fixtures/" + name + "-1.12.0.txt", import.me
 const ref113 = "a4062eed725394187d71ed4c7b79816a1f7a12ce";
 const guide113 = name => new URL("./fixtures/" + name + "-1.13.0.txt", import.meta.url);
 const ref114 = "9151a0cc2e337bb39be06ed833c7dce0af6264a2";
-const guide114 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const guide114 = name => name === "first-node-csv-worker"
+  ? new URL("./fixtures/" + name + "-1.14.0.txt", import.meta.url)
+  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 function check(t, ...clients) {
   // Match the subprocess cwd even when macOS points TMPDIR through /var.
   const project = realpathSync(mkdtempSync(join(tmpdir(), "skill-copies-")));
@@ -142,6 +144,8 @@ test("verify the current worker source separately from older pinned installs", t
   cpSync(guide112("first-node-csv-worker"), file);
   assert.notEqual(run().status, 0);
   cpSync(guide113("first-node-csv-worker"), file);
+  assert.notEqual(run().status, 0);
+  cpSync(guide114("first-node-csv-worker"), file);
   assert.notEqual(run().status, 0);
 });
 
