@@ -6,6 +6,7 @@ type Reads = paths["/invoices/{id}"]["get"]["responses"];
 type Invoice = paths["/invoices"]["post"]["requestBody"]["content"]["application/json"];
 type Progress = Reads[200]["content"]["application/json"] | Reads[202]["content"]["application/json"];
 type Read = Progress | { status: "unavailable" | "rejected" };
+type Reply = { data?: { statusUrl: string; status?: string }; response: Response };
 export type View = Read | { status: "unconfirmed" | "conflict" };
 
 // One signed-in view, one immutable request. Close before changing account or input.
@@ -21,24 +22,28 @@ export function invoiceView(
   let stopped = false;
   let observer: QueryObserver<Read> | undefined;
 
-  async function send() {
+  // Both use the same private copy. Only send can save.
+  const send = () => post(202, (signal) => api.POST("/invoices", { body, signal }));
+  const confirm = () => post(200, (signal) => api.POST("/invoices/requests/confirm", { body, signal }));
+
+  async function post(expected: 200 | 202, call: (signal: AbortSignal) => Promise<Reply>) {
     if (signal.aborted || posting || stopped || observer) return;
     posting = true;
     show(undefined);
     if (signal.aborted) return;
-    const saved = await api.POST("/invoices", {
-      body, signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
-    }).catch(() => undefined);
+    const reply = await call(AbortSignal.any([signal, AbortSignal.timeout(15_000)])).catch(() => undefined);
     posting = false;
     if (signal.aborted) return;
 
-    const status = saved?.response.status;
+    const status = reply?.response.status;
     if (status === 409 || status === 400 || status === 401 || status === 413 || status === 415) {
       stopped = true;
       return show({ status: status === 409 ? "conflict" : "rejected" });
     }
     const path = `/invoices/${body.id}`;
-    if (status !== 202 || saved?.data?.statusUrl !== path || saved.response.headers.get("location") !== path) {
+    const job = reply?.data;
+    const known = expected === 202 || job?.status === "pending" || job?.status === "succeeded";
+    if (status !== expected || !known || job?.statusUrl !== path || reply?.response.headers.get("location") !== path) {
       return show({ status: "unconfirmed" });
     }
 
@@ -84,5 +89,5 @@ export function invoiceView(
     show(undefined);
   }
 
-  return { send, refresh, close };
+  return { send, confirm, refresh, close };
 }
