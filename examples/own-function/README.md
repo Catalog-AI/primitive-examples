@@ -8,6 +8,7 @@ report could finish after the caller exits.
 
 If an agent starts the report, try one of these examples. Both run without a model or API key.
 
+- [AgentOS](../agentos-forecast/README.md) checks the same stock forecast from a fresh tool call. The owner and plan revision identify the request.
 - [LangGraph.js](langgraph/README.md) pauses for approval and records the exact input. Reopen the graph after a lost reply and check the same request.
 - [Strands](strands/README.md) gives the next process a read-only tool. Check the result without giving it permission to submit.
 
