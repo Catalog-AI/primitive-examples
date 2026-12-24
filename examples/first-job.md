@@ -8,7 +8,15 @@ The app and the worker must share one private disk that survives restarts. A tem
 
 Run from the app package that owns the entry. `--init` reads the entry without importing it. Plain Node ignores `tsconfig.json` paths and bundler aliases. For example, if the source file is `rows.ts`, import `./lib/rows.ts` with the extension. A Vite build can accept `./lib/rows` or `@/lib/rows` even when Node cannot load them.
 
-Review the module and its dependencies first. This optional check runs their top-level code with your normal permissions. It does not call the function or queue work. Substitute your trusted path and export from `job.json`.
+Review the module and its dependencies first. Run the check below in the worker environment before saving your first request. It runs top-level code with your permissions, without calling the function or opening the queue.
+
+```sh
+node first-job/worker.mjs check-module
+```
+
+Expect `{"status":"loaded"}` and exit code 0. This checks the pinned entry and selected export. Imports inside the function can still fail when it runs. If a fix changes the entry, initialize a new named worker before saving.
+
+For an older worker without `check-module`, use this import check with your trusted path and export from `job.json`.
 
 ```sh
 node --input-type=module -e '
@@ -60,7 +68,7 @@ node first-job/worker.mjs summary
 
 In a new queue where `demo-1` is the only request, expect `{"pending":1,"completed":0}`. Earlier requests in the same queue add to these counts. Inside `first-job/`, the command is `node worker.mjs summary`. It prints no IDs, saves nothing and doesn't run a worker.
 
-Close the terminal and reopen that directory in a new one. Review the entry module, its dependencies and its top-level code first. Of the worker commands, only `preview` and `work-next` load the module. Your code runs with your normal Node permissions and environment and can print its own output. Use a pure calculation without logging, credentials, network requests or outside effects.
+Close the terminal and reopen that directory in a new one. Review the entry module, its dependencies and its top-level code first. Of the worker commands, only `check-module`, `preview` and `work-next` load the module. Your code runs with your normal Node permissions and environment and can print its own output. Use a pure calculation without logging, credentials, network requests or outside effects.
 
 ```sh
 node first-job/worker.mjs work-next --id demo-1 &&

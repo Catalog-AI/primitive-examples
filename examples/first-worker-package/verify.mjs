@@ -108,6 +108,9 @@ try {
   writeFileSync(join(dir, "report.mjs"), "export function sum({ a, b }) { return a + b; }");
   run(bin, "--init", "--from", "./report.mjs#sum");
   const job = "first-job/worker.mjs";
+  assert.deepEqual(JSON.parse(run(process.execPath, job, "check-module")), { status: "loaded" });
+  assert(!readdirSync(join(dir, "first-job")).some(name => name.startsWith("requests.sqlite")),
+    "Module check created a queue");
   const request = () => JSON.parse(execFileSync(process.execPath, [job, "request", "sum-1"], {
     cwd: dir, env, timeout: 10000, input: '{"a":2,"b":3}',
   }));

@@ -92,6 +92,40 @@ function rejectedPreview(result, message) {
   assert.doesNotMatch(result.stderr, /own function |report\.mjs|worker\.mjs|still pending|saved status/);
 }
 
+test("check-module checks this worker's pinned export without calling it or opening a queue", t => {
+  const { app, entry, marker } = makeApp(t);
+  const setup = passed(init(app)).stdout;
+  assert.match(setup, /node first-job\/worker\.mjs check-module[\s\S]*request demo-1/);
+  assert(!existsSync(marker));
+  failed(job(app, ["check-module", "extra"]));
+  assert(!existsSync(marker));
+  // The function needs input to run, but this check only imports the module.
+  printed(job(app, ["check-module"]), { status: "loaded" });
+  assert(!existsSync(join(app, "first-job", "requests.sqlite")));
+  appendFileSync(entry, "// changed\n");
+  const changed = job(app, ["check-module"]);
+  failed(changed);
+  assert.match(changed.stderr, /entry file changed/);
+  assert.equal(readFileSync(marker, "utf8"), "imported\n");
+});
+
+test("check-module fails before saving for an alias, missing export or early exit", t => {
+  for (const [source, message] of [
+    [`export { quote } from "@/pricing/${canary}"`, /tsconfig paths/],
+    ["export const other = 1", /must be a function/],
+    ["process.exit(0)", /exited before/],
+  ]) {
+    const { app, entry } = makeApp(t);
+    writeFileSync(entry, source);
+    passed(init(app, "./src/report.ts#quote"));
+    const result = job(app, ["check-module"]);
+    failed(result);
+    assert.match(result.stderr, message);
+    assert.equal(result.stdout, "");
+    assert(!existsSync(join(app, "first-job", "requests.sqlite")));
+  }
+});
+
 test("preview prints the same JSON as result without creating or changing the queue", t => {
   const { app, marker } = makeApp(t);
   const input = JSON.stringify({ values: [2, 3], note: canary });
