@@ -30,10 +30,12 @@ node first-job/worker.mjs work-next --id sample-1
 If the local calculation uses a helper file or package, staging only copies the entry. From the app root, you can check a named export for static imports and re-exports without running your source. This optional step uses Node’s experimental VM modules.
 
 ```sh
-node --experimental-vm-modules "$bring/check-entry.mjs"
+node "$bring/../first-worker.mjs" --check-entry
 ```
 
-With no argument this reads `first-job/job.json` and checks the recorded source digest. Before creating a worker you can pass `./src/report.ts#buildReport` instead. A successful link says nothing about dynamic imports, `require()`, whether the export is callable or what it does. Review the source. If it depends on runtime imports, keep the existing queue intact and try the self-contained calculation in a new project.
+With no argument this reads `first-job/job.json` and checks the recorded source digest. Before creating a worker you can pass `./src/report.ts#buildReport` instead. In a CommonJS app, use a new `.mts` file for a TypeScript module with ESM exports. For example, pass `./src/report.mts#buildReport`. Leave the files for existing requests in place.
+
+A successful link says nothing about dynamic imports, `require()`, whether the export is callable or what it does. Review the source. If it depends on runtime imports, keep the existing queue intact and try the self-contained calculation in a new project.
 
 If your job needs a helper, you can keep it local and [check a rule at pickup](#check-a-helper-at-pickup).
 
@@ -49,7 +51,7 @@ node "$bring/stage.mjs" sample-1 measure "$stage" < sample.json &&
 cat "$stage/jobs/"*
 ```
 
-Review the entire copied file, wrapper and schema. Use a **pure, self-contained** named export from one `.ts` file. No imports, secrets, side effects, logs, network or filesystem access. Staging checks the source digest and receipt. It cannot audit the source. Only run trusted code. The local comparison has your filesystem permissions.
+Review the entire copied file, wrapper and schema. Use a **pure, self-contained** named export from one `.ts` or `.mts` file. The review copy keeps the original bytes in `jobs/calculation.ts` under an ESM package. No imports, secrets, side effects, logs, network or filesystem access. Staging checks the source digest and receipt. It cannot audit the source. Only run trusted code. The local comparison has your filesystem permissions.
 
 ```sh
 node "$bring/replay.mjs" "$stage" < sample.json

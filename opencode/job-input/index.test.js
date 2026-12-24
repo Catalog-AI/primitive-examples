@@ -31,6 +31,7 @@ test("the Git package exposes the same tool and includes its shared checker", ()
     "examples/bring-a-job/stage.mjs",
     "examples/bring-a-job/sample.mjs",
     "examples/bring-a-job/replay.mjs",
+    "examples/bring-a-job/check-entry.mjs",
     "examples/bring-a-job/check-preview.mjs",
     "examples/bring-a-job/forecast.ts",
     "examples/bring-a-job/forecast-sample.json",
