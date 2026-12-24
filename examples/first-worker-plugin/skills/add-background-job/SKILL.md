@@ -19,34 +19,39 @@ For [Python apps](#fastapi-or-django), start with the framework. For Node, use a
 
 ## Try a restart in Node
 
-Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. Start in a fresh private directory outside the app. This downloads one package from npm on first use and creates `invoice-worker/`. Leave any existing queue alone.
+Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. Start in a fresh private folder outside the app. Record its absolute path with `pwd -P`. Use that path as the working directory for **each** command block in this trial, even if the tool opens a fresh shell.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.0 --init --example &&
-cd invoice-worker
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.0 --init --example
 ```
 
-After setup succeeds, review `report.mts`, `sample.json` and the files under `first-job/`. The function runs with your normal permissions. Save one approved input.
+npm downloads one package on first use. Stop if setup fails. In the new `invoice-worker/`, review `report.mts`, `sample.json` and `first-job/`. The function runs with your normal permissions. Back in the original trial folder, save one approved input.
 
 ```sh
-node first-job/worker.mjs check-module &&
-node first-job/worker.mjs request demo-1 < sample.json &&
-node first-job/worker.mjs summary
+node ./invoice-worker/first-job/worker.mjs check-module &&
+node ./invoice-worker/first-job/worker.mjs request demo-1 < ./invoice-worker/sample.json &&
+node ./invoice-worker/first-job/worker.mjs summary
 ```
 
-Expect one pending and zero completed. The caller has exited. From a fresh shell in the same `invoice-worker/` directory, finish just that ID.
+Expect one pending and zero completed. If you lose the reply, check the same ID and bytes before doing anything else.
 
 ```sh
-node first-job/worker.mjs work-next --id demo-1 &&
-node first-job/worker.mjs result demo-1 &&
-node first-job/worker.mjs summary
+node ./invoice-worker/first-job/worker.mjs confirm demo-1 < ./invoice-worker/sample.json
+```
+
+Read the JSON even if the exit code is zero. Stop on a conflict or an unknown outcome. If the job already succeeded, read only the result. For a pending job with no other worker running, finish just that ID in a fresh shell.
+
+```sh
+node ./invoice-worker/first-job/worker.mjs work-next --id demo-1 &&
+node ./invoice-worker/first-job/worker.mjs result demo-1 &&
+node ./invoice-worker/first-job/worker.mjs summary
 ```
 
 Expect `{"count":3,"total":250}` and one completed job. The total is in cents. A sum this small belongs inline in a real app. This test shows that the request survives a process exit. It doesn't test disk loss.
 
 ## Use a function from the app
 
-Pick a pure named export that receives and returns plain JSON, up to 256 KiB each way. An async function works too. From the package that owns the file, use its actual path and export. Use `.mts` for ESM TypeScript in a CommonJS app. For ESM packages, `.ts` works too.
+Pick a pure named export that receives and returns plain JSON, up to 256 KiB each way. An async function works too. Set the working directory of each command below to the package that owns the file. Check its absolute path and substitute the actual file and export. Use `.mts` for ESM TypeScript in a CommonJS app. For ESM packages, `.ts` works too.
 
 To check if a single file stands alone, optionally run this before setup.
 
@@ -86,7 +91,7 @@ Compare with the preview. Keep the function, its dependencies and the queue toge
 
 ## Did the request save?
 
-After a timeout or a lost reply, find the original ID, disk, job directory and exact input bytes. For the generated function worker above, replace `report-1` with the original ID. Even a trailing newline matters.
+After a timeout or a lost reply, find the original ID, disk, job directory and exact input bytes. For the invoice trial, [use its own confirm command](#try-a-restart-in-node). For the app's function worker, replace `report-1` with the original ID. Even a trailing newline matters.
 
 ```sh
 node first-job/worker.mjs confirm report-1 < sample.json
@@ -110,6 +115,8 @@ Use the generated `first-job/client.mjs`. Check sign-in and access on every requ
 - POST calls `requestJobChecked(id, bytes)` once. Return HTTP 202 only for a confirmed pending request.
 - GET uses `readJobStatusChecked(id, bytes)`. For success, pass the verified receipt to `readJobResult`. Check the result before showing it. Keep responses private and uncached.
 - Return 409 for a conflict. If the outcome is unknown, offer a status check. Never start work on GET.
+
+If the app already holds the approved input, [try a report handler](https://github.com/primitivesystemsdev/examples/blob/main/examples/own-function/README.md#when-the-input-already-lives-on-your-server) that checks access again before showing the result.
 
 Report what ran, which files changed, the result and any remaining operator steps.
 

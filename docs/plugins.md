@@ -40,18 +40,18 @@ codex plugin marketplace add "$PWD"
 codex plugin list --marketplace primitive-tools --available --json
 ```
 
-Look for `first-worker@primitive-tools` version `1.0.0`. The separate `primitive-systems` plugin connects to the public docs. To install just First Worker, run
+Look for `first-worker@primitive-tools` version `1.0.1`. The separate `primitive-systems` plugin connects to the public docs. To install just First Worker, run
 
 ```sh
 codex plugin add first-worker@primitive-tools
 codex plugin list --marketplace primitive-tools --json
 ```
 
-Check that the installed entry is enabled. In a new Codex session, select `first-worker:add-background-job` and try this request.
+If you installed 1.0.0 from this checkout, review the new files and rerun the add command above. Check that the installed entry is enabled and shows 1.0.1. In a new Codex session, select `first-worker:add-background-job` and try this request.
 
 > Can a report finish after I close the terminal? Try a restart in a temporary directory with the invoice sample. Keep my app unchanged. Show me the pending count, the total in cents and the final count.
 
-Expect one pending request, then a total of 250 cents and one completed job. The skill also covers a lost reply and using a function from your app.
+Expect one pending request, then a total of 250 cents and one completed job. Keep the same trial folder as the working directory for each shell call. The commands name the worker inside `invoice-worker/` so a fresh shell cannot pick up a different `first-job/` beside it. The skill also covers a lost reply and using a function from your app.
 
 To remove the plugin, use `codex plugin remove first-worker@primitive-tools`. To remove a marketplace you added just for this test, use `codex plugin marketplace remove primitive-tools`. Removing the plugin leaves any worker files and saved requests on disk.
 
