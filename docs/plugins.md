@@ -27,6 +27,34 @@ See [what your client sends and how long data is kept](documentation-privacy.md)
 
 The two checklists help with workload selection and retry analysis using public tools or sanitized evidence. They contain no installation commands, hooks or executable downloads. The standalone versions of those two checklists work from the conversation alone, including a small synthetic ledger for manual review. Run `node examples/verify-skills.mjs --offline` to check the guidance or omit the flag to compare both live aliases and public digests. The two distributions have different contents and digests.
 
+## Try a first worker in Codex
+
+To see whether a report can finish after the web process exits, [read the short guide](../examples/first-worker-plugin/skills/add-background-job/SKILL.md). The First Worker plugin adds that one skill. It has no servers, hooks or credentials. Installing it leaves your app alone. Running the optional Node example downloads a pinned npm package and creates a local worker.
+
+Use a Codex CLI with `codex plugin` support. The commands below use a [local marketplace](https://developers.openai.com/plugins/build/plugins#install-a-local-plugin-manually). Keep the reviewed checkout available. This changes your Codex settings and plugin cache for your user account. To keep a copy in only one project, use the [individual guide](#build-a-first-csv-export-worker) instead.
+
+From the root of this checkout, inspect [the marketplace](../.agents/plugins/marketplace.json) and [the manifest](../examples/first-worker-plugin/plugin.json). Check your existing sources with `codex plugin marketplace list`. If `primitive-tools` already points here, skip the add command. If it points elsewhere, check the source before proceeding.
+
+```sh
+codex plugin marketplace add "$PWD"
+codex plugin list --marketplace primitive-tools --available --json
+```
+
+Look for `first-worker@primitive-tools` version `1.0.0`. The separate `primitive-systems` plugin connects to the public docs. To install just First Worker, run
+
+```sh
+codex plugin add first-worker@primitive-tools
+codex plugin list --marketplace primitive-tools --json
+```
+
+Check that the installed entry is enabled. In a new Codex session, select `first-worker:add-background-job` and try this request.
+
+> Can a report finish after I close the terminal? Try a restart in a temporary directory with the invoice sample. Keep my app unchanged. Show me the pending count, the total in cents and the final count.
+
+Expect one pending request, then a total of 250 cents and one completed job. The skill also covers a lost reply and using a function from your app.
+
+To remove the plugin, use `codex plugin remove first-worker@primitive-tools`. To remove a marketplace you added just for this test, use `codex plugin marketplace remove primitive-tools`. Removing the plugin leaves any worker files and saved requests on disk.
+
 ## Choose the check for your copy
 
 Use the check that matches how the worker guide reached your project. Run the source checks from the root of an examples checkout.
