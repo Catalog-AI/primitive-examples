@@ -36,6 +36,9 @@ inputs. Two customers can use the ID `march` and see different invoice
 counts after a restart.
 
 Choose one setup. Use CPython 3.11+ with SQLite and Bash or Zsh.
+Use the same interpreter for setup, `init` and `work`. These examples
+call it `python3`. The 0.0.3 wheel's README calls it `python`. Use
+whichever command selects your project's interpreter.
 
 **Without a checkout**, review the [source](https://github.com/primitivesystemsdev/examples/tree/78f37bb746fa1b322c924fa1c5f9df520a7dbfd5/python)
 and download [the 0.0.3 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-78f37bb7/primitive_fastapi_forecast_demo-0.0.3-py3-none-any.whl)
