@@ -6,6 +6,9 @@ value gives a nearest-rank p95 of **260 ms**, and two requests exceeded 200 ms.
 Keep the direct call for this small input. Try the worker to see how a slower
 report could finish after the caller exits.
 
+If an agent starts the report, [try the LangGraph.js example](langgraph/README.md).
+Approve one request, lose the reply and recover the result in a new process.
+
 Use Node 24.24 or later on the 24.x line. From `examples/own-function` in this
 checkout, run the app and test a temporary copy. No install or account is needed.
 
