@@ -1,7 +1,7 @@
 # A background worker for a Meteor Method
 
 Pick a delivery route, stop Meteor and let a second Node process find the
-shortest round trip. Restart Meteor and select the same route to see the result.
+shortest round trip. Restart Meteor and check the same route to see the result.
 
 [Meteor can resend a Method](https://docs.meteor.com/tutorials/methods/methods)
 if the connection drops before the reply. A fresh job ID on every call would
@@ -23,6 +23,7 @@ Stop on error. Setup creates `first-job/` and refuses to overwrite it.
 ```sh
 cd examples/meteor-routes &&
 node ../first-worker.mjs --init --from './tour.mts#plan' &&
+node first-job/worker.mjs check-module &&
 cd app &&
 meteor npm install --ignore-scripts
 ```
@@ -39,8 +40,9 @@ the helper and `../first-job/job.json` from the app directory before starting.
    BIND_IP=127.0.0.1 ROUTE_QUEUE="$PWD/../first-job" meteor run --port 127.0.0.1:3000 --app-port 127.0.0.1:
    ```
 
-2. Visit [the app](http://127.0.0.1:3000). Select **12 stops** twice. Both
-   calls should show **12 stops · saved**. Stop Meteor with Ctrl+C.
+2. Visit [the app](http://127.0.0.1:3000). Select **Plan 12 stops**, then
+   **Check 12 stops**. Both should show **12 stops · saved**. Stop Meteor
+   with Ctrl+C.
 3. In a separate terminal, from `examples/meteor-routes`, run
 
    ```sh
@@ -50,18 +52,25 @@ the helper and `../first-job/job.json` from the app directory before starting.
    Wait for `Completed 1.` Leave the worker running. Keep the project directory and its
    SQLite database in place.
 4. Restart Meteor with the command in step 1. Reload the page and select
-   **12 stops**. Expect **46 blocks instead of 122**. Repeating the call
+   **Check 12 stops**. Expect **46 blocks instead of 122**. Repeating the call
    leaves the worker's completion count at one.
-5. Select **16 stops**. After `Completed 2.`, select it again to see
-   **50 blocks instead of 138**. Stop both processes with Ctrl+C.
+5. Try **Check 16 stops**. On a fresh setup it shows **Route unavailable**
+   and the worker stays idle. Select **Plan 16 stops**. After `Completed 2.`,
+   use **Check 16 stops** to see **50 blocks instead of 138**. Stop both
+   processes with Ctrl+C.
 
 ## What the Method saves
 
 [The server](app/server/routes.mjs) accepts only 12 or 16. The helper picks
 the coordinates, serializes them in order and calls `requestJobChecked` with a
 versioned ID. This also checks the input on a retry. A mismatched request
-gets an error before it can read a stale calculation. A lost
-reply is safe to retry with the same choice in this queue.
+gets an error before it can read a stale calculation.
+
+Lost the reply? Use **Check** for that route. `routes.check` calls
+`readJobStatusChecked` with the same ID and bytes. It never queues work.
+If the trip is unavailable, check that Meteor is using the original queue.
+**Plan** can create a new request on an empty disk. Meteor can also retry
+an outstanding Plan call automatically.
 
 The worker keeps the best distance for each current stop and set of stops
 left to visit. The number of sets doubles with every extra stop. The limit

@@ -8,12 +8,16 @@
     <h1>Find a shorter round trip</h1>
     <p>Leave the depot, visit every stop and return. Each block takes one move along a grid street.</p>
     <div>
-      <button data-count="12">12 stops</button>
-      <button data-count="16">16 stops</button>
+      <button data-count="12" data-plan>Plan 12 stops</button>
+      <button data-count="12">Check 12 stops</button>
+    </div>
+    <div>
+      <button data-count="16" data-plan>Plan 16 stops</button>
+      <button data-count="16">Check 16 stops</button>
     </div>
     <section role="status" aria-live="polite" aria-atomic="true">
       <h2 id="summary">Choose a route</h2>
-      <p id="detail">Select it again to check for a saved result.</p>
+      <p id="detail">Plan saves a request. Check only reads the saved trip.</p>
     </section>
     <p>Both routes are shared. They use invented stops. The depot is stop 0.</p>
   </main>
