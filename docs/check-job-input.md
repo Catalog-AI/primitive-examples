@@ -32,54 +32,118 @@ For a local macOS or Linux project, review the plugin and checker in a trusted c
 }
 ```
 
-To use a [pinned Git source](https://opencode.ai/docs/plugins/) instead of an absolute path, review the [root package](../package.json) and the files in its `files` list at the same commit. For the [reviewed example](https://github.com/primitivesystemsdev/examples/tree/a44b0808d809cc0c1244759cea0aabd43a35beea), use `github:primitivesystemsdev/examples#a44b0808d809cc0c1244759cea0aabd43a35beea` as the plugin entry. OpenCode downloads the package. Keep the repository root as the target. Selecting only `opencode/job-input` leaves out the shared checker.
+To use a [pinned Git source](https://opencode.ai/docs/plugins/) instead of an absolute path, review the [root package](../package.json) and the files in its `files` list at the same commit. For the [reviewed example](https://github.com/primitivesystemsdev/examples/tree/fa021a18afe6e37bc8366d5efb28c71462a58468), use `github:primitivesystemsdev/examples#fa021a18afe6e37bc8366d5efb28c71462a58468` as the plugin entry. OpenCode downloads the package. Keep the repository root as the target. Selecting only `opencode/job-input` leaves out the shared checker.
 
 If you use [Extension Manager](https://github.com/PixelQubed/opencode-extension-manager/blob/main/docs/sources.md#git-sources), the same repository and revision work as a custom Git source. Check the pinned commit in the install dialog. The examples package version does not identify the revision.
 
-Save `{"orderId":9007199254740993}` as `primitive-input.example.json` in the OpenCode project directory. The tool `primitive_check_job_input` takes no arguments. Expect `number` at line 1, column 12. If the job accepts string IDs, change the sample to `{"orderId":"9007199254740993"}` and check again. Expect `ok: true` and byte counts.
+Save `{"orderId":9007199254740993}` as `primitive-input.example.json` in the OpenCode project directory. Open that directory in OpenCode and send this prompt.
+
+```text
+Call primitive_check_job_input once with no arguments. Show me its summary, then stop.
+Do not run commands, install packages or edit files.
+```
+
+Expect `number` at line 1, column 12. If the job accepts string IDs, change the sample yourself to `{"orderId":"9007199254740993"}` and send the prompt again. Expect `ok: true` and byte counts.
 
 The tool checks the session location and [read permission](https://opencode.ai/docs/permissions/) before opening the file. It rejects links and never submits work. The summary can enter chat history. Keep private values out of the sample and prompt. Other tools may read project files independently. Use the standalone check below for private input.
 
 ### Run the checked sample as a first background job
 
-Next, run a [TypeScript function](../examples/own-function/README.md) after its caller exits. Use Node 24.24+ on 24.x in both terminals. The input check can pass on an older runtime that the worker refuses. In Bash or Zsh, start at the root of a clean checkout. Copy the function and its 20 synthetic durations to a temporary directory, then check the input.
+Next, save a job in one terminal and finish it in another. Keep OpenCode’s role to the input check. Run the commands yourself. Use Bash or Zsh, with Node 24.24+ on 24.x in both terminals. The input check can pass on an older runtime that the worker refuses.
+
+**1. Create the worker.** Choose one setup. Both create a temporary project. Save the path on the last line for step 4. Stop if setup fails. Keep this demo on one machine and finish before its temporary files expire.
+
+**With the [pinned checkout](https://github.com/primitivesystemsdev/examples/tree/fa021a18afe6e37bc8366d5efb28c71462a58468)**, start at its root. This prepares a [TypeScript function](../examples/own-function/README.md) on 20 synthetic durations and downloads nothing.
 
 ```sh
 repo="$PWD" &&
 trial="$(mktemp -d "${TMPDIR:-/tmp}/worker.XXXXXXXX")" &&
 mkdir "$trial/src" &&
 cp examples/own-function/src/report.ts "$trial/src/" &&
-cp examples/own-function/sample.json "$trial/primitive-input.example.json" &&
+cp examples/own-function/sample.json "$trial/sample.json" &&
 cd "$trial" &&
-cmp "$repo/examples/own-function/sample.json" primitive-input.example.json &&
+cp sample.json primitive-input.example.json &&
 node "$repo/examples/check-job-input.mjs" < primitive-input.example.json &&
+node "$repo/examples/first-worker.mjs" --init --from './src/report.ts#buildReport' &&
 pwd
 ```
 
-To repeat the check in OpenCode, open the printed directory as a project with the plugin entry above and call `primitive_check_job_input`. Expect the same summary. Back in this terminal, compare the bytes again and save the request.
+**Without a checkout**, use npm 11 and network access to create an invoice report with three synthetic amounts.
 
 ```sh
-cmp "$repo/examples/own-function/sample.json" primitive-input.example.json &&
-node "$repo/examples/first-worker.mjs" --init --from './src/report.ts#buildReport' &&
+trial="$(mktemp -d "${TMPDIR:-/tmp}/worker.XXXXXXXX")" &&
+cd "$trial" &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.2 --init --example &&
+cd invoice-worker &&
+cp sample.json primitive-input.example.json &&
+pwd
+```
+
+Read `first-job/job.json` and the function (`src/report.ts` or `report.mts`). Step 4 runs that code with your permissions.
+
+**2. Check the sample in OpenCode.** In the printed directory, add `opencode.json`. With a checkout, use the absolute plugin path above. Without a checkout, review the pinned Git source above before allowing the download and use this file.
+
+```json
+{
+  "plugins": ["github:primitivesystemsdev/examples#fa021a18afe6e37bc8366d5efb28c71462a58468"]
+}
+```
+
+Open that directory in OpenCode and send the same one-tool prompt. Continue only if the check returns `ok: true`. It checks the JSON representation. A passing check says nothing about the calculation or whether you should run it.
+
+**3. Save the request.** Return to the first terminal, still in the printed directory.
+
+```sh
+cmp sample.json primitive-input.example.json &&
 node first-job/worker.mjs request sample-1 < primitive-input.example.json
 ```
 
-`cmp` prints nothing when the bytes match. The request prints a `pending` receipt and exits. Close this terminal and open a second one in the printed directory.
+`cmp` prints nothing when the bytes match. Expect a `pending` receipt. Close this terminal even if you missed the reply.
+
+**4. Confirm the input, then run that job.** Open a new terminal and replace the path below with the one you copied. `status` looks up an ID without checking its input. `confirm` also compares the original bytes and job definition, and saves nothing.
 
 ```sh
-node first-job/worker.mjs status sample-1
-node first-job/worker.mjs work-next
-node first-job/worker.mjs result sample-1
+job_status=unknown
+cd '/absolute/path/printed/in/step-1' &&
+receipt="$(node first-job/worker.mjs confirm sample-1 < primitive-input.example.json)" &&
+job_status="$(node -p 'JSON.parse(process.argv[1]).status' "$receipt")"
+
+case "$job_status" in
+  pending)
+    node first-job/worker.mjs work-next --id sample-1 &&
+    node first-job/worker.mjs result sample-1
+    ;;
+  succeeded)
+    node first-job/worker.mjs result sample-1
+    ;;
+  conflict)
+    echo 'Stop. The input or job definition differs from the saved request.' >&2
+    false
+    ;;
+  *)
+    echo 'Save unconfirmed. Check the path and original queue.' >&2
+    false
+    ;;
+esac
 ```
 
-The first status is still `pending` because the plugin only reads the sample. You start the job with `work-next`. Expect `succeeded`, then a report with a p95 of 260 ms and two requests over budget. For your own function, [check that Node can load the module](../examples/first-job.md#check-the-module-before-saving-a-request) first. In your app, keep the usual authorization checks and [save the request with its owner](first-worker.md#move-a-typescript-function-out-of-the-request) before replying.
+Read the JSON even if `confirm` exits 0. A conflict also exits 0. The `--id` option leaves other pending jobs alone. If the save is unconfirmed, keep the directory and check the original queue. Never initialize a replacement to find a missing request.
+
+Repeat step 4 after the job finishes. You should get the same result without another pickup.
+
+| Setup | Expected result |
+| --- | --- |
+| Checkout | `{"region":"São Paulo","requests":20,"p95Ms":260,"overBudget":2}` |
+| npm package | `{"count":3,"total":250}`, with the total in cents |
+
+For your own function, [check that Node can load the module](../examples/first-job.md#check-the-module-before-saving-a-request) first. In your app, keep the usual authorization checks and [save the request with its owner](first-worker.md#move-a-typescript-function-out-of-the-request) before replying.
 
 ### Use the same check in your Node server
 
 OpenCode checks a synthetic sample. Your server still needs to check the actual request before a JSON parser can round an ID or overwrite a duplicate field. If you want the same checker in your app, install the reviewed Git revision separately in that app. OpenCode keeps its own plugin installation. The revision below exports `./check-job-input` and its TypeScript declarations.
 
 ```sh
-npm install --ignore-scripts 'github:primitivesystemsdev/examples#a44b0808d809cc0c1244759cea0aabd43a35beea'
+npm install --ignore-scripts 'github:primitivesystemsdev/examples#fa021a18afe6e37bc8366d5efb28c71462a58468'
 ```
 
 Give the server a bounded Buffer of the original UTF-8 bytes (at most 262,144 bytes). This local example requires no key and sends nothing.
