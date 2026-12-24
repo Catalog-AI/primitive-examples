@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-sDH/M30kJTcMylIR4GpZ8WOpJIpJdAZTYX4hgrOTCRo='; script-src 'sha256-KN0UAnX+5azc48G9RG/bah4aLacacxdHMsPQ7oj0jAw='">
+  <title>Will a worker retry save a duplicate CSV? · Primitive Systems examples</title>
+  <meta name="description" content="Replay a worker crash between a CSV write and its acknowledgement. Compare the saved records when a retry keeps the request ID or generates a new one.">
+  <style>* { box-sizing: border-box }
+[hidden] { display: none !important }
+:root {
+  color-scheme: light;
+  --ink: #172b3d;
+  --paper: #f3f8fb;
+  --muted: #4a6174;
+  --line: #cbd9e4;
+  --teal: #006e66;
+  --extra: #a53b20;
+  font: 100%/1.5 "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: var(--paper);
+}
+body { margin: 0 auto; padding: 0 clamp(1rem, 4vw, 3rem); max-width: 65rem; overflow-wrap: anywhere }
+header, nav, .source, .action { display: flex; flex-wrap: wrap; align-items: center }
+header { gap: .6rem; justify-content: space-between; padding: 1.4rem 0 }
+nav { gap: 1.5rem; font-size: .96rem }
+a { color: var(--teal); text-underline-offset: .18em; text-decoration-thickness: 1px }
+a:hover { text-decoration-thickness: 2px }
+.source { gap: .6rem; text-decoration: none; font-size: 1.13rem; font-weight: 700; letter-spacing: -.04em; color: var(--ink) }
+h1 { margin: 1.15rem 0 .75rem; font-size: clamp(2rem, 5.6vw, 3.7rem); line-height: 1.07; letter-spacing: -.052em; text-wrap: balance }
+h2 { margin: 0; line-height: 1.2; font-size: clamp(1.4rem, 3.6vw, 1.85rem); letter-spacing: -.035em }
+p { max-width: 68ch }
+.intro { color: var(--muted); font-size: clamp(1.06rem, 2.2vw, 1.2rem); max-width: 52ch }
+button, summary { font: inherit; font-weight: 650; cursor: pointer }
+button { min-height: 2.9rem; padding: .55rem 1.1rem; color: white; background: var(--teal); border: 0; border-radius: .38rem }
+button:hover { filter: brightness(.9) }
+:focus-visible { outline: 3px solid #265ecb; outline-offset: 3px }
+.action { gap: .75rem 1.25rem; margin: 1.7rem 0 1rem }
+.action p { margin: 0; max-width: 46ch; font-weight: 550 }
+#toggle { min-width: min(100%, 13rem) }
+.journal { background: white; border: 1px solid var(--line); border-radius: .75rem }
+.journal section { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; align-items: start; padding: clamp(1rem, 3.4vw, 1.7rem) }
+.journal section + section { border-top: 1px solid var(--line) }
+.policy p { color: var(--muted); margin: .5rem 0 0; max-width: 34ch }
+.saved { border-left: 1px solid var(--line); padding-left: clamp(1rem, 3vw, 2rem); min-width: 0 }
+.saved strong { color: var(--teal); font-size: 1.2rem }
+ul { margin: .4rem 0 0; padding: 0; list-style: none }
+li { display: flex; align-items: center; gap: .65rem; padding: .32rem 0 }
+li::before {
+  content: ""; flex: 0 0 .88rem; height: 1.15rem; border: 2px solid var(--teal); border-radius: 2px;
+  background: linear-gradient(var(--teal), var(--teal)) center 40% / 60% 1px no-repeat,
+              linear-gradient(var(--teal), var(--teal)) center 68% / 60% 1px no-repeat;
+}
+li + li, .duplicate strong { color: var(--extra) }
+li + li::before { --teal: var(--extra) }
+.note, #download-note, footer { color: var(--muted); font-size: .95rem }
+.explain { border-top: 1px solid var(--line); margin-top: 2rem; padding-top: 1.8rem }
+code { font: .93rem/1.5 ui-monospace, "Cascadia Code", monospace }
+pre, .hash { padding: 1rem; white-space: pre-wrap; overflow-wrap: anywhere; background: white; border: 1px solid var(--line) }
+.hash { display: block; max-width: fit-content }
+#download-note:empty { display: none }
+details { margin-top: .9rem; max-width: 70ch }
+summary { color: var(--teal); width: fit-content; padding: .45rem 0 }
+footer { margin-top: 2rem; padding: 1.25rem 0 2.2rem; border-top: 1px solid var(--line) }
+@media (max-width: 42rem) {
+  header { padding: 1rem 0 }
+  .journal section { grid-template-columns: minmax(0, 1fr); gap: .7rem }
+  .saved { padding: 0; border-left: 0 }
+  .action { align-items: stretch; flex-direction: column }
+}
+@media (forced-colors: active) {
+  button { border: 1px solid ButtonText }
+}
+</style>
+</head>
+<body>
+  <header>
+    <a class="source" href="https://github.com/primitivesystemsdev/examples">
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+        <path fill="currentColor" d="M2 4h26v6H2zm0 9h17v6H2zm0 9h8v6H2z"/>
+        <path fill="#00746a" d="M22 13h8v6h-8zM13 22h8v6h-8z"/>
+      </svg>Primitive Systems
+    </a>
+    <nav aria-label="More examples">
+      <a href="https://primitivesystemsdev.github.io/examples/">Size a queue</a>
+      <a href="https://github.com/primitivesystemsdev/examples/tree/main/worker-pilot/retry">Source</a>
+    </nav>
+  </header>
+  <main>
+    <h1>The worker saved the CSV.<br>Then it crashed.</h1>
+    <p class="intro">The queue never got a reply. It tries the same export again. Will you get a second copy?</p>
+    <noscript>
+      <p>The retry with the original request ID leaves one record. The retry with a new ID leaves two. You can reproduce both cases with the command below.</p>
+    </noscript>
+    <div id="walk" hidden>
+      <div class="action">
+        <button id="toggle" type="button">Run both retries</button>
+        <p id="announcement" role="status" aria-atomic="true"></p>
+      </div>
+      <div class="journal">
+        <section aria-labelledby="stable">
+          <div class="policy">
+            <h2 id="stable">Same ID</h2>
+            <p id="same-attempt"></p>
+          </div>
+          <div class="saved">
+            <strong id="same-count"></strong>
+            <ul aria-label="Saved request IDs with a stable key" id="same-keys"></ul>
+          </div>
+        </section>
+        <section aria-labelledby="fresh">
+          <div class="policy">
+            <h2 id="fresh">New ID</h2>
+            <p id="changed-attempt"></p>
+          </div>
+          <div class="saved">
+            <strong id="changed-count"></strong>
+            <ul aria-label="Saved request IDs with a new key each time" id="changed-keys"></ul>
+          </div>
+        </section>
+      </div>
+      <p class="note">Two separate runs of the same report. This page models the writes in memory. Reloading clears the exercise.</p>
+    </div>
+    <section class="explain">
+      <h2>Why the file hash misses a duplicate</h2>
+      <p>Each attempt builds the same 100,000 rows. Even when you save the CSV twice, both copies have the same SHA-256. Count the records for the original request as well as checking the file.</p>
+      <button id="download" type="button" hidden>Download one CSV (2.4 MB)</button>
+      <p id="download-note" role="status"></p>
+      <details>
+        <summary>Check the file</summary>
+        <p>The download uses synthetic data generated on this device. It has 2,377,880 bytes, including the header and final newline. Compare the SHA-256 with the <a href="https://github.com/primitivesystemsdev/examples/blob/main/examples/worker-crash.mjs">SQLite example</a>.</p>
+        <code class="hash">0521686ea4ff8ff6890666933705c377ba11b5cbc4a9bc39f91a015d6b43b10e</code>
+      </details>
+    </section>
+    <section class="explain">
+      <h2>Try the crash with a real worker</h2>
+      <p>In an empty folder with Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11, review <a href="https://github.com/primitivesystemsdev/examples/tree/main/examples/first-worker-package">first-worker</a> and run this in Bash or Zsh. npm downloads the package. The exercise runs locally.</p>
+      <pre><code>npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.18.0 --json</code></pre>
+      <p>Look for exit codes 42 and 0 in each case. This worker commits the key and the CSV together. SQLite enforces a unique key. The same key can only insert once. A retry with a new key can insert again.</p>
+      <p>In your app, bind the ID to the owner and the original input. Reject the same ID with different input. A database constraint alone can’t stop a second email or payment in another system.</p>
+      <p><a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/first-worker.md#start-without-a-function">Add an invoice worker to a Node app</a> or <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md">review a separate 200-row hosted trial</a>. The hosted trial requires approval and uses shared capacity.</p>
+    </section>
+  </main>
+  <footer>Part of the <a href="https://github.com/primitivesystemsdev/examples">background job examples</a>. <a href="https://github.com/primitivesystemsdev/examples#license">Repository license</a>.</footer>
+  <script>"use strict";
+// In-memory model of examples/worker-crash.mjs. It runs no workers and stores nothing.
+function replayCrash(mode, steps = 2) {
+  if (mode !== "same" && mode !== "changed") throw new TypeError('mode must be "same" or "changed"');
+  if (!Number.isInteger(steps) || steps < 0 || steps > 2) throw new RangeError("steps must be 0, 1, or 2");
+  const effects = new Map(); // key -> attempt that inserted it
+  const attempts = [];
+  for (let number = 1; number <= steps; number++) {
+    const key = mode === "changed" ? "attempt-" + number : "alice/2026-11/report-1";
+    const inserted = !effects.has(key);
+    if (inserted) effects.set(key, number);
+    // Attempt 1 exits after its commit but before acknowledgement.
+    attempts.push({ number, key, inserted, exit: number === 1 ? 42 : 0 });
+  }
+  return { attempts, keys: [...effects.keys()] };
+}
+
+// About 2.4 MB. Call only when the user asks for the file.
+function exportCsv() {
+  const csv = ["account,month,row,total_cents"];
+  for (let i = 0; i < 100_000; i++) csv.push(`alice,2026-11,${i},${(17 * i) % 997}`);
+  return csv.join("\n") + "\n";
+}
+
+
+const get = id => document.getElementById(id);
+const toggle = get("toggle");
+const download = get("download");
+let step = 1;
+
+function display() {
+  for (const mode of ["same", "changed"]) {
+    const { attempts, keys } = replayCrash(mode, step);
+    const last = attempts.at(-1);
+    const line = get(mode + "-attempt");
+    line.textContent = step === 1 ? "First write committed. The worker exited with code 42." :
+      last.inserted ? "Attempt 2 saved a second copy under a new ID." :
+        "Attempt 2 found the original ID and skipped the write.";
+    const count = get(mode + "-count");
+    count.textContent = keys.length === 1 ? "1 record" : keys.length + " records";
+    count.parentElement.classList.toggle("duplicate", keys.length > 1);
+    get(mode + "-keys").replaceChildren(...keys.map(key => {
+      const item = document.createElement("li");
+      const code = document.createElement("code");
+      code.textContent = key;
+      item.append(code);
+      return item;
+    }));
+  }
+  toggle.textContent = step === 1 ? "Run both retries" : "Rewind to the crash";
+  get("announcement").textContent = step === 1 ?
+    "Paused at the crash. Each run has one saved record." :
+    "Both retries finished. Same ID left one record. New ID left two.";
+}
+
+toggle.addEventListener("click", () => {
+  step = step === 1 ? 2 : 1;
+  display();
+});
+display();
+get("walk").hidden = false;
+
+function saveFile() {
+  const link = document.createElement("a");
+  let url;
+  try {
+    url = URL.createObjectURL(new Blob([exportCsv()], { type: "text/csv;charset=utf-8" }));
+    link.download = "report-2026-11.csv";
+    link.href = url;
+    link.hidden = true;
+    document.body.append(link);
+    link.click();
+    get("download-note").textContent = "Check your downloads for report-2026-11.csv.";
+  } catch {
+    get("download-note").textContent = "Couldn’t prepare a file here. Use the local worker below to check the same data.";
+  } finally {
+    link.remove();
+    if (url) setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
+}
+
+if (typeof URL.createObjectURL === "function" && typeof URL.revokeObjectURL === "function" &&
+    typeof Blob === "function" && "download" in document.createElement("a")) {
+  download.addEventListener("click", saveFile);
+  download.hidden = false;
+} else {
+  get("download-note").textContent = "File downloads are unavailable here. You can check the same data with the local worker below.";
+}
+</script>
+</body>
+</html>
