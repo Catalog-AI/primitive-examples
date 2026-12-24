@@ -90,6 +90,19 @@ try {
     ), name);
   }
   run(process.execPath, "--test", "--test-concurrency=1", "first-export/worker.test.mjs");
+  // The CSV worker looks for its queue in the caller's directory.
+  const runIn = (cwd, ...args) => execFileSync(process.execPath, args, {
+    cwd, env, timeout: 30000, stdio: "pipe",
+  });
+  const noCounts = (error) => error.status === 1 && error.stdout.length === 0;
+  const summary = (cwd, worker) => JSON.parse(runIn(cwd, worker, "summary"));
+  const csv = join(dir, "first-export");
+  assert.throws(() => summary(csv, "worker.mjs"), noCounts);
+  assert(!readdirSync(csv).some(name => name.startsWith("first-export.sqlite")), "Summary created a CSV queue");
+  runIn(csv, "worker.mjs", "request", "november", "2026-11");
+  assert.deepEqual(summary(csv, "worker.mjs"), { pending: 1, completed: 0 });
+  runIn(csv, "worker.mjs", "work", "november");
+  assert.deepEqual(summary(csv, "worker.mjs"), { pending: 0, completed: 1 });
   writeFileSync(join(dir, "report.mjs"), "export function sum({ a, b }) { return a + b; }");
   run(bin, "--init", "--from", "./report.mjs#sum");
   const job = "first-job/worker.mjs";
@@ -124,6 +137,7 @@ try {
   const pending = { id: "sum-2", status: "pending" };
   assert.deepEqual(invoke(`requestJob("sum-2", Buffer.from('{"a":1,"b":4}'))`), { ok: true, receipt: pending });
   assert.deepEqual(JSON.parse(run(process.execPath, job, "pending", "--after", "sum-1")), { ids: ["sum-2"], more: false });
+  assert.deepEqual(summary(dir, job), { pending: 1, completed: 1 });
   assert.deepEqual(JSON.parse(run(process.execPath, job, "work-next")), { ...done, id: "sum-2" });
   // A source edit must leave old receipts readable without accepting new work.
   writeFileSync(join(dir, "report.mjs"), "export function sum({ a, b }) { return a + b + 1; }");
@@ -137,11 +151,14 @@ try {
   run(bin, "--init", "--from", "./report.mjs#sum", "--name", "v2");
   const revised = "first-job-v2/worker.mjs";
   assert.deepEqual(JSON.parse(queue(revised)), { id: "sum-3", status: "pending" });
+  assert.deepEqual(summary(dir, revised), { pending: 1, completed: 0 });
   assert.deepEqual(JSON.parse(run(process.execPath, revised, "work-next")), {
     ...done, id: "sum-3", sha256: hash("sha256", "6"),
   });
   assert.equal(run(process.execPath, revised, "result", "sum-3").toString(), "6\n");
   assert.equal(run(process.execPath, job, "result", "sum-1").toString(), "5\n");
+  assert.deepEqual(summary(dir, revised), { pending: 0, completed: 1 });
+  assert.deepEqual(summary(dir, job), { pending: 0, completed: 2 });
   run(bin, "--init", "--example");
   const app = join(dir, "invoice-worker");
   const assertNoQueue = (message) => assert(
@@ -169,6 +186,8 @@ try {
   const preview = () => assert.equal(example([job, "preview"], sample).toString(), report + "\n");
   preview();
   assertNoQueue("Preview saved a queue");
+  assert.throws(() => summary(app, job), noCounts);
+  assertNoQueue("Summary created a queue");
   assert.deepEqual(JSON.parse(example([job, "pending"])), { ids: [], more: false });
   assert.equal(example(["--input-type=module", "-e", `import { buildReport } from "./report.mts";
     import sample from "./sample.json" with { type: "json" };
@@ -176,8 +195,10 @@ try {
   assert.deepEqual(JSON.parse(example([job, "request", "demo-1"], sample)), { id: "demo-1", status: "pending" });
   preview();
   assert.deepEqual(JSON.parse(example([job, "pending"])), { ids: ["demo-1"], more: false });
+  assert.deepEqual(summary(app, job), { pending: 1, completed: 0 });
   const built = { id: "demo-1", status: "succeeded", bytes: 23, sha256: hash("sha256", report) };
   assert.deepEqual(JSON.parse(example([job, "work-next"])), built);
+  assert.deepEqual(summary(app, job), { pending: 0, completed: 1 });
   assert.equal(example([job, "result", "demo-1"]).toString(), report + "\n");
   assert.deepEqual(JSON.parse(example(["--input-type=module", "-e", `import { readJobStatus } from "./first-job/client.mjs";
     console.log(JSON.stringify(await readJobStatus("demo-1")));`])), { ok: true, receipt: built });
