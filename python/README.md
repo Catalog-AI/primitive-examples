@@ -289,6 +289,8 @@ outside the chat. The last line of output gives both observations as JSON.
 
 ## How can Flask return 202 before the worker starts?
 
+Using the Flask tutorial? [Queue a local report for one Flaskr author](flaskr_payout/README.md) and let them read it after a restart. This calculation needs no project key.
+
 A shop wants a forecast CSV. The request should finish even when the worker is
 offline. The [Flask blueprint](flask_exports.py) commits a request to SQLite.
 A separate [Flask CLI command](https://flask.palletsprojects.com/en/stable/cli/#registering-commands-with-blueprints)
