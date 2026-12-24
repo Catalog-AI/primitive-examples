@@ -2,16 +2,16 @@
 
 Save a job, close the terminal and read the result after a separate worker finishes. [Choose where it runs](docs/first-worker.md#where-will-the-worker-run).
 
-- **App and worker on one machine with persistent disk?** Try the local SQLite worker below. No account required.
+- **App and worker on one machine with persistent disk?** [Save an invoice job and finish it from a new terminal](#run-your-first-background-job). No account required.
 - **Using FastAPI?** [Start with a working app](https://github.com/primitivesystemsdev/fastapi-background-worker), [add a worker to your app](python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app) or [keep the Full Stack FastAPI Template’s sign-in](python/first_worker/full-stack-fastapi.md).
 - **Already have a worker?** Keep it if it meets your deadline.
 - **Does the job itself call an API, read a database or run a native binary?** [Compare runtimes](docs/compare.md). A [hosted Primitive job](https://primitivesystems.dev/) has no outbound network access or native binaries.
 - **Using a serverless host?** [Compare your own TypeScript function with a saved result](docs/first-worker.md#take-the-finished-calculation-to-a-serverless-app) or [read a saved forecast in Next.js](examples/bring-a-job/FORECAST.md).
 
-**Still choosing your first serverless worker?** See how often a shop with 350 units runs out of stock over 10,000 simulated months. Start locally in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x with npm 11 and Bash or Zsh. [Ask before downloading or writing files](AGENTS.md).
+**Serverless host and no function yet?** Its temporary disk can lose a local queue. Try a self-contained forecast of how often a shop with 350 units runs out of stock over 10,000 simulated months. Start locally in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x with npm 11 and Bash or Zsh. [Ask before downloading or writing files](AGENTS.md).
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.4 --init --forecast &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.20.0 --init --forecast &&
 cat forecast-worker/forecast.ts forecast-worker/sample.json forecast-worker/package.json forecast-worker/first-job/job.json
 ```
 
@@ -21,47 +21,49 @@ Setup downloads the CLI and prints four files. Stop if it fails. Review the file
 
 [See a worker crash after it saves a CSV](https://primitivesystemsdev.github.io/examples/retry/). Try both retries in your browser and count the saved records. No install or account needed.
 
-**Already saved an invoice?** Keep the original folder. [Check the CLI request](docs/first-worker.md#did-my-request-save) or [recover the HTTP reply](docs/first-worker.md#recover-a-lost-http-reply). Setup in a new folder creates a different queue.
+**Already saved an invoice?** Return to the original folder. Skip setup and `request`, then use the checked pickup below. For HTTP, [recover the reply](docs/first-worker.md#recover-a-lost-http-reply). Setup in a new folder creates a different queue.
 
-The invoice example uses persistent local disk. Choose the stock forecast above if you want to try `--stage-job`. For a new trial, start in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. This downloads [first-worker 0.19.4](examples/first-worker-package/README.md) and creates an [editable invoice example](docs/first-worker.md#start-without-a-function). [Coding agents should ask first](AGENTS.md).
+The invoice example uses persistent local disk. Choose the stock forecast above if you want to try `--stage-job`. For a new trial, start in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. This downloads [first-worker 0.20.0](examples/first-worker-package/README.md) and creates an [editable invoice example](docs/first-worker.md#start-without-a-function). [Coding agents should ask first](AGENTS.md).
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.4 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.20.0 --init --example &&
 pwd -P
 ```
 
-If setup fails, stop. Leave any existing `invoice-worker/` in place. Save the printed path. Run each invoice command from that folder, even in a fresh shell. In `invoice-worker/`, review `report.mts`, `first-job/job.json`, `route.mjs` and `route.test.mjs`. Try the HTTP handler on a temporary queue without starting a server.
+If setup fails, stop. Leave any existing `invoice-worker/` in place. Save the printed path. Run each invoice command from that folder, even in a fresh shell. In `invoice-worker/`, review `report.mts` and `first-job/job.json`. Then [save one request](docs/first-worker.md#save-an-invoice-request). This doesn't run the report.
+
+```sh
+node ./invoice-worker/first-job/worker.mjs request demo-1 < ./invoice-worker/sample.json
+```
+
+Expect a `pending` receipt. If you missed it, don't submit again. Close the terminal and open a new one.
+
+Return to the saved path and check it with `pwd -P`. Another folder's queue can hold the same ID and input, and the commands below can't tell you it's the wrong queue. With no other worker running, use the original, unchanged `sample.json` to pick up the job. The first command runs `report.mts` with your permissions.
+
+```sh
+node ./invoice-worker/first-job/worker.mjs work-checked demo-1 < ./invoice-worker/sample.json &&
+node ./invoice-worker/first-job/worker.mjs result-checked demo-1 < ./invoice-worker/sample.json
+```
+
+The last line should be `{"count":3,"total":250}`. If the job had already finished, it doesn't run again.
+
+Stop on any error. The request may be missing, or its input or job definition may differ. Even an extra newline counts. Check the original folder and file. Workers generated before 0.20.0 lack these commands. Keep the old worker and queue and [check the request there](docs/first-worker.md#did-my-request-save).
+
+To inspect the save without running the report, use `confirm`. It needs a worker generated by 0.11.0 or later.
+
+```sh
+node ./invoice-worker/first-job/worker.mjs confirm demo-1 < ./invoice-worker/sample.json
+```
+
+Read the JSON `status`. Only `pending` or `succeeded` confirms a match. Stop on `conflict`, which also exits 0. [Queue counts](examples/first-worker-package/README.md#how-many-jobs-are-left) don't confirm a specific request.
+
+For an API, review `route.mjs` and `route.test.mjs`. Test the handler on a temporary queue without starting a server.
 
 ```sh
 node --test ./invoice-worker/route.test.mjs
 ```
 
 When the tests pass, [connect the handler to your app](docs/first-worker.md#serve-the-invoice-from-your-app). For strict TypeScript, keep [`route.d.mts`](examples/invoice-job/README.md) beside `route.mjs`. If the save reply is lost, [check the original invoice](docs/first-worker.md#recover-a-lost-http-reply) with `POST /invoices/requests/confirm` before fetching a result.
-
-For the separate CLI walkthrough, keep the worker stopped and [save one request](docs/first-worker.md#save-an-invoice-request) in your example queue.
-
-```sh
-node ./invoice-worker/first-job/worker.mjs request demo-1 < ./invoice-worker/sample.json
-```
-
-Expect a `pending` receipt. Close the terminal. Open a new one in the original trial folder. If you missed the receipt, [check the original request](docs/first-worker.md#did-my-request-save) without submitting it again.
-
-```sh
-node ./invoice-worker/first-job/worker.mjs confirm demo-1 < ./invoice-worker/sample.json
-```
-
-Continue only if you see `{"id":"demo-1","status":"pending"}`. Check the JSON even if the command succeeds. A `conflict` also exits 0. If the job already `succeeded`, skip to the `result` command. On any other response, stop and check the original queue and input file.
-
-```sh
-node ./invoice-worker/first-job/worker.mjs summary &&
-node ./invoice-worker/first-job/worker.mjs work-next --id demo-1 &&
-node ./invoice-worker/first-job/worker.mjs status demo-1 &&
-node ./invoice-worker/first-job/worker.mjs result demo-1
-```
-
-Expect `succeeded`, 23 bytes and `{"count":3,"total":250}`.
-
-In this new queue, `summary` should show one pending job before the work runs. [Counts cover the whole queue](examples/first-worker-package/README.md#how-many-jobs-are-left) and don't prove `demo-1` succeeded. Use its receipt and result for that.
 
 If a worker generated by 0.9.0 or later exits early without a result, [check the original ID](examples/first-worker-package/README.md#if-a-report-keeps-failing) with `status`. If it's pending, return JSON instead of calling `process.exit()` and use [a new queue](docs/first-worker.md#run-an-edited-or-second-function) for the edited function. Upgrading the CLI leaves older workers unchanged.
 
