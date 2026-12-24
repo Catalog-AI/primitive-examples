@@ -2,6 +2,7 @@
 // POST /invoices/requests/confirm checks a lost POST reply without saving anything.
 // Keep this file beside report.mts. Run first-job/worker.mjs as a separate process.
 import { hash } from "node:crypto";
+import { checkJobInput } from "./first-job/check-job-input.mjs";
 import { readJobResult, readJobStatus, readJobStatusChecked, requestJobChecked } from "./first-job/client.mjs";
 
 const path = "/invoices";
@@ -104,6 +105,8 @@ async function readBody(request) {
 
 function parseJob(bytes) {
   const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  // JSON.parse keeps only the last occurrence of a repeated id or cents field.
+  if (!checkJobInput(Buffer.from(text)).ok) return;
   const { id, cents, ...extra } = JSON.parse(text, exactNumber);
   if (Object.keys(extra).length || typeof id !== "string" || !safeId.test(id)) return;
   if (!Array.isArray(cents) || !cents.length || cents.length > maxAmounts) return;

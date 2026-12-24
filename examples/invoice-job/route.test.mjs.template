@@ -62,6 +62,14 @@ test("rejects bad requests without saving anything", async () => {
     '{"id":"a","cents":[1],"owner":"bob"}', ...amounts.map((list) => `{"id":"a","cents":[${list}]}`),
   ]) assert.equal(await post(body), 400, body.slice(0, 80));
 
+  for (const body of [
+    '{"id":"a","cents":[50,75,125],"cents":[125]}',
+    String.raw`{"id":"a","\u0069d":"b","cents":[125]}`,
+  ]) {
+    assert.equal(await post(body), 400);
+    assert.deepEqual(send("alice", confirmPath, body), expected(400, { error: "invalid_invoice" }));
+  }
+
   const valid = '{"id":"a","cents":[1]}';
   assert.equal(await post(valid, ""), 401);
   assert.equal(await post(valid, "alice", "text/plain"), 415);
