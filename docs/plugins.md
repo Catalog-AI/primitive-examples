@@ -330,19 +330,31 @@ with the **file**. Passing a directory registers a custom source instead.
 copilot skill add --project "$examples/skills/first-node-csv-worker/SKILL.md"
 ```
 
-Verify the copy Copilot lists before invoking it. The check reads the list
-locally and compares the project file with the reviewed source or the pinned
-GitHub CLI installation above. It runs no worker or model.
+Verify the copy Copilot lists before invoking it. The check runs locally
+without a worker or model. For a source copy, offline ZIP or GitHub CLI
+install pinned to a commit, use the reviewed commit.
 
 ```sh
 copilot skill list --json | node "$examples/examples/verify-skills.mjs" --offline --copilot-worker 79c181cd83125861446784131e7aca853a30f7d7
 ```
 
-To check a retained copy, replace the commit after `--copilot-worker` with its original pin. Use `e468c1d48883b3864a82cbc10b29fec8a86ce637` for `skills-v1.15.0`, `9151a0cc2e337bb39be06ed833c7dce0af6264a2` for `skills-v1.14.0`, `a4062eed725394187d71ed4c7b79816a1f7a12ce` for `skills-v1.13.0`, `9e70ede4eef3ab1567b36ca0240359aa7f45ee0a` for `skills-v1.12.0`, `68d77cadbb8e95343736f5e047e7ab6310befa3d` for `skills-v1.10.0` or `skills-v1.11.0`, or `534e444b6ec5ee6e6693484d974293cac0628af3` for `skills-v1.9.0`.
+If [GitHub CLI](https://cli.github.com/manual/gh_skill_install) picked a release
+automatically, keep that installation. For `github-ref: refs/tags/skills-v1.16.0`
+with no `github-pinned` field, review [the release](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.16.0)
+and use its tag instead. This checks the full file in `.agents/skills/`, including
+the release metadata. For earlier releases, find the matching row in the
+[Node guide table](#build-a-first-csv-export-worker). Pass only the tag
+starting with `skills-v` to `--copilot-worker`.
+
+```sh
+copilot skill list --json | node "$examples/examples/verify-skills.mjs" --offline --copilot-worker skills-v1.16.0
+```
+
+To check an older commit, replace the commit after `--copilot-worker` with its original pin. Use `e468c1d48883b3864a82cbc10b29fec8a86ce637` for `skills-v1.15.0`, `9151a0cc2e337bb39be06ed833c7dce0af6264a2` for `skills-v1.14.0`, `a4062eed725394187d71ed4c7b79816a1f7a12ce` for `skills-v1.13.0`, `9e70ede4eef3ab1567b36ca0240359aa7f45ee0a` for `skills-v1.12.0`, `68d77cadbb8e95343736f5e047e7ab6310befa3d` for `skills-v1.10.0` or `skills-v1.11.0`, or `534e444b6ec5ee6e6693484d974293cac0628af3` for `skills-v1.9.0`.
 
 Expect one enabled project guide under `.github/skills/` or `.agents/skills/`.
 Use the pinned guide, the matching [offline ZIP](offline-skills.md) with its
-license under `.agents/`, or the pinned GitHub CLI 2.94.0 copy. GitHub CLI’s
+license under `.agents/`, or the verified GitHub CLI 2.94.0 copy. GitHub CLI’s
 `--from-local` adds a machine-specific path, so that copy will fail this check.
 If the check fails, inspect `/skills info first-node-csv-worker` in Copilot
 and review any duplicate, disabled or changed copy before proceeding.
