@@ -13,6 +13,54 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/67de8b1c0a56bb33c1f7bd6b918539c9c0b3b2bb",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/67de8b1c0a56bb33c1f7bd6b918539c9c0b3b2bb/examples/own-function/INSTALL.md",
+      "title": "Did the report save when the connection dropped?",
+      "content_text": "Send the original JSON bytes to the confirmation route. A match tells you the report was saved, even if you missed the response. A check for a missing report leaves the queue empty.",
+      "date_published": "2026-12-24T09:50:45Z",
+      "tags": [
+        "nodejs",
+        "hono",
+        "sqlite"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/9dc2e0af07812e103c331d8a316f8c8e74136d7c",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/9dc2e0af07812e103c331d8a316f8c8e74136d7c/examples/first-worker-package/README.md",
+      "title": "Why does my TypeScript import work in the app and fail in the worker?",
+      "content_text": "Your bundler can resolve an alias that plain Node cannot. With first-worker 0.15.0, review your code and run check-module before saving a request. It imports the pinned module and runs its top-level code without calling the calculation or opening the queue.",
+      "date_published": "2026-12-24T09:31:54Z",
+      "tags": [
+        "typescript",
+        "nodejs",
+        "npm"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/79d0ec51641e040fedb6eac5b9086a22bcd484a6",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/79d0ec51641e040fedb6eac5b9086a22bcd484a6/examples/bring-a-job/FORECAST.md",
+      "title": "Can two tabs start the same inventory forecast?",
+      "content_text": "A Next.js route uses a PostgreSQL claim before submitting a stock forecast. Try two requests together, interrupt the first reply and check the saved run before showing the result. An uncertain submission stays unknown.",
+      "date_published": "2026-12-24T09:24:19Z",
+      "tags": [
+        "nextjs",
+        "postgresql",
+        "typescript"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/8f7a189c5dc9a6b6308ad356acb7175d505fe960",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/8f7a189c5dc9a6b6308ad356acb7175d505fe960/examples/invoice-job/render/README.md",
+      "title": "Can a report survive a Render service restart?",
+      "content_text": "Keep the web app stateless. Save the invoice on a private service with a persistent disk, run the calculation there and check the same receipt after a restart. The Render setup needs a paid service and disk.",
+      "date_published": "2026-12-24T09:14:32Z",
+      "tags": [
+        "render",
+        "nodejs",
+        "sqlite"
+      ]
+    },
+    {
       "id": "https://github.com/primitivesystemsdev/examples/commit/4f9d846e4912e445488f8c42814065349f2a14f5",
       "url": "https://github.com/primitivesystemsdev/examples/blob/4f9d846e4912e445488f8c42814065349f2a14f5/examples/invoice-node-cron/README.md",
       "title": "Where did the invoices go when node-cron exited?",

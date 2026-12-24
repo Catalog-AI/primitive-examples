@@ -40,12 +40,12 @@ For a first run, [try the three-invoice example](../../docs/first-worker.md#star
 
 If your app already uses shadcn, you can add the worker, typed HTTP handler
 and result reader together. From the app root, review the
-[14 files](https://github.com/primitivesystemsdev/examples/blob/2ab0a83fa4f364f59836122d196aeb8c0487f247/registry.json) and [instructions](https://github.com/primitivesystemsdev/examples/blob/2ab0a83fa4f364f59836122d196aeb8c0487f247/examples/own-function/INSTALL.md) first.
+[14 files](https://github.com/primitivesystemsdev/examples/blob/67de8b1c0a56bb33c1f7bd6b918539c9c0b3b2bb/registry.json) and [instructions](https://github.com/primitivesystemsdev/examples/blob/67de8b1c0a56bb33c1f7bd6b918539c9c0b3b2bb/examples/own-function/INSTALL.md) first.
 Use Node 24.24+ on 24.x, npm 11 and Bash or Zsh. Keep the directory private.
 
 ```sh
 mkdir -m 700 report-worker &&
-npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add primitivesystemsdev/examples/report-worker#2ab0a83fa4f364f59836122d196aeb8c0487f247 --yes
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add primitivesystemsdev/examples/report-worker#67de8b1c0a56bb33c1f7bd6b918539c9c0b3b2bb --yes
 ```
 
 The [GitHub installer](https://ui.shadcn.com/docs/registry/github) uses
@@ -82,7 +82,21 @@ uses an ESM export and TypeScript syntax Node can strip. Review the generated
 worker and use only trusted code. It runs with your local permissions.
 
 ```sh
-node ../first-worker.mjs --init --from ./src/report.ts#buildReport &&
+node ../first-worker.mjs --init --from ./src/report.ts#buildReport
+```
+
+Review `first-job/job.json`, the entry and its imports. With permission,
+run the check in the worker environment. Top-level code runs with your
+permissions. The check imports the report without calling it.
+
+```sh
+node first-job/worker.mjs check-module
+```
+
+Stop unless it exits 0 with `{"status":"loaded"}`. If the app can load
+the file but Node can't, [check its imports](../../docs/first-worker.md#what-if-the-app-loads-the-module-but-node-cant).
+
+```sh
 node first-job/worker.mjs request sample-1 < sample.json
 ```
 
@@ -236,7 +250,9 @@ confirm the input.
 - **503 `status_unavailable`** leaves the save uncertain. The request could be
   missing or unreadable. Check the original queue and owner before trying again.
 
-The pinned shadcn example above predates this route and can return 404.
+The [direct GitHub install](#install-the-report-in-an-existing-app)
+includes the check. The older `@primitive-systems/report-worker`
+registry alias and earlier installs can return 404.
 The current handler needs `readJobStatusChecked` (worker 0.11.0+) to
 confirm. Keep older queues intact. Repeating the original submission can
 create a missing job. Do that only if still approved.
