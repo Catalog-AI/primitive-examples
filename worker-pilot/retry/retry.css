@@ -1,0 +1,66 @@
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+:root {
+  color-scheme: light;
+  --ink: #172b3d;
+  --paper: #f3f8fb;
+  --muted: #4a6174;
+  --line: #cbd9e4;
+  --teal: #006e66;
+  --extra: #a53b20;
+  font: 100%/1.5 "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: var(--paper);
+}
+body { margin: 0 auto; padding: 0 clamp(1rem, 4vw, 3rem); max-width: 65rem; overflow-wrap: anywhere }
+header, nav, .source, .action { display: flex; flex-wrap: wrap; align-items: center }
+header { gap: .6rem; justify-content: space-between; padding: 1.4rem 0 }
+nav { gap: 1.5rem; font-size: .96rem }
+a { color: var(--teal); text-underline-offset: .18em; text-decoration-thickness: 1px }
+a:hover { text-decoration-thickness: 2px }
+.source { gap: .6rem; text-decoration: none; font-size: 1.13rem; font-weight: 700; letter-spacing: -.04em; color: var(--ink) }
+h1 { margin: 1.15rem 0 .75rem; font-size: clamp(2rem, 5.6vw, 3.7rem); line-height: 1.07; letter-spacing: -.052em; text-wrap: balance }
+h2 { margin: 0; line-height: 1.2; font-size: clamp(1.4rem, 3.6vw, 1.85rem); letter-spacing: -.035em }
+p { max-width: 68ch }
+.intro { color: var(--muted); font-size: clamp(1.06rem, 2.2vw, 1.2rem); max-width: 52ch }
+button, summary { font: inherit; font-weight: 650; cursor: pointer }
+button { min-height: 2.9rem; padding: .55rem 1.1rem; color: white; background: var(--teal); border: 0; border-radius: .38rem }
+button:hover { filter: brightness(.9) }
+:focus-visible { outline: 3px solid #265ecb; outline-offset: 3px }
+.action { gap: .75rem 1.25rem; margin: 1.7rem 0 1rem }
+.action p { margin: 0; max-width: 46ch; font-weight: 550 }
+#toggle { min-width: min(100%, 13rem) }
+.journal { background: white; border: 1px solid var(--line); border-radius: .75rem }
+.journal section { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; align-items: start; padding: clamp(1rem, 3.4vw, 1.7rem) }
+.journal section + section { border-top: 1px solid var(--line) }
+.policy p { color: var(--muted); margin: .5rem 0 0; max-width: 34ch }
+.saved { border-left: 1px solid var(--line); padding-left: clamp(1rem, 3vw, 2rem); min-width: 0 }
+.saved strong { color: var(--teal); font-size: 1.2rem }
+ul { margin: .4rem 0 0; padding: 0; list-style: none }
+li { display: flex; align-items: center; gap: .65rem; padding: .32rem 0 }
+li::before {
+  content: ""; flex: 0 0 .88rem; height: 1.15rem; border: 2px solid var(--teal); border-radius: 2px;
+  background: linear-gradient(var(--teal), var(--teal)) center 40% / 60% 1px no-repeat,
+              linear-gradient(var(--teal), var(--teal)) center 68% / 60% 1px no-repeat;
+}
+li + li, .duplicate strong { color: var(--extra) }
+li + li::before { --teal: var(--extra) }
+.note, #download-note, footer { color: var(--muted); font-size: .95rem }
+.explain { border-top: 1px solid var(--line); margin-top: 2rem; padding-top: 1.8rem }
+code { font: .93rem/1.5 ui-monospace, "Cascadia Code", monospace }
+pre, .hash { padding: 1rem; white-space: pre-wrap; overflow-wrap: anywhere; background: white; border: 1px solid var(--line) }
+.hash { display: block; max-width: fit-content }
+#download-note:empty { display: none }
+details { margin-top: .9rem; max-width: 70ch }
+summary { color: var(--teal); width: fit-content; padding: .45rem 0 }
+footer { margin-top: 2rem; padding: 1.25rem 0 2.2rem; border-top: 1px solid var(--line) }
+@media (max-width: 42rem) {
+  header { padding: 1rem 0 }
+  .journal section { grid-template-columns: minmax(0, 1fr); gap: .7rem }
+  .saved { padding: 0; border-left: 0 }
+  .action { align-items: stretch; flex-direction: column }
+}
+@media (forced-colors: active) {
+  button { border: 1px solid ButtonText }
+}

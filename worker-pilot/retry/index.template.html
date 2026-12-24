@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-STYLE_HASH'; script-src 'sha256-SCRIPT_HASH'">
+  <title>Will a worker retry save a duplicate CSV? · Primitive Systems examples</title>
+  <meta name="description" content="Replay a worker crash between a CSV write and its acknowledgement. Compare the saved records when a retry keeps the request ID or generates a new one.">
+  <style>/* STYLES */</style>
+</head>
+<body>
+  <header>
+    <a class="source" href="https://github.com/primitivesystemsdev/examples">
+      <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+        <path fill="currentColor" d="M2 4h26v6H2zm0 9h17v6H2zm0 9h8v6H2z"/>
+        <path fill="#00746a" d="M22 13h8v6h-8zM13 22h8v6h-8z"/>
+      </svg>Primitive Systems
+    </a>
+    <nav aria-label="More examples">
+      <a href="https://primitivesystemsdev.github.io/examples/">Size a queue</a>
+      <a href="https://github.com/primitivesystemsdev/examples/tree/main/worker-pilot/retry">Source</a>
+    </nav>
+  </header>
+  <main>
+    <h1>The worker saved the CSV.<br>Then it crashed.</h1>
+    <p class="intro">The queue never got a reply. It tries the same export again. Will you get a second copy?</p>
+    <noscript>
+      <p>The retry with the original request ID leaves one record. The retry with a new ID leaves two. You can reproduce both cases with the command below.</p>
+    </noscript>
+    <div id="walk" hidden>
+      <div class="action">
+        <button id="toggle" type="button">Run both retries</button>
+        <p id="announcement" role="status" aria-atomic="true"></p>
+      </div>
+      <div class="journal">
+        <section aria-labelledby="stable">
+          <div class="policy">
+            <h2 id="stable">Same ID</h2>
+            <p id="same-attempt"></p>
+          </div>
+          <div class="saved">
+            <strong id="same-count"></strong>
+            <ul aria-label="Saved request IDs with a stable key" id="same-keys"></ul>
+          </div>
+        </section>
+        <section aria-labelledby="fresh">
+          <div class="policy">
+            <h2 id="fresh">New ID</h2>
+            <p id="changed-attempt"></p>
+          </div>
+          <div class="saved">
+            <strong id="changed-count"></strong>
+            <ul aria-label="Saved request IDs with a new key each time" id="changed-keys"></ul>
+          </div>
+        </section>
+      </div>
+      <p class="note">Two separate runs of the same report. This page models the writes in memory. Reloading clears the exercise.</p>
+    </div>
+    <section class="explain">
+      <h2>Why the file hash misses a duplicate</h2>
+      <p>Each attempt builds the same 100,000 rows. Even when you save the CSV twice, both copies have the same SHA-256. Count the records for the original request as well as checking the file.</p>
+      <button id="download" type="button" hidden>Download one CSV (2.4 MB)</button>
+      <p id="download-note" role="status"></p>
+      <details>
+        <summary>Check the file</summary>
+        <p>The download uses synthetic data generated on this device. It has 2,377,880 bytes, including the header and final newline. Compare the SHA-256 with the <a href="https://github.com/primitivesystemsdev/examples/blob/main/examples/worker-crash.mjs">SQLite example</a>.</p>
+        <code class="hash">0521686ea4ff8ff6890666933705c377ba11b5cbc4a9bc39f91a015d6b43b10e</code>
+      </details>
+    </section>
+    <section class="explain">
+      <h2>Try the crash with a real worker</h2>
+      <p>In an empty folder with Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11, review <a href="https://github.com/primitivesystemsdev/examples/tree/main/examples/first-worker-package">first-worker</a> and run this in Bash or Zsh. npm downloads the package. The exercise runs locally.</p>
+      <pre><code>npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.18.0 --json</code></pre>
+      <p>Look for exit codes 42 and 0 in each case. This worker commits the key and the CSV together. SQLite enforces a unique key. The same key can only insert once. A retry with a new key can insert again.</p>
+      <p>In your app, bind the ID to the owner and the original input. Reject the same ID with different input. A database constraint alone can’t stop a second email or payment in another system.</p>
+      <p><a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/first-worker.md#start-without-a-function">Add an invoice worker to a Node app</a> or <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md">review a separate 200-row hosted trial</a>. The hosted trial requires approval and uses shared capacity.</p>
+    </section>
+  </main>
+  <footer>Part of the <a href="https://github.com/primitivesystemsdev/examples">background job examples</a>. <a href="https://github.com/primitivesystemsdev/examples#license">Repository license</a>.</footer>
+  <script>/* SCRIPT */</script>
+</body>
+</html>

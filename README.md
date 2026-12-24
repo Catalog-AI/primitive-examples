@@ -205,6 +205,8 @@ The docs MCP is read-only. For a 600-second timeout and two possible attempts, t
 
 ## Did a retry write the same CSV twice?
 
+[Replay both attempts offline](worker-pilot/retry/README.md) and download the CSV. A second copy has the same hash as the first.
+
 Use Node 24. Review [the simulation](examples/worker-crash.mjs), then run this from the root. No credentials, package downloads or hosted calls are needed.
 
 ```sh
