@@ -1,0 +1,23 @@
+# Paid private service and disk. Use a new service name in your app's region.
+services:
+  - type: pserv
+    name: invoice-sample
+    region: oregon
+    runtime: node
+    plan: 0.5c-512mb
+    autoDeployTrigger: "off"
+    previews:
+      generation: "off"
+    buildCommand: node examples/first-worker.mjs --init --example --separate-state
+    startCommand: node examples/invoice-job/render/service.mjs start
+    disk:
+      name: invoice-sample-data
+      mountPath: /opt/render/project/src/invoice-worker/first-job/state
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "24.24.0"
+      - key: SKIP_INSTALL_DEPS
+        value: "true"
+      - key: INVOICE_SAMPLE_KEY
+        generateValue: true
