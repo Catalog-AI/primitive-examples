@@ -237,6 +237,14 @@ return `True` only for that specific action. Both start and recovery can spend
 credit if no run exists. After an hour, check Runs before proceeding. Keep the
 database and credentials server-side. The hosted calculation runs TypeScript.
 
+## Can PraisonAI check one approved background job?
+
+[Install the PraisonAI tool](praisonai_worker/README.md#install-and-check-discovery)
+and check that `primitive_run_status` appears with no arguments. Then
+[try a lost invoice reply](praisonai_worker/README.md#try-a-local-invoice).
+The app checks the owner, request ID, amounts and calculation revision.
+A new process can read the count without starting the job again.
+
 ## How can a Pydantic AI tool request a forecast and check it in another chat?
 
 Run the [offline walkthrough](test_forecast_tools.py) from the repository root.
