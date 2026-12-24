@@ -6,11 +6,16 @@ same backend, your view still waits for the calculation to finish.
 
 ## See the order in a request
 
-In a checkout, use CPython 3.12–3.14 with SQLite and Django 6.1.4.
-From the repository root, run
+Use CPython 3.12–3.14 with SQLite and Django 6.1.4. Start in the folder
+containing both `django_invoice/` and `first_worker/`.
+
+- With `django-invoice-request.zip`, [verify and extract it](README.md#transfer-the-zip)
+  using its own release checksum. Stay in the extracted folder after the
+  check. The smaller `django-invoice.zip` omits this test and the command below.
+- In a checkout, run `cd python` from the repository root.
 
 ```sh
-cd python && python -B -m django_invoice.request_order
+python -B -m django_invoice.request_order
 ```
 
 [The test](request_order.py) uses the Django test client and temporary data.
@@ -60,7 +65,7 @@ For a new model, run `python manage.py makemigrations billing`. Review
 the migration before applying it with `python manage.py migrate` on
 disposable data. Keep the one-to-one constraint in the database.
 
-Copy [record_match.py](record_match.py) from this checkout to
+Copy [record_match.py](record_match.py) from `django_invoice/` to
 `billing/management/commands/record_match.py` if that name is free.
 Add missing package `__init__.py` files. Use one trusted local operator.
 The designated reviewer needs view permission on reviews and add permission
@@ -78,3 +83,15 @@ on matches. The command checks both, even on replay.
 Collection never enqueues or runs work. A missing or pending receipt, a
 changed approval or a conflicting saved count stops the command. Inspect
 the original review and queue before continuing.
+
+## Share the request example
+
+From the repository root, build the optional archive in a fresh folder.
+
+```sh
+trial=$(mktemp -d "$HOME/django-request.XXXXXX") &&
+  python -IBS python/django_invoice/bundle.py --with-request "$trial/django-invoice-request.zip"
+```
+
+Share the printed SHA-256 separately. Building the ZIP requires a
+checkout. The result collection step requires your development billing app.
