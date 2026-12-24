@@ -15,7 +15,7 @@ node examples/verify-skills.mjs --offline "$check" "$project" codex
 
 Expect `codex first-node-csv-worker matches`. For Django, use `skill=first-django-worker` and `check=--django-source`. For FastAPI, set `skill=first-fastapi-worker` and `check=--fastapi-source`. For Claude Code, use `.claude` in place of `.agents` and `claude-code` in place of `codex`. The commands stop if the project already has that guide. Copying it starts no worker.
 
-**No checkout?** Install the [Node](#build-a-first-csv-export-worker), [FastAPI](#try-a-first-fastapi-worker) or [Django](#try-a-first-django-worker) guide in a trusted project with GitHub CLI. If the project machine has no GitHub login, [transfer one reviewed skill offline](offline-skills.md).
+**No checkout?** [Add one guide with the skills CLI](../README.md#install-the-first-nodejs-worker-skill-in-your-project) or install the [Node](#build-a-first-csv-export-worker), [FastAPI](#try-a-first-fastapi-worker) or [Django](#try-a-first-django-worker) guide in a trusted project with GitHub CLI. If the project machine has no GitHub login, [transfer one reviewed skill offline](offline-skills.md).
 
 [Connect just the public documentation server to one project](mcp-clients.md#connect-one-project) in Codex or Claude Code to compare a slow TypeScript job with your current worker. No Primitive account or plugin is required. If you prefer to stay offline, [add the two checklists](#compare-workers-inside-a-project) instead.
 
@@ -38,6 +38,14 @@ Use the check that matches how the worker guide reached your project. Run the so
 | Unmodified FastAPI `SKILL.md` copied from the checkout | `--fastapi-source PATH CLIENT` |
 | A worker guide installed with `gh skill install` | `--gh-installed PATH SKILL@REVISION CLIENT` |
 | A worker guide from a release ZIP | [Compare both files with the ZIP](offline-skills.md#add-the-reviewed-copy) |
+
+For a [pinned `skills add --copy` install](../README.md#install-the-first-nodejs-worker-skill-in-your-project), use the source check for that guide from an examples checkout at the same revision. For example, run this for Django after replacing `../my-app` with your project directory.
+
+```sh
+node examples/verify-skills.mjs --offline --django-source ../my-app codex
+```
+
+Expect `codex first-django-worker matches`. Check `skills-lock.json` separately.
 
 The source checks compare your copy byte for byte with the guide in the checkout. They also stop if the checkout's own guide has changed from the reviewed version. They accept `codex` for `.agents/skills/` and `claude-code` for `.claude/skills/`. Compare an older source copy with the checkout it came from.
 
@@ -276,11 +284,14 @@ npx --workspaces=false --ignore-scripts skills@1.12.2 sync --agent droid --copy 
 
 Look for `primitivesystemsdev/examples` under **Sync Summary**. The initial `No skills found` can refer only to installed packages. If the plan matches, repeat without `--dry-run`. Confirm the prompt after reviewing the plan. Create the first lock locally. In CI, version 1.12.2 expects an existing lock. Review `skills-lock.json` and `.agents/skills/first-node-csv-worker/SKILL.md`.
 
-In a fresh checkout with `package.json` and `skills-lock.json`, replace `--dry-run` with `--frozen-lockfile` to restore the guide. Version 1.12.2 can warn that the file is missing before installing it. Look for `Installed first-node-csv-worker` on a fresh restore. A frozen sync can still leave an edited local copy in place.
+In a fresh checkout with the reviewed `package.json` and `skills-lock.json`, replace `--dry-run` with `--frozen-lockfile` and confirm the restore. Look for `Installed first-node-csv-worker`. A frozen sync can leave an edited local copy in place.
 
-From the project root, run the current [standalone verifier](../examples/verify-skills.mjs) saved in the parent folder. It checks the declaration, lock entry and file bytes offline.
+**In CI, verify the file even when sync exits 0.** With no input, version 1.12.2 can stop at `Proceed with sync?` and exit 0 without installing the guide. For an approved unattended restore, add `--yes` and run the [standalone verifier](../examples/verify-skills.mjs) saved in the parent folder. It checks the declaration, lock and file bytes offline.
 
 ```sh
+npx --workspaces=false --ignore-scripts skills@1.12.2 sync --agent droid --copy \
+  --include '.#first-node-csv-worker' --no-cleanup --no-gitignore --no-config --no-telemetry \
+  --frozen-lockfile --yes &&
 node ../verify-skills.mjs --offline --synced-worker e468c1d48883b3864a82cbc10b29fec8a86ce637
 ```
 
