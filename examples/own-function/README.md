@@ -43,17 +43,17 @@ If your app already stores the approved input, [serve the report with `report-ro
 If it must save input sent by the caller, [bind `requests.mts` to your own queue](INSTALL.md#connect-your-app).
 One install adds both handlers, the worker and the result reader.
 
-From the app root, review the
-[16 files](https://github.com/primitivesystemsdev/examples/blob/4e164e83998948962394abbd6cc33561c92792ef/registry.json) and [instructions](https://github.com/primitivesystemsdev/examples/blob/4e164e83998948962394abbd6cc33561c92792ef/examples/own-function/INSTALL.md) first.
+From the root of an existing TypeScript app with `tsconfig.json`, review the
+[16 files](https://github.com/primitivesystemsdev/examples/blob/5eb15900db0d14980766a952b66b09d19c23de8a/registry.json) and [instructions](https://github.com/primitivesystemsdev/examples/blob/5eb15900db0d14980766a952b66b09d19c23de8a/examples/own-function/INSTALL.md) first.
 Use Node 24.24+ on 24.x, npm 11 and Bash or Zsh. Keep the directory private.
 
 ```sh
 mkdir -m 700 report-worker &&
-npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add primitivesystemsdev/examples/report-worker#4e164e83998948962394abbd6cc33561c92792ef --yes
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add primitivesystemsdev/examples/report-worker#5eb15900db0d14980766a952b66b09d19c23de8a --yes
 ```
 
 The [GitHub installer](https://ui.shadcn.com/docs/registry/github) uses
-the commit after `#`. The [shadcn MCP alias](../../docs/shadcn.md) for 1.1.0
+the commit after `#`. The [shadcn MCP alias](../../docs/shadcn.md) for 1.2.0
 installs the same files. If the directory exists or setup stops partway
 through, inspect it before continuing. Do not overwrite app files or saved requests.
 
@@ -70,10 +70,11 @@ It leaves your installed queues untouched.
 
 If a POST reply gets lost in your app, the next step depends on the handler.
 
-- With `report-route.mjs`, send only GET. The server looks up the same job and
-  checks its stored bytes without creating work.
-- With `requests.mts`, POST the exact original bytes to `/reports/:id/confirm`
-  as the same user. Only 200 confirms the save. [GET cannot confirm the input](#lost-the-save-reply).
+- With `report-route.mjs`, your server holds the input snapshot. Send only GET.
+  The server looks up the same job and checks its stored bytes without creating work.
+- With `requests.mts`, the browser supplies the input. POST the exact original
+  bytes to `/reports/:id/confirm` as the same user. Only 200 confirms the save.
+  [GET cannot confirm the input](#lost-the-save-reply).
 
 Need two jobs in the same app? [Add a second route and queue](INSTALL.md#add-a-second-job-without-replacing-the-first).
 A request to `/percentiles/test-1` can finish while `/reports/test-1` stays
@@ -81,18 +82,39 @@ pending. Each handler checks the signed-in user before serving a result.
 If you already installed the handler, compare your copy of
 [`requests.mts`](requests.mts) before updating it. Keep your queues in place.
 
-To try the sample, review the installed code and run these commands separately.
-The sample keeps its own queue inside `report-worker/`.
+To try the sample, run these commands one at a time from the app root.
+The queue lives inside `report-worker/`. You can close the terminal between steps.
 
 ```sh
 node report-worker/report-demo.mjs request
+```
+
+Lost the reply? Skip `request`. In 1.2.0, run this from the same app with
+the original `sample.json` bytes. It checks the saved job without submitting one.
+
+```sh
+node report-worker/report-demo.mjs confirm
+```
+
+If the check fails, stop and inspect the original folder, database and input.
+Releases 1.0.0 and 1.1.0 lack the sample's `confirm` command. If you lose a
+reply on either version, keep the queue and stop before submitting again.
+
+Run the worker only if the report is pending.
+
+```sh
 node report-worker/report-demo.mjs work
+```
+
+Once the report is finished, run the download directly.
+
+```sh
 node report-worker/report-demo.mjs download
 ```
 
 Expect a 64-byte JSON report with a p95 of 260 ms. The demo runs the
 request handler in process. It starts no server and targets only the sample
-ID. You can stop between steps or repeat `request` after losing a reply.
+ID.
 Keep the SQLite file on this machine and out of source control.
 
 ## Keep a local worker
@@ -274,9 +296,9 @@ confirm the input.
 - **503 `status_unavailable`** leaves the save uncertain. The request could be
   missing or unreadable. Check the original queue and owner before trying again.
 
-The [direct GitHub install](#install-the-report-in-an-existing-app)
-includes the check. The older `@primitive-systems/report-worker`
-registry alias and earlier installs can return 404.
+The [direct GitHub install](#install-the-report-in-an-existing-app) and
+registry releases 1.1.0 and 1.2.0 include this HTTP route. The 1.0.0
+registry item lacks it and can return 404.
 The current handler needs `readJobStatusChecked` (worker 0.11.0+) to
 confirm. Keep older queues intact. Repeating the original submission can
 create a missing job. Do that only if still approved.
