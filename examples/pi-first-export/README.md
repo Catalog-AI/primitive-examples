@@ -7,10 +7,10 @@ runs a complete synthetic CSV example instead.
 ## Try it in an empty project
 
 Use a reviewed checkout named `examples`, the npm build of [Pi](https://pi.dev/)
-1.11.0 and Node 24.20+ on the 24.x line. Review [the extension](index.js)
+1.11.0 and Node 24.24.0+ on the 24.x line. Review [the extension](index.js)
 and the [local CLI](../first-worker.mjs) first. Pi extensions run with your
 permissions. These commands use the checked-in
-[`first-worker@0.2.1`](../first-worker-package/README.md). They register no
+[`first-worker@0.8.1`](../first-worker-package/README.md). They register no
 model tools and make no downloads, model calls or hosted requests.
 
 For the sample, start in the directory **containing** the checkout.
@@ -56,8 +56,9 @@ existing `first-job` directory alone.
 
 Exit Pi. Review `first-job/job.json`, [the worker](../function-worker.mjs),
 your module and its imports. In a new terminal at the same project root,
-check the saved status. If it is `pending`, `work-next` picks up one request
-without an ID. This step runs your code with your normal permissions.
+use the same Node version and check the saved status. If it is `pending`,
+`work-next` picks up one request without an ID. This step runs your code
+with your normal permissions.
 
 ```sh
 node first-job/worker.mjs status report-1

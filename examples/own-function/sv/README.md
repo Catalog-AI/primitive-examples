@@ -7,7 +7,7 @@ process has finished it. Keep a sum this small inline in a real app.
 
 ## Try the queue without installing Svelte
 
-From the repository root with Node 24.20+ on 24.x, run
+From the repository root with Node 24.24.0+ on 24.x, run
 
 ```sh
 node --test examples/own-function/sv/addon.test.mjs
@@ -19,9 +19,10 @@ It doesn't run the Svelte CLI or render the page.
 
 ## Start a fresh app
 
-Use Node 24.20+ on 24.x, npm 11 and Bash or Zsh. Start at the root of this checkout. Stop if
-any step fails. The commands download packages from npm and create two
-sibling directories inside a new private folder. This page uses SvelteKit 3.
+Use Node 24.24.0+ on 24.x for both the app and the worker, npm 11 and Bash
+or Zsh. Start at the root of this checkout. Stop if any step fails. The
+commands download packages from npm and create two sibling directories
+inside a new private folder. This page uses SvelteKit 3.
 The add-on adds the Node 24 type definitions for the server helper if
 your app doesn't already declare them.
 
@@ -29,7 +30,7 @@ your app doesn't already declare them.
 addon="$PWD/examples/own-function/sv" &&
 mkdir -m 700 "$HOME/kit-worker-trial" &&
 cd "$HOME/kit-worker-trial" &&
-npx --ignore-scripts @primitivesystemsdev/first-worker@0.7.0 --init --example
+npx --ignore-scripts @primitivesystemsdev/first-worker@0.8.1 --init --example
 ```
 
 Review `invoice-worker/report.mts`, `invoice-worker/first-job/job.json`,
@@ -45,10 +46,24 @@ npm run check &&
 npm run dev -- --host 127.0.0.1
 ```
 
-Already created `app/` next to `invoice-worker/`? Instead of creating it again,
-run `npx --ignore-scripts sv@1.12.1 add "file:$addon" --no-install --package-manager npm`
-from `app/`. The add-on needs a free `src/routes/first-worker` directory.
-The CLI may run your project's formatter.
+The generated `app/README.md` includes the full local path to the add-on.
+Before sharing the app, remove the generated `npx sv` command or replace
+it with instructions that work from another checkout.
+
+## Add the page to an existing trial
+
+If `app/` and the sample `invoice-worker/` already exist, skip both creation
+steps. Keep the worker and queue together. From the checkout root, adjust
+the app path below if needed. The add-on requires an unused
+`src/routes/first-worker`. The CLI may run your project's formatter.
+
+```sh
+addon="$PWD/examples/own-function/sv" &&
+cd "$HOME/kit-worker-trial/app" &&
+npx --ignore-scripts sv@1.12.1 add "file:$addon" --no-install --package-manager npm
+```
+
+Then run the install, check and dev commands above from `app/`.
 
 ## Stop and resume
 
