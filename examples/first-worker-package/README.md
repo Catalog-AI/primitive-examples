@@ -127,6 +127,16 @@ Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`.
 Stop on any error. Keep `comparison.json` private. Keep `forecast-worker/review/` out of Git.
 To stage again, replace `review` with an unused name in each command.
 
+A match means the staged code returned the same answer **on your machine**.
+Nothing has been uploaded. If you only need a local worker, you can stop here.
+
+For a hosted trial, [check the bundle](https://github.com/primitivesystemsdev/examples/blob/main/examples/bring-a-job/README.md#check-the-bundle)
+offline with the verified CLI first. Before you [connect the app](https://github.com/primitivesystemsdev/examples/blob/main/examples/bring-a-job/README.md#connect-the-app),
+you’ll need a verified account and workspace credit. Review and approve the
+code upload, then separately approve spending credit on a run.
+In Next.js, [check the saved forecast](https://github.com/primitivesystemsdev/examples/blob/main/examples/bring-a-job/FORECAST.md#add-a-status-control)
+after the original request ends.
+
 The optional [bundle and budget checks](#take-a-finished-calculation-to-a-serverless-app)
 use `$scratch` and `$stage`. In the same shell call as each check, first set
 `scratch="$PWD/forecast-worker"` and `stage="$scratch/review"`.
