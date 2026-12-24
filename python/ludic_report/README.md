@@ -34,9 +34,10 @@ python -EB check.py
 ```
 
 Expect `Recovered after restart. Minimum invoices: 2`. The check discards
-the POST reply, starts a fresh app, runs a separate worker and reads the
-answer in a third app process. It uses a temporary queue and in-process
-HTTP requests. No account, port, FastAPI install or hosted run is needed.
+the POST reply and checks that an old tab cannot start work in a different
+queue. It reopens the original queue, runs the worker and reads the answer.
+It uses temporary files and in-process HTTP requests. No account, port,
+FastAPI install or hosted run is needed.
 
 ## Try the page locally
 
@@ -59,10 +60,11 @@ python -EBS -m report_jobs work "$REPORT_DB"
 python -EB -m uvicorn report:app --host 127.0.0.1 --port 8000
 ```
 
-Reopen `/` to see the result. Skip `init` on restart. A repeated POST uses
-the same key. A worker interruption can repeat this pure calculation.
-On a mismatch or unavailable queue, check the original path and files
-before proceeding.
+Keep the original `REPORT_DB` and skip `init` on restart. Reopen `/` to see
+the result. Old forms, refresh links and automatic polls stop when the server
+changes. If you see **Server changed**, check the original queue path before
+reopening `/`. Repeated clicks during one server session use the same key.
+A worker interruption can repeat this pure calculation.
 
 The form works without JavaScript. For automatic updates, place a reviewed
 local copy of htmx 2 at `htmx.min.js` beside `report.py` before starting
