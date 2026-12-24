@@ -141,7 +141,7 @@ cp examples/own-function/src/report.ts examples/own-function/sample.json "$demo/
 cp examples/bring-a-job/guarded-report.mts.template "$demo/guarded-report.mts" &&
 cd "$demo" &&
 printf '%s\n' '{"type":"module"}' > package.json &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.15.1 --init --from ./guarded-report.mts#guardedReport --name budget &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.16.0 --init --from ./guarded-report.mts#guardedReport --name budget &&
 node first-job-budget/worker.mjs check-module &&
 node guarded-report.mts
 ```
