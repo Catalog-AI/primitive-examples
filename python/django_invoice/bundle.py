@@ -24,14 +24,22 @@ FILES = (
     "first_worker/app_jobs/calculation.py",
     "first_worker/app_jobs/jobs.py",
 )
+REQUEST_FILES = (
+    "django_invoice/record_match.py",
+    "django_invoice/request.md",
+    "django_invoice/request_order.py",
+)
 MEMBERS = {name: name for name in FILES}
 MEMBERS |= {f"{package}/LICENSE": "LICENSE" for package in ("django_invoice", "first_worker")}
 
 
-def build():
+def build(*, with_request=False):
+    members = MEMBERS.copy()
+    if with_request:
+        members.update({name: name for name in REQUEST_FILES})
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_STORED) as archive:
-        for name, source in sorted(MEMBERS.items()):
+        for name, source in sorted(members.items()):
             path = ROOT / source
             if path.resolve(strict=True) != path or not path.is_file():
                 raise OSError(f"Not a regular file inside the example: {source}")
@@ -45,9 +53,14 @@ def build():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", metavar="OUTPUT.zip")
-    destination = parser.parse_args().output
+    parser.add_argument(
+        "--with-request", action="store_true",
+        help="Include the Django request test, result collection command and guide.",
+    )
+    args = parser.parse_args()
+    destination = args.output
     try:
-        data = build()
+        data = build(with_request=args.with_request)
         output = open(destination, "xb")
     except (OSError, RuntimeError) as error:
         sys.exit(f"No ZIP created: {error}")
