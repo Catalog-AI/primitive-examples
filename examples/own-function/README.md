@@ -184,7 +184,10 @@ labels. To test with temporary queues, run `node --test serve.test.mjs`.
 
 Stop all workers on this queue. Check the failed ID and approve only jobs
 that can finish out of order. For one request, run
-`node first-job/worker.mjs work-next --id good-2`.
+`node first-job/worker.mjs work-next --id good-2`. With a function worker generated
+by 0.17.0 or later, [set a time limit for that ID](../../docs/first-worker.md#run-a-15-minute-calculation)
+on macOS or Linux. An error can follow a successful write, so read the
+original status before retrying.
 
 For several, copy [after-failure.mjs](after-failure.mjs) beside `first-job/`.
 From that directory, list up to 19 IDs behind the first pending request.
