@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { appendFileSync, copyFileSync, mkdtempSync, rmSync } from "node:fs";
+import { appendFileSync, copyFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -8,10 +8,10 @@ import { registerRoutes } from "./app/server/routes.mjs";
 import { plan } from "./tour.mts";
 
 // Capture the real registered Method without starting Meteor or opening a port.
-function capture(directory) {
+function capture(directory, name) {
   let method;
   registerRoutes({
-    methods(table) { method = table["routes.plan"]; },
+    methods(table) { method = table[name]; },
     Error: class extends Error {
       constructor(code, reason) {
         super(reason);
@@ -33,7 +33,7 @@ function queue(t) {
   run([join(import.meta.dirname, "../first-worker.mjs"), "--init", "--from", "./tour.mts#plan"]);
   return {
     cwd,
-    register: () => capture(join(cwd, "first-job")),
+    register: (name = "routes.plan") => capture(join(cwd, "first-job"), name),
     worker: (args, input) => JSON.parse(run(["first-job/worker.mjs", ...args], input)),
   };
 }
@@ -46,14 +46,25 @@ test("the shortest tour visits the square in order and returns to the depot", ()
   assert.throws(() => plan([[1.5, 2]]));
 });
 
+test("checking another queue or an unknown route never starts work", async t => {
+  const { cwd, register, worker } = queue(t);
+  const check = register("routes.check");
+  await assert.rejects(check(12), { error: "unavailable" });
+  assert.equal(existsSync(join(cwd, "first-job", "requests.sqlite")), false);
+  await register()(16);
+  await assert.rejects(check(12), { error: "unavailable" });
+  assert.deepEqual(worker(["pending"]), { ids: ["round-trip-v1-16"], more: false });
+});
+
 test("a replay finds the saved request even after its result is ready", async t => {
   const { register, worker } = queue(t);
   const call = register();
   await call(12); // Discard the first reply.
+  assert.deepEqual(await register("routes.check")(12), { status: "pending" });
   assert.deepEqual(await register()(12), { status: "pending" });
   assert.deepEqual(worker(["pending"]), { ids: ["round-trip-v1-12"], more: false });
   assert.equal(worker(["work-next"]).status, "succeeded");
-  const saved = await register()(12);
+  const saved = await register("routes.check")(12);
   assert.equal(saved.status, "ready");
   assert.equal(saved.trip.original, 122);
   assert.equal(saved.trip.blocks, 46);
@@ -76,11 +87,13 @@ test("rejects arbitrary work and refuses an old result for changed input", async
   const call = register();
   for (const args of [[], ["12"], [17], [{}], [12, "extra"]]) {
     await assert.rejects(call(...args), { error: "invalid-route" });
+    await assert.rejects(register("routes.check")(...args), { error: "invalid-route" });
   }
   assert.deepEqual(worker(["pending"]), { ids: [], more: false });
   worker(["request", "round-trip-v1-12"], "[[2,4]]");
   assert.equal(worker(["work-next"]).status, "succeeded");
   await assert.rejects(call(12), { error: "route-changed" });
+  await assert.rejects(register("routes.check")(12), { error: "route-changed" });
   assert.deepEqual(worker(["work-next"]), { status: "idle" });
 });
 
