@@ -1,0 +1,20 @@
+{
+  "name": "saved-invoice-trpc",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.24.0 <25 || >=26.15.1 <27"
+  },
+  "scripts": {
+    "test": "node check.mjs"
+  },
+  "dependencies": {
+    "@trpc/server": "11.37.2"
+  },
+  "devDependencies": {
+    "@primitivesystemsdev/first-worker": "0.8.1",
+    "@trpc/client": "11.37.2",
+    "@types/node": "24.19.5",
+    "typescript": "5.9.3"
+  }
+}

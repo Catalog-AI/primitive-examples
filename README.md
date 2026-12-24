@@ -41,6 +41,7 @@ Expect `succeeded`, 23 bytes and `{"count":3,"total":250}`. Retrying with the sa
 | Starting point | Next step |
 | --- | --- |
 | TypeScript or JavaScript | [Wrap a pure function](docs/first-worker.md#save-and-finish-one-request) · [Submit it from your server](docs/first-worker.md#queue-it-from-your-server) · [Keep the worker running](docs/first-worker.md#keep-the-worker-running-beside-your-app) |
+| tRPC | [Retry a lost mutation and handle a conflict in the same HTTP batch](examples/invoice-trpc/README.md) |
 | Node API | [Return 202 and check the owner](examples/invoice-job/route.md) · [Try it with curl](examples/invoice-http/README.md) · [Generate a client](examples/invoice-openapi/README.md#generate-a-typescript-client) |
 | Self-hosted Next.js | [Use an App Router session](https://github.com/primitivesystemsdev/nextjs-background-jobs/tree/c3c104214c82f97165c008e2fe5c8ee23f46aa96/invoice/next) or [start a private export](https://github.com/primitivesystemsdev/nextjs-background-jobs) |
 | FastAPI | [Verify the wheel](python/first_worker/README.md#start-from-one-verified-wheel) · [Create an editable Python worker](python/first_worker/README.md#create-an-editable-project) |
