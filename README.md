@@ -51,6 +51,7 @@ In a pnpm workspace, [start in the package that owns your function](docs/first-w
 | Docker Compose | [Keep the queue when a worker container is replaced](examples/invoice-job/compose/README.md) · [Make an HTTP request and read it from a new container](examples/invoice-job/compose/HTTP.md) |
 | tRPC | [Retry a lost mutation and handle a conflict in the same HTTP batch](examples/invoice-trpc/README.md) |
 | Node API | [Return 202 and check the owner](examples/invoice-job/route.md) · [Try it with curl](examples/invoice-http/README.md) · [Generate a client](examples/invoice-openapi/README.md#generate-a-typescript-client) |
+| Vike with Hono | [Stop the dev server after HTTP 202 and finish the invoice in a worker](examples/invoice-vike/README.md) |
 | Self-hosted Next.js | [Use an App Router session](https://github.com/primitivesystemsdev/nextjs-background-jobs/tree/c3c104214c82f97165c008e2fe5c8ee23f46aa96/invoice/next) or [start a private export](https://github.com/primitivesystemsdev/nextjs-background-jobs) |
 | FastAPI | [Verify the wheel](python/first_worker/README.md#start-from-one-verified-wheel) · [Create an editable Python worker](python/first_worker/README.md#create-an-editable-project) |
 | New project | [Clone the Node template](https://github.com/primitivesystemsdev/node-background-worker) · [Use shadcn](examples/own-function/README.md#install-the-report-in-an-existing-app) · [Install an agent guide](docs/plugins.md#build-a-first-csv-export-worker) |
