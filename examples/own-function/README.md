@@ -20,6 +20,7 @@ For a first run, [try the three-invoice example](../../docs/first-worker.md#star
 
 | What you need | How to run it |
 | --- | --- |
+| Finish a report while your server is offline | [Review and run one hosted job](#run-the-same-report-on-primitive) from a saved local request. |
 | Save a report and stop the dev server | [Svelte CLI add-on](sv/README.md) adds a page to a new SvelteKit app so you can check the result after restarting. |
 | Finish the request you saved before closing the editor | [VS Code tasks or Neovim with Overseer](editor/README.md) run one ID at a time. |
 | Choose between apps with the same request ID | [Zed tasks](zed/README.md) select the invoice project by its open report file. |
@@ -269,11 +270,11 @@ calculation stays pending and can block later requests.
 
 This optional check uses the [SDK job](src/latency.ts) and the original
 [src/report.ts](src/report.ts). From `examples/own-function`,
-install the public SDK in this directory only. The install needs npm registry
+install the public SDK in this directory only with npm 11. The install needs npm registry
 access. The tests run offline without an account or a key.
 
 ```sh
-npm install --prefix . --ignore-scripts --no-save --package-lock=false @primitivesystemsdev/sdk@0.2.1
+npm install --prefix . --ignore-scripts --no-save --package-lock=false @primitivesystemsdev/sdk@0.2.2
 node --test compare-job.mjs
 ```
 
@@ -305,29 +306,99 @@ The CLI requires `jobs/latency.ts` and a matching [manifest](src/latency.json).
 Its local source imports must stay inside `jobs/`. Copy the three adjacent
 files together so `./report.ts` resolves without changing the calculation.
 
-In a separate tools project, follow the [signed CLI install guide](https://primitivesystems.dev/docs/install)
-and verify the 0.2.0 release. In that project's root set
+Use Bash or Zsh on macOS or Linux (x64 or arm64). In a separate npm project, [install and verify CLI 0.2.0](https://primitivesystems.dev/docs/install). In that project's root set
 `cli="$PWD/node_modules/.bin/primitivectl"`. Return to `examples/own-function`
-in the same shell. The temporary project below keeps the npm SDK and its builder
-separate from the tools install. Mark it as an ES module project so strict
-NodeNext TypeScript checks also recognize the imports.
+in the same shell. Stage the SDK and builder separately.
 
 ```sh
+umask 077
 stage=$(mktemp -d "${TMPDIR:-/tmp}/latency.XXXXXX") &&
 printf '%s\n' '{"private":true,"type":"module"}' > "$stage/package.json" &&
 mkdir "$stage/jobs" &&
 cp src/report.ts src/latency.ts src/latency.json "$stage/jobs/" &&
-npm install --prefix "$stage" --ignore-scripts --include=optional --no-save --package-lock=false @primitivesystemsdev/sdk@0.2.1 esbuild@0.28.2 &&
-(cd "$stage" && "$cli" validate jobs/latency.ts --json)
+npm install --prefix "$stage" --ignore-scripts --include=optional --no-save --package-lock=false @primitivesystemsdev/sdk@0.2.2 esbuild@0.28.2 &&
+(cd "$stage" && "$cli" validate jobs/latency.ts --json > local.json && cat local.json)
 ```
 
 After the npm download, `validate` builds locally without uploading anything.
 Expect `mode` to be `offline` and `status` to be `preview`. Check the files
-listed in the output, including `jobs/report.ts`. Ignore the local plan ID and
-the suggested deployment command. You can discard `$stage` after review.
+listed in the output, including `jobs/report.ts`. Ignore the validation plan ID
+and suggested command. Keep `$stage` for the next step or discard it to stop here.
 
-For a [hosted job](https://primitivesystems.dev/docs), review a fresh
-deployment preview against the intended project and environment. Custom runs
-use workspace credit. Once the run finishes, compare the returned JSON with
-the direct call above. Keep the small example local if it already fits the
-request.
+## Run the same report on Primitive
+
+Need a report after your server stops? From `examples/own-function`, [complete `sample-1`](#keep-a-local-worker), [install the SDK](#compare-the-same-report-with-the-typescript-sdk), [compare the saved result](#would-the-sdk-job-return-the-same-result-for-a-saved-request) and [validate the bundle](#validate-the-bundle-offline). Keep this shell, `first-job/` and the exact `sample.json`.
+
+```sh
+node --test --test-concurrency=1 review-upload.check.mjs hosted-report.check.mjs
+```
+
+Expect 12 passes with a [simulated service](hosted-report.check.mjs). Stop here to avoid using an account. Continuing requires a **verified workspace with credit**, a development project and permission to deploy. Use synthetic data. Project readers can see run details and output.
+
+### Review the upload
+
+Export `JOBS_PROJECT_ID` and `JOBS_WORKSPACE_ID` from Settings. Use a fresh [CLI profile](https://primitivesystems.dev/docs/cli) with just `read,deploy`. Run one block at a time. Stop on errors.
+
+```sh
+unset JOBS_API_KEY
+export JOBS_API_URL=https://primitivesystems.dev JOBS_ENVIRONMENT=development
+"$cli" login --profile latency-upload --project "${JOBS_PROJECT_ID:?}" --environment development --scopes read,deploy --json
+```
+
+A pending login exits 1 as expected. Check the project, environment and scopes before approving your own code at [Connect your CLI](https://primitivesystems.dev/device). Replace `OP_ID` with the returned `operationId`. Resume only while pending. Stop on denial or expiry.
+
+```sh
+"$cli" resume OP_ID --profile latency-upload --wait 90 --json
+```
+
+After approval, save the connected identity and preview. If the records directory exists, stop and check for a previous request.
+
+```sh
+records="$HOME/latency-records"
+mkdir -m 700 "$records" &&
+cp "$stage/local.json" "$records/" &&
+"$cli" doctor --connect --profile latency-upload --json > "$records/doctor.json" &&
+(cd "$stage" && "$cli" deploy --dry-run jobs/latency.ts --profile latency-upload --json > "$records/preview.json") &&
+node review-upload.mjs "$records" "${JOBS_WORKSPACE_ID:?}" "$JOBS_PROJECT_ID" "$stage"
+```
+
+Compare the target, hashes and limits. Review all four files for secrets. **Applying uploads the bundle, schema and settings and changes the default `latency` version for new requests.** Only with approval, replace `PLAN_ID` with the deployment plan printed last. Use the same stage and session within 15 minutes.
+
+```sh
+(cd "$stage" && set -C && "$cli" deploy --apply PLAN_ID --profile latency-upload --json > "${records:?}/deployed.json") &&
+cat "$records/deployed.json"
+```
+
+Confirm `active`, the destination and reviewed digest. Save the version ID. If uncertain, stop and check deployment history.
+
+### Approve one run
+
+Open a private shell in the same directory with tracing off. Export the same workspace and project IDs. Have the workspace owner issue a development **Read and run** key in Settings. [Inject it server-side](https://primitivesystems.dev/docs/v1) as `JOBS_API_KEY`.
+
+```sh
+records="$HOME/latency-records"
+node hosted-report.mjs review "$records" sample-1 < sample.json
+```
+
+Review creates no run. The approval digest covers the target, deployment records, version, local ID, input bytes, expected result and estimate. Check for 180 reserved seconds and up to $0.018 of workspace credit. **The service accepts the active version at submission.** Both version and price can change after review. Stop if you need a guaranteed version or spending cap.
+
+With explicit approval, replace `REVIEW_SHA256` with the printed `reviewSha256`. **Submit once. This uses credit.**
+
+```sh
+node hosted-report.mjs submit "$records" sample-1 --use-credit REVIEW_SHA256 < sample.json
+```
+
+Keep `runId` and the approved digest separately. After a lost reply, try only this read. If the receipt is missing or unconfirmed, keep `$records/run/` and reconcile the original request in Runs. Never guess an ID or resubmit.
+
+```sh
+node hosted-report.mjs read "$records"
+```
+
+Repeat only the read while pending. After settlement, the [reader](hosted-report.mjs) checks the version and exact local result. Expect São Paulo, 20 requests, p95 of 260 ms and two over budget.
+
+**Reading without SQLite?** Restore `preview.json`, `deployed.json`, `run/request.json` and `run/receipt.json` under `$HOME/latency-records` from durable storage. Keep both directories mode 700. The files include the input and idempotency key. Use the same code, SDK, workspace and project IDs, exact input and a Read key. Check ownership server-side before each read. Replace both placeholders with the independently saved run ID and digest.
+
+```sh
+records="$HOME/latency-records"
+node hosted-report.mjs read "$records" RUN_ID --reviewed REVIEW_SHA256 < sample.json
+```
