@@ -77,7 +77,7 @@ If the gateway returns 504, [try a timeout before and after the save](../example
 
 For strict TypeScript, import `handleInvoiceRequest` from the `.mjs` file and keep `route.d.mts` beside it. Pass an unread Web `Request` and a stable owner ID from the server session. [Check the path after compilation](../examples/invoice-job/route.md#add-it-to-your-api). If the unchanged 0.19.3 handler gives you TS7016, [add the missing declaration](../examples/invoice-job/README.md) to the existing worker. Keep the queue and request IDs.
 
-With a plain Node server, [connect the handler to node:http](../examples/invoice-http/README.md#use-it-in-an-existing-node-server). You can [try the HTTP flow with curl](../examples/invoice-http/README.md#try-it-with-curl) over a private socket before adding a public route. Make sure your router forwards both POST paths and authenticates every request.
+With a plain Node server, [connect the handler to node:http](../examples/invoice-http/README.md#use-it-in-an-existing-node-server). [Try the asynchronous API with curl](../examples/invoice-http/README.md#try-it-with-curl) over a private socket without cloning this repo. Close the client, restart the server and confirm the saved request before running the worker. Make sure your router forwards both POST paths and authenticates every request.
 
 For [Vike with Hono](../examples/invoice-vike/README.md), save the invoice in a POST handler in `+server.ts`. Stop Vike, run the worker and restart the app to check the result.
 
