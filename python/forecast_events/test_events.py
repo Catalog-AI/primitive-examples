@@ -116,6 +116,30 @@ class ForecastEvents(unittest.IsolatedAsyncioTestCase):
             timeout=15,
         )
 
+    async def test_reader_releases_snapshot_before_worker_saves(self):
+        async def reader():
+            with closing(connect(self.path)) as db:
+                db.execute("BEGIN")
+                row = db.execute(
+                    "SELECT owner FROM stock WHERE owner=?", (self.owner,)
+                ).fetchone()
+                yield row["owner"]
+
+        async def finish(_):
+            # The worker saved its answer but stopped before updating the forecast.
+            saved = await to_thread.run_sync(local.work, self.path, self.revision)
+            self.assertEqual(saved["stockouts"], 49415)
+            await to_thread.run_sync(self.worker)
+
+        local.approve(self.path, self.revision)
+        app = FastAPI()
+        app.include_router(events.forecast_events(self.path, reader=reader))
+        transport = ASGITransport(app=app)
+        async with AsyncClient(transport=transport, base_url="http://shop") as client:
+            with patch.object(events, "sleep", finish):
+                response = await client.get(self.url, headers=self.pending)
+        self.assertEqual([m["state"] for m in messages(response)], ["succeeded"])
+
     async def test_transfer_ends_a_pending_stream(self):
         async def transfer(_):
             with closing(connect(self.path)) as db:
