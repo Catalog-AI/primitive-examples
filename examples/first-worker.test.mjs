@@ -419,7 +419,7 @@ test("--init --example previews and queues an editable report in a private proje
     return child.stdout;
   };
   const setup = invoke(cwd, [command, "--init", "--example"]);
-  assert.match(setup, /cd invoice-worker[\s\S]*preview < sample.json[\s\S]*request demo-1[\s\S]*work-next[\s\S]*result demo-1[\s\S]*route\.mjs[\s\S]*route\.md[\s\S]*node --test route\.test\.mjs/);
+  assert.match(setup, /cd \.\/invoice-worker[\s\S]*preview < sample.json[\s\S]*request demo-1[\s\S]*work-next[\s\S]*result demo-1[\s\S]*route\.mjs[\s\S]*route\.md[\s\S]*node --test route\.test\.mjs/);
   assert.deepEqual(readdirSync(cwd), ["invoice-worker"]);
   const app = join(cwd, "invoice-worker");
   assert.deepEqual(readdirSync(app).sort(), ["first-job", "report.mts", "route.md", "route.mjs", "route.test.mjs", "sample.json"]);
@@ -514,7 +514,7 @@ for (const separate of [false, true]) {
     assert.equal(existsSync(db), false);
 
     const guide = readFileSync(join(app, "first-job", "README.md"), "utf8");
-    const path = /request demo-1 < sample\.json[\s\S]*work-next --id demo-1[\s\S]*--stage-job demo-1 measure "\$stage" < sample\.json[\s\S]*review all three files before comparing[\s\S]*--compare-job "\$stage" < sample\.json/;
+    const path = /request demo-1 < sample\.json[\s\S]*work-next --id demo-1[\s\S]*--stage-job demo-1 measure review < sample\.json[\s\S]*review all three files before comparing[\s\S]*--compare-job review < sample\.json/;
     for (const text of [setup, guide]) {
       assert.match(text, path);
       assert.doesNotMatch(text, /first-worker@/);
@@ -551,6 +551,53 @@ for (const separate of [false, true]) {
     assert.deepEqual(JSON.parse(invoke(app, [command, "--compare-job", output], { input })),
       { mode: "local", matchesSavedResult: true, job: "measure" });
   });
+}
+
+for (const [flag, app, expected] of [
+  ["--example", "invoice-worker", '"total":250'],
+  ["--forecast", "forecast-worker", '"matchesSavedResult":true'],
+]) {
+  for (const separate of [false, true]) {
+    test(`--init ${flag} blocks each run from the parent in a fresh shell${separate ? " with separate state" : ""}`,
+      { skip: process.platform === "win32" }, (t) => {
+      const cwd = realpathSync(tempDir(t));
+      const bin = tempDir(t);
+      // A bare cd can enter a different project via CDPATH.
+      mkdirSync(join(bin, app));
+      symlinkSync(process.execPath, join(bin, "node"));
+      writeFileSync(join(bin, "primitive-first-worker"), '#!/bin/sh\nexec node "$CLI" "$@"\n', { mode: 0o755 });
+      const sh = (script) => {
+        const child = spawnSync("/bin/sh", ["-c", script], {
+          cwd, encoding: "utf8", timeout: 40_000,
+          env: { PATH: `${bin}:/usr/bin:/bin`, CDPATH: bin, CLI: command, TMPDIR: tmpdir() },
+        });
+        assert.equal(child.status, 0, child.stderr);
+        return child.stdout;
+      };
+      // An unrelated parent worker that leaves a marker if any block runs it.
+      mkdirSync(join(cwd, "first-job"));
+      writeFileSync(join(cwd, "first-job", "worker.mjs"), `import { writeFileSync } from "node:fs";
+writeFileSync(new URL("./ran", import.meta.url), "");
+`);
+      writeFileSync(join(cwd, "sample.json"), '"decoy"\n');
+
+      const setup = sh(`primitive-first-worker --init ${flag}${separate ? " --separate-state" : ""}`);
+      const pattern = /^ +\(cd [\s\S]*?\)$/gm;
+      const blocks = setup.match(pattern);
+      assert.doesNotMatch(setup.replace(pattern, ""), /^ +\S/m); // No block relies on an earlier cd.
+      assert.equal(setup.split("prepare-state").length - 1, separate ? 1 : 0);
+      assert.ok(blocks?.length && setup.includes("Stop and review"));
+      assert.ok(setup.indexOf("Stop and review") < setup.indexOf(blocks[0]));
+
+      // The package verifier runs route.test.mjs. Run every other block here.
+      const outputs = blocks.filter((block) => !block.includes("--test")).map((block) => sh(`${block} && pwd`));
+      assert.equal(outputs.length, (flag === "--example" ? 2 : 4) + (separate ? 1 : 0));
+      for (const output of outputs) assert.ok(output.endsWith(cwd + "\n"));
+      assert.ok(outputs.at(-1).includes(expected));
+      assert.deepEqual(readdirSync(join(cwd, "first-job")), ["worker.mjs"]);
+      assert.deepEqual(readdirSync(cwd).sort(), ["first-job", app, "sample.json"].sort());
+    });
+  }
 }
 
 test("--init --forecast never runs code during setup and needs both assets before writing", (t) => {
