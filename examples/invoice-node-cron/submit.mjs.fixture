@@ -1,0 +1,20 @@
+// Test fixture. Only run in the disposable daemon created by recover.test.mjs.
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+
+const ids = ['october', 'november'];
+
+export async function task({ execution }) {
+  if (execution.reason !== 'invoked') return;
+
+  const id = ids.shift();
+  execFileSync(process.execPath, ['first-job/worker.mjs', 'request', id], {
+    cwd: import.meta.dirname,
+    input: readFileSync(new URL('sample.json', import.meta.url)),
+    timeout: 5000
+  });
+
+  // Hold the first reply. Once both requests are saved, lose both replies.
+  if (ids.length === 0) process.exit(42);
+  await new Promise(() => {});
+}

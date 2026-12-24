@@ -412,6 +412,8 @@ To test your own worker, adapt the [four functions](../examples/verify-pickup.te
 
 This checks the final file and number of saved results. Two processes could still repeat the calculation. Test external effects such as sending email separately.
 
+Using node-cron? [Recover two requests after the scheduler loses both replies](../examples/invoice-node-cron/README.md). A timeout tells you the caller stopped waiting. The worker may already have both jobs on disk.
+
 ## See what happens when the worker stops
 
 With Node 24.24+ on the 24.x line, run this from the examples checkout. It needs no packages, network or account.

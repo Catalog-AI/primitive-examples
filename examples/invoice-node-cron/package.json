@@ -1,0 +1,15 @@
+{
+  "name": "invoice-cron-handoff",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.24.0 <25 || >=26.15.1 <27"
+  },
+  "scripts": {
+    "test": "node --test recover.test.mjs"
+  },
+  "dependencies": {
+    "@primitivesystemsdev/first-worker": "0.8.1",
+    "node-cron": "4.6.0"
+  }
+}
