@@ -130,16 +130,17 @@ To stage again, replace `review` with an unused name in each command.
 A match means the staged code returned the same answer **on your machine**.
 Nothing has been uploaded. If you only need a local worker, you can stop here.
 
-For a hosted trial, [check the bundle](https://github.com/primitivesystemsdev/examples/blob/main/examples/bring-a-job/README.md#check-the-bundle)
-offline with the verified CLI first. Before you [connect the app](https://github.com/primitivesystemsdev/examples/blob/main/examples/bring-a-job/README.md#connect-the-app),
+For a hosted trial, first [check the bundle](https://github.com/primitivesystemsdev/examples/blob/main/examples/bring-a-job/README.md#check-the-npm-forecast)
+locally. Start from this same directory, even in a new shell.
+You need the verified CLI 0.2.0, Node 24.24+ on 24.x and approval to download
+`esbuild@0.28.2`. The dry run uploads and deploys nothing. The guide includes
+an optional budget check.
+
+Before you [connect the app](https://github.com/primitivesystemsdev/examples/blob/main/examples/bring-a-job/README.md#connect-the-app),
 you’ll need a verified account and workspace credit. Review and approve the
 code upload, then separately approve spending credit on a run.
 In Next.js, [check the saved forecast](https://github.com/primitivesystemsdev/examples/blob/main/examples/bring-a-job/FORECAST.md#add-a-status-control)
 after the original request ends.
-
-The optional [bundle and budget checks](#take-a-finished-calculation-to-a-serverless-app)
-use `$scratch` and `$stage`. In the same shell call as each check, first set
-`scratch="$PWD/forecast-worker"` and `stage="$scratch/review"`.
 
 ## Accept jobs over HTTP
 
@@ -387,13 +388,29 @@ Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`.
 Stop on any error. Keep `comparison.json` private. Each new staging run needs
 a fresh path.
 
-For an optional offline build check with CLI 0.2.0, follow
-[Check the bundle](https://github.com/primitivesystemsdev/examples/blob/main/examples/bring-a-job/README.md#check-the-bundle).
-After validation and the dry run, use this command for the final comparison.
+For an optional local build, stay in this shell with Node 24.24+ on 24.x.
+Use the [verified CLI 0.2.0](https://primitivesystems.dev/docs/install) from a separate
+project. Replace the `cli` path below. Get permission to download the builder,
+its platform binary and the same first-worker package. No checkout is needed.
 
 ```sh
+(
+cli="/absolute/path/to/node_modules/.bin/primitivectl"
+umask 077
+set -C
+[ -x "$cli" ] || { echo "Set cli to your verified primitivectl path." >&2; exit 1; }
+[ -n "$scratch" ] && [ "$stage" = "$scratch/review" ] && [ -f "$stage/comparison.json" ] ||
+  { echo "Use the same shell as the stage and comparison." >&2; exit 1; }
+npm install --prefix "$stage" --workspaces=false --ignore-scripts --include=optional --no-save --package-lock=false esbuild@0.28.2 &&
+(cd "$stage" && "$cli" validate jobs/measure.ts --json > "$scratch/validate.json") &&
+(cd "$stage" && "$cli" deploy --dry-run jobs/measure.ts --json > "$scratch/preview.json") &&
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.2 --check-preview "$stage" "$scratch/validate.json" "$scratch/preview.json"
+)
 ```
+
+Expect both previews to match the three staged files. Neither command
+uploads or deploys code. Stop on any failure. The shell refuses to replace
+an existing preview. Start with a fresh stage if you need another build.
 
 To check whether one run fits your budget, set a limit in microdollars. This
 example uses 10,000, or one US cent. For the synthetic forecast with no
@@ -408,7 +425,7 @@ approves no run.
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.2 --check-preview "$stage" "$scratch/validate.json" "$scratch/preview.json" --max-credit-micro-usd 10000
 ```
 
-The same guide covers input rules and deployment.
+[Check the input and result](https://github.com/primitivesystemsdev/examples/blob/main/examples/bring-a-job/README.md#check-the-input-and-result) before considering deployment.
 
 ### Keep the queue on a Docker volume
 

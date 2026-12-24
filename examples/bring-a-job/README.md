@@ -61,7 +61,52 @@ Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. This runs t
 
 ## Check the bundle
 
-For the CLI, use Node 24.24+ on 24.x and npm 11. The [plain job export](../../docs/validate-typescript.md) needs no SDK import. Use the [verified CLI 0.2.0](https://primitivesystems.dev/docs/install) from a separate project. Set `cli` to its absolute `node_modules/.bin/primitivectl` path. The npm command downloads the builder and its platform binary. Only proceed if approved.
+Run the build with Node 24.24+ on 24.x and npm 11, even if you staged on Node 26. Use the [verified CLI 0.2.0](https://primitivesystems.dev/docs/install) from a separate project. The [plain job export](../../docs/validate-typescript.md) needs no SDK import.
+
+Using a repository checkout? [Check your own stage](#check-your-own-stage). For a function you staged directly with npx, use the [npm build commands](../first-worker-package/README.md#take-a-finished-calculation-to-a-serverless-app).
+
+### Check the npm forecast
+
+Start here after the [npm-only forecast](../first-worker-package/README.md#forecast-stock-for-a-serverless-app) matches `demo-1`. You need no checkout or earlier shell variables. Run both blocks in Bash or Zsh from the directory that contains `forecast-worker/`. If you staged under another name, change the `stage` line in each.
+
+The first block installs `esbuild@0.28.2` and its platform binary in the staged folder. The second uses the same first-worker package as the local trial. **Get permission for these downloads.** Once the packages are available, both CLI builds run locally.
+
+```sh
+(
+stage="$PWD/forecast-worker/review"
+[ -f "$stage/comparison.json" ] || { echo "Finish the local comparison first." >&2; exit 1; }
+npm install --prefix "$stage" --workspaces=false --ignore-scripts --include=optional --no-save --package-lock=false esbuild@0.28.2
+)
+```
+
+Stop on any error. In the next block, replace the `cli` path with the absolute path to your verified CLI 0.2.0.
+
+```sh
+(
+cli="/absolute/path/to/node_modules/.bin/primitivectl"
+stage="$PWD/forecast-worker/review"
+umask 077
+[ -f "$stage/comparison.json" ] || { echo "Finish the local comparison first." >&2; exit 1; }
+[ -x "$cli" ] || { echo "Set cli to the absolute path of primitivectl 0.2.0." >&2; exit 1; }
+out=$(mktemp -d "$PWD/forecast-worker/bundle-check.XXXXXXXX") &&
+(cd "$stage" && "$cli" validate jobs/measure.ts --json > "$out/validate.json") &&
+(cd "$stage" && "$cli" deploy --dry-run jobs/measure.ts --json > "$out/preview.json") &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.2 --check-preview "$stage" "$out/validate.json" "$out/preview.json" &&
+printf 'Previews saved in %s\n' "$out"
+)
+```
+
+Expect `Both offline previews match the 3 staged files for measure.` Each run saves to a new folder, so it never reads or replaces an older preview. Keep these folders out of Git.
+
+**Nothing is deployed.** `deploy --dry-run` builds a local preview without uploading code or using an account. A match does not approve a deployment. That is a separate step under [Connect the app](#connect-the-app), with its own approval.
+
+To compare the estimate with a one-cent budget, add `--max-credit-micro-usd 10000` right after `"$out/preview.json"` in the `npx` line and run the second block again. A match checks the files and the estimate. It cannot cap spending or tell you your balance. [Review the input limits](#check-the-input-and-result) before going further.
+
+### Check your own stage
+
+Continue in the shell where you set `scratch` and `stage`. Set `cli` to the absolute `node_modules/.bin/primitivectl` path of CLI 0.2.0. The npm command downloads the builder and its platform binary. Only proceed if approved.
+
+This block uses `$bring` from [Try it locally](#try-it-locally). Use a fresh scratch directory for each stage and stop on any error.
 
 ```sh
 npm install --prefix "$stage" --workspaces=false --ignore-scripts --include=optional --no-save --package-lock=false esbuild@0.28.2 &&
@@ -78,6 +123,8 @@ To check whether one run fits your budget, set a limit in microdollars. This exa
 node "$bring/check-preview.mjs" "$stage" "$scratch/validate.json" "$scratch/preview.json" --max-credit-micro-usd 10000
 ```
 
+### Check the input and result
+
 The trial allows 30 seconds and one attempt. Local replay allows 256 KiB each way. Staging counts the UTF-8 bytes in the serialized JSON request, including its `input` wrapper. A sample can fit locally and exceed the hosted limit of 256 KiB. In that case, run a smaller sample with a new ID.
 
 The inline JSON result must fit in 64 KiB. Staging checks the size recorded on the receipt. If the worker omits it, use a current worker for a fresh sample in a separate app.
@@ -90,8 +137,14 @@ An array field can hold 1–1,000 numbers or 1–1,000 flat records. For `{"parc
 
 ## Connect the app
 
-1. Use a verified development project with credit. [Check the target and estimate](../../docs/nextjs.md#check-cost-before-deployment) with `{"timeoutSeconds":30,"maxAttempts":1}` or your revised settings. Project readers can see run details. Use synthetic data.
-2. With permission to deploy, follow the [CLI guide](https://primitivesystems.dev/docs/cli) from `$stage` using `jobs/measure.ts`. Review the fresh deployment preview, target, files, settings and cost. Applying uploads code and sets the active version. Stop if the name is taken.
+To see a hosted retry without creating an account, try the [free CSV example](https://primitivesystems.dev/try). It runs a preset export. Your staged code and input stay local.
+
+Running your own calculation needs workspace credit. Check [pricing](https://primitivesystems.dev/pricing) and [limits](https://primitivesystems.dev/limits) first. If you decide to proceed, use your verified account or [sign up](https://primitivesystems.dev/signup) and verify your email. Follow **Set up a project** in the [quickstart](https://primitivesystems.dev/docs). Select development and find the project ID in Settings.
+
+For the npm forecast, the staged folder is `forecast-worker/review/` under your starting directory. The earlier blocks set `stage` only inside a subshell. Use the actual folder path when working in a new shell.
+
+1. Use a [server key with read scope](https://primitivesystems.dev/docs/v1) for the development project. [Check the target and estimate](../../docs/nextjs.md#check-cost-before-deployment) using your staged settings. For the unchanged forecast, send `{"timeoutSeconds":30,"maxAttempts":1}`. The linked report example has different limits. Project readers can see run details. Use synthetic data.
+2. With permission to deploy, follow the [CLI guide](https://primitivesystems.dev/docs/cli) from the staged folder using `jobs/measure.ts`. Review the fresh deployment preview, target, files, settings and cost. Applying uploads code and sets the active version. Stop if the name is taken.
 3. Only after approval to spend, use the [server-side submission pattern](../../docs/nextjs.md#submit-and-recover) with `jobs.runs.create("measure", { input, idempotencyKey })`. Save the owner, target, input and key durably before sending. Keep the read/run credential on the server. Save the run ID before returning 202. A lost reply can still mean a run started. Retry with the same key and input only if starting a run now is acceptable.
 
 ### Did the deployed calculation match?
