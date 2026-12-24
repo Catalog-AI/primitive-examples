@@ -26,7 +26,11 @@ from forecast_events.events import forecast_events
 app.include_router(forecast_events(database, reader=current_owner))
 ```
 
-The worker must save the final state in `forecasts`. For the synthetic shop, run `local.work(database, revision)` and then `local.status(database, revision)` in the worker. For a hosted run, have one trusted updater call [`refresh`](../forecasts.py) separately. Viewers only read committed state. They never fetch a run or replay an approval.
+Return only the verified owner ID. The stream uses [function scope](https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/) to close a reader that uses `yield` before sending events. If your reader gets a database session from another dependency, set `session=Depends(get_db, scope="function")` there too. An open SQLite read transaction can block the worker from saving the result.
+
+The worker must save the final state in `forecasts`. For the synthetic shop, run `local.work(database, revision)` and then `local.status(database, revision)` in the worker. If the worker exits between those calls, repeat both with the same revision. The first skips a saved answer and the second publishes it to the stream.
+
+For a hosted run, have one trusted updater call [`refresh`](../forecasts.py) separately. Viewers only read committed state. They never fetch a run or replay an approval.
 
 ## Watch one saved revision
 
@@ -72,3 +76,5 @@ Use an existing same-origin session cookie. Native [EventSource](https://html.sp
 Call `watch(revision)` after approval returns 202 or when opening an already approved order. Close the stream when the view unmounts. If approval was interrupted, check the original status before deciding whether to retry.
 
 [The route](events.py) checks the session on each connection and ownership on each read. A stock edit or transfer invalidates the old revision. After opening, the stream samples up to 12 times before closing. The browser reconnects with `Last-Event-ID` and skips unchanged state. A matching terminal ID returns 204 to stop retries. A fresh tab has no cursor and gets the latest state.
+
+A cursor from another revision returns 409. Check the original order and saved status before reopening the stream without a cursor. Never POST to reconnect.

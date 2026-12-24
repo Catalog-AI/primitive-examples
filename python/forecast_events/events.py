@@ -25,12 +25,15 @@ def forecast_events(database, *, reader):
             db.row_factory = sqlite3.Row
             return current(db, owner, revision)
 
+    # Close a yielding reader's transaction before waiting for the worker.
     @routes.get(
         "/{revision}/events",
         response_class=EventSourceResponse,
         responses={200: {"content": {"text/event-stream": {}}}, 204: {}},
     )
-    async def events(request: Request, revision: str, owner: int = Depends(reader)):
+    async def events(
+        request: Request, revision: str, owner: int = Depends(reader, scope="function")
+    ):
         # Authorize before considering the browser's resume position.
         try:
             saved = await to_thread.run_sync(snapshot, owner, revision)
