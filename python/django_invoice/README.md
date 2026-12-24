@@ -10,9 +10,45 @@ with one named backend and the 0.0.3 local worker. Use one private,
 persistent local disk and one worker. No broker, FastAPI, hosted account,
 network connection or API key is needed after setup.
 
-Have the ZIP? [Check it and run the example](#transfer-the-zip) in a new
+[Download the example](#start-from-an-empty-folder) or run it from a checkout.
+Already have a ZIP? [Check it and run the example](#transfer-the-zip) in a new
 folder. If you already have a Django project, [add one named backend](#connect-an-existing-development-project)
 alongside your existing tasks.
+
+## Start from an empty folder
+
+To try this without cloning the repository, use a POSIX shell with curl
+and an active CPython 3.12–3.14 environment with SQLite and Django 6.1.4.
+This downloads the [33 KB example](https://github.com/primitivesystemsdev/examples/releases/tag/django-invoice-6c6c6544)
+to a new private folder and checks its SHA-256 before extracting it.
+You can [inspect the source used for this ZIP](https://github.com/primitivesystemsdev/examples/tree/6c6c6544556ecf26b83d05fd1391f90859e527f3/python/django_invoice).
+
+```sh
+download=$(mktemp -d "$PWD/django-invoice.XXXXXX") &&
+  curl -qfsSL --proto-redir '=https' --max-filesize 33000 --proto '=https' -o "$download/django-invoice.zip" \
+    "https://github.com/primitivesystemsdev/examples/releases/download/django-invoice-6c6c6544/django-invoice.zip" &&
+  python -IBS -c 'import hashlib, pathlib, sys
+actual = hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest()
+sys.exit(0 if actual == sys.argv[2] else "SHA-256 mismatch")' \
+    "$download/django-invoice.zip" \
+    fd77647434b32a9a7ed50268d1bff188120c1d98b9623dd2ca1ea65499ced4b8 &&
+  mkdir "$download/review" &&
+  python -IBS -m zipfile -e "$download/django-invoice.zip" "$download/review" &&
+  review="$download/review" &&
+  printf '%s\n' "$review"
+```
+
+Continue only if it prints a path. Review the Python files under
+`django_invoice/` and `first_worker/` there. Run this offline check in the
+same shell. It starts a worker on temporary data.
+
+```sh
+cd "$review" && python -B -m django_invoice.check
+```
+
+After `OK`, [create a queue](#create-a-queue) in this shell or
+[connect your development app](#connect-an-existing-development-project).
+Keep the `review` variable for the copy step.
 
 ## Try the handoff
 
@@ -26,6 +62,8 @@ python -m pip install Django==6.1.4 &&
   cd python &&
   python -B -m django_invoice.check
 ```
+
+### Create a queue
 
 To step through it yourself, stay in the folder that contains both packages.
 That is `python/` in a checkout or the extracted folder from the ZIP. This
