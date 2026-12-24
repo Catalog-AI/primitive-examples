@@ -264,7 +264,7 @@ Look for **Run a Node.js calculation or CSV export after a restart**. GitHub CLI
 gh skill install primitivesystemsdev/examples "skills/$skill" --pin "$rev" --scope project --agent "$client"
 ```
 
-Run `gh skill list --scope project --agent "$client"` to check placement. If your editor shows a different guide, check for another `first-node-csv-worker` in `.cursor/skills`, `.opencode/skills` or `.claude/skills`.
+Run `gh skill list --scope project --agent "$client"` to check placement. If your editor shows a different guide, check for another `first-node-csv-worker` in `.cursor/skills`, `.opencode/skills` or `.claude/skills`. For the [Grok Build terminal UI](#use-the-node-guide-in-grok-build), check discovery with `grok inspect`.
 
 Try the TypeScript example in an empty project. The guide covers one job, a worker that keeps running while the app restarts and reading the result from a later request. With `--pin`, `gh skill update` skips this skill. In a new session, try “I have an empty folder and Node.js. Build a first TypeScript worker. Use the invoice example, show me the preview and check the same answer after restarting. Ask before downloading or running code.”
 
@@ -320,6 +320,24 @@ node examples/verify-skills.mjs --offline --gh-installed "$stage" "$skill@$rev" 
 Review the staged `$stage/.agents/skills/first-node-csv-worker/SKILL.md`. Back up the old file outside the project, replace only that file in the chosen client's folder and repeat the project check. If verification fails, restore the backup. Leave other skills alone.
 
 For a plain copy instead, see the [skills CLI commands](../README.md#install-the-first-nodejs-worker-skill-in-your-project).
+
+## Use the Node guide in Grok Build
+
+The [Agents Window](https://docs.grok.com/build/agents-window/skills) reads project skills in `.agents/skills/` and `.cursor/skills/`. For the [terminal UI](https://github.com/xai-org/grok-build/blob/2bdd1d6a6369de0e8c68132ea4539e9abd9e14a8/crates/codegen/xai-grok-pager/docs/user-guide/08-skills.md#viewing-skill-details), run `grok inspect` from your trusted project first. Keep the report private. The terminal also checks `.agents/skills/`. If it already lists `first-node-csv-worker`, check its source and whether it’s enabled before adding a second copy.
+
+If the guide is missing, [review the file](../skills/first-node-csv-worker/SKILL.md) and the destination directory first. From this checkout, replace `../my-app` with the path to your project. The second `mkdir` stops if the skill directory already exists.
+
+```sh
+project=../my-app
+skill=first-node-csv-worker
+test -d "$project" &&
+mkdir -p "$project/.grok/skills" &&
+mkdir "$project/.grok/skills/$skill" &&
+cp "skills/$skill/SKILL.md" "$project/.grok/skills/$skill/" &&
+node examples/verify-skills.mjs --offline --worker-source "$project" grok
+```
+
+Expect `grok first-node-csv-worker matches`. Back in your project, use `grok inspect` to check which copy is enabled. In a new session, ask “Can a CSV export finish after I close the terminal? Show me how to try that locally before changing the app.” Review the proposed commands before running them.
 
 ## Pin the Node guide in package.json
 
