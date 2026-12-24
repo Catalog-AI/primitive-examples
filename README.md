@@ -304,21 +304,34 @@ For a pinned copy, review the [1.0.4 plugin ZIP and SHA-256 checksum](https://gi
 
 Using Factory Droid or sharing a skill across checkouts? [Pin the worker guide in `package.json`](docs/plugins.md#pin-the-node-guide-in-packagejson), restore it with `skills sync` and verify the installed file.
 
-**For a project copy with the skills CLI**, select the repository and skill by name. This gets the current guide from GitHub. Check for an existing copy first. Run this from a trusted project, changing `codex` to your client.
+**With the skills CLI**, add one guide to a project. Pick a row and use its name for `skill`.
+
+| What you want to do | Guide |
+| --- | --- |
+| Finish a TypeScript calculation or a CSV export after the app exits | [`first-node-csv-worker`](skills/first-node-csv-worker/SKILL.md) |
+| Keep your sign-in and run a report after FastAPI stops | [`first-fastapi-worker`](skills/first-fastapi-worker/SKILL.md) |
+| Check why Django’s `enqueue()` still blocks a view | [`first-django-worker`](skills/first-django-worker/SKILL.md) |
+
+Start in an empty private folder. You need Git, npm 11 and Node 24.24+ on 24.x. Read the [pinned guides](https://github.com/primitivesystemsdev/examples/tree/e468c1d48883b3864a82cbc10b29fec8a86ce637/skills) before downloading the installer and repository.
 
 ```sh
-npx --ignore-scripts skills@1.11.0 add primitivesystemsdev/examples --skill first-node-csv-worker --agent codex --copy
+skill=first-node-csv-worker
+rev=e468c1d48883b3864a82cbc10b29fec8a86ce637
+npx --workspaces=false --ignore-scripts skills@1.12.2 add "primitivesystemsdev/examples@$rev" \
+  --skill "$skill" --agent codex --copy --no-telemetry
 ```
 
-| Client for `--agent` | File to review |
+Choose **Project**. Confirm only the guide you chose. Decline the optional `find-skills` install. Stop if the plan includes an overwrite or a path outside the project.
+
+Review `.agents/skills/<name>/SKILL.md` and `skills-lock.json`. Both `ref` and `commit` should match `$rev`. [Check the guide’s contents](docs/plugins.md#choose-the-check-for-your-copy) before starting a new session. The worker itself needs a separate installation.
+
+| Other clients for `--agent` | File to review |
 | --- | --- |
-| `codex`, `cursor`, `opencode` or `github-copilot` | `.agents/skills/first-node-csv-worker/SKILL.md` |
-| `claude-code` | `.claude/skills/first-node-csv-worker/SKILL.md` |
-| `windsurf` | `.windsurf/skills/first-node-csv-worker/SKILL.md` |
+| `cursor`, `opencode` or `github-copilot` | `.agents/skills/<name>/SKILL.md` |
+| `claude-code` | `.claude/skills/<name>/SKILL.md` |
+| `windsurf` | `.windsurf/skills/<name>/SKILL.md` |
 
-The installer can also change `skills-lock.json`. Review the diff before using the skill. Installing the worker itself requires a separate npm download.
-
-Try asking “Can my report finish after I close the terminal? Use a synthetic sample, save one request and compare the result with a direct call. Leave the route unchanged.”
+For Node, try asking “Can my report finish after I close the terminal? Use a synthetic sample, save one request and compare the result with a direct call. Leave the route unchanged.”
 
 In OpenCode, [check a sample and run it in a fresh terminal](docs/check-job-input.md#run-the-checked-sample-as-a-first-background-job). For all four implementation guides in Claude Code, [install the worker plugin](docs/plugins.md#build-a-worker-in-claude-code).
 
