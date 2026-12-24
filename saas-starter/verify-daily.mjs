@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
 import { createServer } from "node:http";
-import { cp, mkdtemp, readFile, rm, symlink } from "node:fs/promises";
+import { cp, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { Jobs } from "@primitivesystems/sdk";
@@ -685,6 +686,98 @@ try {
   assert.equal(accepted.size, cronRuns + 3);
   assert.equal(state.creates, cronPosts + 4);
   console.log("Cron denied before any effect. A duplicate tick shared one run.");
+
+  // Run the actual command in fresh processes. Intercept only the SDK fetch
+  // in this fixture, keeping the command's production origin check intact.
+  const mock = join(root, "mock.mjs");
+  await writeFile(
+    mock,
+    `const send = globalThis.fetch;
+     globalThis.fetch = (address, init) => {
+       const url = new URL(address);
+       if (url.origin !== "https://primitivesystems.dev") throw Error();
+       return send("${baseUrl}" + url.pathname + url.search, init);
+     };`,
+  );
+  const day = "2024-07-05";
+  const command = (args = [], settings = {}) =>
+    new Promise((resolve) => {
+      execFile(
+        process.execPath,
+        ["--import", mock, "saas-starter/railway.mjs", ...args],
+        {
+          cwd: join(import.meta.dirname, ".."),
+          timeout: 15000,
+          env: {
+            PGHOST: root,
+            PGUSER: "sample",
+            POSTGRES_URL: "postgres:///postgres",
+            INVENTORY_WINDOW: JSON.stringify({ who, from: day, through: day }),
+            JOBS_API_URL: "https://primitivesystems.dev",
+            JOBS_API_KEY: "fixture",
+            ...settings,
+          },
+        },
+        (error, stdout, stderr) =>
+          resolve([error ? error.code : 0, stdout, stderr]),
+      );
+    });
+  const approved = ["--advance-approved"];
+  const start = requests.length;
+  const prior = accepted.size;
+  assert.deepEqual(await command(approved), [1, "missing\n", ""]);
+  assert.equal(await approveDay(sql, prepared(day, 300)), "approved");
+  // Even with service credentials present, a status check cannot submit.
+  assert.deepEqual(await command(), [0, "pending\n", ""]);
+  assert.deepEqual(
+    await command([], { JOBS_API_KEY: "", JOBS_API_URL: "" }),
+    [0, "pending\n", ""],
+  );
+  for (const args of [["--advance"], [...approved, "--again"]])
+    assert.deepEqual(await command(args), [1, "invalid_config\n", ""]);
+  for (const invalid of [
+    { JOBS_API_URL: baseUrl },
+    { JOBS_API_KEY: "" },
+    { INVENTORY_WINDOW: "private detail" },
+    {
+      INVENTORY_WINDOW: JSON.stringify({ who, from: day, through: "2024-08-05" }),
+    },
+    { INVENTORY_WINDOW: JSON.stringify({ who, from: day, through: "2024-07-04" }) },
+  ])
+    assert.deepEqual(await command(approved, invalid), [
+      1,
+      "invalid_config\n",
+      "",
+    ]);
+  assert.equal(requests.length, start);
+
+  state.drop = true;
+  const both = await Promise.all([command(approved), command(approved)]);
+  assert.deepEqual(both.sort(), [
+    [0, "pending\n", ""],
+    [1, "unconfirmed\n", ""],
+  ]);
+  assert.equal(accepted.size, prior + 1);
+  const recoveredRun = [...accepted.values()].at(-1);
+  await finish(recoveredRun);
+  await expire(day);
+  assert.deepEqual(await command(approved), [0, "ready\n", ""]);
+  assert.equal(accepted.size, prior + 1);
+  const done = requests.length;
+  const statusOnly = await command([], { JOBS_API_KEY: "", JOBS_API_URL: "" });
+  assert.deepEqual(statusOnly, [0, "ready\n", ""]);
+  assert.equal(requests.length, done);
+  assert.deepEqual(
+    requests.slice(start).filter(([, url]) => url.includes("/runs")),
+    [
+      ["POST", "/v1/jobs/inventory/runs"],
+      ["POST", "/v1/jobs/inventory/runs"],
+      ["GET", "/v1/runs/" + recoveredRun.run.id],
+    ],
+  );
+  console.log(
+    "Two command launches shared one run. A later process saved the result.",
+  );
 
   // Opt in to a virtual clock. Each trial owns a separate team in the
   // disposable database so only the arrival times can affect the comparison.
