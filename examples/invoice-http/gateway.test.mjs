@@ -10,16 +10,17 @@ import { buffer, json } from "node:stream/consumers";
 import { test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+const confirmPath = "/invoices/requests/confirm";
 const statusUrl = "/invoices/november";
 const accepted = { status: 202, body: { statusUrl }, location: statusUrl };
 const timeout = { status: 504, body: { error: "gateway_timeout" } };
 
-async function call(server, body) {
+async function call(server, path, body) {
   const socketPath = server.address();
   assert.equal(typeof socketPath, "string"); // Only private UNIX sockets.
   const req = request({
     socketPath, agent: false, signal: AbortSignal.timeout(10_000),
-    method: body ? "POST" : "GET", path: body ? "/invoices" : statusUrl,
+    method: body ? "POST" : "GET", path,
     headers: { "content-type": "application/json" },
   });
   const incoming = once(req, "response");
@@ -33,18 +34,18 @@ async function call(server, body) {
 
 // One controlled HTTP exchange. The caller cannot choose a destination or fault.
 // Wait for a real save before hiding the 202. No sleep decides which side won.
-async function post(gateway, api, bytes, fault) {
+async function post(gateway, api, path, bytes, fault) {
   const serve = once(gateway, "request", { signal: AbortSignal.timeout(10_000) })
     .then(async ([req, res]) => {
       try {
         assert.equal(req.method, "POST");
-        assert.equal(req.url, "/invoices");
+        assert.equal(req.url, path);
         assert.equal(req.headers["content-length"], String(bytes.length));
         const body = await buffer(req);
         assert.deepEqual(body, bytes);
         let reply = timeout;
         if (fault !== "before") {
-          const upstream = await call(api, body);
+          const upstream = await call(api, path, body);
           if (fault === "after") assert.deepEqual(upstream, accepted);
           else reply = upstream;
         }
@@ -56,7 +57,7 @@ async function post(gateway, api, bytes, fault) {
         throw error;
       }
     });
-  const [reply] = await Promise.all([call(gateway, bytes), serve]);
+  const [reply] = await Promise.all([call(gateway, path, bytes), serve]);
   return reply;
 }
 
@@ -90,35 +91,56 @@ test("recover one saved invoice after HTTP 504", async (t) => {
     ["first-job/worker.mjs", action], { ...options, cwd: join(dir, "invoice-worker") }));
 
   // Private listeners stand in for two server-verified accounts.
-  const alice = await listen((req, res) => handleInvoice(req, res, "alice"));
-  const bob = await listen((req, res) => handleInvoice(req, res, "bob"));
+  const savesAndReads = [];
+  const account = (owner) => listen((req, res) => {
+    if (req.url !== confirmPath) savesAndReads.push(`${owner} ${req.method} ${req.url}`);
+    return handleInvoice(req, res, owner);
+  });
+  const alice = await account("alice");
+  const bob = await account("bob");
   const gateway = await listen();
-  const invoice = Buffer.from('{"id":"november","cents":[50,75,125]}');
-  const submit = (body, fault) => post(gateway, alice, body, fault);
+  const submit = (body, fault) => post(gateway, alice, "/invoices", body, fault);
 
-  // Test-only probes. A missing invoice and an inaccessible invoice both give 503.
-  assert.deepEqual(await submit(invoice, "before"), timeout);
+  // Only a matching confirmation permits GET. Never submit from recovery.
+  async function recover(api, bytes) {
+    const check = await post(gateway, api, confirmPath, bytes);
+    if (check.status !== 200) return check;
+    const expected = `/invoices/${JSON.parse(bytes).id}`;
+    assert.equal(check.location, expected);
+    const { status } = check.body;
+    assert.ok(status === "pending" || status === "succeeded");
+    assert.deepEqual(check.body, { statusUrl: expected, status });
+    return call(api, expected);
+  }
+
+  // The caller sees the same 504 for two independent invoices.
+  const missing = Buffer.from('{"id":"october","cents":[7]}');
+  const unknown = { status: 503, body: { error: "status_unknown" } };
+  assert.deepEqual(await submit(missing, "before"), timeout);
+  assert.deepEqual(await recover(alice, missing), unknown);
   assert.deepEqual(worker("pending").ids, []);
-  assert.deepEqual(await call(alice), { status: 503, body: { status: "unknown" } });
+  t.diagnostic("504 before save. Confirmation returned 503 and left the queue empty.");
+
+  const invoice = Buffer.from('{"id":"november","cents":[50,75,125]}');
   assert.deepEqual(await submit(invoice, "after"), timeout);
-  assert.equal(worker("pending").ids.length, 1);
-  t.diagnostic("Same 504, first with zero saved jobs and then with one.");
-
-  // Recovery uses the same account, ID and original bytes. Only 202 permits polling.
-  assert.deepEqual(await submit(invoice), accepted);
-  assert.deepEqual(await call(alice), { status: 202, body: { status: "pending" } });
+  const saved = worker("pending");
+  assert.equal(saved.ids.length, 1);
+  assert.deepEqual(await recover(alice, invoice), { status: 202, body: { status: "pending" } });
+  assert.deepEqual(worker("pending"), saved);
   assert.equal(worker("work-next").status, "succeeded");
-  const result = { status: 200, body: { status: "succeeded", result: { count: 3, total: 250 } } };
-  assert.deepEqual(await call(alice), result);
-  assert.deepEqual(await submit(invoice), accepted);
-  assert.deepEqual(await call(alice), result);
-  assert.deepEqual(await call(bob), { status: 503, body: { status: "unknown" } });
+  assert.deepEqual(await recover(alice, invoice), {
+    status: 200, body: { status: "succeeded", result: { count: 3, total: 250 } },
+  });
+  t.diagnostic("504 after save. Confirmed before each GET. One worker returned 250 cents.");
 
-  // Negative control. Guessing the URL after a timeout can show an older result.
+  // A guessed GET here could expose the earlier total for a different invoice.
+  assert.deepEqual(await recover(bob, invoice), unknown);
   const changed = Buffer.from('{"id":"november","cents":[7]}');
   assert.deepEqual(await submit(changed, "before"), timeout);
-  assert.deepEqual(await call(alice), result);
-  assert.deepEqual(await submit(changed), { status: 409, body: { error: "id_conflict" } });
+  assert.deepEqual(await recover(alice, changed), { status: 409, body: { error: "id_conflict" } });
+  assert.deepEqual(savesAndReads, [
+    "alice POST /invoices", `alice GET ${statusUrl}`, `alice GET ${statusUrl}`,
+  ]);
   assert.equal(worker("work-next").status, "idle");
-  t.diagnostic("One 250-cent result. Replaying the changed request stopped at 409.");
+  t.diagnostic("No resubmission. No GET for a different owner or changed amounts.");
 });

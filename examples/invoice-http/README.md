@@ -23,7 +23,7 @@ Got a 504? [Reproduce a gateway timeout](gateway-timeout.md) before and after th
 From the repository root, create a private demo directory and copy the server into it.
 
 ```sh
-demo=$(mktemp -d) &&
+demo=$(mktemp -d "${TMPDIR:-/tmp}/invoice.XXXXXXXX") &&
 cp examples/invoice-http/server.mjs "$demo/" &&
 node_cli="$PWD/examples/first-worker.mjs" &&
 cd "$demo" &&
@@ -33,7 +33,7 @@ pwd
 
 If you only copied `server.mjs`, put it in a new private directory. From there,
 with npm 11 and permission to download the package, run
-`npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.8.1 --init --example`
+`npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.12.0 --init --example`
 instead of the checkout commands.
 
 After setup succeeds, stay beside `server.mjs`. Review `invoice-worker/report.mts`
@@ -49,7 +49,7 @@ after `Listening on` between the quotes.
 
 ```sh
 socket='PASTE_THE_SOCKET_PATH_HERE'
-invoice_http_request() { curl -q -sS --noproxy '*' --unix-socket "$socket" -w ' %{http_code}\n' "$@"; }
+invoice_http_request() { curl -q -sS --max-time 15 --noproxy '*' --unix-socket "$socket" -w ' %{http_code}\n' "$@"; }
 submit_sample_invoice() { invoice_http_request http://localhost/invoices -H 'content-type: application/json' -d "$1"; }
 invoice='{"id":"november","cents":[50,75,125]}'
 submit_sample_invoice "$invoice"
@@ -73,19 +73,47 @@ invoice_http_request http://localhost/invoices/november
 The worker prints a receipt. The HTTP reply is
 `{"status":"succeeded","result":{"count":3,"total":250}} 200`. The total is in cents.
 
-Try a replay, then change one amount under the same ID.
+### Confirm a lost POST reply
+
+Stay in the second terminal with the same server and queue. Use a different
+month for this test. Discard the save reply, then check the original amounts
+without submitting a second time.
 
 ```sh
-submit_sample_invoice "$invoice"
-submit_sample_invoice '{"id":"november","cents":[50,75,126]}'
-invoice_http_request http://localhost/invoices/november
+confirm_sample_invoice() { invoice_http_request http://localhost/invoices/requests/confirm -H 'content-type: application/json' -d "$1" -i; }
+december='{"id":"december","cents":[50,75,125]}'
+submit_sample_invoice "$december" >/dev/null
+confirm_sample_invoice "$december"
 ```
 
-The replay returns 202 even though the job finished. The change gets
-`{"error":"id_conflict"} 409`. The original total stays 250.
+Expect HTTP 200, `Location: /invoices/december` and
+`{"statusUrl":"/invoices/december","status":"pending"}`. Only continue if
+both paths match the invoice you sent. The check never runs a job.
 
-Press Ctrl-C in the first terminal to remove the socket. The saved invoice stays in
-`invoice-worker/first-job/requests.sqlite`. A fresh directory gives you an empty queue.
+```sh
+(cd invoice-worker && node first-job/worker.mjs work-next) &&
+confirm_sample_invoice "$december"
+```
+
+Expect the same path and `"status":"succeeded"`. Read the total, then see what
+happens if you try to confirm a different amount under the same ID.
+
+```sh
+invoice_http_request http://localhost/invoices/december
+confirm_sample_invoice '{"id":"december","cents":[50,75,126]}'
+```
+
+The GET returns 250 cents. The check returns `409 id_conflict`. Stop there.
+A GET by ID alone could give you a total for the wrong amounts.
+
+A `503 status_unknown` means the save is unconfirmed. Check the original
+account and queue. The save might still be in flight. The [confirmation
+route](../invoice-job/route.md#check-a-lost-reply) requires a handler generated
+by 0.12.0 or later. An older handler can return 404. Installing a new CLI
+leaves existing handlers unchanged.
+
+Press Ctrl-C in the first terminal to remove the socket. The saved invoices
+stay in `invoice-worker/first-job/requests.sqlite`.
 
 Calling from Python? [Check the status code and the generated model](../python-invoice-client/README.md#handle-both-get-success-codes) for a pending or finished invoice.
 
@@ -95,7 +123,7 @@ Prefer TypeScript? [Generate a client from the OpenAPI contract](../invoice-open
 
 Keep `server.mjs` beside `invoice-worker/`. Importing it starts no listener.
 The standalone demo treats everyone as `local-demo`, so keep that listener private.
-In your own request handler, verify the caller on both POST and GET. Supply your
+In your own request handler, verify the caller on both POST paths and on GET. Supply your
 own `authenticate` and `existingHandler` functions.
 
 ```js
@@ -122,7 +150,10 @@ Use a private, persistent disk on the same machine as the API. Review the functi
 and waiting work first. To process every pending invoice, run one foreground worker
 from `invoice-worker/` with `node first-job/worker.mjs serve`.
 
-If you lose a POST reply or get 503, repeat the POST as the same owner with the same ID
-and amounts in order. Only poll after a confirmed save. A GET returns 503 with
-`{"status":"unknown"}` for missing, inaccessible or unreadable jobs. See the
-[route guide](../invoice-job/route.md) for input limits and how to change the report.
+If you lose a POST reply or get `503 save_unknown`, [confirm the original
+request](#confirm-a-lost-post-reply) as the same owner with the same ID and
+amounts in order. Only poll after a confirmed save. If the check is unavailable,
+stop. Repeating a submission on an empty queue can create a new job.
+A GET returns 503 with `{"status":"unknown"}` for missing, inaccessible or
+unreadable jobs. See the [route guide](../invoice-job/route.md) for input
+limits and how to change the report.

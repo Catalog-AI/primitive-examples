@@ -1,4 +1,4 @@
-// See a real NGINX 504 after the job was saved, then retry without a second job.
+// See a real NGINX 504 after the job was saved, then check without resubmitting.
 // Run from the examples checkout on macOS or Linux:
 //   node examples/invoice-http/nginx.mjs /absolute/path/to/nginx
 // Uses private UNIX sockets and files in a fresh temporary directory, removed at the end.
@@ -19,6 +19,7 @@ if (!nginx || !isAbsolute(nginx) || extra.length || !["darwin", "linux"].include
   process.exit(2);
 }
 
+const confirmPath = "/invoices/requests/confirm";
 const statusUrl = "/invoices/november";
 const invoice = Buffer.from('{"id":"november","cents":[50,75,125]}');
 const changed = Buffer.from('{"id":"november","cents":[7]}');
@@ -51,7 +52,7 @@ const received = [];
 const app = createServer(async (req, res) => {
   try {
     const body = await buffer(req);
-    if (req.method === "POST") received.push(body);
+    if (req.method === "POST") received.push([req.url, body]);
     const reply = await handleInvoiceRequest(new Request(new URL(req.url, "http://localhost"), {
       method: req.method,
       headers: { "content-type": req.headers["content-type"] ?? "" },
@@ -165,31 +166,31 @@ try {
   const reason = /upstream timed out .*? while reading response header from upstream/
     .exec(readFileSync(file("nginx.log"), "utf8"))?.[0];
   assert.ok(reason, "NGINX did not log the upstream timeout.");
-  assert.deepEqual(received, [invoice]);
+  assert.deepEqual(received, [["/invoices", invoice]]);
   const saved = worker("pending");
   assert.equal(saved.ids.length, 1);
   assert.equal(saved.more, false);
   console.log(`1. POST returned 504 from NGINX. One job was already saved.\n   ${reason}`);
 
   hide202 = false; // The app replies normally from here on.
-  const retry = await send("POST", "/invoices", invoice);
-  assert.equal(retry.status, 202);
-  assert.equal(retry.headers.location, statusUrl);
-  assert.deepEqual(JSON.parse(retry.body), { statusUrl });
-  assert.deepEqual(received, [invoice, invoice]);
+  const check = await send("POST", confirmPath, invoice);
+  assert.equal(check.status, 200);
+  assert.equal(check.headers.location, statusUrl);
+  assert.deepEqual(JSON.parse(check.body), { statusUrl, status: "pending" });
   assert.deepEqual(worker("pending"), saved);
-  console.log("2. The same POST returned 202. It is still the same single job.");
+  console.log("2. Confirmation returned 200. The original job is pending.");
 
   assert.equal(worker("work-next").status, "succeeded");
   await expectResult();
   console.log("3. A separate worker ran the job. GET returned 200 with a total of 250 cents.");
 
-  const conflict = await send("POST", "/invoices", changed);
+  const conflict = await send("POST", confirmPath, changed);
   assert.equal(conflict.status, 409);
-  assert.deepEqual(received, [invoice, invoice, changed]);
+  assert.deepEqual(received, [
+    ["/invoices", invoice], [confirmPath, invoice], [confirmPath, changed],
+  ]);
   assert.deepEqual(JSON.parse(conflict.body), { error: "id_conflict" });
-  await expectResult();
-  console.log("4. Changed amounts under the same ID returned 409. The total is still 250.");
+  console.log("4. Changed amounts returned 409. Stopped without reading the result.");
 
   assert.equal(worker("work-next").status, "idle");
   console.log("5. The worker is idle. One job, one result.");
