@@ -89,6 +89,16 @@
           "target": "~/report-worker/report-demo.mjs"
         },
         {
+          "path": "examples/own-function/report-route.mjs",
+          "type": "registry:file",
+          "target": "~/report-worker/report-route.mjs"
+        },
+        {
+          "path": "examples/own-function/check-approved.mjs",
+          "type": "registry:file",
+          "target": "~/report-worker/check-approved.mjs"
+        },
+        {
           "path": "examples/own-function/requests.mts",
           "type": "registry:file",
           "target": "~/report-worker/requests.mts"
@@ -129,7 +139,7 @@
           "target": "~/report-worker/first-job/job.json"
         }
       ],
-      "docs": "See report-worker/README.md to bind your generated first-job with bindReportWorker. To try the separate sample, run node report-worker/report-demo.mjs request, then repeat with work and download. Keep both SQLite databases private."
+      "docs": "Run node report-worker/check-approved.mjs to try a lost reply with a temporary queue. See report-worker/README.md for the Hono route. If a reply is lost, use GET with the original ID. Do not repeat the POST. For the download sample, run node report-worker/report-demo.mjs request, then repeat with work and download. Keep both SQLite databases private."
     }
   ]
 }
