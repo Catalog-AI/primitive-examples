@@ -42,6 +42,12 @@ The two source checks compare your copy byte for byte with the guide in the chec
 
 GitHub CLI adds metadata to the file, so its copies fail the source checks. `--gh-installed` checks the whole file, including that metadata, against the revision you name.
 
+### Check which worker guide Amp sees
+
+For either GitHub CLI install below, change `client=codex` to `client=amp`. If you already have the shared project copy, verify it first. The offline check covers the file on disk.
+
+From your project, run `amp skills list` to check discovery. [Amp uses the first matching skill name](https://ampcode.com/docs/customize/skills#skill-sources-and-precedence). A copy under `~/.config/agents/skills/`, `~/.agents/skills/` or `~/.config/amp/skills/` takes priority over `.agents/skills/` in the project. Listing skills in another shell doesn't refresh an open session.
+
 ## Try a first FastAPI worker
 
 [Open the FastAPI worker skill](../skills/first-fastapi-worker/SKILL.md) to test a calculation after the API stops. Choose one path.
@@ -56,7 +62,7 @@ If your team already uses uv, [share the worker in a dependency group](../python
 
 For an [editable app](../python/first_worker/README.md#create-an-editable-project), choose uvx for a one-off copy or [Copier](../python/first_worker/README.md#keep-local-edits-with-copier) to merge later template changes into a project.
 
-In a trusted project, preview the skill using GitHub CLI 2.94.0. Set `client` to `codex`, `github-copilot`, `cursor`, `opencode`, `claude-code` or [`kiro-cli`](#use-a-worker-in-kiro-cli).
+In a trusted project, preview the skill using GitHub CLI 2.94.0. Set `client` to `codex`, `github-copilot`, `cursor`, `opencode`, [`amp`](#check-which-worker-guide-amp-sees), `claude-code` or [`kiro-cli`](#use-a-worker-in-kiro-cli).
 
 ```sh
 rev=9e70ede4eef3ab1567b36ca0240359aa7f45ee0a
@@ -65,7 +71,7 @@ client=codex
 gh skill preview primitivesystemsdev/examples "skills/$skill@$rev"
 ```
 
-Review **Finish a FastAPI calculation after the server stops**. If the project has no copy, install the guide once. Claude Code uses `.claude/skills/`, Kiro CLI uses `.kiro/skills/` and the other four clients share `.agents/skills/`. The install copies the guide without starting a server or installing Python packages.
+Review **Finish a FastAPI calculation after the server stops**. If the project has no copy, install the guide once. Claude Code uses `.claude/skills/`, Kiro CLI uses `.kiro/skills/` and the other clients share `.agents/skills/`. The install copies the guide without starting a server or installing Python packages.
 
 ```sh
 gh skill install primitivesystemsdev/examples "skills/$skill" --pin "$rev" --scope project --agent "$client"
@@ -119,7 +125,7 @@ Using Copilot CLI? [Install the Node guide from a checkout or verify the copy Co
 
 From a trusted project, preview the guide with [GitHub CLI](https://cli.github.com/manual/gh_skill_preview). Use version 2.94.0 for the metadata check. Set `client` to match your editor.
 
-- [Cursor](https://cursor.com/docs/context/skills) (`cursor`), [OpenCode](https://opencode.ai/docs/skills/) (`opencode`), Codex (`codex`) and GitHub Copilot (`github-copilot`) share one project copy in `.agents/skills/first-node-csv-worker/`.
+- [Cursor](https://cursor.com/docs/context/skills) (`cursor`), [OpenCode](https://opencode.ai/docs/skills/) (`opencode`), [Amp](#check-which-worker-guide-amp-sees) (`amp`), Codex (`codex`) and GitHub Copilot (`github-copilot`) share one project copy in `.agents/skills/first-node-csv-worker/`.
 - Claude Code (`claude-code`) uses `.claude/skills/first-node-csv-worker/`.
 - [Kiro CLI](#use-a-worker-in-kiro-cli) (`kiro-cli`) uses `.kiro/skills/first-node-csv-worker/`.
 
