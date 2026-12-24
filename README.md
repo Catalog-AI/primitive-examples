@@ -78,7 +78,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Will a saved report still match if I move it to an SDK job? | [Compare one completed request locally](examples/own-function/README.md#would-the-sdk-job-return-the-same-result-for-a-saved-request) without submitting a job or changing the queue. |
 | Build a Node.js worker without a framework | [Create a SQLite export worker from the terminal](docs/first-worker.md#keep-a-worker-you-can-edit) · [Inspect the code](examples/first-export/worker.mjs) |
 | Will an accepted job finish without a client retry? | [Test pickup in a fresh process before submitting again](docs/first-worker.md#will-the-job-finish-if-the-customer-never-retries) |
-| Queue a TypeScript function from Pi and run it after exit | [Save a request with `/first-job`](examples/pi-first-export/README.md#queue-your-function) |
+| Queue a TypeScript function from Pi and run it after exit | [Load two commands from a pinned Git commit](examples/pi-first-export/README.md#use-the-pinned-git-extension) or [use the local checkout](examples/pi-first-export/README.md#try-it-in-an-empty-project) |
 | Start a worker in a dev container | [Open the template](https://github.com/primitivesystemsdev/node-background-worker) · [Generate it locally](examples/devcontainers/README.md) |
 | Start a background worker in React Router 8 | [Queue a palette contrast report, stop the server and reopen the finished report](examples/react-router-worker/README.md) |
 | Retry a Meteor Method after a disconnect | [Queue a delivery route, stop Meteor and recover the shortest trip](examples/meteor-routes/README.md) |
