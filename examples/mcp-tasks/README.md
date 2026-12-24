@@ -20,6 +20,10 @@ hosted run is involved. This example builds its own server. The public
 If your client only supports ordinary tool calls,
 [use the local worker](#run-without-the-tasks-extension).
 
+If your app already saved the job, [expose just its status to a coding
+assistant](invoice/README.md). That ordinary MCP tool can check one invoice
+across restarts. It has no tool for submitting or running jobs.
+
 ## Follow one task
 
 1. The [client](demo.ts) negotiates MCP 2026-07-28 and checks for
