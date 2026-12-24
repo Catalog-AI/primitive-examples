@@ -1,5 +1,9 @@
 # Can my TypeScript job return the same invoice total?
 
+Building a Node API? [Generate the HTTP handler](../../docs/first-worker.md#start-without-a-function)
+and [check a lost save reply](../../docs/first-worker.md#recover-a-lost-http-reply)
+without installing the SDK. The steps below compare a completed CLI job with the SDK job.
+
 [Finish the local invoice example](../first-worker-package/README.md#run-your-first-typescript-job) first.
 Keep `invoice-worker/` intact. From that directory, check that `demo-1` says `succeeded` and `bytes` is 23.
 
