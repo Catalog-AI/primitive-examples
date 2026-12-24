@@ -9,22 +9,29 @@ Save a job, close the terminal and read the result after a separate worker finis
 
 ## Run your first background job
 
-Start in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. This downloads [first-worker 0.11.0](examples/first-worker-package/README.md) and creates an [editable invoice example](docs/first-worker.md#start-without-a-function). [Coding agents should ask first](AGENTS.md).
+Start in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. This downloads [first-worker 0.12.0](examples/first-worker-package/README.md) and creates an [editable invoice example](docs/first-worker.md#start-without-a-function). [Coding agents should ask first](AGENTS.md).
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.11.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.12.0 --init --example &&
 cd invoice-worker &&
 pwd
 ```
 
-Stop if the folder existed before setup or any command fails. Save the printed path. Review `report.mts`, `first-job/job.json`, `route.mjs` and `route.test.mjs`. Test [a lost HTTP reply](docs/first-worker.md#recover-a-lost-http-reply) on a temporary queue, then [save your own request](docs/first-worker.md#save-an-invoice-request).
+Stop if the folder existed before setup or any command fails. Save the printed path. Review `report.mts`, `first-job/job.json`, `route.mjs` and `route.test.mjs`. Try the HTTP handler on a temporary queue without starting a server.
 
 ```sh
-node --test route.test.mjs &&
+node --test route.test.mjs
+```
+
+When the tests pass, [connect the handler to your app](docs/first-worker.md#serve-the-invoice-from-your-app). If the save reply is lost, [check the original invoice](docs/first-worker.md#recover-a-lost-http-reply) with `POST /invoices/requests/confirm` before fetching a result.
+
+For the separate CLI walkthrough, keep the worker stopped and [save one request](docs/first-worker.md#save-an-invoice-request) in your example queue.
+
+```sh
 node first-job/worker.mjs request demo-1 < sample.json
 ```
 
-Expect two passing tests and a `pending` receipt. Close the terminal. Return to the same directory in a new terminal. If you missed the receipt, [check the original request](docs/first-worker.md#did-my-request-save) without submitting it again.
+Expect a `pending` receipt. Close the terminal. Return to the same directory in a new terminal. If you missed the receipt, [check the original request](docs/first-worker.md#did-my-request-save) without submitting it again.
 
 ```sh
 node first-job/worker.mjs confirm demo-1 < sample.json
@@ -53,7 +60,8 @@ In a pnpm workspace, [start in the package that owns your function](docs/first-w
 | --- | --- |
 | TypeScript or JavaScript | [Wrap a pure function](docs/first-worker.md#save-and-finish-one-request) · [Submit it from your server](docs/first-worker.md#queue-it-from-your-server) · [Keep the worker running](docs/first-worker.md#keep-the-worker-running-beside-your-app) |
 | Docker Compose | [Keep the queue when a worker container is replaced](examples/invoice-job/compose/README.md) · [Make an HTTP request and read it from a new container](examples/invoice-job/compose/HTTP.md) |
-| tRPC | [Retry a lost mutation and handle a conflict in the same HTTP batch](examples/invoice-trpc/README.md) |
+| NestJS | [Finish one approved invoice from a standalone command](examples/invoice-nest/README.md) |
+| tRPC | [Check a lost mutation reply and handle a conflict in the same HTTP batch](examples/invoice-trpc/README.md) |
 | Node API | [Return 202 and check the owner](examples/invoice-job/route.md) · [Try it with curl](examples/invoice-http/README.md) · [Generate a client](examples/invoice-openapi/README.md#generate-a-typescript-client) |
 | Vike with Hono | [Stop the dev server after HTTP 202 and finish the invoice in a worker](examples/invoice-vike/README.md) |
 | Self-hosted Next.js | [Use an App Router session](https://github.com/primitivesystemsdev/nextjs-background-jobs/tree/c3c104214c82f97165c008e2fe5c8ee23f46aa96/invoice/next) or [start a private export](https://github.com/primitivesystemsdev/nextjs-background-jobs) |
