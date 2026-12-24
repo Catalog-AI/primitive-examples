@@ -19,10 +19,12 @@ const ref114 = "9151a0cc2e337bb39be06ed833c7dce0af6264a2";
 const ref115 = "e468c1d48883b3864a82cbc10b29fec8a86ce637";
 const ref116 = "79c181cd83125861446784131e7aca853a30f7d7";
 const ref117 = "bf1c6ba766ce66b83b6e32142b4db3c7a6c1696d";
-const guide117 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const guide117 = name => name === "first-fastapi-worker" || name === "first-node-csv-worker"
+  ? new URL("./fixtures/" + name + "-1.17.0.txt", import.meta.url)
+  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const guide116 = name => name === "first-node-csv-worker"
   ? new URL("./fixtures/" + name + "-1.16.0.txt", import.meta.url)
-  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+  : guide117(name);
 const guide115 = name => new URL("./fixtures/" + name + "-1.15.0.txt", import.meta.url);
 const guide114 = name => name === "first-node-csv-worker"
   ? new URL("./fixtures/" + name + "-1.14.0.txt", import.meta.url)
@@ -694,12 +696,12 @@ for (const [name, rev, tree, previous] of [
     if (rev !== ref117) {
       const earlier = name === "first-node-csv-worker" ? '"$skill@' + rev + '"' : rev + "/skills/" + name;
       assert.ok(guide.includes(earlier) || guide.includes('"' + selected + '"'));
-      if (!readFileSync(file).equals(readFileSync(path))) {
-        writeFileSync(file, githubInstall(name, file, rev, tree, true));
-        assert.notEqual(run(selected).status, 0, "Current guide with " + version + " metadata");
-      }
     } else {
       assert.ok(guide.includes("rev=" + rev + "\nskill=" + name));
+    }
+    if (!readFileSync(file).equals(readFileSync(path))) {
+      writeFileSync(file, githubInstall(name, file, rev, tree, true));
+      assert.notEqual(run(selected).status, 0, "Current guide with " + version + " metadata");
     }
     if (previous) {
       writeFileSync(file, githubInstall(name, previous, rev, tree, true));
