@@ -199,6 +199,7 @@ can both request `november` without sharing a job.
 | Request | Response |
 | --- | --- |
 | `POST /reports/november` with the bytes in `sample.json` | 202 after the save, or 200 if the same request already finished |
+| `POST /reports/november/confirm` with the original bytes | 200 with `pending` or `succeeded` if they match. Never saves a job. |
 | `GET /reports/november` | 202 while waiting, then 200 with the status |
 | `GET /reports/november/result` | 202 while waiting, then a 64-byte JSON attachment |
 
@@ -210,18 +211,35 @@ lost response and request the file as two different users.
 node --test requests.test.mjs result.test.mjs
 ```
 
-To use the handler, create `first-job/` as above, then import
-`handleReportRequest` from `./requests.mts`. Start the worker separately
-on the same machine. Only the worker imports your report. The
-[result reader](result.mts) checks the byte length and SHA-256 against the
-owner's saved receipt before returning the file.
+In an npm workspace, start in the package that owns `src/report.ts`.
+[Generate the worker](../../docs/first-worker.md#save-and-finish-one-request)
+there. Put [requests.mts](requests.mts) and [result.mts](result.mts) beside
+`first-job/` and import `handleReportRequest` from `./requests.mts`.
+Pass an unread Web `Request` and the verified owner on every route. Set
+request deadlines and rate limits. For a different input format,
+[bind your own validator](INSTALL.md#connect-your-app).
 
-Keep the original JSON bytes and ID until you get a confirmed save.
-If a POST returns `save_unknown`, replay the exact request. A status
-check alone cannot prove which input was saved. A missing receipt and a
-failed status check both return 503. Limit retries and investigate
-persistent failures. Supply authentication, request deadlines and rate
-limits in your app before exposing these routes.
+Run `node first-job/worker.mjs serve` separately on the same machine and
+private persistent disk. Only the worker loads the calculation. The
+[reader](result.mts) checks the file against the owner's saved receipt.
+
+### Lost the save reply?
+
+Keep the exact bytes, including whitespace. After a timeout or `save_unknown`,
+POST those bytes as `application/json` to `/reports/november/confirm` as the
+same owner. A 200 confirms the save. Poll the returned `Location` while
+pending, then append `/result` to download the report. GET alone cannot
+confirm the input.
+
+- **409 `id_conflict`** on either POST means the input or job definition differs.
+  Stop. Use a new ID only for new work.
+- **503 `status_unavailable`** leaves the save uncertain. The request could be
+  missing or unreadable. Check the original queue and owner before trying again.
+
+The pinned shadcn example above predates this route and can return 404.
+The current handler needs `readJobStatusChecked` (worker 0.11.0+) to
+confirm. Keep older queues intact. Repeating the original submission can
+create a missing job. Do that only if still approved.
 
 ## Check a new report before saving it
 

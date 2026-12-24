@@ -4,7 +4,7 @@ These files save a report request, run `buildReport` in a separate Node process
 and return the result to its owner. Try the sample or
 [connect your existing function](#connect-your-app).
 
-Use Node 24.20+ on 24.x. From the app root, review the installed code and
+Use Node 24.24+ on 24.x. From the app root, review the installed code and
 `report-worker/first-job/job.json` before running anything. The worker and
 client are included. The example runs on one machine, offline, with
 synthetic input. No server or account is required.
@@ -42,9 +42,10 @@ your function.
 
 ## If a step fails
 
-If `request` cannot confirm the save, run it again
-with the same `sample.json`. An ID that was already saved with different input
-keeps its original request. Use a new report ID for new input.
+If `request` cannot confirm the save, check the original queue first.
+Repeat it with the same `sample.json` only if saving the sample is still
+intended. An ID that already has different input keeps its original request.
+Use a new report ID for new input.
 
 If `work` fails, inspect the function and input before retrying. To see which job IDs are still waiting, run
 
@@ -63,7 +64,7 @@ Otherwise, from the app root, adapt this path and export name. This downloads
 the generator with npm 11 and creates `first-job/` without running your code.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.5.0 --init --from ./src/report.ts#buildReport
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.15.0 --init --from ./src/report.ts#buildReport
 ```
 
 If `first-job/` belongs to another function, append `--name next` to create
@@ -72,6 +73,17 @@ If `first-job/` belongs to another function, append `--name next` to create
 Review the generated `job.json`. Use a trusted, pure function that runs in native
 Node, with JSON input and output up to 256 KiB each. The entry file is pinned.
 Keep its imports unchanged too. An interrupted calculation can run twice.
+
+With a newly generated worker, review the entry and its imports. Get
+permission to run their top-level code before checking the module.
+
+```sh
+node first-job/worker.mjs check-module
+```
+
+Require exit code 0 and `{"status":"loaded"}`. This checks the selected
+export without calling it or opening the queue. Older workers may lack
+this command. Keep their files intact for existing jobs.
 
 Bind the queue once at startup. Supply a synchronous input check that returns
 true only for values your function accepts. For example, if
@@ -84,7 +96,7 @@ import { bindReportWorker } from "./report-worker/requests.mts";
 const accepts = (value: unknown) =>
   Array.isArray(value) && value.length > 0 && value.every(Number.isSafeInteger);
 const reports = await bindReportWorker("first-job", accepts);
-app.on(["GET", "POST"], ["/reports/:id", "/reports/:id/result"], c =>
+app.on(["GET", "POST"], ["/reports/:id", "/reports/:id/confirm", "/reports/:id/result"], c =>
   reports(c.req.raw, c.get("userId"))
 );
 ```
@@ -97,12 +109,17 @@ report ID without seeing the first user's result.
 | Request | Purpose |
 | --- | --- |
 | `POST /reports/:id` | Save the JSON input |
+| `POST /reports/:id/confirm` | Check the original bytes without saving |
 | `GET /reports/:id` | Read the status |
 | `GET /reports/:id/result` | Download the finished report |
 
 For the integer example, POST `[6,7,5]` as `application/json` to `/reports/test-1`.
-Expect 202 on the first save. If the reply gets lost, retry the same path and
-bytes. From the app root, run the worker separately. It handles at most one
+Expect 202 on the first save. If the reply gets lost, POST the exact bytes
+to `/reports/test-1/confirm` as the same user. Only 200 confirms the save.
+Stop on 409 (conflict) or 503 (unknown). A worker older than 0.11.0 lacks
+the check. Keep its queue intact. Repeating the save may create a missing job.
+
+From the app root, run the worker separately. It handles at most one
 request, oldest first, even if the web app has stopped.
 
 ```sh
@@ -137,8 +154,12 @@ export function percentile(values: number[]) {
 Review the function, create its own queue and check `first-job-p95/job.json`.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.5.0 --init --from ./src/percentile.mts#percentile --name p95
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.15.0 --init --from ./src/percentile.mts#percentile --name p95
 ```
+
+After reviewing the new code, with permission run
+`node first-job-p95/worker.mjs check-module`. Continue only on exit code 0
+and `{"status":"loaded"}`.
 
 Add this next to the Hono routes above. The third argument sets the path for
 both requests and the returned `Location`. Use distinct paths with lowercase
@@ -147,15 +168,16 @@ for each job. Changing only the URL would still share requests and results.
 
 ```ts
 const percentiles = await bindReportWorker("first-job-p95", accepts, "/percentiles");
-app.on(["GET", "POST"], ["/percentiles/:id", "/percentiles/:id/result"], c =>
+app.on(["GET", "POST"], ["/percentiles/:id", "/percentiles/:id/confirm", "/percentiles/:id/result"], c =>
   percentiles(c.req.raw, c.get("userId"))
 );
 ```
 
 POST `[6,7,5]` to `/percentiles/test-1` as JSON. Expect 202 with
-`Location: /percentiles/test-1`. On a lost reply, repeat the same POST and
-bytes as the same user. Run `node first-job-p95/worker.mjs work-next` from
-the app root. GET `/percentiles/test-1/result` as that user for `{"p95":7}`.
+`Location: /percentiles/test-1`. On a lost reply, POST the same bytes to
+`/percentiles/test-1/confirm` as the same user and require 200.
+Run `node first-job-p95/worker.mjs work-next` from the app root.
+GET `/percentiles/test-1/result` as that user for `{"p95":7}`.
 This leaves `/reports/test-1` alone, even though both use the ID `test-1`.
 
 ## Keep your work

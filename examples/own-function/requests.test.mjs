@@ -1,4 +1,4 @@
-// Run with Node 24.20+ on the 24.x line: node --test requests.test.mjs
+// Run with Node 24.24+ on the 24.x line: node --test requests.test.mjs
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
@@ -103,6 +103,7 @@ test("an installed handler uses the selected app queue for saves, status and dow
   run("first-job-next/worker.mjs", "work-next");
   await expectReply(await current(get(path), "user-a"), 202, pending);
   await expectReply(await next(get(second), "user-a"), 200, succeeded);
+  await expectReply(await next(post(second + "/confirm", "[3,4]"), "user-a"), 200, succeeded, second);
   await expectReply(await next(get(second + "/result"), "user-b"), 503, unavailable);
   assert.equal(await (await next(get(second + "/result"), "user-a")).json(), 7);
   assert.equal(existsSync("report-worker/first-job/requests.sqlite"), false);
@@ -148,6 +149,26 @@ test("keeps two users' jobs separate under the same report ID", async () => {
   assert.equal(await (await handle(get(download), "user-a")).text(), original);
 });
 
+test("checks a lost reply against the owner's exact bytes without creating a report", async () => {
+  const handle = await generatedApp("confirm");
+  const path = "/reports/november";
+  const confirm = path + "/confirm";
+  const changed = Buffer.concat([sample, Buffer.from("\n")]);
+  const conflict = { error: "id_conflict" };
+
+  await expectReply(await handle(post(confirm, sample), "user-a"), 503, unavailable);
+  assert.equal(existsSync("first-job/requests.sqlite"), false);
+  await handle(post(path, sample), "user-a"); // Lose the reply.
+  await expectReply(await handle(get(confirm), "user-a"), 405, { error: "method_not_allowed" });
+  await expectReply(await handle(post(confirm, sample), "user-b"), 503, unavailable);
+  await expectReply(await handle(post(confirm, sample), "user-a"), 200, pending, path);
+  await expectReply(await handle(post(confirm, changed), "user-a"), 409, conflict);
+  await expectReply(await handle(post(path, changed), "user-a"), 409, conflict);
+  workNext();
+  await expectReply(await handle(post(confirm, sample), "user-a"), 200, succeeded, path);
+  await expectReply(await handle(get(path), "user-b"), 503, unavailable);
+});
+
 test("replays a POST after a lost response without adding a job", async () => {
   const handle = await generatedApp("replay");
   const [first, second] = ["/reports/first", "/reports/second"];
@@ -191,6 +212,9 @@ test("reports an unconfirmed save without retrying or checking status", async ()
   const { handle, state } = await stubbedApp("unknown");
   const path = "/reports/november";
 
+  // No checked methods in this older client. A confirmation must never fall back to a save.
+  await expectReply(await handle(post(path + "/confirm", sample), "user-a"), 503, unavailable);
+  assert.deepEqual(state.calls, []);
   await expectReply(await handle(post(path, sample), "user-a"), 503, { error: "save_unknown" });
   assert.equal(state.calls.length, 1);
   const [method, id, bytes] = state.calls[0];
