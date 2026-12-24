@@ -16,9 +16,11 @@ const guide112 = name => new URL("./fixtures/" + name + "-1.12.0.txt", import.me
 const ref113 = "a4062eed725394187d71ed4c7b79816a1f7a12ce";
 const guide113 = name => new URL("./fixtures/" + name + "-1.13.0.txt", import.meta.url);
 const ref114 = "9151a0cc2e337bb39be06ed833c7dce0af6264a2";
+const ref115 = "e468c1d48883b3864a82cbc10b29fec8a86ce637";
+const guide115 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const guide114 = name => name === "first-node-csv-worker"
   ? new URL("./fixtures/" + name + "-1.14.0.txt", import.meta.url)
-  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+  : guide115(name);
 function check(t, ...clients) {
   // Match the subprocess cwd even when macOS points TMPDIR through /var.
   const project = realpathSync(mkdtempSync(join(tmpdir(), "skill-copies-")));
@@ -149,14 +151,15 @@ test("verify the current worker source separately from older pinned installs", t
   assert.notEqual(run().status, 0);
 });
 
-test("the 1.12.0 through 1.14.0 Node guides need explicit pins for sync and Copilot", t => {
+test("the 1.12.0 through 1.15.0 Node guides need explicit pins for sync and Copilot", t => {
   const docs = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
   for (const mode of ["--synced-worker", "--copilot-worker"]) {
-    assert.ok(docs.includes(mode + " " + ref114));
+    assert.ok(docs.includes(mode + " " + ref115));
   }
   checkWorkerPin(t, ref112, guide112, guide113, "1ed345a439d3a9a6c214d6c1344e9a8114b6febd1a250aaf2da241c7f6c8ea78");
   checkWorkerPin(t, ref113, guide113, guide112, "96f471306a84274e0f6eeebf8ea674b7f47c4e3b2af4c8479178818f567fa295");
   checkWorkerPin(t, ref114, guide114, guide113, "8a53de52935d5c3e92bcfb7ef83de45f985f04e9371d6dd966e1c662655cb209");
+  checkWorkerPin(t, ref115, guide115, guide114, "66f030de88a1eab39c56f93c35dbcc525dfff8125ca739256956adaaf81e2ab3");
 });
 
 function checkWorkerPin(t, ref, guide, other, computedHash) {
@@ -200,7 +203,7 @@ test("check the declared source, sync lock and actual worker copy independently"
   const pkg = JSON.parse(section.match(/^\x60{3}json\n([\s\S]+?)\n\x60{3}/m)[1]);
   const [{ source }] = pkg.skills;
   const ref = "68d77cadbb8e95343736f5e047e7ab6310befa3d";
-  assert.equal(pkg.skills[0].ref, ref114);
+  assert.equal(pkg.skills[0].ref, ref115);
   // Exercise the previous default even after the documentation moves forward.
   pkg.skills[0].ref = ref;
   const row = {
@@ -300,6 +303,9 @@ test("Copilot accepts the reviewed offline ZIP layout and rejects a changed or l
   cpSync(releasedNode, join(project, path, "SKILL.md"));
   assert.notEqual(listed().status, 0);
   assert.equal(listed(ref190).status, 0);
+  cpSync(guide115(name), join(project, path, "SKILL.md"));
+  assert.equal(listed(ref115).status, 0);
+  assert.notEqual(listed(ref114).status, 0);
   cpSync(guide114(name), join(project, path, "SKILL.md"));
   assert.equal(listed(ref114).status, 0);
   assert.notEqual(listed(ref113).status, 0);
@@ -568,6 +574,7 @@ const releasedGuides = new Map([
   [ref112, ["1.12.0", guide112]],
   [ref113, ["1.13.0", guide113]],
   [ref114, ["1.14.0", guide114]],
+  [ref115, ["1.15.0", guide115]],
 ]);
 
 for (const [name, rev, tree, previous] of [
@@ -577,6 +584,9 @@ for (const [name, rev, tree, previous] of [
   ["first-fastapi-worker", ref113, "35521e01b6bfc615bf5b85707afa315c3271f11c", guide112("first-fastapi-worker")],
   ["first-node-csv-worker", ref114, "88545639b44e55e9d794e6e24d81163e552ec3e2", guide113("first-node-csv-worker")],
   ["first-fastapi-worker", ref114, "657629918de9ae4ba22174331e0b222f83ba0684", guide113("first-fastapi-worker")],
+  ["first-node-csv-worker", ref115, "f8f7cd716ea8339831edd91b835a825a3600ff5e", guide114("first-node-csv-worker")],
+  ["first-fastapi-worker", ref115, "657629918de9ae4ba22174331e0b222f83ba0684"],
+  ["first-django-worker", ref115, "1e62bb8594d2a7414bfa583d47829a4eef5bd0d4"],
 ]) {
   const [version, sourceFile] = releasedGuides.get(rev);
   test("verify the " + version + " pin and tag independently for " + name, t => {
@@ -590,21 +600,29 @@ for (const [name, rev, tree, previous] of [
     const pinned = githubInstall(name, path, rev, tree, true);
     const tagged = githubInstall(name, path, tag, tree, false);
     assert.notEqual(run(selected).status, 0, "A raw source file is not a GitHub install");
-    if (rev !== ref114) {
+    if (rev !== ref115) {
       const earlier = name === "first-node-csv-worker" ? '"$skill@' + rev + '"' : rev + "/skills/" + name;
       assert.ok(guide.includes(earlier) || guide.includes('"' + selected + '"'));
-      writeFileSync(file, githubInstall(name, file, rev, tree, true));
-      assert.notEqual(run(selected).status, 0, "Current guide with " + version + " metadata");
+      if (!readFileSync(file).equals(readFileSync(path))) {
+        writeFileSync(file, githubInstall(name, file, rev, tree, true));
+        assert.notEqual(run(selected).status, 0, "Current guide with " + version + " metadata");
+      }
     } else {
       assert.ok(guide.includes("rev=" + rev + "\nskill=" + name));
     }
-    writeFileSync(file, githubInstall(name, previous, rev, tree, true));
-    assert.notEqual(run(selected).status, 0, "Old guide with new metadata");
+    if (previous) {
+      writeFileSync(file, githubInstall(name, previous, rev, tree, true));
+      assert.notEqual(run(selected).status, 0, "Old guide with new metadata");
+    }
     writeFileSync(file, pinned);
     const result = run(selected);
     assert.equal(result.status, 0, result.stderr);
     assert.ok(result.stdout.includes("codex " + name + " matches"));
     assert.ok(result.stdout.includes(name + " GitHub CLI " + rev));
+    // FastAPI has identical source bytes at both pins. The GitHub metadata must still match.
+    if (name === "first-fastapi-worker" && (rev === ref114 || rev === ref115)) {
+      assert.match(run(name + "@" + (rev === ref115 ? ref114 : ref115)).stderr, /differs from/);
+    }
     const amp = run(selected, ["amp"]);
     assert.equal(amp.status, 0, amp.stderr);
     assert.ok(amp.stdout.includes("amp " + name + " matches"));

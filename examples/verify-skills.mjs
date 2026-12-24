@@ -59,7 +59,44 @@ const pinnedForecast = forecast + "@" + calculationRef;
 const guides112 = "9e70ede4eef3ab1567b36ca0240359aa7f45ee0a";
 const guides113 = "a4062eed725394187d71ed4c7b79816a1f7a12ce";
 const guides114 = "9151a0cc2e337bb39be06ed833c7dce0af6264a2";
+const guides115 = "e468c1d48883b3864a82cbc10b29fec8a86ce637";
 const githubCopies = new Map([
+  [django + "@" + guides115, {
+    ref: guides115,
+    source: "681cb72a94ee56e4aabd0ce044442d7a415541ab974c72f5b7e298af470901d1",
+    installed: "bbdc99245f8e367c429f93190808662e2f56fbdd7dee5e5a6681348c5d1f751b",
+    size: 6490,
+  }],
+  [django + "@skills-v1.15.0", {
+    ref: "refs/tags/skills-v1.15.0",
+    source: "681cb72a94ee56e4aabd0ce044442d7a415541ab974c72f5b7e298af470901d1",
+    installed: "7e2059c0d186670806c275520a28b7df6e916e099eacf905cfc268a98c96afe0",
+    size: 6414,
+  }],
+  [forecast + "@" + guides115, {
+    ref: guides115,
+    source: "3cbc51b9d2defdf58a67a391b5e042f9750433160dd09cbbdc3420c93e032208",
+    installed: "ea4a41128b1270ad113450c9527c5a320a40bd47788e530a7c50cd10202ac3c6",
+    size: 18236,
+  }],
+  [forecast + "@skills-v1.15.0", {
+    ref: "refs/tags/skills-v1.15.0",
+    source: "3cbc51b9d2defdf58a67a391b5e042f9750433160dd09cbbdc3420c93e032208",
+    installed: "63c34b5efd6f58ca6088d9efc1fd28b2578f68796a9689934dc914f378e6ef86",
+    size: 18160,
+  }],
+  [implementation + "@" + guides115, {
+    ref: guides115,
+    source: "044ea3981b584ec37a611ce73ef8e01fb7750d9d27af52e7947ac91b3431fa2d",
+    installed: "8612571f84e48a789802c5e1f20500cb284758e005ea73d513a872b41f6c3587",
+    size: 24817,
+  }],
+  [implementation + "@skills-v1.15.0", {
+    ref: "refs/tags/skills-v1.15.0",
+    source: "044ea3981b584ec37a611ce73ef8e01fb7750d9d27af52e7947ac91b3431fa2d",
+    installed: "327cfbec8d907a8e7588bda4022b505acaf244330aa187108e1fac0c246147a8",
+    size: 24741,
+  }],
   [forecast + "@" + guides114, {
     ref: guides114,
     source: "3cbc51b9d2defdf58a67a391b5e042f9750433160dd09cbbdc3420c93e032208",
@@ -337,7 +374,7 @@ if (github) {
 if (synced || copilot) {
   // Never infer the expected revision from a project file or the installation.
   const ref = args[1] ?? workerRef;
-  assert(offline && args.length <= 2 && [workerRef, worker190Ref, guides112, guides113, guides114].includes(ref),
+  assert(offline && args.length <= 2 && [workerRef, worker190Ref, guides112, guides113, guides114, guides115].includes(ref),
     "From the project root, use --offline " + mode + " with an optional reviewed revision");
   const pin = githubCopies.get(implementation + "@" + ref);
   if (synced) await checkSyncedWorker(pin);
@@ -364,7 +401,7 @@ async function read(path) {
 // for commands that omit a revision, even when a newer release is available.
 const selectedGuide = selection?.split("@")[0];
 if (github) {
-  assert([implementation, forecast].includes(selectedGuide) || Object.hasOwn(aliases, selection),
+  assert([implementation, forecast, django].includes(selectedGuide) || Object.hasOwn(aliases, selection),
     "No verifier for this GitHub install");
 }
 for (const [name, raw, sourceHash] of [
