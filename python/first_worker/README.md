@@ -17,6 +17,7 @@ Both examples use Python 3.11+ and SQLite on one machine. Use persistent disk fo
 - **Already have FastAPI and sign-in?** [Mount a router in your app](#add-a-worker-to-an-existing-fastapi-app). Use your own owner and approval checks.
 - **Already have handlers and approved invoice rows?** [Keep your routes and queue the report after commit](#already-have-the-approved-invoices-on-your-server).
 - **Using the Full Stack FastAPI Template?** [Add a report for a signed-in user](full-stack-fastapi.md) and verify a second user cannot read it.
+- **Using DuckDB?** [Keep a report current while the warehouse stays open](#keep-a-duckdb-report-current).
 - **Have a calculation to run?** [Create a worker for your own function](#run-your-own-function). Edit one file before approving a batch.
 - **Already have a Python app?** [Run the worker without an HTTP server](PROJECT.md#run-the-worker-without-http) using just Python and SQLite from this checkout.
 - **[Download one wheel](#start-from-one-verified-wheel)** to create the project offline without Git or uv.
@@ -136,6 +137,34 @@ in the full starter checkout. Two customers can both have a payment called
 `close`. The app checks the signed-in owner before saving and again before
 displaying the answer. The test uses simulated sessions and a temporary
 queue. NiceGUI and the panel are optional and separate from the wheel.
+
+### Keep a DuckDB report current
+
+If your app has a local [DuckDB file open for writing](https://duckdb.org/docs/2.0/connect/concurrency.html),
+keep the query in that process. Give the worker the approved amounts in a
+separate SQLite queue. It never opens the warehouse.
+
+[Generate `report_jobs/`](#add-a-worker-to-an-existing-fastapi-app) with the
+0.0.4 wheel above. Stop after generation. Save [duckdb_report.py](duckdb_report.py)
+beside `report_jobs/`. You only need the generated folder and DuckDB.
+Run this synthetic test there with CPython 3.14 and uv (may download DuckDB).
+If DuckDB 2.0.1 is installed, use `python3 -EB duckdb_report.py` instead.
+
+```sh
+uv run --isolated --no-project --with duckdb==2.0.1 python -EB duckdb_report.py
+```
+
+First, 50 and 75 cents cover the payment. Expect `minimumInvoices` of 2. A new
+125-cent invoice covers it alone. Expect `Stale after refresh`. The app
+withholds the old count and rejects the old approval. The test deletes both
+temporary databases.
+
+In an app, use your signed-in owner and a saved approval for the exact request
+ID, calculation revision and ordered inputs. Run the worker separately. On
+refresh, compare the receipt with a fresh query. This example reads up to 101
+rows and refuses more than 100 invoices. It checks the amounts at query time.
+It doesn't identify invoices or guarantee a later write is safe. A changed
+request needs a new ID and approval.
 
 ## Run your own function
 
