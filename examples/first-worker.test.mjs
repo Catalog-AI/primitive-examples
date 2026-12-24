@@ -342,11 +342,16 @@ export const report = (row: { units: number }) => row.units * 125;
       schemaVersion: 1, status: "preview", mode: "offline", backend: "local-process",
       name: "quote", entry: "jobs/quote.ts", timeoutSeconds: 30, maxAttempts: 1,
       files, bytes: 500, digest: "a".repeat(64), bodyHash: "b".repeat(64),
+      priceRevision: "test", reservedSeconds: 90, maxCreditMicroUsd: 9000, maxIncrementalMicroUsd: 0,
     };
     for (const [file, operation] of [["local.json", "validate"], ["preview.json", "deploy"]]) {
       writeFileSync(join(cwd, file), JSON.stringify({ ...record, operation }));
     }
     assert.match(invoke(check), /Both offline previews match/);
+    const limit = [...check, "--max-credit-micro-usd"];
+    assert.match(invoke([...limit, "9000"]), /within your limit of 9000/);
+    assert.match(invoke([...limit, "8999"], 1), /exceeds --max-credit-micro-usd/);
+    assert.match(invoke([...limit, "9e3"], 2), /nonnegative whole number/);
     writeFileSync(join(cwd, "preview.json"), "{}");
     assert.match(invoke(check, 1), /Preview check failed/);
     const loaded = join(dir, "jobs", "loaded");
