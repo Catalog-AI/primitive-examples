@@ -567,6 +567,8 @@ This checks the final file and number of saved results. Two processes could stil
 
 With NestJS, [finish one approved invoice from a standalone command](../examples/invoice-nest/README.md). It checks the original request, runs just that ID and closes the app even if the calculation fails.
 
+Using Croner? [Recover both 1 a.m. reports after a worker restart](../examples/hourly-reports/README.md). Each report has its own UTC end time, even when the same hour appears twice on the clock.
+
 Using node-cron? [Recover two requests after the scheduler loses both replies](../examples/invoice-node-cron/README.md). A timeout tells you the caller stopped waiting. The worker may already have both jobs on disk.
 
 ## See what happens when the worker stops

@@ -1,0 +1,14 @@
+{
+  "name": "resume-hourly-reports",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "^24.24.0 || ^26.15.1" },
+  "scripts": {
+    "setup": "primitive-first-worker --init --from ./count.ts#count"
+  },
+  "dependencies": {
+    "@primitivesystemsdev/first-worker": "0.16.0",
+    "croner": "11.2.0"
+  }
+}
