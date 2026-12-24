@@ -152,6 +152,40 @@ test("Grok checks its native project skill even with a matching shared copy", t 
   assert.match(run(name + "@" + ref117).stderr, /Use --offline/);
 });
 
+test("OpenCode V2 checks the project skill ID even when the GitHub copy matches", t => {
+  const { project, run } = check(t, "opencode");
+  const name = "first-node-csv-worker";
+  const selected = name + "@" + ref117;
+  const shared = join(project, ".agents", "skills");
+  const native = join(project, ".opencode", "skills");
+  const tree = "f7c82d9877fd0bfb84a0e40845ca4d2e194143b2";
+  writeFileSync(join(shared, name, "SKILL.md"), githubInstall(name, guide117(name), ref117, tree, true));
+  assert.equal(run(selected).status, 0);
+
+  const flat = join(native, name + ".md");
+  const team = join(native, "team");
+  const nested = join(team, name, "SKILL.md");
+  const other = "---\nname: Another display name\ndescription: An older guide\n---\n";
+  cpSync(guide116(name), flat);
+  writeFileSync(flat, other);
+  assert.match(run(selected).stderr, /OpenCode V2.*first-node-csv-worker/);
+  assert.equal(run(selected, ["cursor"]).status, 0);
+  rmSync(flat);
+  cpSync(guide116(name), nested);
+  assert.match(run(selected).stderr, /OpenCode V2.*first-node-csv-worker/);
+
+  // A skill is a boundary. Its own examples cannot override another ID.
+  writeFileSync(join(team, "SKILL.md"), other);
+  cpSync(guide116(name), join(native, ".archive", name, "SKILL.md"));
+  assert.equal(run(selected).status, 0);
+  assert.equal(readFileSync(join(team, "SKILL.md"), "utf8"), other);
+  symlinkSync(team, join(native, "linked"), "dir");
+  assert.match(run(selected).stderr, /OpenCode V2 check incomplete/);
+  rmSync(join(native, "linked"));
+  writeFileSync(join(shared, "SKILL.md"), other);
+  assert.match(run(selected).stderr, /OpenCode V2.*first-node-csv-worker/);
+});
+
 test("verify the current worker source separately from older pinned installs", t => {
   const { project } = check(t);
   const run = () => spawnSync(process.execPath,

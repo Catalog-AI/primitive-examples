@@ -274,6 +274,10 @@ To check the installed guide and GitHub metadata, run this from an up-to-date ch
 node examples/verify-skills.mjs --offline --gh-installed ../my-app "$skill@$rev" "$client"
 ```
 
+For [OpenCode V2](https://opencode.ai/docs/skills/#precedence), use `client=opencode` in the check above. OpenCode can load another file even when the GitHub copy matches. Look for `.opencode/skills/first-node-csv-worker.md` or `.opencode/skills/team/first-node-csv-worker/SKILL.md`. Both use the same ID regardless of the display name. Review conflicting paths with your team before replacing anything. Keep one definition.
+
+The verifier checks this project’s `.agents/skills` and `.opencode/skills` without following links. It cannot tell which guide is active. Check ancestor projects, `~/.config/opencode/skills`, explicit `skills` sources and the agent’s permissions separately. To load the reviewed guide in OpenCode V2, mention `@first-node-csv-worker`.
+
 If you installed without `--pin` and the file has no `github-pinned` field, replace `"$skill@$rev"` in the check above with the selector for its `github-ref`.
 
 | `github-ref` | Selector |
