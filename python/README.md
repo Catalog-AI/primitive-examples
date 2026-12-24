@@ -10,6 +10,8 @@ Checking the first export? [Compare delivery time with a deadline in Jupyter](#d
 
 Already have sign-in? [Add a local worker to your FastAPI app](first_worker/README.md#add-a-worker-to-an-existing-fastapi-app). Try the same request ID with two different owners and recover both reports after a restart.
 
+Using DuckDB? [Run a report while the warehouse stays open](first_worker/README.md#keep-a-duckdb-report-current) and withhold the old answer when the inputs change. No clone or account needed.
+
 Need to share the results without the queue? [Export two saved invoice checks as a Frictionless Data Package](invoice_package/README.md).
 
 Have a Python calculation that might outlive the request? [Start with one editable function](first_worker/README.md#run-your-own-function). Keep the receipt and check the same batch after FastAPI restarts.

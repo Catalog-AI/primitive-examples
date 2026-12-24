@@ -144,20 +144,44 @@ If your app has a local [DuckDB file open for writing](https://duckdb.org/docs/2
 keep the query in that process. Give the worker the approved amounts in a
 separate SQLite queue. It never opens the warehouse.
 
-[Generate `report_jobs/`](#add-a-worker-to-an-existing-fastapi-app) with the
-0.0.4 wheel above. Stop after generation. Save [duckdb_report.py](duckdb_report.py)
-beside `report_jobs/`. You only need the generated folder and DuckDB.
-Run this synthetic test there with CPython 3.14 and uv (may download DuckDB).
-If DuckDB 2.0.1 is installed, use `python3 -EB duckdb_report.py` instead.
+Try it without a checkout, an account or a FastAPI install. Use CPython 3.14
+with SQLite, Bash or Zsh and `shasum`. Review the [worker source](https://github.com/primitivesystemsdev/examples/tree/7a792edfdb6cb46215153c2c6254fbc4ffa602a6/python)
+and [report](https://github.com/primitivesystemsdev/examples/blob/b357a595060e884f4aee8b1eb41d36cd91db6b48/python/first_worker/duckdb_report.py). Save both downloads in a new private folder.
+
+- [The 0.0.4 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-7a792edf/primitive_fastapi_forecast_demo-0.0.4-py3-none-any.whl)
+- [The raw script](https://raw.githubusercontent.com/primitivesystemsdev/examples/b357a595060e884f4aee8b1eb41d36cd91db6b48/python/first_worker/duckdb_report.py) as `duckdb_report.py`
+
+From that folder, verify both files and generate `report_jobs/` once.
+Stop on any error. The generator refuses an existing folder.
 
 ```sh
-uv run --isolated --no-project --with duckdb==2.0.1 python -EB duckdb_report.py
+wheel=primitive_fastapi_forecast_demo-0.0.4-py3-none-any.whl
+printf '%s  %s\n' \
+  'e206f96f260eebabd980bd18f210cf0a29a7c01328be5a2234241b1a58fc210f' "$wheel" \
+  'c56b922d17af6a7088fc26a722157a828548e808d10484dc7aa2c2bca29b0581' duckdb_report.py |
+  shasum -a 256 -c - &&
+  env -u PYTHONHOME PYTHONPATH="./$wheel" python3 -BPS -c 'from first_worker.scaffold import main; main()' report_jobs --app-jobs
 ```
+
+Run the synthetic report with uv (may download DuckDB), or use
+`python3 -EB duckdb_report.py` if DuckDB 2.0.1 is already installed.
+
+```sh
+uv run --isolated --no-project --python 3.14 --with duckdb==2.0.1 python -EB duckdb_report.py
+```
+
+To rerun it elsewhere, move `duckdb_report.py` and `report_jobs/` together.
+You can leave the wheel behind.
 
 First, 50 and 75 cents cover the payment. Expect `minimumInvoices` of 2. A new
 125-cent invoice covers it alone. Expect `Stale after refresh`. The app
 withholds the old count and rejects the old approval. The test deletes both
 temporary databases.
+
+Keep the original SQLite queue across restarts. Give independent apps
+separate queues. Two warehouses can match the same receipt if they share
+a queue and reuse the same owner ID, request ID, calculation revision and
+ordered amounts. The receipt doesn't identify the warehouse or customer.
 
 In an app, use your signed-in owner and a saved approval for the exact request
 ID, calculation revision and ordered inputs. Run the worker separately. On
