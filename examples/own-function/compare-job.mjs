@@ -1,5 +1,5 @@
-// Optional next step after worker.test.mjs. Use Node 24.20 or later on the 24.x
-// line, with @primitivesystemsdev/sdk@0.2.1 already installed for this directory.
+// Optional next step after worker.test.mjs. Use Node 24.24 or later on the 24.x
+// line, with @primitivesystemsdev/sdk@0.2.2 already installed for this directory.
 //
 //   node --test compare-job.mjs
 //

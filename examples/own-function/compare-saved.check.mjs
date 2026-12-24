@@ -1,4 +1,4 @@
-// Optional, after installing @primitivesystemsdev/sdk@0.2.1 in this directory.
+// Optional, after installing @primitivesystemsdev/sdk@0.2.2 in this directory.
 // Run with node --test compare-saved.check.mjs
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
