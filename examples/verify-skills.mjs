@@ -19,9 +19,9 @@ const [mode, project, ...targets] = args;
 const githubRef = "1c8d8c0fa3f0806a2dc78775eea4d6eb149e726a";
 const implementation = "first-node-csv-worker";
 // Raw source copies have no GitHub CLI metadata or release commit.
-const workerSource = "044ea3981b584ec37a611ce73ef8e01fb7750d9d27af52e7947ac91b3431fa2d";
+const workerSource = "8f1414d163d023e75079d2061c55ddd91365e931925df8335d42ef2cc0836e28";
 const django = "first-django-worker";
-const djangoSource = "681cb72a94ee56e4aabd0ce044442d7a415541ab974c72f5b7e298af470901d1";
+const djangoSource = "b9776b1ca1ee56001f735e1cbc17594e189b82dbfdf303b63bdb3611c8623630";
 const previousRef = "8f6e0a1c22a05813a5874589dac04fca12fd3eb0";
 const previousWorker = implementation + "@" + previousRef;
 const releaseWorkerRef = "264ef394656c39d15d70ad373f37b7743a7a31be";
@@ -46,7 +46,7 @@ const taggedWorker = implementation + "@skills-v1.11.0";
 const previousWorkerTag = implementation + "@skills-v1.10.0";
 const legacyTag = implementation + "@skills-v1.0.1";
 const forecast = "first-fastapi-worker";
-const forecastSource = "3cbc51b9d2defdf58a67a391b5e042f9750433160dd09cbbdc3420c93e032208";
+const forecastSource = "482a71d61ffbcead70e4b6a58d190158e299303aab7772a97b566fac83a9f0c0";
 const previousForecastRef = "50db53f8d287480c61f5c3dd571ea19a34c8548e";
 const releaseForecastRef = "fd1b56840aad172ef34a35e027b53aaaa49294f1";
 const waitForecastRef = "6a5f6e8ae0cab8fb157c0d2899f8afd0b7b78ff3";
@@ -63,48 +63,56 @@ const guides115 = "e468c1d48883b3864a82cbc10b29fec8a86ce637";
 const githubCopies = new Map([
   [django + "@" + guides115, {
     ref: guides115,
+    fixture: "1.15.0",
     source: "681cb72a94ee56e4aabd0ce044442d7a415541ab974c72f5b7e298af470901d1",
     installed: "bbdc99245f8e367c429f93190808662e2f56fbdd7dee5e5a6681348c5d1f751b",
     size: 6490,
   }],
   [django + "@skills-v1.15.0", {
     ref: "refs/tags/skills-v1.15.0",
+    fixture: "1.15.0",
     source: "681cb72a94ee56e4aabd0ce044442d7a415541ab974c72f5b7e298af470901d1",
     installed: "7e2059c0d186670806c275520a28b7df6e916e099eacf905cfc268a98c96afe0",
     size: 6414,
   }],
   [forecast + "@" + guides115, {
     ref: guides115,
+    fixture: "1.15.0",
     source: "3cbc51b9d2defdf58a67a391b5e042f9750433160dd09cbbdc3420c93e032208",
     installed: "ea4a41128b1270ad113450c9527c5a320a40bd47788e530a7c50cd10202ac3c6",
     size: 18236,
   }],
   [forecast + "@skills-v1.15.0", {
     ref: "refs/tags/skills-v1.15.0",
+    fixture: "1.15.0",
     source: "3cbc51b9d2defdf58a67a391b5e042f9750433160dd09cbbdc3420c93e032208",
     installed: "63c34b5efd6f58ca6088d9efc1fd28b2578f68796a9689934dc914f378e6ef86",
     size: 18160,
   }],
   [implementation + "@" + guides115, {
     ref: guides115,
+    fixture: "1.15.0",
     source: "044ea3981b584ec37a611ce73ef8e01fb7750d9d27af52e7947ac91b3431fa2d",
     installed: "8612571f84e48a789802c5e1f20500cb284758e005ea73d513a872b41f6c3587",
     size: 24817,
   }],
   [implementation + "@skills-v1.15.0", {
     ref: "refs/tags/skills-v1.15.0",
+    fixture: "1.15.0",
     source: "044ea3981b584ec37a611ce73ef8e01fb7750d9d27af52e7947ac91b3431fa2d",
     installed: "327cfbec8d907a8e7588bda4022b505acaf244330aa187108e1fac0c246147a8",
     size: 24741,
   }],
   [forecast + "@" + guides114, {
     ref: guides114,
+    fixture: "1.15.0",
     source: "3cbc51b9d2defdf58a67a391b5e042f9750433160dd09cbbdc3420c93e032208",
     installed: "61a9ffb9bc4d53782eef71be45fceaea633a08f70737349b4c51332a6bc4e3ee",
     size: 18236,
   }],
   [forecast + "@skills-v1.14.0", {
     ref: "refs/tags/skills-v1.14.0",
+    fixture: "1.15.0",
     source: "3cbc51b9d2defdf58a67a391b5e042f9750433160dd09cbbdc3420c93e032208",
     installed: "75318bccfa2aef899a5944d75a7125ace13ca1da70fe0fd16576495c57742926",
     size: 18160,

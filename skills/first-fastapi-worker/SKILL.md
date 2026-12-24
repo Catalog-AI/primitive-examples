@@ -1,6 +1,6 @@
 ---
 name: first-fastapi-worker
-description: Choose inline work, BackgroundTasks or a restartable FastAPI worker. Start an editable app, queue an approved payment after commit, add a report router, test recovery in the Full Stack FastAPI Template or run one approved batch. Recover saved SQLite jobs after restart.
+description: Choose inline work, BackgroundTasks or a restartable FastAPI worker. Start an editable app, queue an approved payment after commit, add a report router, test recovery in the Full Stack FastAPI Template or run one approved batch. Recover a saved SQLite job after restart or reopen an invoice match in NiceGUI.
 ---
 
 # Finish a FastAPI calculation after the server stops
@@ -14,6 +14,7 @@ Keep quick work in the request. For a short callback you can afford to lose on r
 Choose one path before downloading anything.
 
 - **New app** — [edit a starter](#start-an-editable-app) and test a lost reply without opening a port.
+- **NiceGUI** — [reopen an invoice match](https://github.com/primitivesystemsdev/fastapi-background-worker/tree/e7f457261dff3d25f323044002b9c7bf89a3338c/nicegui_match) after the UI exits. The test uses NiceGUI 4.2.0, simulated sessions and two owners with the same payment key. Use the linked starter checkout. The wheel and Copier project omit the panel.
 - **Full Stack FastAPI Template** — [keep its sign-in and test two users](#use-the-full-stack-fastapi-template).
 - **Other authenticated app** — [mount a router](#add-a-worker-to-an-existing-fastapi-app) for different inputs on each request.
 - **Stored invoices** — [queue a batch after commit](#add-a-worker-to-an-existing-fastapi-app) from your existing handlers.

@@ -9,6 +9,22 @@ Django's `ImmediateBackend` runs tasks inline. Keep quick work there. For longer
 
 Try this example in development on one persistent private disk with one worker. Use synthetic inputs. Ask before any download, edit or code run outside the user's authorization. No migration is needed.
 
+## If the view still waits
+
+Check the task’s backend in `TASKS`. Inside the example’s transaction, `on_commit()` postpones the work until commit. With `ImmediateBackend`, the view still waits for the calculation. With the example queue, the callback saves a request and a separate worker finishes it later.
+
+To see the order, use CPython 3.12–3.14 with SQLite and Django 6.1.4. Start at the root of an examples checkout that includes [request_order.py](https://github.com/primitivesystemsdev/examples/blob/f415f17306d16ba444454a58d2aa19ae55582b37/python/django_invoice/request_order.py).
+
+```sh
+(cd python && python -B -m django_invoice.request_order)
+```
+
+The test sends four POSTs in process with temporary data. Look for `OK`. The smaller ZIP below omits this command.
+
+Rollback discards the callback. When the test drops the response to a committed request, a fresh process reads `march-close READY`. After the worker exits, another reads `march-close SUCCESSFUL`. In your app, recover the original ID and approved input before considering a retry.
+
+For an existing payment model, start with the [billing example](https://github.com/primitivesystemsdev/examples/blob/f415f17306d16ba444454a58d2aa19ae55582b37/python/django_invoice/request.md#record-the-result-in-your-own-app). Adapt its review relation, result field and permission checks. Keep payment details out of task arguments and logs. The web and queue commits are separate, so a crash between them can leave a row without a receipt.
+
 ## Run the smoke test
 
 Use a POSIX shell and a CPython 3.12–3.14 virtual environment with SQLite and Django 6.1.4. Only the download needs curl. Review the [source](https://github.com/primitivesystemsdev/examples/tree/661958511c56ba8c130fb2d0473ac2b590b7c93b/python/django_invoice). Already have the ZIP? Set `zip_file` and skip the download. In a new shell, reactivate the environment and restore the printed paths.

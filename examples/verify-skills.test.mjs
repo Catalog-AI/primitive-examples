@@ -17,7 +17,7 @@ const ref113 = "a4062eed725394187d71ed4c7b79816a1f7a12ce";
 const guide113 = name => new URL("./fixtures/" + name + "-1.13.0.txt", import.meta.url);
 const ref114 = "9151a0cc2e337bb39be06ed833c7dce0af6264a2";
 const ref115 = "e468c1d48883b3864a82cbc10b29fec8a86ce637";
-const guide115 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const guide115 = name => new URL("./fixtures/" + name + "-1.15.0.txt", import.meta.url);
 const guide114 = name => name === "first-node-csv-worker"
   ? new URL("./fixtures/" + name + "-1.14.0.txt", import.meta.url)
   : guide115(name);
@@ -148,6 +148,8 @@ test("verify the current worker source separately from older pinned installs", t
   cpSync(guide113("first-node-csv-worker"), file);
   assert.notEqual(run().status, 0);
   cpSync(guide114("first-node-csv-worker"), file);
+  assert.notEqual(run().status, 0);
+  cpSync(guide115("first-node-csv-worker"), file);
   assert.notEqual(run().status, 0);
 });
 
