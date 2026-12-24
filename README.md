@@ -11,10 +11,12 @@ Save a job, close the terminal and read the result after a separate worker finis
 
 [See a worker crash after it saves a CSV](https://primitivesystemsdev.github.io/examples/retry/). Try both retries in your browser and count the saved records. No install or account needed.
 
-Start in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. This downloads [first-worker 0.19.2](examples/first-worker-package/README.md) and creates an [editable invoice example](docs/first-worker.md#start-without-a-function). [Coding agents should ask first](AGENTS.md).
+**Already saved an invoice?** Keep the original folder. [Check the CLI request](docs/first-worker.md#did-my-request-save) or [recover the HTTP reply](docs/first-worker.md#recover-a-lost-http-reply). Setup in a new folder creates a different queue.
+
+For a new trial, start in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. This downloads [first-worker 0.19.3](examples/first-worker-package/README.md) and creates an [editable invoice example](docs/first-worker.md#start-without-a-function). [Coding agents should ask first](AGENTS.md).
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.2 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.3 --init --example &&
 pwd -P
 ```
 
@@ -100,6 +102,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Goal | Start here |
 | --- | --- |
 | Will a saved report still match if I move it to an SDK job? | [Compare one completed request locally](examples/own-function/README.md#would-the-sdk-job-return-the-same-result-for-a-saved-request) without submitting a job or changing the queue. |
+| Finish a CSV export in Replit after closing Shell | [Save a request and pick it up in a new Shell or a manual workflow](docs/mcp-clients.md#replit-agent) |
 | Build a Node.js worker without a framework | [Create a SQLite export worker from the terminal](docs/first-worker.md#keep-a-worker-you-can-edit) · [Inspect the code](examples/first-export/worker.mjs) |
 | Will an accepted job finish without a client retry? | [Test pickup in a fresh process before submitting again](docs/first-worker.md#will-the-job-finish-if-the-customer-never-retries) |
 | Queue a TypeScript function from Pi and run it after exit | [Load two commands from a pinned Git commit](examples/pi-first-export/README.md#use-the-pinned-git-extension) or [use the local checkout](examples/pi-first-export/README.md#try-it-in-an-empty-project) |
