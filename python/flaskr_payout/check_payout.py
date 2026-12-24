@@ -3,7 +3,7 @@
 import subprocess
 import sys
 
-from report_jobs.jobs import Jobs
+from flaskr.report_jobs.jobs import Jobs
 
 
 def test_payout(app, client, runner, tmp_path):
@@ -30,7 +30,7 @@ def test_payout(app, client, runner, tmp_path):
     assert read_as(2).status_code == 404
 
     subprocess.run(
-        [sys.executable, "-EBS", "-m", "report_jobs", "work", str(queue)],
+        [sys.executable, "-EB", "-m", "flaskr.report_jobs", "work", str(queue)],
         check=True,
     )
     assert read_as(1).get_json() == {
