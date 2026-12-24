@@ -11,7 +11,7 @@ Review the [connection and data policy](documentation-privacy.md) first. Use syn
 If a worker saves a CSV and stops before it can reply, will a retry save a second copy? Try both cases with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. npm downloads the [worker package](../examples/first-worker-package/README.md) on first use. The exercise uses synthetic data and temporary SQLite files. It needs no account or project key.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.15.1 --json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.16.0 --json
 ```
 
 Compare `records` in the two JSON cases. Reusing the request ID saves one record. Changing it saves two, even though `csvsEqual` is true. Both cases report `"exits":[42,0]` because the first attempt stops on purpose. To keep a queue and inspect it after restart, [create an editable worker](first-worker.md#keep-a-worker-you-can-edit).

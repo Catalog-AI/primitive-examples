@@ -9,10 +9,10 @@ Save a job, close the terminal and read the result after a separate worker finis
 
 ## Run your first background job
 
-Start in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. This downloads [first-worker 0.15.1](examples/first-worker-package/README.md) and creates an [editable invoice example](docs/first-worker.md#start-without-a-function). [Coding agents should ask first](AGENTS.md).
+Start in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. This downloads [first-worker 0.16.0](examples/first-worker-package/README.md) and creates an [editable invoice example](docs/first-worker.md#start-without-a-function). [Coding agents should ask first](AGENTS.md).
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.15.1 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.16.0 --init --example &&
 cd invoice-worker &&
 pwd
 ```
@@ -188,6 +188,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Save a CPU-intensive Node.js calculation to Postgres | [Reject an outdated forecast and let only one of two retries write](docs/inventory.md#save-a-background-job-result-to-postgres) |
 | What if my NestJS cron job loses the reply? | [Hand off a packing forecast between two schedulers without an automatic retry](examples/nest-schedule/README.md) |
 | What if my worker missed both 1 a.m. hours? | [Recover two hourly reports with Croner and a local TypeScript worker](examples/hourly-reports/README.md) |
+| Will a hosted run fit my budget? | [Check the credit reservation against a limit before uploading the job](docs/first-worker.md#check-the-cost-before-uploading-a-job) |
 | Recover missed daily reports after a cron outage | [Replay three dated forecasts, lose a reply and check the complete CSV](docs/daily-inventory.md) · [Handle duplicate Vercel Cron requests](docs/daily-inventory.md#how-do-i-call-this-from-vercel-cron) |
 | Check a long-running report from GitHub Actions | [Preview an inventory CSV offline, hand off the run ID and verify the result in a later job](examples/inventory-action/README.md) |
 | Run a Monte Carlo inventory simulation | [Check 100,000 synthetic months and estimate a longer run](docs/inventory.md) |
