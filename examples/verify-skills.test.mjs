@@ -14,7 +14,7 @@ const pinnedNode = new URL("./fixtures/first-node-csv-worker-1.10.0.txt", import
 const ref112 = "9e70ede4eef3ab1567b36ca0240359aa7f45ee0a";
 const guide112 = name => new URL("./fixtures/" + name + "-1.12.0.txt", import.meta.url);
 const ref113 = "a4062eed725394187d71ed4c7b79816a1f7a12ce";
-const guide113 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const guide113 = name => new URL("./fixtures/" + name + "-1.13.0.txt", import.meta.url);
 function check(t, ...clients) {
   // Match the subprocess cwd even when macOS points TMPDIR through /var.
   const project = realpathSync(mkdtempSync(join(tmpdir(), "skill-copies-")));
@@ -138,6 +138,8 @@ test("verify the current worker source separately from older pinned installs", t
   cpSync(releasedNode, file);
   assert.notEqual(run().status, 0);
   cpSync(guide112("first-node-csv-worker"), file);
+  assert.notEqual(run().status, 0);
+  cpSync(guide113("first-node-csv-worker"), file);
   assert.notEqual(run().status, 0);
 });
 
@@ -463,6 +465,8 @@ test("check the FastAPI router source separately from installed GitHub copies", 
   cpSync(releasedCalculation, file);
   assert.notEqual(run().status, 0);
   cpSync(guide112("first-fastapi-worker"), file);
+  assert.notEqual(run().status, 0);
+  cpSync(guide113("first-fastapi-worker"), file);
   assert.notEqual(run().status, 0);
 });
 
