@@ -70,7 +70,9 @@ node "$bring/check-preview.mjs" "$stage" "$scratch/validate.json" "$scratch/prev
 
 Both CLI commands build offline. The last command compares the bundle size and hashes between the two previews. It also checks the bytes of `jobs/measure.ts`, `jobs/measure.json` and `jobs/calculation.ts` against the saved comparison. A match tells you the local builds agree. Ignore both plan IDs. Nothing was uploaded, and this check says nothing about the target account or cost.
 
-The trial allows 30 seconds and one attempt. Local replay allows 256 KiB each way. Before deploying, check that the JSON request including its `input` wrapper fits in 256 KiB and the inline JSON answer in 64 KiB. Count UTF-8 bytes after serialization. Staging checks the size recorded on the receipt. If the worker omits it, use a current worker for a fresh sample in a separate app.
+The trial allows 30 seconds and one attempt. Local replay allows 256 KiB each way. Staging counts the UTF-8 bytes in the serialized JSON request, including its `input` wrapper. A sample can fit locally and exceed the hosted limit of 256 KiB. In that case, run a smaller sample with a new ID.
+
+The inline JSON result must fit in 64 KiB. Staging checks the size recorded on the receipt. If the worker omits it, use a current worker for a fresh sample in a separate app.
 
 Supply 1–16 required fields. Use ASCII field names starting with a letter and up to 39 more letters, digits or underscores. Use booleans, strings of 1–100 UTF-16 code units (`value.length` in JavaScript) or numbers from −1 billion to 1 billion.
 

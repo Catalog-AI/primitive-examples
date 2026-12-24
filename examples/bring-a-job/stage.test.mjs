@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { hash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -152,6 +153,44 @@ test("check the hosted JSON result size before staging a completed local request
     if (suffix) assert.match(f.make(false), /exceeds the hosted 64 KiB limit/);
     else f.make();
     assert.equal(existsSync(f.stage), !suffix);
+  }
+});
+
+test("check the serialized hosted request size before confirming or staging", t => {
+  const code = "export function buildReport({ parcels }: { parcels: unknown[] }) { return parcels.length; }";
+  const size = value => Buffer.byteLength(JSON.stringify({ input: value }));
+  const parcels = Array.from({ length: 1000 }, () => ({ label: "x".repeat(100), note: "x".repeat(100), code: "x" }));
+  let left = 262144 - size({ parcels });
+  for (const parcel of parcels) {
+    const added = Math.min(left, 99);
+    parcel.code += "x".repeat(added);
+    left -= added;
+  }
+  const exact = JSON.stringify({ parcels });
+  for (const [input, bytes] of [
+    [exact, 262144],
+    [exact + " ".repeat(6), 262144], // Fits only after the whitespace is removed.
+    [exact.replace('"code":"x"', '"code":"xx"'), 262145],
+    [exact.replace("x", "é"), 262145], // Same character count, one more UTF-8 byte.
+  ]) {
+    assert.equal(size(JSON.parse(input)), bytes);
+    const f = fixture(t, { code, input });
+    const reject = () => {
+      const error = f.make(false);
+      assert.match(error, /request wrapper exceed the hosted 256 KiB limit/);
+      assert.doesNotMatch(error, /xx|é|parcels/);
+      assert(!existsSync(f.stage));
+    };
+    if (bytes > 262144) reject(); // The size check comes before the completed request check.
+    f.finish();
+    if (bytes > 262144) {
+      reject();
+      continue;
+    }
+    f.make();
+    const comparison = JSON.parse(readFileSync(join(f.stage, "comparison.json")));
+    assert.equal(comparison.inputSha256, hash("sha256", input));
+    assert.equal(JSON.parse(f.replay()).matchesSavedResult, true);
   }
 });
 
