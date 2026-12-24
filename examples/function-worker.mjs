@@ -334,7 +334,7 @@ async function run(args) {
   const withId = next || pending ? args.length === 3 && args[1] === (next ? "--id" : "--after") :
     args.length === 2 && (request || confirm || action === "status" || action === "result");
   if (!withoutId && !(withId && safeId.test(id))) {
-    throw new Problem("Use check-module (imports your code), preview < sample.json (runs your code), work-next [--id ID], pending [--after ID], summary, request ID < sample.json, confirm ID < sample.json (read-only match check), status ID, result ID or serve [--timeout-ms N].");
+    throw new Problem("Use check-module (imports your code), preview < sample.json (runs your code), work-next [--id ID [--timeout-ms N]], pending [--after ID], summary, request ID < sample.json, confirm ID < sample.json (read-only match check), status ID, result ID or serve [--timeout-ms N].");
   }
   let config;
   try {
@@ -446,6 +446,33 @@ async function run(args) {
   }
 }
 
+// The supervisor runs only the selected job. Check the database before
+// starting a child, then compare the child's reply with a fresh read.
+async function runWithLimit(args) {
+  const [, option, id, limit, ms] = args;
+  if (args.length !== 5 || option !== "--id" || !safeId.test(id) ||
+      limit !== "--timeout-ms" || !/^[1-9]\d{0,6}$/.test(ms) || Number(ms) > 3_600_000 ||
+      !["darwin", "linux"].includes(process.platform)) {
+    throw new Problem("Use work-next --id ID --timeout-ms 1-3600000 on macOS or Linux.");
+  }
+
+  const current = await run(["status", id]);
+  if (current.status === "succeeded") return current;
+  const { runSelected } = await import("./_serve.mjs");
+  const reply = await runSelected(id, Number(ms));
+  if (reply.outcome !== "succeeded") {
+    const reason = reply.outcome === "timeout"
+      ? "The selected job reached its time limit."
+      : "Could not confirm the selected job.";
+    throw new Problem(reason + " A result might already be saved. Check status for the same ID before retrying.");
+  }
+  const saved = await run(["status", id]);
+  if (!isDeepStrictEqual(saved, reply.receipt)) {
+    throw new Problem("The receipt differs from the saved status. Stop and check the original request.");
+  }
+  return saved;
+}
+
 if (import.meta.main) {
   try {
     const runtimeError = workerRuntimeError();
@@ -456,6 +483,8 @@ if (import.meta.main) {
         ? "Use preview < sample.json without other arguments."
         : "Use check-module without other arguments.");
       await preview(args[0]);
+    } else if (args[0] === "work-next" && args.includes("--timeout-ms")) {
+      console.log(JSON.stringify(await runWithLimit(args)));
     } else if (args[0] === "serve") {
       // The loop starts this file again with work-next, one child at a time.
       const { serveInstalled } = await import("./_serve.mjs");

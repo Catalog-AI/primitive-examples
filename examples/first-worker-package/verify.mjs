@@ -150,7 +150,9 @@ try {
   assert.deepEqual(invoke(`requestJob("sum-2", Buffer.from('{"a":1,"b":4}'))`), { ok: true, receipt: pending });
   assert.deepEqual(JSON.parse(run(process.execPath, job, "pending", "--after", "sum-1")), { ids: ["sum-2"], more: false });
   assert.deepEqual(summary(dir, job), { pending: 1, completed: 1 });
-  assert.deepEqual(JSON.parse(run(process.execPath, job, "work-next")), { ...done, id: "sum-2" });
+  const selected = [job, "work-next", "--id", "sum-2", "--timeout-ms", "5000"];
+  assert.deepEqual(JSON.parse(run(process.execPath, ...selected)), { ...done, id: "sum-2" });
+  assert.deepEqual(JSON.parse(run(process.execPath, ...selected)), { ...done, id: "sum-2" });
   // A source edit must leave old receipts readable without accepting new work.
   writeFileSync(join(dir, "report.mjs"), "export function sum({ a, b }) { return a + b + 1; }");
   assert.deepEqual(request(), done);
