@@ -4,7 +4,7 @@ Save a job, close the terminal and read the result after a separate worker finis
 
 - **App and worker on one machine with persistent disk?** Try the local SQLite worker below. No account required.
 - **Using FastAPI?** [Start with a working app](https://github.com/primitivesystemsdev/fastapi-background-worker), [add a worker to your app](python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app) or [keep the Full Stack FastAPI Template’s sign-in](python/first_worker/full-stack-fastapi.md).
-- **Serverless app?** [Try a stock forecast](examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app) or [compare your own TypeScript calculation with a saved result](docs/first-worker.md#take-the-finished-calculation-to-a-serverless-app) before deploying. A [hosted job](https://primitivesystems.dev/) runs after the request ends with no outbound network access.
+- **Serverless app?** [Try a stock forecast](examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app) or [compare your own TypeScript calculation with a saved result](docs/first-worker.md#take-the-finished-calculation-to-a-serverless-app) before deploying. In Next.js, [read the saved forecast after a restart](examples/bring-a-job/FORECAST.md). A [hosted job](https://primitivesystems.dev/) runs after the request ends with no outbound network access.
 - **Already have a worker?** Keep it if it meets your deadline. [Compare runtimes](docs/compare.md) if the job needs a database connection, external API or native binary.
 
 ## Run your first background job

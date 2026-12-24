@@ -84,13 +84,18 @@ An array field can hold 1–1,000 numbers or 1–1,000 flat records. For `{"parc
 
 ### Did the deployed calculation match?
 
+For a Next.js app, [save a forecast and check it after a restart](FORECAST.md).
+The route uses a shared database and returns the original counts only after a match.
+
 Use [the server helper](hosted.mjs) for one already reviewed, deployed synthetic trial with **unchanged** staged files, 30 seconds, one attempt and a non-null inline JSON answer. If you edited the job or limits, stop here. This comparison only covers the version you reviewed against the saved files.
+
+Use `buildId` or `sourceId` for an external reference. The SDK treats a nonempty top-level `artifactId` as a file to check, and this helper only compares inline results. For a saved file, [select the returned artifact](https://github.com/primitivesystemsdev/typescript-sdk#which-file-is-the-report).
 
 Try the [test](hosted.check.mjs) from a clean checkout on Node 24.24+ (24.x). Approve the npm download first. It uses the real worker and SDK with simulated HTTP. No account or credit is needed.
 
 ```sh
 (cd examples/bring-a-job &&
-  npm install --prefix . --workspaces=false --ignore-scripts --no-save --package-lock=false @primitivesystemsdev/sdk@0.2.2 &&
+  npm install --prefix . --workspaces=false --ignore-scripts --no-save --package-lock=false @primitivesystemsdev/sdk@0.2.3 &&
   node --test hosted.check.mjs)
 ```
 
@@ -107,4 +112,6 @@ const review = await trial.prepare({ comparison, preview, originalBytes, savedRe
 
 Use the deployed bundle digest and your approved credit limit in microdollars. Preparation saves a unique key and hashes without sending anything. Only after explicit spending approval for `review.reviewSha256`, call `await trial.submit(runKey, approvedSha256, originalBytes)` with the original bytes and a server key scoped to `read` and `run`. Version and price can change after preflight. This cannot enforce a spending cap or pin a version at submission.
 
-After a restart, recreate `trial` with the original identifiers and call `await trial.check(readKey, savedResult)` with read access. Check again later for `pending`. This helper commits an `unknown` state before sending. If it stays there, reconcile manually. Never submit again to recover a missing receipt. Only `matched` confirms the verified JSON value. Hosted object key order can differ.
+After a restart, recreate `trial` with the original identifiers and credit limit. Pass the saved local answer to `await trial.check(readKey, savedResult)` with read access. Check again later for `pending`. This helper commits an `unknown` state before sending. If it stays there, reconcile manually. Never submit again to recover a missing receipt. Only `matched` confirms the verified JSON value. Hosted object key order can differ.
+
+SDK 0.2.3 reads the run once. The helper checks the receipt, fetches evidence for that snapshot and checks the deadline again. For `unverified`, check the project, read access, saved result and expiry. Retry only the read. An expired result can no longer produce a match.
