@@ -1,5 +1,8 @@
 # Can my TypeScript job return the same invoice total?
 
+Already running a web app on Render? [Try the private service example](render/README.md)
+to keep the local queue on its own disk. Render charges for the service and disk.
+
 Building a Node API? [Generate the HTTP handler](../../docs/first-worker.md#start-without-a-function)
 and [check a lost save reply](../../docs/first-worker.md#recover-a-lost-http-reply)
 without installing the SDK. The steps below compare a completed CLI job with the SDK job.
