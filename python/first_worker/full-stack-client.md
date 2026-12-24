@@ -47,21 +47,26 @@ on a 403. The backend still checks the signed-in owner on every request.
 
 ## Stop and resume
 
-1. After approving the trial’s exact batch for one disposable user, set
-   `REPORT_APPROVED_OWNER` to that user’s UUID in the development API
-   environment. Start the API with the saved `REPORT_DB`. For the default
-   local API, run `VITE_API_URL=http://localhost:8000 bun run dev` from the
-   template root and sign in as that user.
-2. Click **Submit approved report** once for `march`. If the reply is lost,
-   use **Check receipt** only. Continue only on a verified pending receipt.
-3. Stop the API. From `backend/` run
+1. In `backend/`, start `uv run fastapi dev` with the saved `REPORT_DB`.
+   From the template root, run `VITE_API_URL=http://localhost:8000 bun run dev`
+   and sign in as the disposable user.
+2. Click **Check receipt**. If the report is pending, go to step 4. If you
+   see the result, stop. If you expected a receipt but cannot find it,
+   check the owner, queue and release. Never resubmit for recovery.
+3. Only for a first attempt on a fresh queue, use the user's `id` from
+   `GET /api/v1/users/me`. After approving that UUID and the exact batch,
+   set `REPORT_APPROVED_OWNER` to the UUID in the API environment. Restart
+   the API with the same `REPORT_DB`. Click **Check receipt**, then
+   **Submit approved report** once. If the reply is lost, return to step 2.
+   Continue only on a verified pending receipt.
+4. Stop the API. From `backend/` run
    `python3 -EBS -m report_jobs work "$REPORT_DB"` once with the original
    queue and release. This picks the oldest matching job.
-4. Restart the API with the same `REPORT_DB`. The accepted job needs no
+5. Restart the API with the same `REPORT_DB`. The accepted job needs no
    new grant. Reload the dashboard and click **Check receipt**. Expect
    two invoices. This GET checks the ID, calculation revision and input
    digest. A different user cannot read the first user’s report.
 
-Either button switches the component to checks only. Reloading enables
-submission again but sends no report request. If the receipt is missing or
-mismatched, check the owner, queue and release. Never resubmit for recovery.
+Loading the dashboard sends no report request. Submit stays disabled until
+a check finds no receipt (404 with `Cache-Control: no-store`). That response
+can also mean a different user or queue. It never grants approval.
