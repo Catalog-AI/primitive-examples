@@ -401,8 +401,9 @@ test("verify the FastAPI guide and its pinned GitHub metadata", (t) => {
   const editableTree = "f513b73173b37370de759fe22c846aeb89eff524";
   assert.ok(guide.includes(editableRef));
   const currentTree = "a6742a98676c8886ee70a7af8a922b01e50faa47";
-  const installed = render(file, rev, currentTree);
-  const tagged = render(file, tagRef, currentTree, false);
+  const released = new URL("./fixtures/first-fastapi-worker-534e444.txt", import.meta.url);
+  const installed = render(released, rev, currentTree);
+  const tagged = render(released, tagRef, currentTree, false);
   writeFileSync(file, render(file, editableRef, editableTree));
   assert.notEqual(run(name + "@" + editableRef).status, 0);
   for (const [fixture, pin, tree] of [

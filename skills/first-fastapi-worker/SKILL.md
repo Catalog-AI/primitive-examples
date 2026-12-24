@@ -1,6 +1,6 @@
 ---
 name: first-fastapi-worker
-description: Choose between inline work, BackgroundTasks and a separate worker for a Python calculation in a FastAPI app. Save an approved request in SQLite, finish it after the API stops or restarts, wait for the result without submitting twice and optionally save a PDF.
+description: Choose between inline work, BackgroundTasks and a separate worker for a Python calculation in a FastAPI app. Run your own pure Python function or a stock forecast after the API stops. Recover an approved job from SQLite without submitting twice. Optionally save the forecast as a PDF.
 ---
 
 # Finish a FastAPI calculation after the server stops
@@ -15,9 +15,28 @@ The sample worker is a Python process on the same machine as FastAPI.
 
 ## Run the sample
 
-For an existing request, [recover in the original project](#recover-without-a-second-request). For a new sample on macOS or Linux, use Python 3.11+ with SQLite, uv, `shasum` and Bash or Zsh.
+For an existing request, [recover in the original project](#recover-without-a-second-request). For a new one, choose [your own function](#run-your-own-function) if one batch returns named integer totals. Choose [the stock sample](#run-the-stock-forecast) for a forecast, PDF, standalone run or BackgroundTasks test.
 
-Confirm the developer wants to download the sample and install dependencies. Review the [source](https://github.com/primitivesystemsdev/examples/tree/db3a27deae01b0d5a84c44f75953ffe00c5deb88/python). Download [the wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-db3a27de/primitive_fastapi_forecast_demo-0.0.0-py3-none-any.whl) into a new private directory outside the app and any uv workspace. From there, check it against this trusted guide. Stop on failure. For a PDF, put `--with-pdf` before `my-worker`.
+On macOS or Linux use Python 3.11+, SQLite, uv, `shasum` and Bash or Zsh. Confirm permission to download, install dependencies and create a private project outside the app and any uv workspace. Stop if verification or setup fails.
+
+### Run your own function
+
+Review the [source](https://github.com/primitivesystemsdev/examples/tree/fd7519f4472d08dab4a202c5c0379cceda1b114b/python) and download the [calculation wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-fd7519f4/primitive_fastapi_forecast_demo-0.0.1-py3-none-any.whl) into a fresh directory.
+
+```sh
+wheel=primitive_fastapi_forecast_demo-0.0.1-py3-none-any.whl
+printf '%s  %s\n' 'ea6a5ef5d027f4a378414700f2dc27fd57f5f04f857e4c5c7fbed4de572c2592' "$wheel" |
+  shasum -a 256 -c - &&
+  env -u PYTHONPATH -u PYTHONHOME uvx --isolated --from "./$wheel" primitive-forecast-init my-worker --calculation
+```
+
+In the new `my-worker` project, read “Use a different calculation” in the README. Put one reviewed `INPUT` and a pure `calculate(batch)` in `first_worker/model.py`. Return a dictionary of 1–24 named integer totals. Keep `calculation.sqlite` private.
+
+With permission, follow the README’s API setup and handoff in that directory. Run the commands from `my-worker`. The `primitive-forecast` CLI runs the stock demo. Save the ready `/calculations/{revision}` path. Submit once, only after the developer approves that batch and function. Check the receipt before pickup. For installed packages use the README’s `.venv` command. Verify `succeeded` and the expected totals at the saved path after restart. Stop the API and skip the forecast steps.
+
+### Run the stock forecast
+
+Review the [source](https://github.com/primitivesystemsdev/examples/tree/db3a27deae01b0d5a84c44f75953ffe00c5deb88/python). Download [the wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-db3a27de/primitive_fastapi_forecast_demo-0.0.0-py3-none-any.whl) into a fresh directory. From there, check it against this trusted guide. For a PDF, put `--with-pdf` before `my-worker`.
 
 ```sh
 wheel=primitive_fastapi_forecast_demo-0.0.0-py3-none-any.whl
@@ -115,6 +134,8 @@ The first setup records the exact contents of `first_worker/local.py` and, if pr
 Older projects may have no saved calculation version. Use their original reviewed setup to finish pending work. If you cannot confirm it, leave the request pending. If Python reports a stale cache, restart in a clean copy of the same project without `__pycache__`. Keep the same private database.
 
 ## Change the calculation
+
+This test changes the stock forecast. For a different input or result, [run your own function](#run-your-own-function).
 
 Before starting the API in a new project, open `first_worker/local.py`. Use `-B` when trying a known input to avoid writing a Python cache between edits.
 

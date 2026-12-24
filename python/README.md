@@ -8,6 +8,8 @@ Use this pattern when a Python server calls an existing TypeScript calculation. 
 
 Checking the first export? [Compare delivery time with a deadline in Jupyter](#did-my-first-export-meet-its-deadline).
 
+Have a Python calculation that might outlive the request? [Start with one editable function](first_worker/README.md#run-your-own-function). Keep the receipt and check the same batch after FastAPI restarts.
+
 Already have a Python app? In the `python/` directory of this checkout, [run a forecast across process exits without an HTTP server](first_worker/PROJECT.md#run-the-worker-without-http). The caller and worker use only the standard library.
 
 Using Streamlit? [Show the finished FastAPI forecast](first_worker/README.md#give-a-dashboard-the-result-without-the-queue) after the API and worker have both stopped. The viewer only needs one JSON file.
