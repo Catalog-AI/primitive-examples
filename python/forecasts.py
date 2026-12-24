@@ -164,7 +164,9 @@ def _validated_output(value, units):
     return json.dumps(value, sort_keys=True)
 
 
-def refresh(db, api: Inventory, owner: int, revision: str) -> dict:
+def refresh(
+    db, api: Inventory, owner: int, revision: str, *, validate=_validated_output
+) -> dict:
     """One observation. Never replay a job to obtain a missing result."""
     row = _bound(db, api, owner, revision)
     if row["run"] and not row["terminal"]:
@@ -173,7 +175,7 @@ def refresh(db, api: Inventory, owner: int, revision: str) -> dict:
         if status in ("succeeded", "failed", "cancelled", "timed_out"):
             answer = None
             if status == "succeeded":
-                answer = _validated_output(info.get("output"), row["units"])
+                answer = validate(info.get("output"), row["units"])
             with _write(db):
                 saved = _bound(db, api, owner, revision)
                 require(saved["run"] == row["run"])

@@ -15,9 +15,11 @@ from pathlib import Path
 from forecasts import _bound, _validated_output, connect, current, refresh
 from inventory_api import Stopped, _identifier, require
 
-from . import local
+from . import CALCULATION, local
 
-DATABASE = Path("first-worker.sqlite")
+DATABASE = Path("calculation.sqlite" if CALCULATION else "first-worker.sqlite")
+PREFIX = "/calculations/" if CALCULATION else "/forecasts/"
+LABEL = "Calculation" if CALCULATION else "Forecast"
 HOST = "127.0.0.1"
 
 
@@ -27,6 +29,8 @@ def serve(*, background=False):
     from .app import create_app
 
     if not DATABASE.exists():
+        if CALCULATION and not Path(__file__).with_name("model.py").is_file():
+            raise SystemExit("Restore first_worker/model.py before starting the project.")
         local.init(DATABASE)
 
     # Anyone who can read the demo file has both grants. Rotate them on restart.
@@ -148,16 +152,20 @@ def work_approved(*, wait_for_approval=None):
         revision = session["revision"]
         # Use the same shop and receipt checks as GET. A background callback
         # might already have finished before the terminal worker starts.
-        forecast = refresh(db, job, 1, revision)
+        observe = CALCULATION.status if CALCULATION else refresh
+        forecast = observe(db, job, 1, revision)
         if wait_for_approval is not None and forecast["state"] == "ready":
             _wait_for_approval(db, revision, deadline)
-            forecast = refresh(db, job, 1, revision)
+            forecast = observe(db, job, 1, revision)
         if forecast["state"] == "pending":
-            local.work(DATABASE, revision)
-            forecast = refresh(db, job, 1, revision)
+            if CALCULATION:
+                CALCULATION.work(db, job, revision)
+            else:
+                local.work(DATABASE, revision)
+            forecast = observe(db, job, 1, revision)
         if forecast["state"] != "succeeded":
             raise SystemExit(
-                f"Forecast is {forecast['state']}. Check status before retrying."
+                f"{LABEL} is {forecast['state']}. Check status before retrying."
             )
         return forecast["result"]
 
@@ -167,7 +175,7 @@ def request(action):
         if action == "approve-local":
             local.check_calculation(db)
         session = db.execute("SELECT * FROM demo_session").fetchone()
-    path = "/forecasts/" + session["revision"]
+    path = PREFIX + session["revision"]
     headers = {"Authorization": "Bearer " + session["reader"]}
     method = "GET"
     if action == "approve-local":
@@ -196,7 +204,7 @@ def wait_for_result(seconds):
         ).fetchone()
     if session is None:
         raise SystemExit("Run 'serve' in this directory first.")
-    path = "/forecasts/" + session["revision"]
+    path = PREFIX + session["revision"]
     headers = {"Authorization": "Bearer " + session["reader"]}
     while (left := deadline - time.monotonic()) > 0:
         try:
@@ -218,12 +226,16 @@ def wait_for_result(seconds):
             if len(body) > 4096:
                 raise ValueError
             forecast = json.loads(body)
-            stock = forecast["stock"]
-            if type(stock) is not int or stock != session["units"]:
-                raise ValueError
+            if CALCULATION:
+                require(forecast["revision"] == session["revision"])
+            else:
+                stock = forecast["stock"]
+                if type(stock) is not int or stock != session["units"]:
+                    raise ValueError
             state = forecast["state"]
             if state == "succeeded":
-                print(_validated_output(forecast["result"], forecast["stock"]))
+                validate = CALCULATION.validate if CALCULATION else _validated_output
+                print(validate(forecast["result"], session["units"]))
                 return
             if state == "pending":
                 # A pending reply without a whole-second delay is not usable.
@@ -236,7 +248,7 @@ def wait_for_result(seconds):
         if state != "pending":
             known = ("ready", "unconfirmed", "failed", "cancelled", "timed_out")
             label = state if state in known else "in an unknown state"
-            raise SystemExit(f"Forecast is {label}. This command submitted nothing.")
+            raise SystemExit(f"{LABEL} is {label}. This command submitted nothing.")
         if delay >= deadline - time.monotonic():
             break
         print(f"pending, next check in {delay}s", file=sys.stderr, flush=True)
@@ -288,6 +300,8 @@ def main():
     action = args.action
     if args.recover and (action != "receipt" or len(args.recover) != 1):
         parser.error("use receipt --recover with one revision")
+    if args.background_tasks and CALCULATION:
+        parser.error("Use a separate worker for a custom calculation.")
     if args.background_tasks and action != "serve":
         parser.error("--background-tasks requires serve")
     if args.wait is not None and (action != "status" or not 1 <= args.wait <= 3600):
@@ -321,7 +335,17 @@ def main():
             raise SystemExit(130) from None
         except local.CalculationChanged as error:
             raise SystemExit(str(error)) from None
-        except (sqlite3.Error, Stopped):
+        except (sqlite3.Error, Stopped) as error:
+            if CALCULATION and isinstance(error.__cause__, ImportError):
+                raise SystemExit(
+                    "Could not import the calculation or a dependency. Check the original "
+                    "model and receipt. For installed packages, use the reviewed environment "
+                    "with .venv/bin/python -EB -m first_worker work."
+                ) from None
+            if CALCULATION:
+                raise SystemExit(
+                    "No verified result. Check the receipt, model and named integer totals."
+                ) from None
             raise SystemExit("Check the local database and current forecast.") from None
         finally:
             if args.wait_for_approval:
