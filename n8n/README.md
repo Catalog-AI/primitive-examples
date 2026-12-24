@@ -1,10 +1,47 @@
 # Primitive jobs in self-hosted n8n
 
+For a first worker, run a stock forecast on your machine and use n8n’s built-in nodes to make a CSV. If you already deploy jobs to Primitive, [install the private node](#build-and-test-without-a-key) to read a saved receipt.
+
+## Turn a local stock forecast into a CSV
+
+How often would 350 units run out compared with 400? Try both with the same 10,000 simulated months. You don’t need an API key or a community node. The queue stays local. The workflow contains the completion status and three counts, which n8n can retain in execution history.
+
+On GitHub, choose **Download raw file** for [local-inventory.mjs](local-inventory.mjs) and [inventory-summary.json](inventory-summary.json). Save both originals in an empty private folder. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. In that folder, create the worker.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.2 --init --forecast
+```
+
+Stop if setup fails. Review the helper, template and the generated `forecast-worker/` files, especially `forecast.ts`, `sample.json` and `first-job/job.json`. Run the 350-unit forecast on one private disk.
+
+```sh
+node forecast-worker/first-job/worker.mjs request stock-1 < forecast-worker/sample.json &&
+node forecast-worker/first-job/worker.mjs work-next --id stock-1 &&
+node local-inventory.mjs stock-1 --init < forecast-worker/sample.json
+```
+
+The helper checks the saved request against the original input bytes and job definition. It creates **inventory-local.json** beside the helper, with five built-in nodes and a manual trigger.
+
+In a blank n8n workflow, select [Import JSON](https://docs.n8n.io/build/manage-workflows/export-and-import) or **Import from File** and choose **inventory-local.json**. Click **Execute workflow**, open **Download inventory CSV** and download `data` under **Binary**. Expect a row marked `local` with 623 stockouts (6.23%) and 9,774 missing units.
+
+Try 400 units with the same simulated demand. Keep the first input unchanged.
+
+```sh
+(set -C; printf '%s\n' '{"seed":2026,"stock":400,"trials":10000}' > stock-2.json) &&
+node forecast-worker/first-job/worker.mjs request stock-2 < stock-2.json &&
+node forecast-worker/first-job/worker.mjs work-next --id stock-2 &&
+node local-inventory.mjs stock-2 < stock-2.json
+```
+
+After a successful check, open **Paste local forecast**. Replace the entire JSON with the helper’s last line (the one containing `output`). Run again for 17 stockouts (0.17%) and 130 missing units. The workflow keeps the previous forecast until you replace it. If the check fails, stop before exporting a stale row.
+
+To resume after a lost reply, rerun just the helper with the same ID and original bytes. It never submits work. It stops on pending, unknown or mismatched requests. Use `--init` only to create the import file once.
+
+## Build and test without a key
+
 Start a deployed JavaScript or TypeScript calculation and keep its receipt. A later execution of the same workflow can fetch the result without starting the job again.
 
 This is a private node example for self-hosted n8n. It has no runtime dependencies beyond the host's `n8n-workflow` package. It has not been submitted for n8n Cloud verification.
-
-## Build and test without a key
 
 From this directory, use Node 24.20 or later on the 24.x line and npm. The install downloads development tools. The build, tests and packaging work offline.
 

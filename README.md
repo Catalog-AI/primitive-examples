@@ -156,7 +156,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Resume a LangGraph.js tool after losing the reply | [Approve a report, recover the pending request and check it from a fresh graph](examples/own-function/langgraph/README.md) |
 | Add a long-running tool to Vercel AI SDK 7 | [Approve a simulation and recover its status across chat sessions](ai-sdk-worker/README.md) |
 | Did a retried worker write twice? | [Import a Node-RED flow to test a lost reply and missing write records](node-red/README.md) |
-| Can n8n check a background job after the workflow stops? | [Save a receipt and read it from the same self-hosted workflow](n8n/README.md) |
+| Can I get a CSV from a local worker in n8n? | [Compare two stock forecasts using only built-in nodes](n8n/README.md#turn-a-local-stock-forecast-into-a-csv) · [Read a deployed job with the private node](n8n/README.md#build-and-test-without-a-key) |
 | Check an existing background job in a Dify workflow | [Branch on the run status and opt in to JSON results](dify/README.md) |
 | Check a saved run from a later Langflow conversation | [Load two self-hosted components and try a receipt offline](examples/langflow/README.md) |
 | Why does Postgres stay awake when my BullMQ queue is idle? | [Measure idle queries, scheduled starts and abandoned job recovery](examples/bullmq-postgres-idle/README.md) |
