@@ -183,6 +183,40 @@ test("the invoice route test uses fresh state and leaves the original queue inta
   assert.deepEqual(readFileSync(db), before);
 });
 
+test("following the printed revision command keeps a separate queue in state/", (t) => {
+  const root = tempApp(t);
+  const setup = install(root, "--example", flag);
+  const app = join(root, "invoice-worker");
+  prepare(app);
+  ok(work(app, "first-job", "request", "old"));
+  ok(work(app, "first-job", "work-next", "--id", "old"));
+  appendFileSync(join(app, "report.mts"), "\n// Revised entry.\n");
+
+  const changed = work(app, "first-job", "request", "new");
+  assert.equal(changed.status, 1);
+  assert.match(changed.stderr, /--name LABEL --separate-state/);
+
+  // Follow the command as printed. A missing flag silently allows a flat save.
+  const args = setup.match(/installer here with (.*)\.$/m)[1].split(" ");
+  ok(node(app, [command, ...args]));
+  const occupied = node(app, [command, ...args]);
+  assert.equal(occupied.status, 1);
+  assert.match(occupied.stderr, /original queue.*--name LABEL --separate-state/);
+  const directory = "first-job-v2";
+  const before = work(app, directory, "request", "new");
+  assert.equal(before.status, 1, before.stdout);
+  assert.match(before.stderr, /prepare-state/);
+  assert.equal(existsSync(join(app, directory, "requests.sqlite")), false);
+  prepare(app, directory);
+  ok(work(app, directory, "request", "new"));
+  assert.equal(savedRows(join(app, directory, "state", "requests.sqlite"))[0].id, "new");
+  assert.equal(ok(work(app, "first-job", "result", "old")), output);
+
+  const guide = readFileSync(join(app, directory, "README.md"), "utf8");
+  assert.match(guide, /--name v3 --separate-state/);
+  assert.match(guide, /first-job-v3\/client\.mjs/);
+});
+
 test("the default layout has no marker or state folder", (t) => {
   const app = tempApp(t);
   assert.ok(!install(app, ...from).includes("first-job/state"));

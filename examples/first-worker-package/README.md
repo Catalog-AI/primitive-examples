@@ -27,7 +27,7 @@ new queue name for a Node 26 worker. Keep the old queue to look up old IDs.
 In a private directory, create an editable report with three synthetic invoice amounts.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.11.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.12.0 --init --example &&
 cd invoice-worker
 ```
 
@@ -66,8 +66,14 @@ A POST to `/invoices` saves the job and returns 202 with a `Location`.
 A GET there returns 202 while the job is pending and 200 once it succeeds.
 A repeat POST with the same amounts in order still returns 202 after completion.
 GET the returned URL for the result. A confirmed mismatch returns 409.
-If saving returns 503, repeat the same POST before checking the result.
-Read `route.md` beside it for the full guide.
+If the reply is lost, POST the same body to `/invoices/requests/confirm` as
+the same owner. This checks the ID, ordered amounts and job definition
+without submitting work. It returns 200 with the status and URL, never
+the total. Stop on 409. A 503 leaves the save unconfirmed. Check the
+original queue before retrying an approved request.
+
+This route ships with new 0.12.0 examples. Updating the CLI leaves earlier
+projects unchanged. See `route.md` beside the handler for recovery steps.
 
 You can try the handler without a server. Finish `demo-1` first, then save
 this as `try-route.mjs` in `invoice-worker/`.
@@ -117,7 +123,8 @@ export async function invoices(request) {
 }
 ```
 
-Send both `/invoices` and `/invoices/november` style paths to this function.
+Send `POST /invoices`, `POST /invoices/requests/confirm` and
+`GET /invoices/:id` to this function.
 Leave the request body unread. Choose an owner ID that never changes and
 never take it from a header, query or body the caller controls. Add rate
 limits before real traffic and [keep the worker running](#leave-the-worker-running)
@@ -125,8 +132,9 @@ as a separate process.
 
 - **Two owners** can both use the ID `november` for their own invoices.
   Change `user-1` to `user-2` in the script and run the worker again to try it.
-- **Lost reply?** Send the same POST again with the same owner, ID and body.
-  A GET cannot tell you which amounts were saved. Use a new ID for new amounts.
+- **Lost reply?** A GET alone cannot tell you which amounts were saved.
+  Confirm the original invoice before reading its result. Use a new ID for
+  new amounts.
 
 An optional test runs the handler in a fresh private copy. It opens no port
 and leaves your queue alone.
@@ -141,8 +149,12 @@ Finish pending work before editing `report.mts`. After the edit, review
 your code and create a new queue from inside `invoice-worker/`.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.11.0 --init --from ./report.mts#buildReport --name v2
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.12.0 --init --from ./report.mts#buildReport --name v2
 ```
+
+If the original worker used `--separate-state`, add that flag after
+`--name v2` and [prepare a fresh volume](#keep-the-queue-on-a-docker-volume)
+for the new queue. Preserve the old one for outstanding requests.
 
 Run `node first-job-v2/worker.mjs preview < sample.json` to check the edit.
 The original route still imports `./first-job/client.mjs`. Give new invoices
@@ -165,7 +177,7 @@ runs top-level code. Review the module and its dependencies first.
 Choose a small synthetic `sample.json` that your calculation understands.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.11.0 --init --from ./src/report.ts#buildReport &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.12.0 --init --from ./src/report.ts#buildReport &&
 node first-job/worker.mjs request report-1 < sample.json
 ```
 
@@ -195,7 +207,7 @@ on a volume. Start a new project for this. Keep existing queues with
 their original workers.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.11.0 --init --example --separate-state &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.12.0 --init --example --separate-state &&
   cd invoice-worker
 ```
 
@@ -417,10 +429,13 @@ to see the error without submitting again. Check pending IDs before switching. T
 restore the code and dependencies it used.
 
 For a second function or a revised report, review the code and use an
-unused name. This example creates `first-job-v2` beside `first-job`.
+unused name. This example creates `first-job-v2` beside `first-job` with
+the default storage layout. For a mounted queue, append `--separate-state`
+to the installer command and [prepare a new volume](#keep-the-queue-on-a-docker-volume)
+before requesting work. Keep the earlier volume for the original worker.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.11.0 --init --from ./src/report.ts#buildReport --name v2 &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.12.0 --init --from ./src/report.ts#buildReport --name v2 &&
 node first-job-v2/worker.mjs request report-3 < sample.json &&
 node first-job-v2/worker.mjs work-next --id report-3 &&
 node first-job-v2/worker.mjs result report-3
@@ -438,8 +453,8 @@ numbers or merge fields. Use synthetic data. To reuse the pinned package,
 run these commands in a Bash or Zsh terminal.
 
 ```sh
-printf '%s' '{"orderId":9007199254740993}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.11.0 -- primitive-first-worker --check-input
-printf '%s' '{"orderId":"9007199254740993"}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.11.0 -- primitive-first-worker --check-input
+printf '%s' '{"orderId":9007199254740993}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.12.0 -- primitive-first-worker --check-input
+printf '%s' '{"orderId":"9007199254740993"}' | npm exec --ignore-scripts --yes --package=@primitivesystemsdev/first-worker@0.12.0 -- primitive-first-worker --check-input
 ```
 
 The first exits 1 with a `number` error. The second exits 0 with byte
@@ -459,7 +474,7 @@ the request? Try the same retry twice, once with a stable ID and once with a
 new ID. Then create a small SQLite worker you can edit.
 
 ```sh
-npm exec --ignore-scripts --package=@primitivesystemsdev/first-worker@0.11.0 -- primitive-first-worker --json
+npm exec --ignore-scripts --package=@primitivesystemsdev/first-worker@0.12.0 -- primitive-first-worker --json
 ```
 
 Check that the command exits successfully. Both retries produce the same
@@ -471,7 +486,7 @@ ID leaves two. This check uses a temporary directory.
 From the directory where you want to create a new `first-export` folder, run
 
 ```sh
-npm exec --workspaces=false --ignore-scripts --package=@primitivesystemsdev/first-worker@0.11.0 -- primitive-first-worker --init &&
+npm exec --workspaces=false --ignore-scripts --package=@primitivesystemsdev/first-worker@0.12.0 -- primitive-first-worker --init &&
 cd first-export &&
 node --test worker.test.mjs &&
 node worker.mjs request november 2026-11 &&
