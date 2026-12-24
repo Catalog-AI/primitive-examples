@@ -2,6 +2,8 @@
 
 import argparse
 import json
+import keyword
+import sys
 from importlib.metadata import distribution
 from pathlib import Path
 
@@ -50,6 +52,18 @@ dependencies = {json.dumps(package.requires)}
     return files
 
 
+def app_files():
+    package = distribution("primitive-fastapi-forecast-demo")
+    license_text = package.read_text("licenses/LICENSE")
+    if not license_text:
+        raise SystemExit("Missing package license. No project created.")
+    files = {"LICENSE": license_text.encode()}
+    for name in ("__init__.py", "__main__.py", "jobs.py", "routes.py",
+                 "calculation.py", "test_jobs.py", "README.md"):
+        files[name] = package.locate_file("first_worker/app_jobs/" + name).read_bytes()
+    return files
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("directory", type=Path)
@@ -64,12 +78,24 @@ def main():
         action="store_true",
         help="Include forecast_pdf.py. Only building a PDF needs ReportLab.",
     )
+    mode.add_argument(
+        "--app-jobs",
+        action="store_true",
+        help="Create an importable router and worker for an existing FastAPI app.",
+    )
     args = parser.parse_args()
     folder = args.directory
     if folder.parent != Path(".") or folder.name in ("", ".."):
         parser.error("Choose a new folder name in the current directory.")
 
-    files = project_files(with_pdf=args.with_pdf, calculation=args.calculation)
+    if args.app_jobs:
+        if not folder.name.isidentifier() or keyword.iskeyword(folder.name):
+            parser.error("Choose a valid Python package name, for example report_jobs.")
+        if folder.name in sys.stdlib_module_names:
+            parser.error("Choose a name that does not shadow Python modules, e.g. report_jobs.")
+        files = app_files()
+    else:
+        files = project_files(with_pdf=args.with_pdf, calculation=args.calculation)
     try:
         folder.mkdir(mode=0o700)
     except FileExistsError:
@@ -77,12 +103,16 @@ def main():
     except OSError as error:
         parser.error(f"Cannot create the project directory. {error.strerror}")
     try:
-        (folder / "first_worker").mkdir()
+        if not args.app_jobs:
+            (folder / "first_worker").mkdir()
         for name, data in files.items():
             with (folder / name).open("xb") as stream:
                 stream.write(data)
     except OSError as error:
         parser.error(f"Incomplete project. Check the new directory. {error.strerror}")
+    if args.app_jobs:
+        print(f"Created {folder}. Review {folder}/README.md before adding the router.")
+        return
     if args.calculation:
         print(f"Created {folder}. Review first_worker/model.py and follow README.md.")
         return
