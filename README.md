@@ -165,6 +165,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Urgent BullMQ jobs still wait after adding worker threads | [Compare priority and separate queues with four slots](queue-bridge/RESULTS.md#should-notices-have-their-own-queue) · [Replay two deadlines without Docker](queue-bridge/RESULTS.md#which-bullmq-setups-met-both-deadlines) |
 | Did the BullMQ lock expire or was a timer just late? | [Check Redis at the write and measure redelivery](queue-bridge/cpu-period/README.md#did-bullmq-actually-lose-the-lock) |
 | Node timers still run late in a container | [Check CPU throttling and compare one or two worker threads](queue-bridge/cpu-period/README.md) |
+| How many background workers do I need? | [Replay six reports or use your own timings](docs/how-many-background-workers.md) |
 | Can two jobs with different deadlines share a worker? | [Find the interval where required work exceeds available time](worker-pilot/README.md#can-two-job-types-share-a-worker) |
 | Should a recurring calculation stay on the worker? | [Compare failed attempts, missing results and monthly costs offline](worker-pilot/README.md) |
 | Stop CPU work delaying a BullMQ worker | [Compare inline, threaded and isolated work](queue-bridge/README.md) · [Recover one report after a crash](queue-bridge/RECOVERY.md) |
