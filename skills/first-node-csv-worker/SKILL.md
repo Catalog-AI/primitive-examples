@@ -1,20 +1,20 @@
 ---
 name: first-node-csv-worker
-description: Build a first Node.js background worker in an empty folder or for an existing TypeScript or JavaScript function. Test an HTTP 202 invoice route, recover a lost reply, resume a saved SQLite job after the caller exits, count pending jobs or retry a CSV export.
+description: Add a first Node.js background worker for a TypeScript or JavaScript function. Return HTTP 202, check the original input after a lost reply, resume a saved SQLite job, keep a Docker volume across restarts or retry a CSV export.
 ---
 
 # Run a Node.js calculation or CSV export after a restart
 
-Keep quick work inline. Fix slow queries or reuse an existing worker. For saved work, skip setup. Keep the original queue and ID. Stop on any rejected request, even if older instructions continue.
+Keep quick work inline. Fix slow queries or reuse an existing worker. For a lost reply, skip setup. Keep the original queue, ID and exact input. For a CLI request [check the original bytes](#did-the-request-save). For an invoice POST see [HTTP recovery](#recover-a-lost-http-reply). Stop on any rejected request, even if older instructions continue.
 
-For CSV, go to **Try a CSV retry**. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Keep 0.6.x queues on patched Node 24. Update the runtime before opening an existing queue. Keep its original files. Use private persistent disk and synthetic data. Confirm downloads and file creation. Stop on errors. Never overwrite files.
+For Docker or Compose, go to **Keep the queue when a container is replaced** before any setup or container change. For CSV, go to **Try a CSV retry**. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Keep 0.6.x queues on patched Node 24. Update the runtime before opening an existing queue. Keep its original files. Use private persistent disk and synthetic data. Confirm downloads and file creation. Stop on errors. Never overwrite files.
 
 ## Start with an editable TypeScript example
 
 No function yet? Start in a trusted directory without `invoice-worker/`.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.9.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.11.0 --init --example &&
 cd invoice-worker
 ```
 
@@ -22,7 +22,9 @@ Stay in `invoice-worker/` in every terminal. The parent may have its own queue. 
 
 ### Recover a lost HTTP reply
 
-Review `route.mjs`, `route.test.mjs` and `first-job/job.json`. With permission, run this in the fresh 0.9.0 example. It uses a temporary queue and needs no web server.
+After a lost POST reply, check the original queue is still mounted. Repeat the same POST only if the request is still approved. If the first POST never arrived, the repeat can save it. Keep the same authenticated owner, ID and amounts. Stop on HTTP 409.
+
+Review `route.mjs`, `route.test.mjs` and `first-job/job.json`. With permission, run this in the fresh 0.11.0 example. It uses a temporary queue and needs no web server.
 
 ```sh
 node --test route.test.mjs
@@ -39,7 +41,7 @@ Use a pure named ESM export Node can load directly. Accept and return JSON up to
 In the trusted package, supply `sample.json` with a known answer. Substitute your `.ts`, `.mts` or `.mjs` entry and export. Use `.mts` in CommonJS and forward slashes in paths. For spaces, quote the entire argument.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.9.0 --init --from ./src/report.ts#buildReport
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.11.0 --init --from ./src/report.ts#buildReport
 ```
 
 ## Check the input and preview the result
@@ -47,7 +49,7 @@ npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@
 Verify path, export and SHA-256 in `first-job/job.json`. Only the entry is pinned. Keep dependencies stable and SQLite private. Setup and this JSON check run no app code and save no requests. Require `ok: true`. Validate fields separately.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.9.0 --check-input < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.11.0 --check-input < sample.json
 ```
 
 Review the function, imports and top-level code. Get permission to run them. Preview and pickup use normal permissions. Avoid secrets, network and outside effects. Logs and warnings can reveal data. Preview has no timeout or receipt.
@@ -56,7 +58,7 @@ Review the function, imports and top-level code. Get permission to run them. Pre
 node first-job/worker.mjs preview < sample.json
 ```
 
-Require `{"count":3,"total":250}` for invoices. The [larger sample](https://github.com/primitivesystemsdev/examples/tree/3faa6a3e27116377d861639d9469af1fa2569dec/examples/own-function) has 20 requests, `p95Ms` 260 and `overBudget` 2.
+Require `{"count":3,"total":250}` for invoices. The [larger sample](https://github.com/primitivesystemsdev/examples/tree/4f99bb30e8ab9c4a431c15a72560e40472bd50e8/examples/own-function) has 20 requests, `p95Ms` 260 and `overBudget` 2.
 
 ## Finish after the caller exits
 
@@ -66,13 +68,26 @@ Get permission to save. Keep the exact bytes and a stable non-sensitive ID match
 node first-job/worker.mjs request demo-1 < sample.json
 ```
 
-Stop on conflict. Changed input needs a new ID throughout. After `pending` for `demo-1`, close the terminal.
+After `pending` for `demo-1`, close the terminal. Return to the same directory. If you missed the reply, keep the same ID and input file.
 
-Reopen this directory. Run these POSIX commands together to verify the ID and input first.
+### Did the request save?
+
+For a function or invoice worker generated by 0.11.0 or later, compare the exact bytes, including whitespace, and the job definition. This command saves nothing.
 
 ```sh
-node first-job/worker.mjs status demo-1 >/dev/null &&
-node first-job/worker.mjs request demo-1 < sample.json &&
+node first-job/worker.mjs confirm demo-1 < sample.json
+```
+
+Inspect the JSON. Never chain `confirm` to another command with `&&`. A conflict also exits 0.
+
+- `pending` for the expected ID means the request was saved. With the worker stopped, run the pickup below.
+- `succeeded` means the result is ready. Skip pickup and use `node first-job/worker.mjs result demo-1`.
+- `conflict` means the bytes or job definition differ. Stop. Don't read the result. Use a new ID only for genuinely new work.
+- If the command fails, nothing is confirmed. Check the original files, queue and mount. Don't resubmit to find out.
+
+Older workers have no `confirm`. Installing a new CLI won't update them. An ID lookup with `status` can't establish which input was saved. Keep the original queue and use its verified receipt. Never create a replacement queue to recover a request.
+
+```sh
 node first-job/worker.mjs work-next --id demo-1 &&
 node first-job/worker.mjs result demo-1
 ```
@@ -81,7 +96,7 @@ Require `succeeded` for `demo-1` and the preview value. Invoices give 23 bytes b
 
 ### Count saved work when you return
 
-From the original app directory, use the worker generated by 0.9.0. This reads the whole queue without starting jobs or listing IDs.
+From the original app directory, use a worker generated by 0.9.0 or later. This reads the whole queue without starting jobs or listing IDs.
 
 ```sh
 node first-job/worker.mjs summary
@@ -91,19 +106,16 @@ With only `demo-1`, expect `{"pending":1,"completed":0}` after saving and `{"pen
 
 For workers generated by 0.8.1 or earlier, keep the original files and queue. Use `node first-job/worker.mjs status demo-1` with the saved ID. Updating the CLI leaves existing workers unchanged.
 
-### Check replay from a Node.js caller
+### Check a saved result from Node.js
 
-Replay the same ID and bytes in a POSIX shell. Print only synthetic results.
+From the original project generated with 0.11.0 or later, read the matching completed request without saving it again.
 
 ```sh
 node --input-type=module <<'JS'
 import { readFile } from "node:fs/promises";
-import { requestJob, readJobStatus, readJobResult } from "./first-job/client.mjs";
+import { readJobStatusChecked, readJobResult } from "./first-job/client.mjs";
 
-const id = "demo-1";
-const saved = await requestJob(id, await readFile("sample.json"));
-if (!saved.ok) throw Error(saved.outcome);
-const status = await readJobStatus(id);
+const status = await readJobStatusChecked("demo-1", await readFile("sample.json"));
 if (!status.ok) throw Error(status.outcome);
 if (status.receipt.status !== "succeeded") throw Error("Still pending");
 const result = await readJobResult(status.receipt);
@@ -112,7 +124,7 @@ console.log(JSON.stringify({ receipt: status.receipt, value: result.value }));
 JS
 ```
 
-Require the same receipt and value. The client verifies size and digest without execution. Fix arguments on `not_started`. On `unknown`, check status and retry only the same ID and exact bytes including line endings. Status alone cannot prove input.
+Require the same receipt and value. The client checks size and digest. Fix arguments on `not_started`. Stop on `conflict` or `unknown`. A missing ID and an unreadable queue can both return `unknown`. Check the original queue before deciding how to proceed.
 
 ### Keep a worker running across app restarts
 
@@ -143,16 +155,87 @@ Check `succeeded` and the value. Press Ctrl-C and expect `Stopped after 1 comple
 
 Errors, timeouts or unexpected output stop the loop with exit 1. Check status and pending IDs before restarting. A result may be saved. Work can repeat. To bypass a blocker, stop the loop and run `node first-job/worker.mjs work-next --id demo-1` for a reviewed ID. Fix the cause before resuming.
 
-Finish pending work before edits. Workers since 0.4.0 reject new IDs on entry changes. Rerun the pinned CLI with an unused label, such as `--init --from ./report.mts#buildReport --name v2` in `invoice-worker/`. Use `first-job-v2/` for commands and imports. IDs in other queues start new work.
+Finish pending work before edits. Workers since 0.4.0 reject new IDs on entry changes. Rerun the pinned CLI with an unused label, such as `--init --from ./report.mts#buildReport --name v2` in `invoice-worker/`. For a job on a separate volume, append `--separate-state` and give v2 its own new volume. Use `first-job-v2/` for commands and imports. IDs in other queues start new work.
 
 Report results and changed files. Single-user setup leaves the caller unchanged. Before server edits, agree on dispatch and owner checks for submission, status and results.
 
-## Try a CSV retry before changing the project
+## Keep the queue when a container is replaced
 
-Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and synthetic data. Review the [CLI and worker](https://github.com/primitivesystemsdev/examples/tree/3faa6a3e27116377d861639d9469af1fa2569dec/examples) first. With permission to download the pinned package using npm 11, run the local check.
+By default, SQLite sits beside the generated code. Without a persistent mount, removing the container loses it. Give the developer these steps. Get explicit permission before running Docker, pulling images or editing Compose files. Never delete volumes or run `docker compose down -v`. Rendered Compose config can expose secrets.
+
+### Check for saved jobs first
+
+Ask whether the app has ever saved jobs. If yes or unsure, do not replace the container. Check `first-job/job.json` and run `summary` in the current container's app directory. For 0.8.1 or earlier, use `pending` and `status` with saved IDs.
+
+- **Default queue** (no `state` in `job.json`): Keep its container or mount, files and worker. Pause submissions, finish pending IDs there and read the results. Keep it for old IDs. Never copy its SQLite files, edit `job.json` or mount over `first-job/` to convert it.
+- **Separate queue** (`"state": "separate"`): Skip setup and preparation. Use the table below.
+- **Confirmed no saved jobs**: Create a new queue. Never send an old ID to it. That starts new work.
+
+### Create and verify a new queue
+
+`--separate-state` requires CLI 0.10.0 or later. It works only with new function or invoice workers, not the CSV starter. Get permission to create files.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.9.0 --json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.11.0 --init --example --separate-state &&
+cd invoice-worker
+```
+
+For your function, use `--init --from ./src/report.ts#buildReport --separate-state`. Only for a distinct new function beside an existing worker, put `--name v2` before the last flag. Use `first-job-v2` throughout and a new volume.
+
+1. Review the code and `job.json`. Exclude `**/*.sqlite*` from image builds.
+2. Mount one private local volume at `first-job/state/` in the app and worker containers on the same host. Both need write access there and read access to the code. Keep code outside the volume. Use a separate volume per worker and environment.
+3. In both containers, check that `/proc/self/mountinfo` lists the absolute `state` path as a mount point. Confirm both use the same actual volume. A changed Compose project name can select a new empty one. The worker cannot detect a missing mount if `state/` is an ordinary folder.
+4. Run `node first-job/worker.mjs summary` in the worker container.
+
+| Output | Action |
+| --- | --- |
+| Counts, and `status` finds a known ID | Saved queue. Never prepare it. |
+| Counts, but a known ID or expected work is missing | Likely the wrong volume. Stop and restore the original. |
+| `No prepared queue in state/` | New, wrong or missing volume. Prepare only if step 3 passed and no jobs were ever saved. Otherwise restore the original. |
+| `belongs to another job definition` or `Queue name changed` | Wrong volume, code or worker name. Restore the originals. |
+| `The entry file changed` from `work-next` | Restore the reviewed code. `summary` can still pass. |
+| Any other error | Stop. Do not prepare or delete files. |
+
+Only for the verified new queue, run this once by hand. Keep it out of image builds, startup scripts and restarts.
+
+```sh
+node first-job/worker.mjs prepare-state
+```
+
+Require `{"status":"prepared"}`. If a queue file already exists, return to the table.
+
+### Test one replacement
+
+Use the new invoice queue with `serve` stopped. With permission to save, run this in the app container and require `pending`.
+
+```sh
+node first-job/worker.mjs request demo-1 < sample.json
+```
+
+Have the developer replace only the worker container, keeping the same code, volume and project name. Skip preparation. In the replacement, check the count and saved request.
+
+```sh
+node first-job/worker.mjs summary &&
+node first-job/worker.mjs confirm demo-1 < sample.json
+```
+
+Continue only on `{"id":"demo-1","status":"pending"}`. A conflict exits 0. If the receipt differs, stop and inspect the mount.
+
+```sh
+node first-job/worker.mjs work-next --id demo-1 &&
+node first-job/worker.mjs result demo-1
+```
+
+Require one pending job first, then `succeeded` and `{"count":3,"total":250}`. If any command fails, stop and use the table. Never prepare a replacement queue to recover a job.
+
+For an optional complete setup, review the [Compose guide](https://github.com/primitivesystemsdev/examples/tree/main/examples/invoice-job/compose) before running it.
+
+## Try a CSV retry before changing the project
+
+Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and synthetic data. Review the [CLI and worker](https://github.com/primitivesystemsdev/examples/tree/4f99bb30e8ab9c4a431c15a72560e40472bd50e8/examples) first. With permission to download the pinned package using npm 11, run the local check.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.11.0 --json
 ```
 
 For a reviewed checkout instead, set `cli="$PWD/examples/first-worker.mjs"` at its root and run `node "$cli" --json`. Both routes use temporary SQLite files and leave the project unchanged.
@@ -164,7 +247,7 @@ Require exit 0, `schemaVersion: 1`, `csvsEqual: true` and two cases. Both cases 
 Review `examples/first-export/` in the source above. Use a private directory the developer chose where `first-export` does not exist and will not match a workspace pattern. Only run `--init` with permission to create the starter. Preserve any existing or partial directory. For the checkout route, replace the first line below with `node "$cli" --init &&`.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.9.0 --init &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.11.0 --init &&
 cd first-export &&
 node --test worker.test.mjs &&
 node worker.mjs request november 2026-11 &&

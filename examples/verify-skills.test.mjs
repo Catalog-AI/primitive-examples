@@ -10,6 +10,7 @@ const verify = fileURLToPath(new URL("verify-skills.mjs", import.meta.url));
 const source = new URL("../skills", import.meta.url);
 const ref190 = "534e444b6ec5ee6e6693484d974293cac0628af3";
 const releasedNode = new URL("./fixtures/first-node-csv-worker-1.9.0.txt", import.meta.url);
+const pinnedNode = new URL("./fixtures/first-node-csv-worker-1.10.0.txt", import.meta.url);
 function check(t, ...clients) {
   const project = mkdtempSync(join(tmpdir(), "skill-copies-"));
   t.after(() => rmSync(project, { recursive: true, force: true }));
@@ -108,8 +109,12 @@ test("verify the current worker source separately from older pinned installs", t
   const file = join(project, ".agents", "skills", "first-node-csv-worker", "SKILL.md");
   const result = run();
   assert.equal(result.status, 0, result.stderr);
-  assert.ok(result.stdout.includes("skills-v1.10.0"));
-  writeFileSync(file, readFileSync(file, "utf8").replace("first-worker@0.9.0", "first-worker@0.8.1"));
+  assert.match(result.stdout, /codex first-node-csv-worker matches/);
+  assert.match(result.stdout, /claude-code first-node-csv-worker matches/);
+  assert.match(result.stdout, /first-node-csv-worker sha256:[a-f0-9]{64} local/);
+  const changed = readFileSync(file);
+  changed[0] ^= 1;
+  writeFileSync(file, changed);
   assert.match(run().stderr, /differs from/);
   cpSync(releasedNode, file);
   assert.notEqual(run().status, 0);
@@ -133,6 +138,7 @@ test("check the declared source, sync lock and actual worker copy independently"
   writeFileSync(join(project, "package.json"), JSON.stringify(pkg));
   writeLock();
   const file = join(project, ".agents", "skills", name, "SKILL.md");
+  cpSync(pinnedNode, file);
   const result = verifyCopy();
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /Verified the synced worker guide/);
@@ -186,6 +192,7 @@ test("require an enabled project worker in Copilot's list without echoing other 
   const path = join(".agents", "skills", name);
   const item = { name, path, enabled: true, source: "project" };
   const file = join(project, path, "SKILL.md");
+  cpSync(pinnedNode, file);
   assert.notEqual(copilotList(project, [item], ref190).status, 0);
   assert.notEqual(copilotList(project, [item], "unreviewed").status, 0);
   const result = copilotList(project, [{ name: "unrelated" }, item]);
@@ -199,7 +206,7 @@ test("require an enabled project worker in Copilot's list without echoing other 
     assert.doesNotMatch(failed.stderr, /unrelated/);
   }
   rmSync(file);
-  symlinkSync(new URL("../skills/first-node-csv-worker/SKILL.md", import.meta.url), file);
+  symlinkSync(pinnedNode, file);
   assert.match(copilotList(project, [item]).stderr, /one regular/);
 });
 
@@ -210,6 +217,7 @@ test("Copilot accepts the reviewed offline ZIP layout and rejects a changed or l
   const listed = (...args) => copilotList(project, [{ name, path, enabled: true, source: "project" }], ...args);
   const license = join(project, path, "LICENSE");
   const original = new URL("../skills/LICENSE", import.meta.url);
+  cpSync(pinnedNode, join(project, path, "SKILL.md"));
   cpSync(original, license);
   const result = listed();
   assert.equal(result.status, 0, result.stderr);
@@ -218,7 +226,7 @@ test("Copilot accepts the reviewed offline ZIP layout and rejects a changed or l
   assert.equal(listed(ref190).status, 0);
   writeFileSync(license, Buffer.alloc(readFileSync(original).length));
   assert.notEqual(listed(ref190).status, 0);
-  cpSync(new URL("../skills/first-node-csv-worker/SKILL.md", import.meta.url), join(project, path, "SKILL.md"));
+  cpSync(pinnedNode, join(project, path, "SKILL.md"));
   assert.notEqual(listed().status, 0);
   rmSync(license);
   symlinkSync(original, license);
@@ -285,10 +293,10 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
   const from190 = installed(releasedNode, ref190, tree190, true);
   assert.ok(guide.includes('"$skill@' + ref190 + '"'));
   const currentTree = "405269fed826745f7ea31188d0f714c23eab8a2e";
-  const current = installed(file, rev, currentTree, true);
-  const tagged = installed(file, tagRef, currentTree);
-  const priorTagged = installed(file, oldTag, currentTree);
-  writeFileSync(file, installed(file, ref190, tree190, true));
+  const current = installed(pinnedNode, rev, currentTree, true);
+  const tagged = installed(pinnedNode, tagRef, currentTree);
+  const priorTagged = installed(pinnedNode, oldTag, currentTree);
+  writeFileSync(file, installed(pinnedNode, ref190, tree190, true));
   assert.notEqual(run(name + "@" + ref190).status, 0, "New bytes must fail under the 1.9.0 pin");
   writeFileSync(file, installed(releasedNode, rev, currentTree, true));
   assert.notEqual(run(selected).status, 0, "Old bytes must fail under the new pin");
@@ -358,7 +366,7 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
   assert.equal(listed(file, ref190).status, 0);
   assert.notEqual(listed(file).status, 0);
   writeFileSync(file, current);
-  cpSync(new URL("../skills/first-node-csv-worker/SKILL.md", import.meta.url), native);
+  cpSync(pinnedNode, native);
   assert.equal(listed(native).status, 0);
   writeFileSync(native, readFileSync(native, "utf8").replace("first-worker@0.9.0", "first-worker@0.8.1"));
   assert.match(listed(native).stderr, /different worker guide/);
@@ -373,6 +381,23 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
   writeFileSync(file, current.replace("github-pinned:", "github-edited:"));
   assert.match(run(selected).stderr, /differs from/);
   assert.match(check(t, "github-copilot", "codex").run(name).stderr, /one client per directory/);
+});
+
+const releasedCalculation = new URL("./fixtures/first-fastapi-worker-c0c9886.txt", import.meta.url);
+
+test("check the FastAPI router source separately from installed GitHub copies", t => {
+  const { project } = check(t);
+  const run = () => spawnSync(process.execPath,
+    [verify, "--offline", "--fastapi-source", project, "codex", "claude-code"], { encoding: "utf8" });
+  const file = join(project, ".agents", "skills", "first-fastapi-worker", "SKILL.md");
+  const result = run();
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /codex first-fastapi-worker matches/);
+  assert.match(result.stdout, /claude-code first-fastapi-worker matches/);
+  writeFileSync(file, readFileSync(file, "utf8").replace("--app-jobs", "--app-jobx"));
+  assert.match(run().stderr, /differs from/);
+  cpSync(releasedCalculation, file);
+  assert.notEqual(run().status, 0);
 });
 
 test("verify the FastAPI guide and its pinned GitHub metadata", (t) => {
@@ -409,10 +434,13 @@ test("verify the FastAPI guide and its pinned GitHub metadata", (t) => {
   const priorTagged = render(released, oldTag, currentTree, false);
   assert.ok(guide.includes(priorRef));
   const calculationTree = "36c93571792fcad7c05fa4844327dbf5d603616b";
-  const installed = render(file, rev, calculationTree);
-  const tagged = render(file, tagRef, calculationTree, false);
+  const installed = render(releasedCalculation, rev, calculationTree);
+  const tagged = render(releasedCalculation, tagRef, calculationTree, false);
+  const wrongSource = render(file, rev, calculationTree);
   writeFileSync(file, render(file, editableRef, editableTree));
   assert.notEqual(run(name + "@" + editableRef).status, 0);
+  writeFileSync(file, wrongSource);
+  assert.notEqual(run(selected).status, 0, "New text cannot use the previous pin");
   for (const [fixture, pin, tree] of [
     [previous, "50db53f8d287480c61f5c3dd571ea19a34c8548e", "be6190cc8e673dd48fa73b319e5187cfb8991e65"],
     [previous, "fd1b56840aad172ef34a35e027b53aaaa49294f1", "be6190cc8e673dd48fa73b319e5187cfb8991e65"],

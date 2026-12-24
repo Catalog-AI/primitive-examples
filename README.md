@@ -3,15 +3,16 @@
 Save a job, close the terminal and read the result after a separate worker finishes. [Choose where it runs](docs/first-worker.md#where-will-the-worker-run).
 
 - **App and worker on one machine with persistent disk?** Try the local SQLite worker below. No account required.
+- **Using FastAPI?** [Add a worker to your own app](python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app) or [try a Python function](python/first_worker/README.md#run-your-own-function).
 - **Serverless app?** A [hosted TypeScript job](https://primitivesystems.dev/) can run a self-contained calculation after the request ends. It has no outbound network access.
 - **Already have a worker?** Keep it if it meets your deadline. [Compare runtimes](docs/compare.md) if the job needs a database connection, external API or native binary.
 
 ## Run your first background job
 
-Start in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. This downloads [first-worker 0.10.0](examples/first-worker-package/README.md) and creates an [editable invoice example](docs/first-worker.md#start-without-a-function). [Coding agents should ask first](AGENTS.md).
+Start in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. This downloads [first-worker 0.11.0](examples/first-worker-package/README.md) and creates an [editable invoice example](docs/first-worker.md#start-without-a-function). [Coding agents should ask first](AGENTS.md).
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.10.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.11.0 --init --example &&
 cd invoice-worker &&
 pwd
 ```
@@ -23,19 +24,22 @@ node --test route.test.mjs &&
 node first-job/worker.mjs request demo-1 < sample.json
 ```
 
-Expect two passing tests and a `pending` receipt. Close the terminal. In a new terminal, return to the exact directory you saved. Repeat the request as if you lost the receipt, then finish it. If either file check fails, find the original queue before continuing.
+Expect two passing tests and a `pending` receipt. Close the terminal. Return to the same directory in a new terminal. If you missed the receipt, [check the original request](docs/first-worker.md#did-my-request-save) without submitting it again.
 
 ```sh
-test -f route.test.mjs &&
-test -f first-job/requests.sqlite &&
-node first-job/worker.mjs request demo-1 < sample.json &&
+node first-job/worker.mjs confirm demo-1 < sample.json
+```
+
+Continue only if you see `{"id":"demo-1","status":"pending"}`. Check the JSON even if the command succeeds. A `conflict` also exits 0. If the job already `succeeded`, skip to the `result` command. On any other response, stop and check the original queue and input file.
+
+```sh
 node first-job/worker.mjs summary &&
 node first-job/worker.mjs work-next --id demo-1 &&
 node first-job/worker.mjs status demo-1 &&
 node first-job/worker.mjs result demo-1
 ```
 
-Expect `succeeded`, 23 bytes and `{"count":3,"total":250}`. Retrying with the same ID and file finds the original job. If the ID conflicts, stop. Use a new ID for different input.
+Expect `succeeded`, 23 bytes and `{"count":3,"total":250}`.
 
 In this new queue, `summary` should show one pending job before the work runs. [Counts cover the whole queue](examples/first-worker-package/README.md#how-many-jobs-are-left) and don't prove `demo-1` succeeded. Use its receipt and result for that.
 

@@ -13,10 +13,13 @@ Keep quick work in the request. If a calculation blocks the event loop and can s
 | Docker Compose on one machine | [Put the queue on its own volume](../examples/invoice-job/compose/README.md). Replace the worker with a job pending and [read the saved invoice over HTTP](../examples/invoice-job/compose/HTTP.md). |
 | Python and SQLite | [Run a forecast without installing packages](#try-a-python-worker). Check that a second pickup skips the saved result. |
 | A FastAPI app on one machine | [Run your own Python function](../python/first_worker/README.md#run-your-own-function) or [try a forecast](../python/first_worker/README.md#start-from-one-verified-wheel). Stop FastAPI after the 202 and read the result at the same URL after restart. |
+| A FastAPI app with sign-in and more than one owner | [Add the authenticated report router](../python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app). Replace its sample policy with your own owner and approval checks. Two customers can use the same ID and get different results. |
 | A serverless route and a long, self-contained TypeScript calculation | [Check the hosted limits](#choose-where-the-job-runs). With approval, [run a free export](hosted-export.md#try-the-export-without-cloning-the-repo) and verify the file after a retry. |
 | A job that has to query a live database or call an API while it runs | [Choose a networked runtime](compare.md). Time the reads separately before moving the calculation. |
 
-A local SQLite queue needs the app and worker to share the same persistent disk. It cannot recover requests from a discarded serverless filesystem. A hosted Primitive job runs a separately deployed bundle.
+A local SQLite queue needs the app and worker on one machine, sharing the same private, durable local disk. It cannot recover requests from a discarded serverless filesystem. A hosted Primitive job runs a separately deployed bundle.
+
+By default the queue sits beside the generated code. If you choose `--separate-state`, mount the same persistent local volume at `first-job/state/` for both the app and the worker. Run `prepare-state` once for a new queue, never to recover a request. Keep existing queues with their original workers. An older worker can silently open a different database beside its code. [Follow the volume steps](../examples/first-worker-package/README.md#keep-the-queue-on-a-docker-volume) before saving anything.
 
 For Node.js, check `node --version` in both the app and worker. [On Node 26, upgrade to 26.15.1 or a later 26.x patch before accepting JSON](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability). Restart both processes. Keep your generated files, queue and request IDs in place. Reinstalling the CLI does not update a running app.
 
@@ -27,7 +30,7 @@ Did you start with first-worker 0.6.x? Finish those requests on patched Node 24 
 Try an editable TypeScript worker that totals three invoices in cents. In a real app, keep a sum this small inline. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. No checkout, account, API key or web server is needed. If you already have the example from 0.8.0 or later, keep its files and skip setup. Otherwise start in a private folder without `invoice-worker/`. npm downloads the CLI on first use.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.10.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.11.0 --init --example &&
 cd invoice-worker
 ```
 
@@ -44,6 +47,8 @@ node --test route.test.mjs
 The tests call the handler with Web `Request` objects and use a temporary SQLite queue. A POST returns `202` with `Location: /invoices/november`. Two owners use that same URL. The second caller loses the POST reply. After a separate worker finishes, a new process repeats the same POST and receives `202`. A GET returns `200` with 7 cents for the second owner. The first still sees 250 cents.
 
 [Connect the handler to your server](../examples/invoice-job/route.md) using the signed-in owner's ID. After a lost reply, repeat the POST with the same owner, ID and amounts in order. A 409 confirms a conflict. Do not poll that ID for a new invoice. A 503 means the save is unconfirmed. Send the same POST again. A GET by ID alone could return an older result.
+
+HTTP recovery submits again. If the first POST never arrived, the repeat saves the job. Check that the app still has its original queue first, because an empty replacement can accept the invoice a second time. If you must not resubmit, stop and [compare the queued request instead](#did-my-request-save). Use the exact queue ID and bytes your server saved. Two owners can share `november`, so the ID in the URL doesn't identify one queued request.
 
 If the gateway returns 504, [try a timeout before and after the save](../examples/invoice-http/gateway-timeout.md). The client sees the same error in both cases.
 
@@ -62,7 +67,7 @@ If your team generates clients, [try the invoice OpenAPI contract](../examples/i
 Stay in `invoice-worker/`. The route tests leave this queue untouched. Check the input without running the function. Expect `"ok":true` for `[50, 75, 125]`. This checks JSON and number precision. For example, `[-1]` is valid JSON but the report rejects negative amounts.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.10.0 --check-input < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.11.0 --check-input < sample.json
 ```
 
 Review `report.mts` and `first-job/job.json`. Preview executes the function with your normal Node permissions and saves nothing to the queue.
@@ -77,7 +82,15 @@ Expect `{"count":3,"total":250}`. Save the same input in SQLite. If you already 
 node first-job/worker.mjs request demo-1 < sample.json
 ```
 
-Stop if the request fails. After you get a `pending` receipt for `demo-1`, count the jobs without printing IDs. Skip both `summary` commands if you generated this worker before 0.9.0. Installing a newer CLI leaves existing workers unchanged.
+Stop if the request fails. If you lost the reply, check the original input without submitting it again. This needs a worker generated by 0.11.0 or later.
+
+```sh
+node first-job/worker.mjs confirm demo-1 < sample.json
+```
+
+[Read the JSON `status`](#did-my-request-save) before continuing. A `conflict` also exits 0.
+
+After you get a `pending` receipt for `demo-1`, count the jobs without printing IDs. Skip both `summary` commands if you generated this worker before 0.9.0. Installing a newer CLI leaves existing workers unchanged.
 
 ```sh
 node first-job/worker.mjs summary
@@ -98,7 +111,7 @@ Run `node first-job/worker.mjs summary` again after the job finishes. With only 
 - Pending includes running and interrupted jobs. Counts can't tell them apart.
 - Zero pending means every request saved in this queue has a result.
 - With no queue, `summary` fails instead of printing zeros. Any failure leaves the counts unknown.
-- Counts don't confirm a save. After a lost reply, repeat the request with the same ID and bytes.
+- Counts don't confirm a save. After a lost reply, [check the original ID and bytes](#did-my-request-save).
 
 [Compare the saved `demo-1` result with a TypeScript SDK job](../examples/invoice-job/README.md) before deciding whether a longer calculation needs hosting.
 
@@ -134,7 +147,7 @@ For a fresh setup, choose one block and run both lines together. Follow this gui
 **npm 11**
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.10.0 --init --from ./src/report.ts#buildReport &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.11.0 --init --from ./src/report.ts#buildReport &&
 node first-job/worker.mjs request sample-1 < sample.json
 ```
 
@@ -143,13 +156,13 @@ node first-job/worker.mjs request sample-1 < sample.json
 In a workspace, first change to the package containing `src/report.ts` and `sample.json`, for example `cd apps/web`. These pnpm versions reject `--filter` with `dlx`. If the workspace root has files with the same names, the command can succeed there using the wrong function and sample. Check `pwd` before you start.
 
 ```sh
-pnpm --config.ignore-scripts=true dlx @primitivesystemsdev/first-worker@0.10.0 --init --from './src/report.ts#buildReport' &&
+pnpm --config.ignore-scripts=true dlx @primitivesystemsdev/first-worker@0.11.0 --init --from './src/report.ts#buildReport' &&
 node first-job/worker.mjs request sample-1 < sample.json
 ```
 
-If setup or submission fails, stop. Reading `sample-1` by ID alone could return an earlier result. To recover a lost reply, repeat only the request in the same queue with the same ID and identical bytes, including whitespace. For different input, use a new ID throughout.
+If setup or submission fails, stop. Reading `sample-1` by ID alone could return an earlier result. If you lost the reply, [check the original request](#did-my-request-save) before sending anything again. For different input, use a new ID throughout.
 
-After a `pending` receipt, close the terminal. Open a new one in the same directory and start the worker.
+After a `pending` receipt, close the terminal and open a new one in the same directory. The next command executes your code. Review the function, its imports and their top-level code, and get permission to run them. Then start the worker.
 
 ```sh
 node first-job/worker.mjs work-next --id sample-1 &&
@@ -175,6 +188,31 @@ This exercise stays on your machine. It doesn't deploy the function or submit a 
 
 If the worker needs to survive losing the machine, [compare the same function with an SDK job](../examples/own-function/README.md#compare-the-same-report-with-the-typescript-sdk). Check its parser, cancellation and output locally, then verify the bundle before deciding whether to deploy it.
 
+### Did my request save?
+
+Suppose you sent `sample-1` and never saw the receipt. With a function or invoice worker generated by 0.11.0 or later, you can compare the original request without saving it again or running your function. Use the same app directory, queue and input file. Even an extra newline counts as different input.
+
+```sh
+node first-job/worker.mjs confirm sample-1 < sample.json
+```
+
+For the invoice example, the ID is `demo-1`. Read the JSON `status` before your next step.
+
+| Reply | What to do |
+| --- | --- |
+| `pending` | The ID, bytes and job definition match. Check whether a worker is already running before you start one. |
+| `succeeded` | The request matches and the result is ready. Read it with `node first-job/worker.mjs result sample-1`. |
+| `conflict` | The saved bytes or job definition differ. **Stop, even though the exit code is 0.** Use a new ID for new input. |
+| The command fails | Nothing is confirmed. The ID could be missing or the queue unreadable. Stop and don't resubmit to find out. |
+
+Don't put `&& work-next` after `confirm`. A conflict would let it run. `status sample-1` is a different check. It looks up the ID alone and can't tell you which input was saved.
+
+After a failure, check that you are using the original `first-job/requests.sqlite`. With `--separate-state`, check that the original volume is mounted at `first-job/state/`. Restore the original queue and code before deciding whether to submit again. An empty or newly prepared queue knows nothing about the first request and can accept it as a second job. `confirm` compares one request. It doesn't prove that the database is complete or undamaged.
+
+From Node, authorize the caller and use `const reply = await readJobStatusChecked(id, bytes)` from `./first-job/client.mjs`. Continue only if `reply.ok` is true. Here a conflict is `{ ok: false, outcome: "conflict" }`. Stop on that or `unknown`. [See the complete check](../examples/first-worker-package/README.md#did-my-request-save).
+
+Older workers have no `confirm`, and installing a newer CLI doesn't add it. A new worker has its own queue, so it can't check the old one. Repeating the exact request in the original queue returns a saved receipt, but saves the job if the first request never arrived. If you can't accept that, stop.
+
 ### Queue it from your server
 
 A function worker created with 0.3.0 or later includes `first-job/client.mjs`. After `sample-1` succeeds, replay it in Bash or Zsh from the same directory.
@@ -196,7 +234,7 @@ JS
 
 Expect the same `succeeded` receipt with 64 bytes. The client never runs the calculation. [Try the HTTP handler](../examples/own-function/README.md#serve-a-report-from-a-node-app) to queue the same report for two users and download each result separately.
 
-In your server, authorize the caller and save the owner, a stable ID and the original JSON bytes. Pass that ID and those bytes to `requestJob`. Keep the server and worker on the same machine. `not_started` means the arguments were rejected. On `unknown`, retry only with the same ID and identical bytes. A newer CLI leaves an existing worker unchanged.
+In your server, authorize the caller and save the owner, a stable ID and the original JSON bytes. Pass that ID and those bytes to `requestJob`. Keep the server and worker on the same machine. `not_started` means the arguments were rejected. On `unknown`, stop and [check the original ID and bytes](#did-my-request-save) with `readJobStatusChecked`. A newer CLI leaves an existing worker unchanged.
 
 ### Keep the worker running beside your app
 
@@ -230,7 +268,7 @@ JS
 
 On macOS or Linux, plain `serve` allows 30 seconds per call, including startup. If it times out, it stops the child process and exits. The result might already be saved. Stop any other worker on this queue and wait for it to exit before restarting.
 
-From the directory containing `first-job/`, replace `report-1` with the original request ID. For a named queue, use its directory throughout.
+From the directory containing `first-job/`, replace `report-1` with the original request ID. If you never saw its receipt, [confirm the original input](#did-my-request-save) first. For a named queue, use its directory throughout.
 
 ```sh
 node first-job/worker.mjs status report-1 &&
@@ -250,12 +288,14 @@ The maximum for `serve` is one hour per call. If the app can't share persistent 
 
 ### Run an edited or second function
 
+Use the commands below for a new job on persistent disk. If the original worker uses `--separate-state`, [give the next version a new volume](../examples/first-worker-package/README.md#keep-the-queue-on-a-docker-volume). Append `--separate-state` after `--name v2` and stop after setup. Mount the new volume at `first-job-v2/state/` and prepare it once before the first request. Keep the original volume for old IDs.
+
 After editing `buildReport`, create a separate worker from the same directory in Bash or Zsh. For a second function, put it in its own file and change the path, export and sample below. Adding it to `report.ts` changes the entry that `first-job` checks.
 
 With pnpm, stay in the app package and replace `npx --workspaces=false --ignore-scripts --yes` on the first line with `pnpm --config.ignore-scripts=true dlx`.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.10.0 --init --from ./src/report.ts#buildReport --name v2 &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.11.0 --init --from ./src/report.ts#buildReport --name v2 &&
 node first-job-v2/worker.mjs request sample-1 < sample.json &&
 node first-job-v2/worker.mjs work-next --id sample-1 &&
 node first-job-v2/worker.mjs status sample-1 &&
@@ -268,14 +308,14 @@ For new requests, change your server's import to `./first-job-v2/client.mjs`. Ea
 
 If you edited the entry while `first-job` had pending requests, set the edit aside and restore the exact earlier file and dependencies. Run `node first-job/worker.mjs work-next` for each pending request. Stop and inspect any failure. Once the old queue is idle, put the edit back before using `first-job-v2` again.
 
-After an edit, a `first-job` created with 0.4.0 or later rejects new IDs with `No new request saved`. Its `requestJob` returns `unknown`. An older worker may save the request and fail at `work-next`.
+After an edit, a `first-job` created with 0.4.0 or later rejects new IDs with `No new request saved`. Its `requestJob` returns `unknown`. With 0.11.0 or later, use `confirm` with the original ID and bytes to look for a saved request. It compares the recorded job definition in `job.json`. It can still match after an entry file edit. Restore the original code before pickup. A worker older than 0.4.0 may save the request and fail at `work-next`.
 
 ## Try a worker without cloning this repository
 
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Review the [command](../examples/first-worker.mjs) and [worker](../examples/worker-crash.mjs) first.
 
 ```sh
-npx --ignore-scripts --yes @primitivesystemsdev/first-worker@0.10.0
+npx --ignore-scripts --yes @primitivesystemsdev/first-worker@0.11.0
 ```
 
 npm downloads the package on first use. The worker runs offline with temporary SQLite files and needs no account or API key. On a restricted runner, set `TMPDIR` (`TEMP` on Windows) to a writable local directory before starting npm. The exercise never submits a job or changes the app.
@@ -386,7 +426,7 @@ Using Pi? [Load the extension for one session](../examples/pi-first-export/READM
 For the local starter use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Start in a private working directory that has no `first-export` entry. Read the [worker](../examples/first-export/worker.mjs) and [tests](../examples/first-export/worker.test.mjs) before running it.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.10.0 --init &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.11.0 --init &&
 cd first-export &&
 node --test worker.test.mjs &&
 node worker.mjs request november 2026-11 &&
@@ -478,7 +518,7 @@ A [Primitive Systems job](https://primitivesystems.dev/docs) can run a bounded T
 Using Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11 in Bash or Zsh, check the original JSON bytes before a parser can round this synthetic ID.
 
 ```sh
-printf '%s' '{"orderId":9007199254740993}' | npx --ignore-scripts --yes @primitivesystemsdev/first-worker@0.10.0 --check-input
+printf '%s' '{"orderId":9007199254740993}' | npx --ignore-scripts --yes @primitivesystemsdev/first-worker@0.11.0 --check-input
 ```
 
 Expect exit 1. If your schema accepts string IDs, quote the digits and try again. Exit 0 reports byte counts. From a checkout, pipe the same input to `node examples/first-worker.mjs --check-input`. This command uses the [job input checker](check-job-input.md) and also flags integers outside JavaScript's safe range, even if they round-trip. It accepts one synthetic value on stdin and never saves or submits it.

@@ -1,23 +1,46 @@
 ---
 name: first-fastapi-worker
-description: Choose between inline work, BackgroundTasks and a separate worker for a Python calculation in a FastAPI app. Run your own pure Python function or a stock forecast after the API stops. Recover an approved job from SQLite without submitting twice. Optionally save the forecast as a PDF.
+description: Choose between inline work, BackgroundTasks and a local Python worker for FastAPI. Add a router for authenticated per-request calculations, run one approved batch or try a stock forecast and PDF. Recover saved SQLite jobs after a restart.
 ---
 
 # Finish a FastAPI calculation after the server stops
 
-Choose where the work runs first.
+For an existing job, skip setup. With `report_jobs`, GET the saved path as the same owner and match `revision` and `inputSha256` to the approval. Stop on a missing or mismatched receipt. Never approve again to recover a reply. For the stock or fixed-batch starter, [recover in the original project](#recover-without-a-second-request).
+
+For new work, choose the simplest option that fits.
 
 - Keep it inline if it fits the request. Stop here.
-- Consider `BackgroundTasks` if the work is short and repeatable and someone can finish it after a crash. Choose [Test BackgroundTasks](#test-backgroundtasks) when you reach the server step below.
-- Use a separate worker if the work is long, uses sustained CPU or must finish after the API stops. If the app already has a worker that meets the deadline, reuse it. Otherwise try the local sample below.
-
-The sample worker is a Python process on the same machine as FastAPI.
+- Consider `BackgroundTasks` for short work you can afford to lose on restart. To [test the callback](#test-backgroundtasks), use the stock sample.
+- For long or CPU-heavy work, reuse a suitable worker. Try this local worker for a pure calculation that can repeat after a crash. Both processes need the same persistent disk on one machine.
 
 ## Run the sample
 
-For an existing request, [recover in the original project](#recover-without-a-second-request). For a new one, choose [your own function](#run-your-own-function) if one batch returns named integer totals. Choose [the stock sample](#run-the-stock-forecast) for a forecast, PDF, standalone run or BackgroundTasks test.
+Choose one path before downloading anything.
+
+- [Existing FastAPI app](#add-a-worker-to-an-existing-fastapi-app) for different inputs on each request and your own sign-in.
+- [Your own function](#run-your-own-function) for one fixed batch returning named integer totals.
+- [Stock sample](#run-the-stock-forecast) for a forecast, PDF, standalone run or `BackgroundTasks` test.
 
 On macOS or Linux use Python 3.11+, SQLite, uv, `shasum` and Bash or Zsh. Confirm permission to download, install dependencies and create a private project outside the app and any uv workspace. Stop if verification or setup fails.
+
+### Add a worker to an existing FastAPI app
+
+Review the [source](https://github.com/primitivesystemsdev/examples/tree/172a3022735b7c9ce2fce495f66bc48c42085067/python) and download the [0.0.2 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-172a3022/primitive_fastapi_forecast_demo-0.0.2-py3-none-any.whl) into an empty private directory. Compare the digest with a trusted copy. With permission, verify the wheel and run the synthetic tests in that directory.
+
+```sh
+wheel=primitive_fastapi_forecast_demo-0.0.2-py3-none-any.whl
+printf '%s  %s\n' 'b93c8aa373042837e14895de3482f1b95b120283df4709509931f7791cec0038' "$wheel" |
+  shasum -a 256 -c - &&
+  env -u PYTHONPATH -u PYTHONHOME uvx --isolated --from "./$wheel" primitive-forecast-init report_jobs --app-jobs &&
+  uv run --isolated --no-project --with fastapi==0.168.3 --with httpx==0.29.0 \
+    python -EB -m unittest -v report_jobs.test_jobs
+```
+
+Expect two passing tests. Two synthetic owners use `march` and get different invoice counts. No account is needed. Stop here for a trial.
+
+Before editing the app, agree on the changes. Follow [Connect your existing app](https://github.com/primitivesystemsdev/examples/blob/172a3022735b7c9ce2fce495f66bc48c42085067/python/first_worker/app_jobs/README.md#connect-your-existing-app) to mount `report_jobs`. Authenticate each read and submission. Require explicit approval for the owner, request ID, calculation revision and batch. Save the ID before POST.
+
+Initialize a fresh private SQLite file once outside the release directory. Use the same absolute `REPORT_DB` in both processes. Run one worker at a time. Each invocation picks the oldest pending job for its revision. Verify the result at the original path after restart and stop here.
 
 ### Run your own function
 
@@ -149,7 +172,7 @@ Expect 100,000 trials, 49,415 stockouts and 1,319,085 units of unmet demand. Cha
 
 ## Adapt it to the app
 
-The example validates three integer fields for this forecast. It is specific to that calculation. Read `forecasts.py` and `forecast_routes.py` before adapting it to a different input or result. Agree on the changes before editing the app. Keep its database, auth and review process. Replace both demo grants with an owner check on every read and approval for the exact request. Save the request before returning 202 and decide who runs the worker.
+For per-request inputs, [use the authenticated router](#add-a-worker-to-an-existing-fastapi-app). The stock example validates three forecast-specific integers. Read `forecasts.py` and `forecast_routes.py` before adapting it to a different input or result. Agree on the changes before editing the app. Keep its database, auth and review process. Replace both demo grants with an owner check on every read and approval for the exact request. Save the request before returning 202 and decide who runs the worker.
 
 Two workers can repeat a calculation, so keep external effects out. No hosted run is needed. Report what ran, the files changed and what remains untested.
 
