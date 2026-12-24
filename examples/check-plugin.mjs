@@ -15,7 +15,7 @@ assert.equal(cfg.name, "primitive-systems");
 assert.equal(c.name, "primitive-tools");
 assert.equal(o.name, c.name);
 assert.equal(o.plugins.length, 2);
-assert.equal(c.plugins.length, 2);
+assert.equal(c.plugins.length, 3);
 const worker = c.plugins[1];
 const workerSkills = ["first-node-csv-worker", "first-fastapi-worker", "first-django-worker", "approved-job-receipt"];
 assert.deepEqual(worker, {
@@ -72,6 +72,12 @@ assert.deepEqual(github.plugins[2], {
   description: firstCfg.description,
   version: firstCfg.version,
 });
+// Keep Claude's four existing /first-worker commands. Give the shared skill its own namespace.
+const quickstart = c.plugins[2];
+assert.deepEqual(quickstart, { ...github.plugins[2], name: "worker-quickstart" });
+assert.ok(guide.includes(quickstart.name + "@" + c.name + "` version `" + quickstart.version + "`"));
+assert.ok(guide.includes("claude plugin install --scope local " + quickstart.name + "@" + c.name));
+assert.ok(guide.includes("/" + quickstart.name + ":add-background-job"));
 assert.ok(guide.includes("copilot plugin install " + firstCfg.name + "@" + github.name));
 assert.equal(firstCfg.version, "1.0.3");
 assert.deepEqual(Object.keys(firstCfg).sort(), [
@@ -89,6 +95,7 @@ assert.deepEqual(firstFiles.sort(), ["LICENSE", "plugin.json", "skills", "skills
 assert.deepEqual(await readFile(new URL("LICENSE", first)), await readFile(new URL("LICENSE", repo)));
 const skillGuide = await readFile(new URL(firstSkill, first), "utf8");
 assert.match(skillGuide, /^---\nname: add-background-job\ndescription: [^\n]+\n---\n/);
+assert.doesNotMatch(skillGuide, /!\x60|\$\d/);
 assert.ok(skillGuide.includes("confirm report-1 < sample.json"));
 assert.ok(skillGuide.includes("POST /invoices/requests/confirm"));
 assert.ok(skillGuide.includes("route.d.mts"));
@@ -239,6 +246,6 @@ for (const [dir, files] of [[root, allowed], [skills, cached]]) {
   }
   assert.equal(files.size, 0);
 }
-console.log(firstCfg.name, firstCfg.version, "1 skill shared by Codex and Copilot CLI, no hooks or servers");
+console.log(firstCfg.name, firstCfg.version, "1 skill shared by Codex, Copilot CLI and Claude Code, no hooks or servers");
 console.log(worker.name, workerSkills.length, "Claude Code implementation skills, no hooks or servers");
 console.log(cfg.name, cfg.version, "2 verified documentation skills, 1 public MCP server, no executables or hooks");
