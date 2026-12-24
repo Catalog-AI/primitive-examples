@@ -92,6 +92,9 @@ try {
 
   step = "Use at most 256 KiB of synthetic JSON. Check the original bytes with --check-input.";
   const { bytes: input, value: sample } = await readSample();
+  // The SDK sends compact JSON, and its input wrapper counts toward the hosted limit.
+  step = "The sample and its request wrapper exceed the hosted 256 KiB limit. Try a smaller sample.";
+  if (Buffer.byteLength(JSON.stringify({ input: sample })) > 262144) throw new Error();
 
   step = "Confirm a completed request in first-job/ with the identical input bytes and job definition.";
   const read = spawnSync(process.execPath, ["first-job/worker.mjs", "confirm", id],
