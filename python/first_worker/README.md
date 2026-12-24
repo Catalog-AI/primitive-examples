@@ -37,19 +37,18 @@ counts after a restart.
 
 Choose one setup. Use CPython 3.11+ with SQLite and Bash or Zsh.
 Use the same interpreter for setup, `init` and `work`. These examples
-call it `python3`. The 0.0.3 wheel's README calls it `python`. Use
-whichever command selects your project's interpreter.
+call it `python3`.
 
-**Without a checkout**, review the [source](https://github.com/primitivesystemsdev/examples/tree/78f37bb746fa1b322c924fa1c5f9df520a7dbfd5/python)
-and download [the 0.0.3 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-78f37bb7/primitive_fastapi_forecast_demo-0.0.3-py3-none-any.whl)
+**Without a checkout**, review the [source](https://github.com/primitivesystemsdev/examples/tree/7a792edfdb6cb46215153c2c6254fbc4ffa602a6/python)
+and download [the 0.0.4 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-7a792edf/primitive_fastapi_forecast_demo-0.0.4-py3-none-any.whl)
 into an empty private directory outside your app. Check the digest against
 a trusted copy. In that directory, verify the wheel with `shasum` and
 create `report_jobs/` using only the standard library. To list the options
 without creating any files, replace `report_jobs --app-jobs` with `--help` below.
 
 ```sh
-wheel=primitive_fastapi_forecast_demo-0.0.3-py3-none-any.whl
-printf '%s  %s\n' 'f4f6f8e8a075c1f51d948e8c010973ee4f13125567c8809ab627706dd16797fe' "$wheel" |
+wheel=primitive_fastapi_forecast_demo-0.0.4-py3-none-any.whl
+printf '%s  %s\n' 'e206f96f260eebabd980bd18f210cf0a29a7c01328be5a2234241b1a58fc210f' "$wheel" |
   shasum -a 256 -c - &&
   env -u PYTHONHOME PYTHONPATH="./$wheel" python3 -BPS -c 'from first_worker.scaffold import main; main()' report_jobs --app-jobs
 ```
@@ -78,7 +77,7 @@ uv run --isolated --no-project --with fastapi==0.168.3 --with httpx==0.29.0 \
   python -EB -m unittest -v report_jobs.test_jobs
 ```
 
-Expect two passing tests from the 0.0.3 wheel or five from this checkout.
+Expect five passing tests.
 [Connect the router](app_jobs/README.md#connect-your-existing-app)
 only after wiring your own authentication and approval checks. Use a fresh,
 private SQLite file on one persistent local disk. Give both processes the
@@ -97,19 +96,20 @@ print(hashlib.sha256(pathlib.Path("report_jobs/calculation.py").read_bytes()).he
 ```
 
 Compare the printed hash with `revision` on the original approved receipt.
-Even changing line endings changes the revision. “No pending jobs for this
-calculation revision” can leave older requests waiting. If the hashes differ,
+Even changing line endings changes the revision. If the hashes differ,
 stop the replacement and use the original reviewed worker and environment
 with the same absolute `REPORT_DB`. Never reinitialize or resubmit to recover.
-The 0.0.3 wheel can exit successfully with older work still pending. The
-[worker in this checkout](app_jobs/README.md#recover-work-left-by-an-upgrade)
-reports that condition separately.
+
+When only work for other revisions is pending, the 0.0.4 worker
+[exits with status 1](app_jobs/README.md#recover-work-left-by-an-upgrade).
+The 0.0.3 worker can exit successfully in that situation. Check the original
+receipt before treating the queue as empty.
 
 ### Already have the approved invoices on your server?
 
 Skip the router. Keep your synchronous handlers, sign-in and CSRF checks, and
 [follow the starter's guide](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/faf8fee484daf790b4efff94d941401389cb1d72/README.md#already-have-the-invoices-on-your-server).
-Generate `report_jobs/` from the 0.0.3 wheel as above and leave it unchanged.
+Generate `report_jobs/` from the 0.0.4 wheel as above and leave it unchanged.
 Review [handoff.py](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/faf8fee484daf790b4efff94d941401389cb1d72/handoff.py),
 which is not in the wheel, and check its SHA-256
 (`59c592967229c94d925d936fa2992ad33244dd7b9ed9777a66533d7c9012806a`).
