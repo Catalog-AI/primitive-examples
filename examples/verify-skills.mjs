@@ -19,7 +19,7 @@ const [mode, project, ...targets] = args;
 const githubRef = "1c8d8c0fa3f0806a2dc78775eea4d6eb149e726a";
 const implementation = "first-node-csv-worker";
 // Raw source copies have no GitHub CLI metadata or release commit.
-const workerSource = "0ca83fb3fbbdebe7fec1e96cafa0eb1ff221b5927a2a59df9372f68f1f562e13";
+const workerSource = "91bcad109cfe8463ca3bbd75e954ff53f414a58ddde317781e773486706cde04";
 const previousRef = "8f6e0a1c22a05813a5874589dac04fca12fd3eb0";
 const previousWorker = implementation + "@" + previousRef;
 const releaseWorkerRef = "264ef394656c39d15d70ad373f37b7743a7a31be";
@@ -44,7 +44,7 @@ const taggedWorker = implementation + "@skills-v1.11.0";
 const previousWorkerTag = implementation + "@skills-v1.10.0";
 const legacyTag = implementation + "@skills-v1.0.1";
 const forecast = "first-fastapi-worker";
-const forecastSource = "20c8d65cd0f7ebb0e450647450e4235b7f24924b5c8774413a942f44126bbdab";
+const forecastSource = "cc4ae6ab95972b50d5db96cbbd1fc7adbbea65b915b3c062316bb7824ae5c62b";
 const previousForecastRef = "50db53f8d287480c61f5c3dd571ea19a34c8548e";
 const releaseForecastRef = "fd1b56840aad172ef34a35e027b53aaaa49294f1";
 const waitForecastRef = "6a5f6e8ae0cab8fb157c0d2899f8afd0b7b78ff3";
@@ -58,25 +58,29 @@ const guides112 = "9e70ede4eef3ab1567b36ca0240359aa7f45ee0a";
 const githubCopies = new Map([
   [forecast + "@" + guides112, {
     ref: guides112,
-    source: forecastSource,
+    fixture: "1.12.0",
+    source: "20c8d65cd0f7ebb0e450647450e4235b7f24924b5c8774413a942f44126bbdab",
     installed: "67cf64bfded587a1ac2c7f2e5874c74ee3b0a60eee019f1871fc7466e07507d7",
     size: 13645,
   }],
   [forecast + "@skills-v1.12.0", {
     ref: "refs/tags/skills-v1.12.0",
-    source: forecastSource,
+    fixture: "1.12.0",
+    source: "20c8d65cd0f7ebb0e450647450e4235b7f24924b5c8774413a942f44126bbdab",
     installed: "0a1112078a0f638ff632f01721a033b8d75188171a328dea64904a6326281fa2",
     size: 13569,
   }],
   [implementation + "@" + guides112, {
     ref: guides112,
-    source: workerSource,
+    fixture: "1.12.0",
+    source: "0ca83fb3fbbdebe7fec1e96cafa0eb1ff221b5927a2a59df9372f68f1f562e13",
     installed: "fba2384a8896c831175fb3500d2b304acf2c2e0f225d3b6b5c588505124091ad",
     size: 17317,
   }],
   [implementation + "@skills-v1.12.0", {
     ref: "refs/tags/skills-v1.12.0",
-    source: workerSource,
+    fixture: "1.12.0",
+    source: "0ca83fb3fbbdebe7fec1e96cafa0eb1ff221b5927a2a59df9372f68f1f562e13",
     installed: "4f3e2fba303eeccc5be32bbd74839bed8d80b760d8dcac30c460c52c4af640b3",
     size: 17241,
   }],

@@ -1,44 +1,69 @@
 ---
 name: first-fastapi-worker
-description: Choose between inline work, BackgroundTasks and a local Python worker for FastAPI. Add a router for authenticated per-request calculations, run one approved batch or try a stock forecast and PDF. Recover saved SQLite jobs after a restart.
+description: Choose inline work, BackgroundTasks or a restartable FastAPI worker. Start an editable app, add an authenticated report router, test recovery in the Full Stack FastAPI Template or run one approved batch. Recover saved SQLite jobs after restart.
 ---
 
 # Finish a FastAPI calculation after the server stops
 
-For an existing job, skip setup. With `report_jobs`, GET the saved path as the same owner and match `revision` and `inputSha256` to the approval. Stop on a missing or mismatched receipt. Never approve again to recover a reply. For the stock or fixed-batch starter, [recover in the original project](#recover-without-a-second-request).
+**Already have a job or lost the reply?** Skip setup. With `report_jobs`, GET the original path as the same owner. Match `id`, `revision` and `inputSha256` to the approval. Stop on a missing or mismatched receipt. Never create a replacement queue or approve again to recover a reply. For stock or fixed batches, [recover in the original project](#recover-without-a-second-request).
 
-For new work, choose the simplest option that fits.
-
-- Keep it inline if it fits the request. Stop here.
-- Consider `BackgroundTasks` for short work you can afford to lose on restart. To [test the callback](#test-backgroundtasks), use the stock sample.
-- For long or CPU-heavy work, reuse a suitable worker. Try this local worker for a pure calculation that can repeat after a crash. Both processes need the same persistent disk on one machine.
+Keep quick work in the request. For a short callback you can afford to lose on restart, use FastAPI’s `BackgroundTasks`. Neither path needs a worker. Reuse an existing worker if it fits. Choose this local worker only for a pure calculation that can repeat after a crash. The app and worker need the same persistent disk on one machine.
 
 ## Run the sample
 
 Choose one path before downloading anything.
 
-- [Existing FastAPI app](#add-a-worker-to-an-existing-fastapi-app) for different inputs on each request and your own sign-in.
-- [Your own function](#run-your-own-function) for one fixed batch returning named integer totals.
-- [Stock sample](#run-the-stock-forecast) for a forecast, PDF, standalone run or `BackgroundTasks` test.
+- **New app** — [edit a starter](#start-an-editable-app) and test a lost reply without opening a port.
+- **Full Stack FastAPI Template** — [keep its sign-in and test two users](#use-the-full-stack-fastapi-template).
+- **Other authenticated app** — [mount a router](#add-a-worker-to-an-existing-fastapi-app) for different inputs on each request.
+- **One fixed batch** — [run your own function](#run-your-own-function) returning named integer totals.
+- **Forecast, PDF, standalone run or callback trial** — [run the stock sample](#run-the-stock-forecast), optionally [testing BackgroundTasks](#test-backgroundtasks).
 
-On macOS or Linux use Python 3.11+, SQLite, uv, `shasum` and Bash or Zsh. Confirm permission to download, install dependencies and create a private project outside the app and any uv workspace. Stop if verification or setup fails.
+Use Python 3.11+ with SQLite and uv. The wheel commands assume macOS or Linux, `shasum` and Bash or Zsh. Stay within the developer’s authorization for downloads, installs and edits. Use a fresh private directory outside any uv workspace for standalone trials. Stop if verification or setup fails.
+
+### Start an editable app
+
+Review a fresh copy of the [pinned starter](https://github.com/primitivesystemsdev/fastapi-background-worker/tree/d1dced6f8a9c14cd183a25b2c65db5fc1cc96c62). From its root run
+
+```sh
+uv run --locked --group demo python -B test_restart.py
+```
+
+The app saves a synthetic invoice calculation and exits without reading the response body. Expect `pending`, then `succeeded` with `{"minimumInvoices": 2}` after a separate worker runs. The test removes its temporary queue. Stop here for a trial.
+
+To [keep a queue](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/d1dced6f8a9c14cd183a25b2c65db5fc1cc96c62/README.md#keep-your-own-queue), save the absolute `REPORT_DB` path. If you lose the reply for `march`, restore that setting and run `uv run --locked --group demo python -B demo.py receipt march`. After a calculation edit, a pending receipt needs the original worker and the same queue. The demo assumes a fictional owner. Supply real authentication and approval checks to `create_app` in `app.py` before serving users.
+
+### Use the Full Stack FastAPI Template
+
+From `backend/` with its synced Python 3.14 environment, follow the [development guide](https://github.com/primitivesystemsdev/examples/blob/96f54775fc1b7ce614310ae16dc5d6dda916a236/python/first_worker/full-stack-fastapi.md) to generate the worker and mount the router with `CurrentUser`. Review and save [check_full_stack.py](https://github.com/primitivesystemsdev/examples/blob/96f54775fc1b7ce614310ae16dc5d6dda916a236/python/first_worker/check_full_stack.py) beside `app/`. Disable custom startup hooks that contact services before testing.
+
+```sh
+uv run --offline --no-sync python -IB check_full_stack.py
+```
+
+Expect the approved user to recover `pending`, then `succeeded` with `minimumInvoices` equal to 2. A second user gets 404 both times. The test substitutes synthetic users and removes its temporary SQLite queue. Stop before the optional signed-in trial.
 
 ### Add a worker to an existing FastAPI app
 
-Review the [source](https://github.com/primitivesystemsdev/examples/tree/172a3022735b7c9ce2fce495f66bc48c42085067/python) and download the [0.0.2 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-172a3022/primitive_fastapi_forecast_demo-0.0.2-py3-none-any.whl) into an empty private directory. Compare the digest with a trusted copy. With permission, verify the wheel and run the synthetic tests in that directory.
+Review the [source](https://github.com/primitivesystemsdev/examples/tree/78f37bb746fa1b322c924fa1c5f9df520a7dbfd5/python) and download the [0.0.3 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-78f37bb7/primitive_fastapi_forecast_demo-0.0.3-py3-none-any.whl) into an empty private directory. Compare the digest with a trusted copy. With CPython 3.11+ you can generate the router from the verified wheel without an install. Use `--help` in place of `report_jobs --app-jobs` to inspect the options first.
 
 ```sh
-wheel=primitive_fastapi_forecast_demo-0.0.2-py3-none-any.whl
-printf '%s  %s\n' 'b93c8aa373042837e14895de3482f1b95b120283df4709509931f7791cec0038' "$wheel" |
+wheel=primitive_fastapi_forecast_demo-0.0.3-py3-none-any.whl
+printf '%s  %s\n' 'f4f6f8e8a075c1f51d948e8c010973ee4f13125567c8809ab627706dd16797fe' "$wheel" |
   shasum -a 256 -c - &&
-  env -u PYTHONPATH -u PYTHONHOME uvx --isolated --from "./$wheel" primitive-forecast-init report_jobs --app-jobs &&
-  uv run --isolated --no-project --with fastapi==0.168.3 --with httpx==0.29.0 \
-    python -EB -m unittest -v report_jobs.test_jobs
+  env -u PYTHONHOME PYTHONPATH="./$wheel" python3 -BPS -c 'from first_worker.scaffold import main; main()' report_jobs --app-jobs
+```
+
+After setup succeeds, run `python3 -EB -m unittest -v report_jobs.test_jobs` from the same directory if FastAPI, Pydantic 2 and HTTPX are installed. Otherwise, with permission to download dependencies, use an isolated environment.
+
+```sh
+uv run --isolated --no-project --with fastapi==0.168.3 --with httpx==0.29.0 \
+  python -EB -m unittest -v report_jobs.test_jobs
 ```
 
 Expect two passing tests. Two synthetic owners use `march` and get different invoice counts. No account is needed. Stop here for a trial.
 
-Before editing the app, agree on the changes. Follow [Connect your existing app](https://github.com/primitivesystemsdev/examples/blob/172a3022735b7c9ce2fce495f66bc48c42085067/python/first_worker/app_jobs/README.md#connect-your-existing-app) to mount `report_jobs`. Authenticate each read and submission. Require explicit approval for the owner, request ID, calculation revision and batch. Save the ID before POST.
+Agree on the app changes first. Follow [Connect your existing app](https://github.com/primitivesystemsdev/examples/blob/78f37bb746fa1b322c924fa1c5f9df520a7dbfd5/python/first_worker/app_jobs/README.md#connect-your-existing-app) to mount `report_jobs`. Get the stable owner ID (integer from 1 through `2**63 - 1` or `uuid.UUID`) from your authentication dependency on every read and submission, never from the body. Check explicit operator approval on the server for the exact owner, request ID, calculation revision and batch. Save the path and approved inputs before POST.
 
 Initialize a fresh private SQLite file once outside the release directory. Use the same absolute `REPORT_DB` in both processes. Run one worker at a time. Each invocation picks the oldest pending job for its revision. Verify the result at the original path after restart and stop here.
 
