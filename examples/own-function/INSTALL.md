@@ -1,8 +1,9 @@
 # Run your report worker
 
 These files save a report request, run `buildReport` in a separate Node process
-and return the result to its owner. Try the sample or
-[connect your existing function](#connect-your-app).
+and return the result to its owner. Try the sample,
+[connect your existing function](#connect-your-app) or
+[serve a report already approved on the server](#serve-an-approved-report).
 
 Use Node 24.24+ on 24.x. From the app root, review the installed code and
 `report-worker/first-job/job.json` before running anything. The worker and
@@ -64,7 +65,7 @@ Otherwise, from the app root, adapt this path and export name. This downloads
 the generator with npm 11 and creates `first-job/` without running your code.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.17.0 --init --from ./src/report.ts#buildReport
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.2 --init --from ./src/report.ts#buildReport
 ```
 
 If `first-job/` belongs to another function, append `--name next` to create
@@ -139,6 +140,74 @@ Use native Node with the same private disk for the web app and worker.
 Bundling or splitting them across machines can break the file paths.
 Set request limits in your app.
 
+## Serve an approved report
+
+Use `report-route.mjs` when the approved input is already stored on your server.
+The browser sends no input. First, check the installed files from the app root.
+
+```sh
+node report-worker/check-approved.mjs
+```
+
+This copies named files to a private temporary directory, then deletes it. It
+drops a save reply, confirms the pending job, runs that job ID, refuses revoked
+reads and prints the sample report. It does not open your app or its queues, or
+test your session code. It fails once you change the sample or function.
+
+To use an existing Hono app, register this route in server code. Supply your
+own `getSession`, `validCsrf` and `findApprovedReport`. Check the signed-in
+user, the requested revision and permission for the requested action on each lookup.
+
+```js
+import { createReportHandler } from "./report-worker/report-route.mjs";
+
+app.on(["GET", "POST"], "/approved-reports/:id", c => {
+  const handle = createReportHandler(async (_request, action) => {
+    const session = await getSession(c);
+    if (!session) return null;
+    if (action === "save" && (await validCsrf(c, session)) !== true) return null;
+    const report = await findApprovedReport(session.userId, c.req.param("id"), action);
+    return report ? { key: report.jobKey, input: report.inputBytes } : null;
+  });
+  return handle(c.req.raw);
+});
+```
+
+- Return `null` when access is denied. A finished report checks access again
+  after reading the result. Query current data both times. The second action
+  is always `read`, even on a POST.
+- Send the form token in a header. Have `validCsrf` return true only after
+  verifying it against the session.
+- Store a globally unique `jobKey` for each owner and approved revision. Keep
+  the exact UTF-8 JSON bytes as a `Uint8Array`. Don't parse and reserialize
+  them. Assign a new key on each new revision.
+- Preserve `Cache-Control: private, no-store` through your framework and proxy.
+
+Send an empty POST once the customer approves the job. Send GET when they return.
+
+| Response | Meaning |
+| --- | --- |
+| 202 | Saved and pending |
+| 200 | Finished, with the report in `result` |
+| 400 | Unexpected POST body |
+| 404 | Refused by your lookup |
+| 409 | The key already has different bytes |
+| 503 | Unknown, including when no save is found |
+
+If the reply gets lost, send GET. On 409, stop and check the revision. On 503,
+check the original queue and retry GET. Never send a new POST to see whether
+the earlier one worked. Run the approved job by its stored `jobKey`.
+
+```sh
+node report-worker/first-job/worker.mjs work-next --id YOUR_JOB_KEY
+```
+
+The handler uses the `first-job/` beside it and accepts only the sample's input
+and report shapes. For your own function, copy `report-route.mjs` beside your
+generated `first-job/`. Change the input check in `approve` and the output check
+in `checkReport` to match. For another queue directory, change the client import
+too. Then import your copy and run that queue's worker.
+
 ## Add a second job without replacing the first
 
 Keep `/reports` on the original queue. Suppose you also want a 95th percentile
@@ -154,7 +223,7 @@ export function percentile(values: number[]) {
 Review the function, create its own queue and check `first-job-p95/job.json`.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.17.0 --init --from ./src/percentile.mts#percentile --name p95
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.2 --init --from ./src/percentile.mts#percentile --name p95
 ```
 
 After reviewing the new code, with permission run
