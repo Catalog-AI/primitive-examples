@@ -6,6 +6,7 @@ This runs on one machine with Python 3.11+ and SQLite. No account, hosted job or
 
 **First FastAPI worker?** [Build an editable project with your coding agent](../../skills/first-fastapi-worker/SKILL.md) or [try the CLI with uvx](#try-it-from-github-with-uv). You can stop the API, inspect the saved request and finish it from a second terminal without cloning this repository.
 
+- **Already have FastAPI and sign-in?** [Mount a router in your app](#add-a-worker-to-an-existing-fastapi-app). Use your own owner and approval checks.
 - **Have a calculation to run?** [Create a worker for your own function](#run-your-own-function). Edit one file before approving a batch.
 - **Already have a Python app?** [Run the worker without an HTTP server](PROJECT.md#run-the-worker-without-http) using just Python and SQLite from this checkout.
 - **[Download one wheel](#start-from-one-verified-wheel)** to create the project offline without Git or uv.
@@ -15,6 +16,31 @@ This runs on one machine with Python 3.11+ and SQLite. No account, hosted job or
 - **[Create an editable project](#create-an-editable-project)** to get a new folder with 11 files, including the FastAPI app and worker.
 - **Using Shiny for Python?** [Run the same forecast in a second process](../shiny_stock/README.md) when the result only needs to last for the current session.
 - **Already have a Django admin app?** [Add stock reports to it](../stock_reports/README.md#use-it-in-a-development-app) and try a single local job.
+
+## Add a worker to an existing FastAPI app
+
+A customer submits a batch of invoices for reconciliation. They can leave the
+page while a separate process works. When they return, your app checks their
+identity before showing the report. Two customers can both use the ID `march`
+and get different results.
+
+Start with a disposable directory and synthetic data. From the root of this
+checkout in Bash or Zsh, copy just the editable package and its license.
+Use Python 3.11+ with SQLite and uv. Setup may download dependencies.
+
+```sh
+demo=$(mktemp -d "$HOME/report-demo.XXXXXX") &&
+  mkdir "$demo/report_jobs" &&
+  cp python/LICENSE python/first_worker/app_jobs/{*.py,README.md} "$demo/report_jobs/" &&
+  cd "$demo" &&
+  uv run --isolated --no-project --with fastapi==0.168.3 --with httpx==0.29.0 \
+    python -EB -m unittest -v report_jobs.test_jobs
+```
+
+Expect two passing tests. [Connect the router](app_jobs/README.md#connect-your-existing-app)
+only after reviewing the sample policy and replacing it with your app’s own
+checks. Run one worker at a time on the same persistent disk. For quick
+calculations, keep the direct call.
 
 ## Run your own function
 
