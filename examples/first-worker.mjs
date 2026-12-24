@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { checkStdinSample, workerRuntimeError } from "./check-job-input.mjs";
 
 const hostedGuide = "https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md#try-the-export-without-cloning-the-repo";
-const usage = `Usage: primitive-first-worker [--json | --check-input | --init [--example | --from ./file.ts#exportName [--name LABEL]] | --run-free-sample | --help]
+const usage = `Usage: primitive-first-worker [--json | --check-input | --init [(--example | --from ./file.ts#exportName [--name LABEL]) [--separate-state]] | --run-free-sample | --help]
 
 A local queue needs one private disk that survives restarts, shared by the app
 and worker. A serverless app's disk is disposable and can lose the queue.
@@ -41,7 +41,11 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           Use pending for IDs or status ID for one request.
           Append --name v2 to create a separate first-job-v2 directory.
           Use 1-32 lowercase letters, digits or hyphens. Start with a letter or digit.
-  --help  Print this help without running anything
+  --separate-state
+          Add this last, after --init --example or --init --from, to keep the queue
+          in state/ inside the generated worker directory. Mount that folder,
+          then run prepare-state once for a new queue. Never prepare on restart.
+  --help Print this help without running anything
 
   --run-free-sample
           Optional way to evaluate managed execution without a persistent host.
@@ -94,9 +98,15 @@ function functionGuide(directory) {
 // Create one directory directly under the app. An occupied name, including
 // a symlink, must fail before we open anything in it.
 // Write the adapter without loading app code, opening a database or reading a sample.
-async function writeFunction(root, spec, directory, readme) {
+async function writeFunction(root, spec, directory, readme, separate) {
   const { describeJob, moduleHint } = await import("./function-worker.mjs");
   const config = describeJob(root, spec);
+  // The worker accepts only this fixed marker, never a path.
+  if (separate) {
+    config.state = "separate";
+    config.queue = directory;
+    readme = readme.replace("## Check the module", stateSetup(directory) + "\n## Check the module");
+  }
   const files = [
     ["job.json", JSON.stringify(config, null, 2) + "\n"],
     ["worker.mjs", readFileSync(new URL("./function-worker.mjs", import.meta.url))],
@@ -110,17 +120,40 @@ async function writeFunction(root, spec, directory, readme) {
   ];
   const target = join(root, directory);
   mkdirSync(target, { mode: 0o700 });
+  if (separate) {
+    mkdirSync(join(target, "state"), { mode: 0o700 });
+    // Git keeps the folder but ignores everything saved in it.
+    files.push(["state/.gitignore", "*\n!.gitignore\n"]);
+  }
   for (const [name, data] of files) {
     writeFileSync(join(target, name), data, { flag: "wx", mode: 0o600 });
   }
   return moduleHint(spec);
 }
 
-async function installFunction(spec, directory) {
-  const hint = await writeFunction(process.cwd(), spec, directory, functionGuide(directory));
+function stateSetup(directory) {
+  return `This worker uses \`${directory}/state/\` for its queue. Mount the same private local
+volume there in both processes on one host. Leave the executable files
+outside the volume. Exclude \`**/*.sqlite*\` when building images.
+
+For a NEW queue only, confirm the correct empty volume is mounted and
+writable by the worker. Run this once from the app directory.
+
+    node ${directory}/worker.mjs prepare-state
+
+For a restart, skip preparation. Run \`node ${directory}/worker.mjs summary\`
+and check the expected counts and a known ID before taking requests. If it fails,
+stop and restore the original mount. Never initialize a replacement to recover
+a job. A different volume for the same function and name can look identical.
+Keep a separate volume per job and environment.
+`;
+}
+
+async function installFunction(spec, directory, separate) {
+  const hint = await writeFunction(process.cwd(), spec, directory, functionGuide(directory), separate);
   console.log(`Created ${directory}. Review job.json and your code before running preview or work-next.${hint}
 Keep the app and ${directory} on one private disk that survives restarts.
-A serverless app's disk is disposable and can lose the queue.
+A serverless app's disk is disposable and can lose the queue.${separate ? "\n" + stateSetup(directory) : ""}
 
 Use a small, synthetic input. Use a new ID throughout if the input changes.
 Run these commands together from this directory.
@@ -148,7 +181,7 @@ ${hostedGuide}`);
 
 // Use a .mts entry even inside a CommonJS project. Keep the example independent
 // of any existing app, package manager or first-job directory.
-async function installExample() {
+async function installExample(separate) {
   const root = "invoice-worker";
   const readme = functionGuide("first-job")
     .replaceAll("./src/report.ts", "./report.mts")
@@ -177,12 +210,12 @@ export function buildReport(cents: number[]) {
 `, create);
   writeFileSync(join(root, "sample.json"), "[50, 75, 125]\n", create);
   for (const [name, data] of route) writeFileSync(join(root, name), data, create);
-  await writeFunction(root, "./report.mts#buildReport", "first-job", readme);
+  await writeFunction(root, "./report.mts#buildReport", "first-job", readme, separate);
   console.log(`Created invoice-worker without running the report or saving any requests.
 Keep it on one private disk that survives restarts. A serverless app's disk
 is disposable and can lose the queue.
 
-  cd invoice-worker
+  cd invoice-worker${separate ? "\n" + stateSetup("first-job") : ""}
 
 Review report.mts and first-job/job.json. Preview runs the function with
 your normal permissions. Expect {"count":3,"total":250} in cents.
@@ -209,7 +242,7 @@ installer here with --init --from ./report.mts#buildReport --name v2.
 Use first-job-v2 for the new code. See first-job/README.md for details.`);
 }
 
-async function installStarter(spec, directory, example) {
+async function installStarter(spec, directory, example, separate) {
   // npm exec can move from a subdirectory to the containing workspace root.
   // Use INIT_CWD only to detect that change, never as a destination.
   const { npm_lifecycle_event, INIT_CWD } = process.env;
@@ -218,8 +251,8 @@ async function installStarter(spec, directory, example) {
     process.exitCode = 1;
     return;
   }
-  if (example) return installExample();
-  if (spec !== undefined) return installFunction(spec, directory);
+  if (example) return installExample(separate);
+  if (spec !== undefined) return installFunction(spec, directory, separate);
   const files = [
     "worker.mjs", "worker.test.mjs", "README.md",
     "verify-job.mjs", "check-result.mjs", "check-result-sdk.mjs", "jobs/csv-export.ts", "jobs/csv-export.json",
@@ -245,11 +278,14 @@ async function installStarter(spec, directory, example) {
 }
 
 const args = process.argv.slice(2);
+// Accept this flag only at the end. Anywhere else, it fails the checks below.
+const separate = args.at(-1) === "--separate-state";
+if (separate) args.pop();
 const runtimeError = workerRuntimeError();
 const example = args.length === 2 && args[0] === "--init" && args[1] === "--example";
 const named = args.length === 5 && args[3] === "--name" && /^[a-z0-9][a-z0-9-]{0,31}$/.test(args[4]);
 const custom = args[0] === "--init" && args[1] === "--from" && (args.length === 3 || named);
-if ((!custom && !example && args.length > 1) || (args.length === 1 && !["--json", "--check-input", "--init", "--run-free-sample", "--help"].includes(args[0]))) {
+if ((!custom && !example && (separate || args.length > 1)) || (args.length === 1 && !["--json", "--check-input", "--init", "--run-free-sample", "--help"].includes(args[0]))) {
   console.error(`Unexpected arguments.\n\n${usage}`);
   process.exitCode = 2;
 } else if (runtimeError && args[0] !== "--help") {
@@ -267,7 +303,7 @@ if ((!custom && !example && args.length > 1) || (args.length === 1 && !["--json"
 } else if (args[0] === "--init") {
   const directory = named ? `first-job-${args[4]}` : "first-job";
   try {
-    await installStarter(args[2], directory, example);
+    await installStarter(args[2], directory, example, separate);
   } catch (error) {
     if (error.code === "EEXIST") {
       console.error(custom
