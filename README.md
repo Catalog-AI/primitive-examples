@@ -4,8 +4,18 @@ Save a job, close the terminal and read the result after a separate worker finis
 
 - **App and worker on one machine with persistent disk?** Try the local SQLite worker below. No account required.
 - **Using FastAPI?** [Start with a working app](https://github.com/primitivesystemsdev/fastapi-background-worker), [add a worker to your app](python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app) or [keep the Full Stack FastAPI Template’s sign-in](python/first_worker/full-stack-fastapi.md).
-- **Serverless app?** [Try a stock forecast](examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app) or [compare your own TypeScript calculation with a saved result](docs/first-worker.md#take-the-finished-calculation-to-a-serverless-app) before deploying. In Next.js, [read the saved forecast after a restart](examples/bring-a-job/FORECAST.md). A [hosted job](https://primitivesystems.dev/) runs after the request ends with no outbound network access.
-- **Already have a worker?** Keep it if it meets your deadline. [Compare runtimes](docs/compare.md) if the job needs a database connection, external API or native binary.
+- **Already have a worker?** Keep it if it meets your deadline.
+- **Does the job itself call an API, read a database or run a native binary?** [Compare runtimes](docs/compare.md). A [hosted Primitive job](https://primitivesystems.dev/) has no outbound network access or native binaries.
+- **Using a serverless host?** [Compare your own TypeScript function with a saved result](docs/first-worker.md#take-the-finished-calculation-to-a-serverless-app) or [read a saved forecast in Next.js](examples/bring-a-job/FORECAST.md).
+
+**Still choosing your first serverless worker?** See how often a shop with 350 units runs out of stock over 10,000 simulated months. Start locally in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x with npm 11 and Bash or Zsh. [Ask before downloading or writing files](AGENTS.md).
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.4 --init --forecast &&
+cat forecast-worker/forecast.ts forecast-worker/sample.json forecast-worker/package.json forecast-worker/first-job/job.json
+```
+
+Setup downloads the CLI and prints four files. Stop if it fails. Review the files, then [run the forecast locally](examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app) starting just after setup. Expect 623 months with a stockout. Check that the standalone job gives you the same answer before deciding where to run it.
 
 ## Run your first background job
 
@@ -13,10 +23,10 @@ Save a job, close the terminal and read the result after a separate worker finis
 
 **Already saved an invoice?** Keep the original folder. [Check the CLI request](docs/first-worker.md#did-my-request-save) or [recover the HTTP reply](docs/first-worker.md#recover-a-lost-http-reply). Setup in a new folder creates a different queue.
 
-For a new trial, start in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. This downloads [first-worker 0.19.3](examples/first-worker-package/README.md) and creates an [editable invoice example](docs/first-worker.md#start-without-a-function). [Coding agents should ask first](AGENTS.md).
+The invoice example uses persistent local disk. Choose the stock forecast above if you want to try `--stage-job`. For a new trial, start in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. This downloads [first-worker 0.19.4](examples/first-worker-package/README.md) and creates an [editable invoice example](docs/first-worker.md#start-without-a-function). [Coding agents should ask first](AGENTS.md).
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.3 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.4 --init --example &&
 pwd -P
 ```
 
@@ -26,7 +36,7 @@ If setup fails, stop. Leave any existing `invoice-worker/` in place. Save the pr
 node --test ./invoice-worker/route.test.mjs
 ```
 
-When the tests pass, [connect the handler to your app](docs/first-worker.md#serve-the-invoice-from-your-app). If the save reply is lost, [check the original invoice](docs/first-worker.md#recover-a-lost-http-reply) with `POST /invoices/requests/confirm` before fetching a result.
+When the tests pass, [connect the handler to your app](docs/first-worker.md#serve-the-invoice-from-your-app). For strict TypeScript, keep [`route.d.mts`](examples/invoice-job/README.md) beside `route.mjs`. If the save reply is lost, [check the original invoice](docs/first-worker.md#recover-a-lost-http-reply) with `POST /invoices/requests/confirm` before fetching a result.
 
 For the separate CLI walkthrough, keep the worker stopped and [save one request](docs/first-worker.md#save-an-invoice-request) in your example queue.
 

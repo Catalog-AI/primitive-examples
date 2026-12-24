@@ -1,7 +1,15 @@
 # Working with the Primitive Systems examples
 
-Start with the app you have. Quick work can stay in the request.
+Start with the app you have. Quick work can stay in the request. Keep an existing worker that meets the deadline.
 
+- For a stateless serverless host with no function chosen, offer the stock forecast. The invoice example needs persistent disk and its array input is incompatible with `--stage-job`. Ask before downloading or creating files, then run this in an empty private folder outside the app.
+
+  ```sh
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.4 --init --forecast &&
+  cat forecast-worker/forecast.ts forecast-worker/sample.json forecast-worker/package.json forecast-worker/first-job/job.json
+  ```
+
+  Setup doesn't run the forecast. If it fails, stop. Show the files and skip setup when following [the next local steps](examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app). Leave the app's source and existing queues unchanged. Confirm the actual function, inputs and owner checks before adapting the example.
 - For a first Node.js worker with no app or framework yet, [save one forecast and finish it from a second terminal](docs/worker-after-restart.md).
 - For Node.js, [create an editable TypeScript worker](docs/first-worker.md#start-without-a-function) or [queue a function you already have](docs/first-worker.md#move-a-typescript-function-out-of-the-request).
 - For Python 3.11+ with SQLite, [run one forecast offline](docs/first-worker.md#try-a-python-worker) from this checkout or [create an editable project](python/first_worker/README.md#start-from-one-verified-wheel). FastAPI is optional.
@@ -9,7 +17,7 @@ Start with the app you have. Quick work can stay in the request.
 - For a first FastAPI app with several owners, [keep an existing invoice handler](python/first_worker/README.md#already-have-the-approved-invoices-on-your-server) or [add the authenticated report router](python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app). Replace its sample policy with the app's own owner and approval checks.
 - If the app and worker run on one machine and share the same durable local disk, keep the queue local in SQLite. With `--separate-state`, [mount the same volume for both](examples/first-worker-package/README.md#keep-the-queue-on-a-docker-volume). Run `prepare-state` only for a new queue, never to recover a request.
 - For Netlify, [time the calculation and simulate a lost reply](examples/netlify-forecast/README.md). Keep short work on the existing host. A status check must never start a run.
-- On a temporary or serverless disk, a local queue can lose requests. For a self-contained TypeScript calculation, check the [hosted limits](docs/first-worker.md#choose-where-the-job-runs). If there’s no function yet, offer the [local stock forecast](examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app) with `--init --forecast`. For an existing TypeScript export, offer the [optional entry check](docs/first-worker.md#can-the-function-run-on-its-own) before setup. Review the source and get permission before running it. With permission, [compare a finished synthetic request locally](docs/first-worker.md#take-the-finished-calculation-to-a-serverless-app). Staging invokes the trusted worker. Review the staged source before running it. Get separate approval for deployment and for any paid run.
+- On a temporary or serverless disk, a local queue can lose requests. For a self-contained TypeScript calculation, check the [hosted limits](docs/first-worker.md#choose-where-the-job-runs). For an existing TypeScript export, offer the [optional entry check](docs/first-worker.md#can-the-function-run-on-its-own) before setup. Review the source and get permission before running it. With permission, [compare a finished synthetic request locally](docs/first-worker.md#take-the-finished-calculation-to-a-serverless-app). Staging invokes the trusted worker. Review the staged source before running it. Get separate approval for deployment and for any paid run.
 
 The `first-worker` CLI and the SQLite workers it generates run on your machine. The CLI deploys nothing. Ask before using `--run-free-sample`, which submits a hosted job.
 
@@ -17,7 +25,7 @@ A hosted job runs a separately deployed TypeScript bundle. Python stays in your 
 
 For machine-readable guidance, read the [AI Catalog](https://primitivesystems.dev/.well-known/ai-catalog.json). You can [verify the server card from the homepage](docs/mcp.md#discover-the-docs-endpoint) with three public requests, before connecting an MCP client.
 
-For local commands in first-worker 0.19.2, use Node 24.24+ on 24.x or 26.15.1+ on 26.x. Finish work saved with 0.6.x on Node 24 before starting a separate queue on Node 26.
+For local commands in first-worker 0.19.4, use Node 24.24+ on 24.x or 26.15.1+ on 26.x. Finish work saved with 0.6.x on Node 24 before starting a separate queue on Node 26.
 
 If the developer is deciding whether to host a finished calculation, [check one run against their budget](docs/first-worker.md#check-the-cost-before-uploading-a-job). Use the saved validation and dry-run output with the original stage. A passing check leaves deployment and spending decisions to the developer.
 
@@ -41,7 +49,7 @@ It never submits a request. Continue only if the JSON `status` is `pending` or `
 
 To explain a crash after a write without installing a worker, [replay the two cases](https://primitivesystemsdev.github.io/examples/retry/). The page models the writes in memory.
 
-For a local retry check, run `node examples/first-worker.mjs --json` from this checkout. Without a checkout, [review the npm command](examples/first-worker-package/README.md) and use `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.2 --json` if downloads are allowed. Both run locally with synthetic data. [The implementation skill](skills/first-node-csv-worker/SKILL.md) walks through creating a worker in a new directory. For a local HTTP handler, the [Hono example](examples/stock-report/README.md) checks access on both requests and distinguishes a new stock count from a retry. For form submissions, the [SvelteKit app](sveltekit/README.md) tests two tabs and two server restarts.
+For a local retry check, run `node examples/first-worker.mjs --json` from this checkout. Without a checkout, [review the npm command](examples/first-worker-package/README.md) and use `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.4 --json` if downloads are allowed. Both run locally with synthetic data. [The implementation skill](skills/first-node-csv-worker/SKILL.md) walks through creating a worker in a new directory. For a local HTTP handler, the [Hono example](examples/stock-report/README.md) checks access on both requests and distinguishes a new stock count from a retry. For form submissions, the [SvelteKit app](sveltekit/README.md) tests two tabs and two server restarts.
 
 Using shadcn? If the project already uses [the registry](docs/shadcn.md), search for `background worker` with shadcn MCP. Ask before changing project settings. For one app, [add the report handler and worker directly](examples/own-function/README.md#install-the-report-in-an-existing-app). Run `node report-worker/report-demo.mjs request`, then repeat with `work` and `download`. For a CSV, [add the local CSV worker](docs/first-worker.md#add-a-local-worker-to-an-existing-app-with-shadcn). Run `node first-export/app.mjs status ID` from the app root. Calling `worker.mjs` there can open a second database.
 
