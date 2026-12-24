@@ -84,7 +84,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Add a first background worker to a Next.js app | [Start with a private CSV, a retry and a download after restart](https://github.com/primitivesystemsdev/nextjs-background-jobs) |
 | Offer a first Node.js worker in Backstage | [Stop a CSV worker before or after the write and check what the retry saved](examples/backstage/README.md) |
 | Run a marimo notebook calculation after closing the app | [Approve a forecast, stop the server and compare the saved results after a restart](python/marimo_stock/README.md) |
-| Generate a PDF in Node after the request ends | [Queue a 50-page statement and return the verified PDF from Express](examples/statement-pdf/README.md#return-the-pdf-after-the-app-exits) |
+| Generate a PDF in Node after the request ends | Queue a 50-page statement and return the verified PDF from [Express](examples/statement-pdf/README.md#return-the-pdf-after-the-app-exits) or [Next.js App Router](examples/statement-pdf/next/README.md) |
 | Generate a PDF in a Python background worker | [Approve a forecast in FastAPI and save the original PDF after the worker exits](python/forecast_pdf/README.md) |
 | Keep a Shiny for Python dashboard responsive | [Change an order while a worker simulates 100,000 months of demand](python/shiny_stock/README.md) |
 | Resume a forecast in a Solara app | [Recover a missing receipt after restarting the dashboard](python/README.md#how-can-a-solara-app-resume-a-forecast-after-a-restart) |
