@@ -9,6 +9,7 @@ import sys
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import MagicMock, call, patch
 from uuid import UUID
 
 from fastapi import FastAPI
@@ -23,8 +24,10 @@ class ReportsTest(unittest.IsolatedAsyncioTestCase):
         with TemporaryDirectory() as tmp:
             path = Path(tmp) / "private jobs.sqlite"
             jobs = Jobs(path)
-            with self.assertRaises(sqlite3.OperationalError):
-                jobs.work_one()
+            with patch.object(jobs, "connect", wraps=jobs.connect) as connect:
+                with self.assertRaises(sqlite3.OperationalError):
+                    jobs.work_one()
+                connect.assert_called_once_with("ro")
             self.assertFalse(path.exists())
             jobs.init()
             with self.assertRaises(FileExistsError):
@@ -39,8 +42,26 @@ class ReportsTest(unittest.IsolatedAsyncioTestCase):
                 [sys.executable, "-EBS", "-m", "changed", "work", str(path)],
                 cwd=tmp, check=True, timeout=15,
             )
-            self.assertEqual(jobs.read(1, "old"), pending)
-            self.assertTrue(jobs.work_one())
+            with patch.object(jobs, "connect", wraps=jobs.connect) as connect:
+                self.assertEqual(jobs.read(1, "old"), pending)
+                connect.assert_called_once_with("ro")
+
+            # Simulate SQLite needing to recover a journal on the first read.
+            error = sqlite3.OperationalError("rollback required")
+            error.sqlite_errorcode = 776  # SQLITE_READONLY_ROLLBACK
+            blocked = MagicMock()
+            blocked.__enter__.return_value.execute.side_effect = error
+            original = jobs.connect
+
+            def interrupted(mode="rw"):
+                return blocked if mode == "ro" else original(mode)
+
+            with patch.object(jobs, "connect", side_effect=interrupted) as connect:
+                self.assertEqual(jobs.read(1, "old"), pending)
+                self.assertEqual(connect.call_args_list, [call("ro"), call("rw")])
+                connect.reset_mock()
+                self.assertTrue(jobs.work_one())
+                self.assertEqual(connect.call_args_list[:2], [call("ro"), call("rw")])
             self.assertEqual(jobs.read(1, "old")["result"], {"minimumInvoices": None})
 
     async def test_handoff(self):

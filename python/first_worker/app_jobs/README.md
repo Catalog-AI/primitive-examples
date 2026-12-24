@@ -91,6 +91,12 @@ ID returns 409 after authorization. Another owner sees 404 until they have
 a receipt of their own. A receipt survives redeploys as long as the file
 survives. Restore the original reviewed release to finish its pending work.
 
+Receipt lookup and worker pickup normally read the queue in read-only
+mode. If SQLite needs to roll back an interrupted write, they retry once
+with write access to the existing file. Keep the journal in place and
+allow writes to the file and its directory for recovery. Neither operation
+creates a missing queue.
+
 ## Adapt the calculation
 
 Change the bounded `Batch` model in `routes.py` and the self-contained pure

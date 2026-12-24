@@ -13,6 +13,7 @@ class Conflict(Exception):
     """This owner already used the request ID for different work."""
 
 
+READONLY_ROLLBACK = getattr(sqlite3, "SQLITE_READONLY_ROLLBACK", 776)
 MODEL = Path(__file__).with_name("calculation.py")
 REVISION = hashlib.sha256(MODEL.read_bytes()).hexdigest()
 
@@ -66,13 +67,23 @@ class Jobs:
                 )
             """)
 
+    def _fetch_one(self, sql, params):
+        try:
+            with self.connect("ro") as db:
+                return db.execute(sql, params).fetchone()
+        except sqlite3.OperationalError as exc:
+            if getattr(exc, "sqlite_errorcode", None) != READONLY_ROLLBACK:
+                raise
+        # Let SQLite roll back an interrupted write without creating a missing file.
+        with self.connect("rw") as db:
+            return db.execute(sql, params).fetchone()
+
     def read(self, owner, key):
         identity = owner_key(owner)
-        with self.connect("ro") as db:
-            row = db.execute("""
-                SELECT revision, payload, result FROM app_jobs
-                WHERE owner=? AND request_id=?
-            """, (identity, key)).fetchone()
+        row = self._fetch_one("""
+            SELECT revision, payload, result FROM app_jobs
+            WHERE owner=? AND request_id=?
+        """, (identity, key))
         if row is None:
             return None
         version, payload, result = row
@@ -100,11 +111,10 @@ class Jobs:
         return self.read(owner, key)
 
     def work_one(self):
-        with self.connect("ro") as db:
-            job = db.execute("""
-                SELECT owner, request_id, payload FROM app_jobs
-                WHERE result IS NULL AND revision=? ORDER BY rowid LIMIT 1
-            """, (self.revision,)).fetchone()
+        job = self._fetch_one("""
+            SELECT owner, request_id, payload FROM app_jobs
+            WHERE result IS NULL AND revision=? ORDER BY rowid LIMIT 1
+        """, (self.revision,))
         if not job:
             return False
 
