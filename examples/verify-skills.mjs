@@ -39,8 +39,11 @@ const worker170Ref = "dc3d891089a99230e4cf12d26c458ae566381e9a";
 const worker170 = implementation + "@" + worker170Ref;
 const worker180Ref = "3a580cbc86d1ae1593cc221f2b6396f962a45d27";
 const worker180 = implementation + "@" + worker180Ref;
-const workerRef = "534e444b6ec5ee6e6693484d974293cac0628af3";
+const worker190Ref = "534e444b6ec5ee6e6693484d974293cac0628af3";
+const worker190 = implementation + "@" + worker190Ref;
+const workerRef = "68d77cadbb8e95343736f5e047e7ab6310befa3d";
 const pinnedWorker = implementation + "@" + workerRef;
+const taggedWorker = implementation + "@skills-v1.10.0";
 const legacyTag = implementation + "@skills-v1.0.1";
 const forecast = "first-fastapi-worker";
 const previousForecastRef = "50db53f8d287480c61f5c3dd571ea19a34c8548e";
@@ -52,6 +55,12 @@ const editableForecastRef = "25fed65ceb413ca22fd320588ea12ecb456d1f66";
 const forecastRef = "534e444b6ec5ee6e6693484d974293cac0628af3";
 const pinnedForecast = forecast + "@" + forecastRef;
 const githubCopies = new Map([
+  [forecast + "@skills-v1.10.0", {
+    ref: "refs/tags/skills-v1.10.0",
+    source: "3f5ecb13a70490cffb5345effae2a01a4b9e93c7b6ccca753a713da06cc95727",
+    installed: "e1d55dbd3e4866ac5f73d7bd35688daed42d7bbedaed1060416e55ee1e2dac15",
+    size: 9684,
+  }],
   [pinnedForecast, {
     ref: forecastRef,
     source: "3f5ecb13a70490cffb5345effae2a01a4b9e93c7b6ccca753a713da06cc95727",
@@ -100,8 +109,20 @@ const githubCopies = new Map([
     installed: "6ad849660e30fef3a9c5164689c431fef5636e73d7b28bfd52b8bf0002aaf6e5",
     size: 4920,
   }],
+  [taggedWorker, {
+    ref: "refs/tags/skills-v1.10.0",
+    source: "303f445f8ea084abcfc1be7f156682506059938ba8643faae76c00235c352fd9",
+    installed: "b3873d0968f58494f1f7da250db1f1dc1cd096f32fe07cb10df40a2557f54f6f",
+    size: 11448,
+  }],
   [pinnedWorker, {
     ref: workerRef,
+    source: "303f445f8ea084abcfc1be7f156682506059938ba8643faae76c00235c352fd9",
+    installed: "4aaee8135841a4c83e6faf29b99dc6d61bc0ca558e0af773beea358c7ad6b055",
+    size: 11524,
+  }],
+  [worker190, {
+    ref: worker190Ref,
     fixture: "1.9.0",
     source: "5bfef0cf3a44be11a0f968e5599eb82266bbbfbecb9ef414731d145c10a99a9a",
     installed: "eeefbd789a13778b2a88de46000367557f7ce71066caf8f41d01d2f3cfd56c0e",
@@ -198,12 +219,14 @@ if (github) {
   clients.set("kiro-cli", ".kiro");
   for (const client of ["github-copilot", "cursor", "opencode"]) clients.set(client, ".agents");
 }
-if (synced) {
-  assert(offline && args.length === 1, "From the project root, use --offline --synced-worker");
-  await checkSyncedWorker();
-} else if (copilot) {
-  assert(offline && args.length === 1, "From the project root, use --offline --copilot-worker");
-  await checkCopilotWorker();
+if (synced || copilot) {
+  // Never infer the expected revision from a project file or the installation.
+  const ref = args[1] ?? workerRef;
+  assert(offline && args.length <= 2 && (ref === workerRef || ref === worker190Ref),
+    "From the project root, use --offline " + mode + " with an optional reviewed revision");
+  const pin = githubCopies.get(implementation + "@" + ref);
+  if (synced) await checkSyncedWorker(pin);
+  else await checkCopilotWorker(pin);
 } else if (args.length) {
   assert(offline && (github ? copy : rawWorker || mode === "--installed") && project && targets.length &&
     targets.every(t => clients.has(t)) && new Set(targets.map(t => clients.get(t))).size === targets.length,
@@ -236,7 +259,7 @@ if (selection?.startsWith(forecast + "@")) {
     : new URL("SKILL.md", dir));
   await checkCopies(forecast, bytes, "sha256:" + hash("sha256", bytes));
 }
-if ([implementation, legacyTag, previousWorker, releaseWorker, worker140, worker150, worker160, worker161, worker170, worker180, pinnedWorker].includes(selection)) {
+if ([implementation, taggedWorker, legacyTag, previousWorker, releaseWorker, worker140, worker150, worker160, worker161, worker170, worker180, worker190, pinnedWorker].includes(selection)) {
   const dir = new URL("../skills/" + implementation + "/", import.meta.url);
   assert.deepEqual(await readdir(dir), ["SKILL.md"]);
   // Keep verifying earlier installs against their released source.
@@ -319,7 +342,7 @@ async function skillFile(root, folder, name, target, allowArchive = false) {
 }
 
 // A frozen sync can reuse a locally edited SKILL.md without comparing its bytes.
-async function checkSyncedWorker() {
+async function checkSyncedWorker(pin) {
   async function manifest(path) {
     const stat = await lstat(path);
     assert(stat.isFile() && stat.size < 4 * 1024 * 1024, "Expected a regular " + path + " under 4 MiB");
@@ -328,17 +351,16 @@ async function checkSyncedWorker() {
   }
   const source = "primitivesystemsdev/examples";
   const declared = (await manifest("package.json"))?.skills;
-  assert(Array.isArray(declared) && declared.some(s => s?.source === source && s.ref === workerRef &&
+  assert(Array.isArray(declared) && declared.some(s => s?.source === source && s.ref === pin.ref &&
     Array.isArray(s.skills) && s.skills.length === 1 && s.skills[0] === implementation),
   "Expected the pinned worker declaration in package.json");
   const lock = await manifest("skills-lock.json");
   const row = lock?.skills?.[implementation];
   assert(lock?.version === 2 && row?.via === "." && row.sourceType === "github" && row.source === source &&
-    row.ref === workerRef && row.commit === workerRef && row.skillPath === "skills/" + implementation + "/SKILL.md",
+    row.ref === pin.ref && row.commit === pin.ref && row.skillPath === "skills/" + implementation + "/SKILL.md",
   "Expected the pinned worker source in skills-lock.json");
 
   const { file } = await skillFile(".", ".agents", implementation, "skills sync");
-  const pin = githubCopies.get(pinnedWorker);
   assert((await lstat(file)).size <= pin.size, "Worker guide exceeds the reviewed size");
   const bytes = await readFile(file);
   assert(hash("sha256", bytes) === pin.source, "The synced worker guide differs from the reviewed file");
@@ -349,7 +371,7 @@ async function checkSyncedWorker() {
 }
 
 // Check the copy Copilot lists. A pinned .agents install can be shadowed by .github.
-async function checkCopilotWorker() {
+async function checkCopilotWorker(pin) {
   const usage = "Pipe copilot skill list --json into this check from the project root";
   assert(!process.stdin.isTTY, usage);
   let text = "";
@@ -378,7 +400,6 @@ async function checkCopilotWorker() {
   });
   assert(folder, "Check which project and skill directory Copilot is using");
   const { file, archive } = await skillFile(".", folder, implementation, "Copilot CLI", folder === ".agents");
-  const pin = githubCopies.get(pinnedWorker);
   assert((await lstat(file)).size <= pin.size, "Worker guide exceeds the reviewed size");
   const digest = hash("sha256", await readFile(file));
   assert(digest === pin.source || (!archive && folder === ".agents" && digest === pin.installed),
