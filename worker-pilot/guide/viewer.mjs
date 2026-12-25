@@ -117,6 +117,12 @@ function refresh() {
   if (ready) renderResults(slots, deadlineMs);
   else showFit('', null);
   byId('results').hidden = !ready;
+  const sample = ready && !usingCustom;
+  byId('agent').hidden = !sample;
+  // Once each job can start immediately, more slots cannot improve the example.
+  byId('agent-prompt').textContent = sample
+    ? `Call compare_worker_counts with source "example", deadlineMs ${deadlineMs} and maxWorkers ${Math.max(slots, activeRows.length)}. Leave out jobs. How many reports miss the deadline with ${plural(slots, 'worker')}? What’s the smallest count that finishes all six on time, if one exists?`
+    : '';
 }
 
 function setTrace(rows, custom, message = '') {

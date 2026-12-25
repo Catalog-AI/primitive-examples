@@ -4,6 +4,8 @@ With two workers, the slowest report takes 62 seconds from arrival to finish. A 
 
 This local MCP App compares one to 64 workers using [Primitive’s queue replay](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.27.0). [Try the six reports in a browser](https://primitivesystemsdev.github.io/examples/) or use the tool inside a chat.
 
+[Connect Codex, Claude Code or Copilot](#connect-a-coding-agent) · [MCP Registry listing](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/latest)
+
 ## Use the desktop bundle
 
 [Download the MCPB file](https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.0.0/primitive-worker-planner-1.0.0.mcpb). It’s an unsigned bundle with a local Node.js server and its chart. It needs Node 22.24.0 or newer. Review the files and verify the download before installing. On macOS, compare the first column with the hash below.
@@ -14,6 +16,54 @@ shasum -a 256 primitive-worker-planner-1.0.0.mcpb
 ```
 
 In [Claude Desktop](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop), open **Settings → Desktop app → Extensions → Manage → Advanced settings → Install Extension**. Select the file if your organization allows it. Leave any signature requirements in place. Once installed, skip to [the example](#try-the-example).
+
+## Connect a coding agent
+
+You can use the [published bundle](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.0.0) without cloning the repo or installing npm packages. Use Bash or Zsh on macOS or Linux, Node 22.24.0 or newer, curl and unzip. Keep the files on the machine where the agent runs.
+
+Review [the helper](connect.mjs) and [the server](server.mjs) first. The bundle is unsigned. Follow your organization's installation policy. The helper checks the server and chart against version 1.0.0 and prints settings. It never edits your configuration or starts the server.
+
+### Get the files
+
+Start in a private directory where you can leave the new folder in place. Stop if any command fails. If you already built this version, [skip to the client commands](#print-one-configuration) and append `dist` to your command from `examples/worker-planner`.
+
+```sh
+(
+  set -e
+  umask 077
+  mkdir worker-planner-1.0.0 || exit 1
+  cd worker-planner-1.0.0 || exit 1
+  file=primitive-worker-planner-1.0.0.mcpb
+  curl -qfsSL --proto '=https' --proto-redir '=https' -o "$file" \
+    "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.0.0/$file"
+  curl -qfsSL --proto '=https' --proto-redir '=https' -o connect.mjs \
+    https://raw.githubusercontent.com/primitivesystemsdev/examples/main/examples/worker-planner/connect.mjs
+  check_files() {
+    if command -v sha256sum >/dev/null; then sha256sum -c -
+    else shasum -a 256 -c -
+    fi
+  }
+  printf '%s\n' \
+    '6e8b5e505669ff35285cb6877cafb4976b41493fc2b847b5a08c8afd9347cbc6  primitive-worker-planner-1.0.0.mcpb' \
+    'eb81c10150ad896bba76f0f892427ed9588579c258326ea17885b9003c4bd6d1  connect.mjs' | check_files || exit 1
+  unzip -qn "$file"
+  pwd -P
+)
+```
+
+### Print one configuration
+
+From the new `worker-planner-1.0.0` folder, run one command. Review the absolute paths in the output. Keep these personal paths out of Git.
+
+| Client | Command | Where to use the output |
+| --- | --- | --- |
+| [Codex](https://developers.openai.com/codex/mcp/) | `node connect.mjs codex` | Add the table to `.codex/config.toml` in a trusted project. Run `codex mcp get worker_planner --json` there to check the paths and tool list. |
+| [Claude Code](https://code.claude.com/docs/en/cli-reference) | `node connect.mjs claude` | Save the JSON in a new private file outside your repo. From your project run `claude --mcp-config "/absolute/path/to/planner.json"` to use it for one session. |
+| [VS Code with Copilot](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) | `node connect.mjs copilot` | For a private workspace use `.mcp.json` at the workspace root. The Copilot harness reads the `mcpServers` object. |
+
+Preserve existing settings. For an existing JSON file, merge just the `worker_planner` entry into `mcpServers`. If that name already exists, check what it runs first. Keep one copy in each client. Start a fresh session and review any approval requests.
+
+[Try the example](#try-the-example). Expand the tool call to check that the agent actually used `compare_worker_counts`. To disconnect, close the session and remove only the entry you added. If you move the files or update Node, print the paths again.
 
 ## Build from source
 
