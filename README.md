@@ -3,6 +3,7 @@
 Save a job, close the terminal and read the result after a separate worker finishes. [Choose where it runs](docs/first-worker.md#where-will-the-worker-run).
 
 - **App and worker on one machine with persistent disk?** [Save an invoice job and finish it from a new terminal](#run-your-first-background-job). No account required.
+- **Starting with Python?** [Approve a timesheet and finish it from a second terminal](python/first_worker/README.md#run-a-batch-without-http). The ZIP needs only Python 3.11+ with SQLite.
 - **Using FastAPI?** [Start with a working app](https://github.com/primitivesystemsdev/fastapi-background-worker), [add a worker to your app](python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app) or [keep the Full Stack FastAPI Template’s sign-in](python/first_worker/full-stack-fastapi.md).
 - **Already have a worker?** Keep it if it meets your deadline.
 - **Does the job itself call an API, read a database or run a native binary?** [Compare runtimes](docs/compare.md). A [hosted Primitive job](https://primitivesystems.dev/) has no outbound network access or native binaries.

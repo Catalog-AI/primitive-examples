@@ -14,6 +14,7 @@ The app saves a request and exits. A second process finds it still pending. A wo
 
 Both examples use Python 3.11+ and SQLite on one machine. Use persistent disk for requests you want to keep. No account or queue service is needed.
 
+- **First Python job without a server?** [Download the sample ZIP](#run-a-batch-without-http) and run one batch with just Python and SQLite.
 - **Already have FastAPI and sign-in?** [Mount a router in your app](#add-a-worker-to-an-existing-fastapi-app). Use your own owner and approval checks.
 - **Already have handlers and approved invoice rows?** [Keep your routes and queue the report after commit](#already-have-the-approved-invoices-on-your-server).
 - **Using the Full Stack FastAPI Template?** [Add a report for a signed-in user](full-stack-fastapi.md) and verify a second user cannot read it.
@@ -195,6 +196,7 @@ request needs a new ID and approval.
 Use this path for a single trusted batch that returns named integer totals.
 You can edit the input and the calculation in one Python file. If your app
 already has a worker that can finish this job, start there.
+For a terminal-only batch, [skip the wheel](#run-a-batch-without-http).
 
 Download [the 0.0.1 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-fd7519f4/primitive_fastapi_forecast_demo-0.0.1-py3-none-any.whl)
 into an empty private directory outside your app. Use Bash or Zsh, CPython
@@ -213,17 +215,40 @@ check_calculation_wheel &&
 
 ### Run a batch without HTTP
 
-For a new batch, [generate the project once](#run-your-own-function).
-Save [run_batch.py](run_batch.py) in `my-worker/` beside `first_worker/`. Review the script and the supplied
-timesheet in `first_worker/model.py`. Use one private folder per batch and
-one worker. If you already started FastAPI here, keep using the FastAPI
-commands. Only the worker imports the model. No package install is needed.
+**Already saved a batch?** Skip setup. Stay in its original folder on the same
+disk, keep the saved revision and start at `receipt` below. Don't prepare or
+approve again.
+
+For a new batch, [download the example](https://github.com/primitivesystemsdev/examples/releases/tag/python-batch-0e1ad15e) or use the
+commands below. The ZIP includes `run_batch.py`, the timesheet and the
+calculation. Use Bash or Zsh, `curl`, `shasum` and Python 3.11+ with SQLite.
+The walkthrough passed on macOS with Python 3.11 through 3.15.
 
 ```sh
-cd my-worker && pwd &&
+batch=$(mktemp -d "$HOME/python-batch.XXXXXX") && cd "$batch" &&
+  curl -qfsSL --proto '=https' --proto-redir '=https' -o first-python-batch.zip 'https://github.com/primitivesystemsdev/examples/releases/download/python-batch-0e1ad15e/first-python-batch.zip' &&
+  printf '%s  %s\n' 'cb04fa31bd7037adbb9f428e6e82195ad35a80854304b832aead75340e2ae076' first-python-batch.zip |
+  shasum -a 256 -c - &&
+  python3 -ISB -m zipfile -e first-python-batch.zip . &&
+  cd first-python-batch && pwd -P
+```
+
+Stop on any error. The commands check the ZIP before extracting it.
+Review `README.md`, `run_batch.py` and `first_worker/model.py` in the
+printed folder. Stay there for the next step.
+
+If you already generated `my-worker/` from the wheel, skip the ZIP.
+Save [run_batch.py](run_batch.py) beside `first_worker/` in `my-worker/`,
+review it and the timesheet, and enter `my-worker/`. If you started
+FastAPI there, keep using the [API commands](#use-the-fastapi-endpoints).
+
+Use one private folder on persistent disk per batch and one worker.
+Only the worker imports the model. Prepare once.
+
+```sh
 revision=$(python3 -EBS run_batch.py prepare) &&
-echo "$revision" &&
-python3 -EBS run_batch.py status "$revision"
+  echo "$revision" &&
+  python3 -EBS run_batch.py status "$revision"
 ```
 
 Save the folder and revision. Expect `ready`. Only if you approve this
@@ -237,8 +262,8 @@ you verified that exact approval, run
 saved revision. This links an existing acceptance. Stop on failure.
 Never approve again to recover a reply.
 
-For `pending`, check that the first worker has stopped before starting
-another. For `succeeded`, skip `work`. Stop for any other state.
+For `pending`, confirm the previous worker has stopped before you run another.
+For `succeeded`, set the revision and run only the `status` line. Stop for any other state.
 Replace `SAVED_REVISION` with the original revision.
 
 ```sh
@@ -248,9 +273,9 @@ python3 -EBS run_batch.py status "$revision"
 ```
 
 Expect `succeeded` with 75 minutes, 13,500 cents and one duplicate.
-`pending` can mean the answer is saved but the caller hasn't read it.
-Both commands reuse that answer. A stop before saving can repeat the
-calculation, so keep it free of side effects.
+`receipt` can still say `pending` after the answer is saved. `status` returns
+that answer without importing the model again, and `work` reuses it. A stop
+before saving can repeat the calculation, so keep it free of side effects.
 
 Keep `calculation.sqlite` with the original code. For your own
 [standard-library calculation](CALCULATION.md#use-a-different-calculation),
