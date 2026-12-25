@@ -7,7 +7,7 @@ description: Add a first Node.js background worker to a web app. Run a long Type
 
 **Lost a reply?** Stop. Keep the queue, ID and exact input. Check the [CLI invoice](#confirm-a-missed-invoice-reply), [invoice POST](#recover-a-lost-http-reply), [function CLI](#did-the-request-save) or [report POST](#recover-or-change-the-function). For a function’s generated `route.mjs`, [use GET](#check-a-job-or-a-lost-http-reply).
 
-**Moving a calculation out of a web request?** On one private persistent disk, [set up](#use-an-existing-typescript-or-javascript-function), [preview](#check-the-input-and-preview-the-result) and [mount the handler](#return-202-from-your-own-server). For a serverless app, [compare locally](#forecast-stock-for-a-serverless-app) first.
+**Have your own function and no queue?** On one machine with private persistent disk, [create a new worker](#use-an-existing-typescript-or-javascript-function), [preview](#check-the-input-and-preview-the-result) and [finish one synthetic request](#finish-after-the-caller-exits). Consider a [server route](#return-202-from-your-own-server) after the saved result matches. For a serverless app, [compare locally](#forecast-stock-for-a-serverless-app) first.
 
 CSV in progress? From the original `first-export/`, run `node worker.mjs status ID`. Stop unless ID and month match. For a forecast, [confirm](#did-the-request-save) in the original `forecast-worker/`.
 
@@ -159,14 +159,14 @@ Older handlers may return `404` even for saved work. Keep old URLs on their orig
 
 Use a pure named ESM export. Node needs explicit import extensions. It ignores `tsconfig` aliases. Async is fine. Keep JSON under 256 KiB each way.
 
-Check `pwd -P` inside the owning package each time. A workspace root may contain another copy. Keep existing `first-job/` files, dependencies and queue for old IDs. Inspect `job.json`. Never copy in a handler. For [another job](#recover-or-change-the-function), add `--name v2` and use `first-job-v2/` throughout.
+Check `pwd -P` inside the owning package each time. A workspace root may contain another copy. If `first-job/` exists, skip setup. Keep its files, dependencies and queue for old IDs. Inspect `job.json`. Never copy in a handler. For [another job](#recover-or-change-the-function), add `--name v2` and use `first-job-v2/` throughout.
 
-Prepare `sample.json` with a known answer. Substitute your path and export below. Use forward slashes. In CommonJS use `.mts` for ESM.
+Prepare a small synthetic `sample.json` with a known answer. Substitute your path and export below. Use forward slashes. In CommonJS use `.mts` for ESM.
 
-**Considering hosted execution?** With permission to download the CLI, check your standalone `.ts` or `.mts` entry before setup.
+**Considering hosted execution?** With permission to download the CLI, check your standalone `.ts` or `.mts` entry before setup. Skip this check for a local worker.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.22.0 --check-entry './src/report.mts#buildReport'
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.23.0 --check-entry './src/report.mts#buildReport'
 ```
 
 The check links the export without running it, loading dependencies or opening a queue. Omit the path only for a saved entry.
@@ -174,23 +174,23 @@ The check links the export without running it, loading dependencies or opening a
 - On error, stop. Keep runtime imports local or isolate the calculation and check again.
 - A pass rules out static runtime imports and re-exports. Check callability, dynamic imports, `require()`, file paths and side effects yourself.
 
-Local `--from` also supports `.mjs` and imports Node can load. Use the checked path and export. Setup includes a [server handler](#return-202-from-your-own-server).
+Local `--from` also supports `.mjs` and imports Node can load. With permission to download the CLI and write files, create the worker once from the package folder. Leave its server handler unmounted for now.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.22.0 --init --from './src/report.mts#buildReport'
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.23.0 --init --from './src/report.mts#buildReport'
 ```
+
+Already using our GitHub CLI extension v1.0.0? With permission to write files, run `gh first-worker init './src/report.mts#buildReport'` instead. Use only one setup command.
 
 ## Check the input and preview the result
 
 Verify the path, export and SHA-256 in `first-job/job.json`. Only the entry is pinned. Keep dependencies stable and SQLite private. For [invoices](#start-with-an-editable-typescript-example), use the trial paths. Require `ok: true` and validate fields separately.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.22.0 --check-input < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.23.0 --check-input < sample.json
 ```
 
 Get permission to run reviewed code, including imports. It runs with your privileges. Avoid secrets, network and side effects. Logs may leak data. Preview has no timeout or receipt.
-
-Before 0.15.0, replace `check-module` with this [manual import check](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-job.md#check-the-module-before-saving-a-request) using the path and export in `job.json`. Expect exit 0 without `loaded`.
 
 For workers generated by 0.15.0 or later, require exit 0 and `{"status":"loaded"}` before saving.
 
@@ -200,17 +200,130 @@ node first-job/worker.mjs check-module
 
 This imports the entry without calling the function or opening SQLite. Later imports may still fail.
 
-For aliases, finish pending work before switching to relative paths with extensions. Recheck changed helpers. A changed entry needs a [new worker](#recover-or-change-the-function). Check `first-job-v2/job.json`, then use that folder for every command and import.
+Before 0.15.0, replace `check-module` with this [manual import check](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-job.md#check-the-module-before-saving-a-request) using the path and export in `job.json`. Expect exit 0 without `loaded`.
+
+If an alias fails, finish pending work before switching to relative paths with extensions. Recheck changed helpers. A changed entry needs a [new worker](#recover-or-change-the-function). Check `first-job-v2/job.json`, then use that folder for every command and import.
 
 ```sh
 node first-job/worker.mjs preview < sample.json
 ```
 
-Compare with your known answer. The [latency sample](https://github.com/primitivesystemsdev/examples/tree/906ec27f104cf73f133337f0e75cd78fd3432a18/examples/own-function) has 20 requests, `p95Ms` 260 and `overBudget` 2.
+Compare with your known answer. Stop if it differs. Keep the output to check the saved result. The [latency sample](https://github.com/primitivesystemsdev/examples/tree/906ec27f104cf73f133337f0e75cd78fd3432a18/examples/own-function) has 20 requests, `p95Ms` 260 and `overBudget` 2.
+
+## Finish after the caller exits
+
+Skip this trial for work already submitted, an unknown receipt, an existing worker or an HTTP flow. Check CLI work with [confirm](#did-the-request-save) and HTTP work through its original route, such as [GET for a generated handler](#check-a-job-or-a-lost-http-reply). Never send one request by both CLI and HTTP.
+
+In the new worker, use one synthetic input that is safe to calculate again. Keep exact bytes and a stable non-sensitive ID matching `^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`.
+
+After the module check and preview match, get permission to save. Run this once.
+
+```sh
+node first-job/worker.mjs request demo-1 < sample.json
+```
+
+After `pending`, close the terminal. Open a new one in the same folder and confirm the same ID and file below. If the reply is missing, go straight to `confirm`. Never repeat the request.
+
+### Did the request save?
+
+Check the mount. A copied queue can match. Use the original directory, ID and input including whitespace. [Invoice paths differ](#confirm-a-missed-invoice-reply).
+
+Before 0.11.0, use the verified receipt. A new CLI leaves old workers unchanged. On 0.11.0+, check separately.
+
+```sh
+node first-job/worker.mjs confirm demo-1 < sample.json
+```
+
+- Stop on error, missing or wrong ID, or `conflict` (exit 0). Never chain `confirm` with `&&`. Never resubmit or run setup again to check.
+- `succeeded` — Run only the last line for your version.
+- `pending` — Check code and dependencies. If another pickup may be active, wait and confirm again. Otherwise run once with approval.
+
+**0.20.0+** — Omit `--timeout-ms 1200000` for unlimited pickup. Deadlines require macOS or Linux and support for `--timeout-ms` on `work-checked` in `first-job/README.md` (0.21.0+). A `serve` timeout alone won’t apply. Stop if unsupported.
+
+```sh
+node first-job/worker.mjs work-checked demo-1 --timeout-ms 1200000 < sample.json &&
+node first-job/worker.mjs result-checked demo-1 < sample.json
+```
+
+The 20 minutes include startup. Maximum one hour. Use a quiet, pure function without environment variables or subprocesses. After errors, timeout or lost reply, confirm again. A save can outlive the reply.
+
+**0.11.0–0.19.x only** — Require a matching `confirm`. These steps ignore the file and have no deadline.
+
+```sh
+node first-job/worker.mjs work-next --id demo-1 &&
+node first-job/worker.mjs result demo-1
+```
+
+Require `succeeded` for `demo-1` and the preview value. Stop if they differ. After a match, consider a [server route](#return-202-from-your-own-server) if your app needs one. For a standalone TypeScript job, [compare a staged copy](#compare-a-staged-copy-offline) before considering deployment.
+
+### Count saved work when you return
+
+On 0.9.0+ count the original queue without starting jobs or listing IDs.
+
+```sh
+node first-job/worker.mjs summary
+```
+
+For `demo-1` alone expect `{"pending":1,"completed":0}`, then `{"pending":0,"completed":1}`. Pending includes running and failed attempts. Counts cannot identify a finished ID or active worker. A missing queue or error means unknown. On 0.8.1 or earlier keep all files and use `node first-job/worker.mjs status demo-1` with the saved ID.
+
+### Check a saved result from Node.js
+
+On 0.11.0+ read a matching result in the original project.
+
+```sh
+node --input-type=module <<'JS'
+import { readFile } from "node:fs/promises";
+import { readJobStatusChecked, readJobResult } from "./first-job/client.mjs";
+
+const status = await readJobStatusChecked("demo-1", await readFile("sample.json"));
+if (!status.ok) throw Error(status.outcome);
+if (status.receipt.status !== "succeeded") throw Error("Still pending");
+const result = await readJobResult(status.receipt);
+if (!result.ok) throw Error(result.outcome);
+console.log(JSON.stringify({ receipt: status.receipt, value: result.value }));
+JS
+```
+
+Require the same receipt and value. The client checks size and digest. Fix arguments on `not_started`. Stop on `conflict` or `unknown`. Check the queue for a missing ID or failed read.
+
+### Keep a worker running across app restarts
+
+On macOS or Linux run one worker per private queue. Use a quiet function without subprocesses. Pickups have empty environments. The loop handles all waiting work. Never pick up manually alongside it. For HTTP requests, get approval for all pending work, start the loop and skip the CLI request below. For a separate synthetic trial, first require `{"ids":[],"more":false}` from `node first-job/worker.mjs pending`. With permission, start a separate terminal.
+
+```sh
+node first-job/worker.mjs serve --timeout-ms 120000
+```
+
+For the synthetic trial, wait for `Ready` and submit here in a second terminal. Close it only on success.
+
+```sh
+node first-job/worker.mjs request demo-2 < sample.json
+```
+
+Polling can take 10 seconds. After `Completed 1.`, reopen here. Verify the ID too.
+
+```sh
+node first-job/worker.mjs status demo-2 &&
+node first-job/worker.mjs result demo-2
+```
+
+Require `succeeded` and the matching value. Ctrl-C should print `Stopped after 1 completed.` Ctrl-C and SIGTERM stop new pickups. Current calls keep their deadline, including startup (2 minutes here, 30 seconds by default).
+
+For longer jobs, [set the serve deadline](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#leave-the-worker-running) up to one hour. On 0.17.0+ [work-next by ID](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#run-one-approved-job-with-a-deadline) also takes a deadline. It ignores input files and defaults to unlimited.
+
+### Recover or change the function
+
+On errors, timeouts or unexpected output the loop exits 1. Check pending IDs and receipts first. Saves can survive failures. Stop the loop before picking up a reviewed ID separately. Prefer `work-checked` with the exact bytes. Fix the cause before restarting.
+
+Finish pending jobs with the original entry and dependencies. From 0.4.0, entry changes block new IDs. Use a fresh label, e.g. `--init --from ./report.mts#buildReport --name v2` in `invoice-worker/`. For separate storage append `--separate-state` and use a new volume. [Check the module](#check-the-input-and-preview-the-result) and use `first-job-v2/` throughout. Keep the original queue for its IDs. Reusing them elsewhere starts new work.
+
+Report results and changes. Agree on dispatch and access before server edits. [New HTTP handler](#return-202-from-your-own-server) and [existing report routes](https://github.com/primitivesystemsdev/examples/blob/67de8b1c0a56bb33c1f7bd6b918539c9c0b3b2bb/examples/own-function/INSTALL.md) differ. For `report-worker/`, keep its queue. After a lost reply, `POST /reports/:id/confirm` with the original bytes as that owner. Stop unless 200. Then GET `/reports/:id/result` as the same owner. Expect 202 pending or 200 with result.
 
 ## Return 202 from your own server
 
-For HTTP, skip the CLI submission below. Require one host and private persistent disk. Serverless storage may vanish after 202. For containers use `--separate-state` and [verify the volume](#create-and-verify-a-new-queue). Pre-0.22.0 workers lack this handler. Preserve their queues.
+For HTTP, skip CLI submission. Send each real user request only through this handler, behind server authorization. If it may already be saved, [use GET](#check-a-job-or-a-lost-http-reply). Leave a finished `demo-1` trial in its queue and never resend it over HTTP.
+
+Require one host and private persistent disk. Serverless storage may vanish after 202. For containers use a new worker with `--separate-state` and [verify the volume](#create-and-verify-a-new-queue). Pre-0.22.0 workers lack this handler. Preserve their queues.
 
 Save as `job-route.mjs` or `.mts` beside `first-job/`. It denies all requests until connected.
 
@@ -245,111 +358,6 @@ Save with one empty POST. After a lost POST reply or POST 503, use GET the same 
 With permission, [try the forecast](https://github.com/primitivesystemsdev/examples/blob/a31e532dd430c9e6b9b672ef0161ad21f4f010a0/examples/first-worker-package/README.md#return-202-for-your-own-function) in a new folder. Save once, reopen and read (202). After checked pickup, require 200 with 623 stockouts in 10,000 trials. Synthetic account only.
 
 In [Hono and React](https://github.com/primitivesystemsdev/examples/tree/451e33c8f28cf6185a53a934642c9b08487a3c53/examples/hono-forecast), change accounts mid-request. No previous result should appear. Refresh only offers a read.
-
-## Finish after the caller exits
-
-After the module check and approval, use a fresh queue. Keep exact bytes and a stable non-sensitive ID matching `^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`.
-
-```sh
-node first-job/worker.mjs request demo-1 < sample.json
-```
-
-After `pending`, close the terminal. Return with the same ID and file.
-
-### Did the request save?
-
-Check the mount. A copied queue can match. Use the original directory, ID and input including whitespace. [Invoice paths differ](#confirm-a-missed-invoice-reply).
-
-Before 0.11.0, use the verified receipt. A new CLI leaves old workers unchanged. On 0.11.0+, check separately.
-
-```sh
-node first-job/worker.mjs confirm demo-1 < sample.json
-```
-
-- Stop on error, missing or wrong ID, or `conflict` (exit 0). Never chain `confirm` with `&&` or resubmit to check.
-- `succeeded` — Run only the last line for your version.
-- `pending` — Check code and dependencies. If another pickup may be active, wait and confirm again. Otherwise run once with approval.
-
-**0.20.0+** — Omit `--timeout-ms 1200000` for unlimited pickup. Deadlines require macOS or Linux and support for `--timeout-ms` on `work-checked` in `first-job/README.md` (0.21.0+). A `serve` timeout alone won’t apply. Stop if unsupported.
-
-```sh
-node first-job/worker.mjs work-checked demo-1 --timeout-ms 1200000 < sample.json &&
-node first-job/worker.mjs result-checked demo-1 < sample.json
-```
-
-The 20 minutes include startup. Maximum one hour. Use a quiet, pure function without environment variables or subprocesses. After errors, timeout or lost reply, confirm again. A save can outlive the reply.
-
-**0.11.0–0.19.x only** — Require a matching `confirm`. These steps ignore the file and have no deadline.
-
-```sh
-node first-job/worker.mjs work-next --id demo-1 &&
-node first-job/worker.mjs result demo-1
-```
-
-Require `succeeded` for `demo-1` and the preview value. For a standalone TypeScript job, [compare a staged copy](#compare-a-staged-copy-offline) before considering deployment.
-
-### Count saved work when you return
-
-On 0.9.0+ count the original queue without starting jobs or listing IDs.
-
-```sh
-node first-job/worker.mjs summary
-```
-
-For `demo-1` alone expect `{"pending":1,"completed":0}`, then `{"pending":0,"completed":1}`. Pending includes running and failed attempts. Counts cannot identify a finished ID or active worker. A missing queue or error means unknown. On 0.8.1 or earlier keep all files and use `node first-job/worker.mjs status demo-1` with the saved ID.
-
-### Check a saved result from Node.js
-
-On 0.11.0+ read a matching result in the original project.
-
-```sh
-node --input-type=module <<'JS'
-import { readFile } from "node:fs/promises";
-import { readJobStatusChecked, readJobResult } from "./first-job/client.mjs";
-
-const status = await readJobStatusChecked("demo-1", await readFile("sample.json"));
-if (!status.ok) throw Error(status.outcome);
-if (status.receipt.status !== "succeeded") throw Error("Still pending");
-const result = await readJobResult(status.receipt);
-if (!result.ok) throw Error(result.outcome);
-console.log(JSON.stringify({ receipt: status.receipt, value: result.value }));
-JS
-```
-
-Require the same receipt and value. The client checks size and digest. Fix arguments on `not_started`. Stop on `conflict` or `unknown`. Check the queue for a missing ID or failed read.
-
-### Keep a worker running across app restarts
-
-On macOS or Linux run one worker per private queue. Use a quiet function without subprocesses. Pickups have empty environments. Require `{"ids":[],"more":false}` from `node first-job/worker.mjs pending`. With permission, start a separate terminal. The loop handles all waiting work. Never pick up manually alongside it.
-
-```sh
-node first-job/worker.mjs serve --timeout-ms 120000
-```
-
-At `Ready`, submit here in a second terminal. Close it only on success.
-
-```sh
-node first-job/worker.mjs request demo-2 < sample.json
-```
-
-Polling can take 10 seconds. After `Completed 1.`, reopen here. Verify the ID too.
-
-```sh
-node first-job/worker.mjs status demo-2 &&
-node first-job/worker.mjs result demo-2
-```
-
-Require `succeeded` and the matching value. Ctrl-C should print `Stopped after 1 completed.` Ctrl-C and SIGTERM stop new pickups. Current calls keep their deadline, including startup (2 minutes here, 30 seconds by default).
-
-For longer jobs, [set the serve deadline](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#leave-the-worker-running) up to one hour. On 0.17.0+ [work-next by ID](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#run-one-approved-job-with-a-deadline) also takes a deadline. It ignores input files and defaults to unlimited.
-
-### Recover or change the function
-
-On errors, timeouts or unexpected output the loop exits 1. Check pending IDs and receipts first. Saves can survive failures. Stop the loop before picking up a reviewed ID separately. Prefer `work-checked` with the exact bytes. Fix the cause before restarting.
-
-Finish pending jobs with the original entry and dependencies. From 0.4.0, entry changes block new IDs. Use a fresh label, e.g. `--init --from ./report.mts#buildReport --name v2` in `invoice-worker/`. For separate storage append `--separate-state` and use a new volume. [Check the module](#check-the-input-and-preview-the-result) and use `first-job-v2/` throughout. Keep the original queue for its IDs. Reusing them elsewhere starts new work.
-
-Report results and changes. Agree on dispatch and access before server edits. [New HTTP handler](#return-202-from-your-own-server) and [existing report routes](https://github.com/primitivesystemsdev/examples/blob/67de8b1c0a56bb33c1f7bd6b918539c9c0b3b2bb/examples/own-function/INSTALL.md) differ. For `report-worker/`, keep its queue. After a lost reply, `POST /reports/:id/confirm` with the original bytes as that owner. Stop unless 200. Then GET `/reports/:id/result` as the same owner. Expect 202 pending or 200 with result.
 
 ## Keep the queue when a container is replaced
 
