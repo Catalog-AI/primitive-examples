@@ -80,7 +80,7 @@
       <p>An ordinary shutdown can give the callback time to finish. In separate tests we sent one interrupt and let each callback finish. Both answers survived.</p>
       <a class="example" href="https://github.com/primitivesystemsdev/examples/tree/main/worker-pilot/fastapi#run-it-without-cloning">Run the test from one Python file</a>
       <p>Use uv on macOS or Linux. If you already have the repo, <a href="https://github.com/primitivesystemsdev/examples/tree/main/worker-pilot/fastapi#run-the-abrupt-stop-test">run the abrupt-stop test from your checkout</a>.</p>
-      <p>Using GitHub CLI? <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/6884c3a3a791dfec690b877f6d0dbb6b59f70b2f/README.md#what-happens-if-the-process-stops-after-fastapi-sends-202">Compare both routes with one invoice payment</a>.
+      <p>Using GitHub CLI? <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/a719222ab94e42b4eafa2e36e28f0df45882bdf4/README.md#what-happens-if-the-process-stops-after-fastapi-sends-202">Compare both routes with one invoice payment</a>.
         The <code>gh fastapi-worker compare</code> command calls FastAPI directly without opening a port. It uses temporary processes on macOS or Linux.</p>
     </section>
     <section class="proof">
@@ -88,7 +88,8 @@
       <p>Keep short, disposable callbacks in the app. If the work has to survive a crash, save the request before returning 202.
         For a repeatable calculation on one persistent disk, try the
         <a href="https://github.com/primitivesystemsdev/examples/tree/main/python/first_worker#can-fastapi-backgroundtasks-pick-up-the-job">FastAPI example with SQLite</a>.
-        Use an existing queue if you need automatic pickup, retries or workers on other machines.</p>
+        Use an existing queue if you need automatic retries or workers on other machines.</p>
+      <p>To keep one worker open for new jobs, <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/a719222ab94e42b4eafa2e36e28f0df45882bdf4/README.md#wait-for-a-new-request">follow the foreground worker walkthrough</a>. You choose when to start it.</p>
       <p>After a crash the worker repeats an unfinished calculation from the beginning. For a job that sends an email or takes a payment, protect that action against a second attempt.</p>
     </section>
   </main>

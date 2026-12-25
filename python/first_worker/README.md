@@ -10,7 +10,7 @@ uv run --locked --group demo python -B test_restart.py
 
 The app saves a request and exits. A second process finds it still pending. A worker matches a 125-cent payment to two invoices. A fresh app reads `{"minimumInvoices": 2}`. The test removes its temporary queue when it finishes.
 
-To keep a worker running between requests, [start the template’s foreground worker](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/2aa8d445c257147364a481c7a9cef789ef5ee0c9/README.md#start-the-worker-before-the-request) before approving a payment. Choose one job or keep taking approved jobs until you stop it. The worker can process jobs for every owner in the queue. The `run_worker.py` script comes with the template only.
+To keep a worker running between requests, [start the template’s foreground worker](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/2aa8d445c257147364a481c7a9cef789ef5ee0c9/README.md#start-the-worker-before-the-request) before approving a payment. Choose one job or keep taking approved jobs until you stop it. The worker can process jobs for every owner in the queue. The template includes `run_worker.py`. For a fresh GitHub CLI project, [add it with v1.2.0](#add-a-worker-to-an-existing-fastapi-app).
 
 If the page stays open, [stream the job status with FastAPI](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/6e8751e62acca840458cacf2ec8fea3f0a8c713e/README.md#stream-a-saved-report-with-fastapi). When the page reopens, read the saved receipt. Closing the stream leaves the worker running.
 
@@ -46,10 +46,12 @@ Use the same interpreter for setup, `init` and `work`. These examples
 call it `python3`.
 
 **With GitHub CLI**, use macOS or Linux with `env -S` and Python 3.11 to
-3.14. [Review the extension and install v1.1.0](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/6884c3a3a791dfec690b877f6d0dbb6b59f70b2f/README.md#install).
-With v1.0.0 already installed, keep it for the demo and setup. To see what
+3.14. Check `gh extension list` first. If the extension is missing,
+[review and install v1.2.0](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/a719222ab94e42b4eafa2e36e28f0df45882bdf4/README.md#install)
+(`a719222a`). Keep a verified v1.1.0 (`6884c3a3`) for `compare`, `demo`,
+`init` and `check`, or v1.0.0 for `demo`, `init` and `check`. To see what
 happens after a 202, [compare the callback with a saved job](../../worker-pilot/fastapi/README.md#compare-backgroundtasks-with-a-saved-request)
-in v1.1.0. That command also needs FastAPI and Pydantic 2.
+in v1.1.0 or v1.2.0. That command also needs FastAPI and Pydantic 2.
 
 The demo uses the Python standard library. It saves a synthetic request,
 closes the submitting process and reads the same job after a worker runs.
@@ -67,8 +69,25 @@ gh fastapi-worker check
 ```
 
 This creates the same eight files as the wheel and checks them against
-the installed example. Extra files are ignored. Skip the other setup methods
-and [test the generated router](#test-the-generated-router).
+the installed example. Extra files are ignored. Keep an existing
+`report_jobs/` and skip setup.
+
+For a worker that [waits for new requests](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/a719222ab94e42b4eafa2e36e28f0df45882bdf4/README.md#wait-for-a-new-request),
+use v1.2.0. In the same fresh project, run this before editing any files.
+
+```sh
+gh fastapi-worker add-runner &&
+gh fastapi-worker check-runner
+```
+
+This adds and verifies `run_worker.py`. It starts nothing.
+[Try it in two terminals](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/a719222ab94e42b4eafa2e36e28f0df45882bdf4/README.md#try-it-in-two-terminals)
+with synthetic data. For a real queue, the operator decides when to start
+the worker. Run one per existing private queue on a persistent local disk.
+It can take approved work from every owner. `--max-jobs 1` can wait
+indefinitely for new work.
+
+Skip the other setup methods and [test the generated router](#test-the-generated-router).
 
 **With the wheel**, review the [source](https://github.com/primitivesystemsdev/examples/tree/7a792edfdb6cb46215153c2c6254fbc4ffa602a6/python)
 and download [the 0.0.4 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-7a792edf/primitive_fastapi_forecast_demo-0.0.4-py3-none-any.whl)
