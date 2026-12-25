@@ -1,9 +1,9 @@
 {
   "name": "@primitivesystemsdev/first-worker",
-  "version": "0.21.0",
-  "description": "Create a local SQLite job queue and Node.js background worker. Start with an invoice example (--init --example) or your own TypeScript or JavaScript function.",
+  "version": "0.22.0",
+  "description": "Create a Node.js background worker, a SQLite queue and a Fetch handler for a TypeScript or JavaScript function. Return 202 and check the result after a restart.",
   "license": "MIT",
-  "keywords": ["background-jobs", "job-queue", "sqlite", "worker", "typescript", "nodejs"],
+  "keywords": ["background-jobs", "job-queue", "sqlite", "worker", "typescript", "nodejs", "background-worker", "fetch"],
   "type": "module",
   "bin": {
     "primitive-first-worker": "examples/first-worker.mjs"
@@ -25,6 +25,8 @@
     "examples/own-function/serve.mjs",
     "examples/function-client.mjs",
     "examples/function-client.d.mts",
+    "examples/function-route.mjs.template",
+    "examples/function-route.d.mts",
     "examples/first-job.md",
     "examples/invoice-job/route.mjs",
     "examples/invoice-job/route.d.mts",
@@ -42,6 +44,7 @@
     "examples/bring-a-job/check-entry.mjs",
     "examples/bring-a-job/check-preview.mjs",
     "examples/bring-a-job/forecast.ts",
+    "examples/bring-a-job/forecast-http.mjs.template",
     "examples/bring-a-job/forecast-sample.json",
     "examples/first-export/README.md",
     "examples/first-export/worker.mjs",

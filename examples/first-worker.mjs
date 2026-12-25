@@ -36,12 +36,13 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
   --init --forecast
           Create forecast-worker with a .ts calculation, sample input and worker.
           Setup never runs the forecast. Finish one request locally, then pass
-          its ID to --stage-job.
+          its ID to --stage-job. For HTTP, see forecast-worker/route-demo.mjs.
   --init --from ./src/report.ts#buildReport
           Create first-job for your trusted .ts, .mts or .mjs function.
           Review your code first. check-module imports it without calling
           the function. preview, work-checked and work-next run your code.
-          Request a job from Node with first-job/client.mjs.
+          Request a job from Node with first-job/client.mjs. For a Fetch
+          handler, see first-job/route.mjs and the generated README.
           After a lost reply, use the original worker, disk and input bytes.
           confirm ID < sample.json checks the input and job definition
           without running the job or making another request.
@@ -162,6 +163,8 @@ async function writeFunction(root, spec, directory, readme, separate) {
     ["_serve.mjs", readFileSync(new URL("./own-function/serve.mjs", import.meta.url))],
     ["client.mjs", readFileSync(new URL("./function-client.mjs", import.meta.url))],
     ["client.d.mts", readFileSync(new URL("./function-client.d.mts", import.meta.url))],
+    ["route.mjs", readFileSync(new URL("./function-route.mjs.template", import.meta.url))],
+    ["route.d.mts", readFileSync(new URL("./function-route.d.mts", import.meta.url))],
     ["check-job-input.mjs", readFileSync(new URL("./check-job-input.mjs", import.meta.url))],
     ["README.md", readme],
     ["LICENSE", readFileSync(new URL("../LICENSE", import.meta.url))],
@@ -255,7 +258,8 @@ Save once from this directory. Use a new ID only for new work.
 ${checkedSteps(directory)}
 
 For an optional preview that runs your function without saving, see ${directory}/README.md.
-That guide also shows how to queue and read a result from Node.
+It also shows how to connect ${directory}/route.mjs to your web app.
+POST saves an approved job. GET checks it without submitting it again.
 To keep working on macOS or Linux, run node ${directory}/worker.mjs serve
 from this directory. The default time limit is 30 seconds per call.
 For a 15-minute calculation, add --timeout-ms 1200000 for a 20-minute limit.
@@ -377,8 +381,12 @@ async function installForecast(separate) {
     .replace("From the parent directory,", "From `forecast-worker/`,")
     .replace("## Queue work from Node", (heading) =>
       `## Stage the finished forecast\n\n${forecastStaging(separate)}\n${heading}`);
-  // Read both assets before creating anything, so a missing file leaves no directory behind.
-  const files = [["forecast.ts", "forecast.ts"], ["sample.json", "forecast-sample.json"]].map(([name, asset]) =>
+  // Read the sample and demo before creating the project.
+  const files = [
+    ["forecast.ts", "forecast.ts"],
+    ["sample.json", "forecast-sample.json"],
+    ["route-demo.mjs", "forecast-http.mjs.template"],
+  ].map(([name, asset]) =>
     [name, readFileSync(new URL("./bring-a-job/" + asset, import.meta.url))],
   );
   files.push(["package.json", JSON.stringify({ private: true, type: "module" }, null, 2) + "\n"]);
@@ -401,7 +409,8 @@ ${checkedSteps("first-job", root)}
 
 ${forecastStaging(separate, true)}
 See forecast-worker/first-job/README.md for previews, lost receipts, time limits
-and edits. Commands in that guide run inside forecast-worker.`);
+and edits. Commands in that guide run inside forecast-worker.
+To try POST and GET with a separate request, review forecast-worker/route-demo.mjs.`);
 }
 
 async function installStarter(spec, directory, example, separate) {
