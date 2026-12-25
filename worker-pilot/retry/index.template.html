@@ -69,10 +69,24 @@
         <code class="hash">0521686ea4ff8ff6890666933705c377ba11b5cbc4a9bc39f91a015d6b43b10e</code>
       </details>
     </section>
+    <section class="explain" id="python">
+      <h2>Replay a CSV write in Python</h2>
+      <p>The page above models 100,000 rows in memory. This script saves a smaller export of 200 rows in SQLite, discards the reply and retries the write. Use Python 3.11+ with SQLite. No package install or account required.</p>
+      <p><a href="https://github.com/primitivesystemsdev/examples/blob/76c6b30d1f4e8ce6494d4a943fd79871ecd3b465/python/free_export.py">Review the script</a>, then <a download="free_export.py" href="data:application/octet-stream;base64,PYTHON_BASE64">download free_export.py</a> into an empty folder.</p>
+      <details>
+        <summary>Verify the download</summary>
+        <p>Run <code>shasum -a 256 free_export.py</code> on macOS or <code>sha256sum free_export.py</code> on Linux. Stop if the SHA-256 differs.</p>
+        <code class="hash">PYTHON_SHA256</code>
+      </details>
+      <p>From that folder, run the local check. It uses temporary files and sends nothing.</p>
+      <pre><code>python3 -ISB free_export.py --check-local</code></pre>
+      <p>With the same request ID, expect <code>"sameIdWrites": 1</code>. With a new ID, expect <code>"changedIdWrites": 2</code>.</p>
+      <p>Want to see what happens when the worker exits after writing those 200 rows? <a href="https://github.com/primitivesystemsdev/examples/blob/main/python/README.md#verify-a-free-hosted-export-from-python">Check the file on Primitive</a>. That separate step sends one synthetic job to shared capacity. Get permission first.</p>
+    </section>
     <section class="explain">
-      <h2>Try the crash with a real worker</h2>
+      <h2>Run the 100,000-row worker in Node.js</h2>
       <p>In an empty folder with Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11, review <a href="https://github.com/primitivesystemsdev/examples/tree/main/examples/first-worker-package">first-worker</a> and run this in Bash or Zsh. npm downloads the package. The exercise runs locally.</p>
-      <pre><code>npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.18.0 --json</code></pre>
+      <pre><code>npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.23.0 --json</code></pre>
       <p>Look for exit codes 42 and 0 in each case. This worker commits the key and the CSV together. SQLite enforces a unique key. The same key can only insert once. A retry with a new key can insert again.</p>
       <p>In your app, bind the ID to the owner and the original input. Reject the same ID with different input. A database constraint alone can’t stop a second email or payment in another system.</p>
       <p><a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/first-worker.md#start-without-a-function">Add an invoice worker to a Node app</a> or <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/hosted-export.md">review a separate 200-row hosted trial</a>. The hosted trial requires approval and uses shared capacity.</p>

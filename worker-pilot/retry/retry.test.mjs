@@ -106,3 +106,20 @@ test("the offline document contains its own script and stylesheet with matching 
   assert.doesNotMatch(html, /<script[^>]+src=|<link\b|@import\b|\/\* (SCRIPT|STYLES) \*\//i);
   assert.ok(html.includes(createHash("sha256").update(exportCsv()).digest("hex")));
 });
+
+test("the Python download has the exact source bytes and digest", () => {
+  const build = fileURLToPath(new URL("./build.mjs", import.meta.url));
+  const html = execFileSync(process.execPath, [build], { encoding: "utf8", timeout: 15_000 });
+  const source = readFileSync(new URL("../../python/free_export.py", import.meta.url));
+  const links = [...html.matchAll(
+    /<a download="free_export\.py" href="data:application\/octet-stream;base64,([A-Za-z0-9+/]+={0,2})">/g,
+  )];
+  assert.equal(links.length, 1);
+  const bytes = Buffer.from(links[0][1], "base64");
+  assert.ok(bytes.equals(source));
+  const digest = createHash("sha256").update(bytes).digest("hex");
+  assert.equal(html.split(`<code class="hash">${digest}</code>`).length, 2);
+  assert.match(html, /\/blob\/[0-9a-f]{40}\/python\/free_export\.py"/);
+  assert.ok(html.includes("<code>python3 -ISB free_export.py --check-local</code>"));
+  assert.doesNotMatch(html, /PYTHON_(BASE64|SHA256)|--run-free-sample/);
+});

@@ -4,6 +4,12 @@ Your worker saves a November report, then crashes before it can tell the queue t
 
 [Run both retries in your browser](https://primitivesystemsdev.github.io/examples/retry/). You can also build a copy that works offline.
 
+## Check a retry with Python
+
+Open [the Python section](https://primitivesystemsdev.github.io/examples/retry/#python) to download a standalone script. This is a different exercise from the 100,000-row Node worker. It compares two retries of a smaller 200-row CSV using temporary SQLite files.
+
+The build embeds the [reviewed Python client](../../python/free_export.py) and its SHA-256. If you change the client, use a published commit for the review link in `index.template.html` and set the approved SHA-256 in `build.mjs`. Rebuild the page and check the downloaded file before publishing.
+
 ## Replay the write offline
 
 From the repository root in Bash or Zsh with Node 24.24+ on 24.x or 26.15.1+ on 26.x, build one HTML file.
