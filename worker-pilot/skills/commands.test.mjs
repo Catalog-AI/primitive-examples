@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import { choose, clients, guides, revision } from "./commands.mjs";
 
-const pin = "1d4ca290eee96e4ee0a0c4acefd8422429becc4a";
+const pin = "63222517eca4e6791fbdef9304efe8ff0d26ed83";
 const nextPin = "0b067c9b052f55c4236d2bec45bda9f758e9cc48";
 const examplesRepo = "primitivesystemsdev/examples";
 const nextRepo = "primitivesystemsdev/nextjs-background-jobs";
@@ -15,6 +15,7 @@ const guideRows = [
   ["first-fastapi-worker", "FastAPI", examplesRepo, pin],
   ["first-django-worker", "Django", examplesRepo, pin],
   ["first-nextjs-export", "Next.js", nextRepo, nextPin],
+  ["first-pydantic-ai-worker", "Pydantic AI", examplesRepo, pin],
 ];
 const clientRows = [
   ["codex", "Codex", ".agents"],
@@ -174,19 +175,52 @@ test("links the Next.js next step at the pinned commit", () => {
     `https://github.com/${nextRepo}/blob/${nextPin}/README.md#offline-csv-check`);
 });
 
+test("gives Pydantic AI the same commands and paths as Django for every agent", () => {
+  const [added, django] = ["first-pydantic-ai-worker", "first-django-worker"];
+  for (const [client] of clientRows) {
+    const renamed = Object.fromEntries(Object.entries(choose(added, client))
+      .map(([key, value]) => [key, value.replaceAll(added, django)]));
+    assert.deepEqual(renamed, choose(django, client));
+  }
+});
+
+test("shows the Pydantic AI question and plain source link, then restores Django", () => {
+  const { get, pickGuide } = openPage("#first-django-worker/cursor");
+  const ids = ["name", "summary", "prompt", "example", "zip-sha", "zip-file", "install"];
+  const read = () => ids.map(id => get(id).textContent);
+  const before = read();
+  pickGuide("first-pydantic-ai-worker");
+  assert.match(get("summary").textContent, /fresh chat.*deferred call after approval/);
+  assert.match(get("prompt").textContent, /^“[^“”]*Pydantic AI[^“”]*\?[^“”]*”$/);
+  assert.equal(get("ask").textContent, "Cursor");
+  assert.equal(get("example").href,
+    `https://github.com/${examplesRepo}/blob/${pin}/skills/first-pydantic-ai-worker/SKILL.md`);
+  for (const [index, value] of read().entries()) assert.notEqual(value, before[index], ids[index]);
+  pickGuide("first-django-worker");
+  assert.deepEqual(read(), before);
+});
+
+test("names every stack in the description and Pydantic AI in the source footer", () => {
+  const [, description] = page.match(/<meta name="description" content="([^"]*)">/);
+  for (const [, label] of guideRows) assert(description.includes(label), label);
+  const [, footer] = page.match(/<footer>([\s\S]*?)<\/footer>/);
+  assert(footer.includes(`Pydantic AI source at <code>${pin.slice(0, 8)}</code>`));
+});
+
 test("updates the ZIP, checksum and project path when switching guides and editors", () => {
-  const base = "https://github.com/primitivesystemsdev/examples/releases/download/skills-v1.24.0/";
+  const base = "https://github.com/primitivesystemsdev/examples/releases/download/skills-v1.25.0/";
   const digests = {
     "first-nextjs-export": "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae",
     "first-node-csv-worker": "8877d20b8b227ddd049588c5fccf6404dcb2df0ef33e6c1a9658a14ab59cc877",
     "first-fastapi-worker": "7826ddb33e58b8b2199b1f2313882ff86381834afb93517b1acd9e72f5f2b5d8",
     "first-django-worker": "adbb6ed9093a3cec5f9608a2e8c6319ad8872909e1262af36ac6392f0b74c603",
+    "first-pydantic-ai-worker": "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c",
   };
   const { get, pickGuide, pickClient } = openPage("#first-nextjs-export/claude-code");
   const assertZip = (guide, folder) => {
     const digest = digests[guide];
     const next = guide === "first-nextjs-export";
-    const file = next ? "first-nextjs-export-0b067c9b.zip" : guide + "-1.24.0.zip";
+    const file = next ? "first-nextjs-export-0b067c9b.zip" : guide + "-1.25.0.zip";
     const prefix = next ? `https://github.com/${nextRepo}/releases/download/first-nextjs-export-0b067c9b/` : base;
     assert.equal(get("zip").hidden, false);
     assert.equal(get("zip-url").href, prefix + file);
@@ -207,6 +241,7 @@ test("updates the ZIP, checksum and project path when switching guides and edito
 test("hides mismatched releases independently when a source changes", () => {
   for (const [old, stale, current] of [
     [pin, "first-node-csv-worker", "first-nextjs-export"],
+    [pin, "first-pydantic-ai-worker", "first-nextjs-export"],
     [nextPin, "first-nextjs-export", "first-fastapi-worker"],
   ]) {
     const source = script.replace(old, "0".repeat(40));
@@ -240,11 +275,28 @@ test("checks ZIP bytes against the active guide, not the name or type", async ()
   await pickZip(good);
   assert.match(status.textContent, matched);
   assert.doesNotMatch(status.textContent, /renamed/);
-  await pickZip(new File([otherBytes], "first-node-csv-worker-1.24.0.zip", { type: "application/zip" }));
+  await pickZip(new File([otherBytes], "first-node-csv-worker-1.25.0.zip", { type: "application/zip" }));
   assert.match(status.textContent, mismatched);
   assert.doesNotMatch(status.textContent, /first-node/);
   pickGuide("first-fastapi-worker");
   await pickZip(good);
+  assert.match(status.textContent, mismatched);
+});
+
+test("checks a Pydantic AI ZIP against its own digest", async () => {
+  const hash = "#first-pydantic-ai-worker/claude-code";
+  const listed = openPage(hash).get("zip-sha").textContent;
+  assert.match(listed, /^[a-f0-9]{64}$/);
+  const source = script.replace(listed, createHash("sha256").update(zipBytes).digest("hex"));
+  const { get, pickGuide, pickZip } = openPage(hash, { source });
+  const status = get("zip-status");
+  await pickZip(new File([zipBytes], "guide.zip"));
+  assert.match(status.textContent, matched);
+  await pickZip(new File([otherBytes], "guide.zip"));
+  assert.match(status.textContent, mismatched);
+  pickGuide("first-django-worker");
+  assert.equal(status.textContent, "");
+  await pickZip(new File([zipBytes], "guide.zip"));
   assert.match(status.textContent, mismatched);
 });
 
@@ -268,6 +320,7 @@ test("clears finished and pending ZIP checks on every switch", async () => {
   for (const change of [
     page => page.pickGuide("first-django-worker"),
     page => page.pickGuide("first-nextjs-export"),
+    page => page.pickGuide("first-pydantic-ai-worker"),
     page => page.pickClient("cursor"),
     page => page.pickLink("#first-node-csv-worker/cursor"),
     page => page.get("zip-pick").onclick(),

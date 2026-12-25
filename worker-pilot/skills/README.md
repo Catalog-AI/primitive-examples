@@ -7,6 +7,7 @@
 | [Node.js](https://primitivesystemsdev.github.io/examples/skills/#first-node-csv-worker) | Did the invoice finish before the terminal closed? |
 | [FastAPI](https://primitivesystemsdev.github.io/examples/skills/#first-fastapi-worker) | What survives a restart after a 202 response? |
 | [Django](https://primitivesystemsdev.github.io/examples/skills/#first-django-worker) | Why does a view still wait after calling `enqueue()`? |
+| [Pydantic AI](https://primitivesystemsdev.github.io/examples/skills/#first-pydantic-ai-worker) | How can a new chat read a forecast without running it twice? |
 | [Next.js](https://primitivesystemsdev.github.io/examples/skills/#first-nextjs-export) | How do I check an export after losing the HTTP reply? |
 
 Choose Codex, Claude Code, GitHub Copilot, Cursor, OpenCode, Amp, Kiro CLI, Junie, Devin Local (Windsurf), Cline or Gemini CLI. The URL changes with your selection, so you can [share a setup with a teammate](https://primitivesystemsdev.github.io/examples/skills/#first-fastapi-worker/claude-code). The URL includes the guide and agent names. No project path or code goes into it.
@@ -19,10 +20,10 @@ Use a trusted project and a signed-in [GitHub CLI](https://cli.github.com/manual
 
 | Guides | Repository | Commit |
 | --- | --- | --- |
-| Node.js, FastAPI, Django | `primitivesystemsdev/examples` | `1d4ca290eee96e4ee0a0c4acefd8422429becc4a` |
+| Node.js, FastAPI, Django, Pydantic AI | `primitivesystemsdev/examples` | `63222517eca4e6791fbdef9304efe8ff0d26ed83` |
 | Next.js | `primitivesystemsdev/nextjs-background-jobs` | `0b067c9b052f55c4236d2bec45bda9f758e9cc48` |
 
-The first three come from [skills 1.24.0](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.24.0). The [Next.js guide](https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/skills/first-nextjs-export/SKILL.md) lives in the starter alongside its [offline CSV check](https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/README.md#offline-csv-check), which runs `node first-export.mjs` with two workers and checks a 4,107-byte CSV.
+The first four come from [skills 1.25.0](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.25.0). The [Next.js guide](https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/skills/first-nextjs-export/SKILL.md) lives in the starter alongside its [offline CSV check](https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/README.md#offline-csv-check), which runs `node first-export.mjs` with two workers and checks a 4,107-byte CSV.
 
 If the preview wraps a command, read the pinned source. If the project already contains that skill, compare the files before replacing anything.
 

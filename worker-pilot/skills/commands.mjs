@@ -1,11 +1,12 @@
 // Examples commit from docs/plugins.md. Commands target GitHub CLI 2.94.0.
-export const revision = "1d4ca290eee96e4ee0a0c4acefd8422429becc4a";
+export const revision = "63222517eca4e6791fbdef9304efe8ff0d26ed83";
 
 export const guides = Object.freeze([
   Object.freeze({ id: "first-node-csv-worker", label: "Node.js" }),
   Object.freeze({ id: "first-fastapi-worker", label: "FastAPI" }),
   Object.freeze({ id: "first-django-worker", label: "Django" }),
   Object.freeze({ id: "first-nextjs-export", label: "Next.js" }),
+  Object.freeze({ id: "first-pydantic-ai-worker", label: "Pydantic AI" }),
 ]);
 
 export const clients = Object.freeze([
@@ -27,6 +28,7 @@ const sources = new Map([
   ["first-node-csv-worker", examplesSource],
   ["first-fastapi-worker", examplesSource],
   ["first-django-worker", examplesSource],
+  ["first-pydantic-ai-worker", examplesSource],
   // This guide has its own repository and is not in the examples release.
   ["first-nextjs-export", {
     repository: "primitivesystemsdev/nextjs-background-jobs",

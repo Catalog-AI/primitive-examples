@@ -8,7 +8,7 @@ Save a job, close the terminal and read the result after a separate worker finis
 - **Just Node.js installed?** [Save a report and read it from a new terminal](examples/own-function/quick-report.md) with an 85 KiB ZIP. No package install needed.
 - **Starting with Python?** [Approve a timesheet and finish it from a second terminal](python/first_worker/README.md#run-a-batch-without-http). The ZIP needs only Python 3.11+ with SQLite.
 - **Using FastAPI?** [Start with a working app](https://github.com/primitivesystemsdev/fastapi-background-worker), [add a worker to your app](python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app) or [keep the Full Stack FastAPI Template’s sign-in](python/first_worker/full-stack-fastapi.md). In the starter, you can [start a worker before the first request](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/2aa8d445c257147364a481c7a9cef789ef5ee0c9/README.md#start-the-worker-before-the-request).
-- **Using a coding agent?** [Preview a Node.js, FastAPI, Django or Next.js skill](https://primitivesystemsdev.github.io/examples/skills/). For a lost HTTP response, [try the forecast guide with TanStack Intent](examples/first-worker-package/README.md#try-the-packaged-guide-with-tanstack-intent).
+- **Using a coding agent?** [Preview a Node.js, FastAPI, Django, Next.js or Pydantic AI skill](https://primitivesystemsdev.github.io/examples/skills/). For a lost HTTP response, [try the forecast guide with TanStack Intent](examples/first-worker-package/README.md#try-the-packaged-guide-with-tanstack-intent).
 - **Already have a worker?** Keep it if it meets your deadline.
 - **Does the job itself call an API, read a database or run a native binary?** [Compare runtimes](docs/compare.md). A [hosted Primitive job](https://primitivesystems.dev/) has no outbound network access or native binaries.
 - **Using a serverless host?** [Compare your TypeScript function with a saved result](docs/first-worker.md#take-the-finished-calculation-to-a-serverless-app) or [read a saved forecast in Next.js](examples/bring-a-job/FORECAST.md). For a 45-second report, [set the timeout before staging](examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds).
@@ -369,21 +369,22 @@ Using Factory Droid or sharing a skill across checkouts? [Pin the worker guide i
 | Finish a TypeScript calculation or a CSV export after the app exits | [`first-node-csv-worker`](skills/first-node-csv-worker/SKILL.md) |
 | Keep your sign-in and run a report after FastAPI stops | [`first-fastapi-worker`](skills/first-fastapi-worker/SKILL.md) |
 | Check why Django’s `enqueue()` still blocks a view | [`first-django-worker`](skills/first-django-worker/SKILL.md) |
+| Get a forecast after a Pydantic AI chat closes | [`first-pydantic-ai-worker`](skills/first-pydantic-ai-worker/SKILL.md) |
 
-Start in an empty private folder. You need Git, npm 11 and Node 24.24+ on 24.x. Read the [pinned guides](https://github.com/primitivesystemsdev/examples/tree/1d4ca290eee96e4ee0a0c4acefd8422429becc4a/skills) first. The table links point to the latest guides. Check what the pinned copy asks your agent to do before giving it access to tools.
+Start in an empty private folder. You need Git, npm 11 and Node 24.24+ on 24.x. Read the [pinned guides](https://github.com/primitivesystemsdev/examples/tree/63222517eca4e6791fbdef9304efe8ff0d26ed83/skills) first. The table links point to the latest guides. Check what the pinned copy asks your agent to do before giving it access to tools.
 
-To see all six guides without installing one, run the command below. It downloads the CLI and repository. Both commands disable CLI usage telemetry. The installer can still send a security audit request.
+To see all eight guides without installing one, run the command below. It downloads the CLI and repository. Both commands disable CLI usage telemetry. The installer can still send a security audit request.
 
 ```sh
 npx --workspaces=false --ignore-scripts skills@1.12.2 \
-  add primitivesystemsdev/examples@1d4ca290eee96e4ee0a0c4acefd8422429becc4a --list --no-telemetry
+  add primitivesystemsdev/examples@63222517eca4e6791fbdef9304efe8ff0d26ed83 --list --no-telemetry
 ```
 
-Look under **First Worker** for `first-node-csv-worker`, `first-fastapi-worker` or `first-django-worker`. To install one, set `skill` below to its exact name.
+Look under **First Worker** for `first-node-csv-worker`, `first-fastapi-worker`, `first-django-worker` or `first-pydantic-ai-worker`. To install one, set `skill` below to its exact name.
 
 ```sh
 skill=first-node-csv-worker
-rev=1d4ca290eee96e4ee0a0c4acefd8422429becc4a
+rev=63222517eca4e6791fbdef9304efe8ff0d26ed83
 npx --workspaces=false --ignore-scripts skills@1.12.2 add "primitivesystemsdev/examples@$rev" \
   --skill "$skill" --agent codex --copy --no-telemetry
 ```
@@ -400,11 +401,11 @@ Review `.agents/skills/<name>/SKILL.md` and `skills-lock.json`. For the selected
 
 For Node, try asking “Can my report finish after I close the terminal? Use a synthetic sample, save one request and compare the result with a direct call. Leave the route unchanged.”
 
-In OpenCode V2, [load the four worker guides from one catalog](docs/plugins.md#load-the-four-worker-guides-in-opencode-v2) or [check a sample and run it in a fresh terminal](docs/check-job-input.md#run-the-checked-sample-as-a-first-background-job). For all four implementation guides in Claude Code, [install the worker plugin](docs/plugins.md#build-a-worker-in-claude-code).
+In OpenCode V2, [load the five worker guides from one catalog](docs/plugins.md#load-the-five-worker-guides-in-opencode-v2) or [check a sample and run it in a fresh terminal](docs/check-job-input.md#run-the-checked-sample-as-a-first-background-job). For all four implementation guides in Claude Code, [install the worker plugin](docs/plugins.md#build-a-worker-in-claude-code).
 
 ### Let someone close the chat while a tool runs
 
-For Python, [run a Pydantic AI tool in a separate worker](python/CHAT.md) or [resume the original chat](python/CHAT.md#resume-the-same-chat-after-approval). [Review the worker skill](skills/first-pydantic-ai-worker/SKILL.md) before adding it to a project.
+For Python, [run a Pydantic AI tool in a separate worker](python/CHAT.md) or [resume the original chat](python/CHAT.md#resume-the-same-chat-after-approval). [Preview and install the skill with GitHub CLI](docs/plugins.md#try-a-first-pydantic-ai-worker) before adding it to a project.
 
 For the Vercel AI SDK, follow the TypeScript steps below.
 

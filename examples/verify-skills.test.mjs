@@ -25,6 +25,7 @@ const ref120 = "0519b5bfbf3d85bc0c60209a27fa8f81e899cce5";
 const ref121 = "e9fb9639b8a8b7717fdd76c36bb5f99cda22e191";
 const ref122 = "2051452c2abb4de0364ffe7305ead19b773d03f9";
 const ref123 = "a6fbdea1405ff03a424fd40a59d3da83f0041d4f";
+const ref125 = "63222517eca4e6791fbdef9304efe8ff0d26ed83";
 const ref124 = "1d4ca290eee96e4ee0a0c4acefd8422429becc4a";
 const guide124 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const guide123 = name => name === "first-node-csv-worker"
@@ -118,9 +119,11 @@ const tagRef = "refs/tags/skills-v1.11.0";
 const oldTag = "refs/tags/skills-v1.10.0";
 
 function githubInstall(name, path, ref, tree, pin) {
-  const [, title, description, , , ...body] = readFileSync(path, "utf8").split("\n");
+  const fields = readFileSync(path, "utf8").split("\n");
+  const license = fields[2] === "license: MIT" ? fields.splice(2, 1) : [];
+  const [, title, description, , , ...body] = fields;
   return [
-    "---", description, "metadata:",
+    "---", description, ...license, "metadata:",
     "    github-path: skills/" + name,
     ...(pin ? ["    github-pinned: " + ref] : []),
     "    github-ref: " + ref,
@@ -261,10 +264,10 @@ test("verify the current worker source separately from older pinned installs", t
   assert.notEqual(run().status, 0);
 });
 
-test("the 1.12.0 through 1.24.0 Node guides need explicit pins for sync and Copilot", t => {
+test("the 1.12.0 through 1.25.0 Node guides need explicit pins for sync and Copilot", t => {
   const docs = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
   for (const mode of ["--synced-worker", "--copilot-worker"]) {
-    assert.ok(docs.includes(mode + " " + ref124));
+    assert.ok(docs.includes(mode + " " + ref125));
   }
   checkWorkerPin(t, ref112, guide112, guide113, "1ed345a439d3a9a6c214d6c1344e9a8114b6febd1a250aaf2da241c7f6c8ea78");
   checkWorkerPin(t, ref113, guide113, guide112, "96f471306a84274e0f6eeebf8ea674b7f47c4e3b2af4c8479178818f567fa295");
@@ -279,6 +282,7 @@ test("the 1.12.0 through 1.24.0 Node guides need explicit pins for sync and Copi
   checkWorkerPin(t, ref122, guide122, guide121, "6a32b67aa403da8a670911012f0540a01f4a9439131aef0411b62c27ddbcf7a9");
   checkWorkerPin(t, ref123, guide123, guide122, "1ee1c0ec0109c80ae850df95cbc8befd569533949065abd1381b29ee3a18e8be");
   checkWorkerPin(t, ref124, guide124, guide123, "998134703cfc57becd5f489dd8fcc3e59c9bd83820c3bc9d7c0d7dda5b4d4a96");
+  checkWorkerPin(t, ref125, guide124, guide123, "998134703cfc57becd5f489dd8fcc3e59c9bd83820c3bc9d7c0d7dda5b4d4a96");
 });
 
 function checkWorkerPin(t, ref, guide, other, computedHash) {
@@ -322,7 +326,7 @@ test("check the declared source, sync lock and actual worker copy independently"
   const pkg = JSON.parse(section.match(/^\x60{3}json\n([\s\S]+?)\n\x60{3}/m)[1]);
   const [{ source }] = pkg.skills;
   const ref = "68d77cadbb8e95343736f5e047e7ab6310befa3d";
-  assert.equal(pkg.skills[0].ref, ref124);
+  assert.equal(pkg.skills[0].ref, ref125);
   // Exercise the previous default even after the documentation moves forward.
   pkg.skills[0].ref = ref;
   const row = {
@@ -443,7 +447,8 @@ test("Copilot accepts the reviewed offline ZIP layout and rejects a changed or l
   assert.equal(listed(ref123).status, 0);
   cpSync(guide124(name), join(project, path, "SKILL.md"));
   assert.equal(listed(ref124).status, 0);
-  assert.notEqual(listed("skills-v1.24.0").status, 0, "A ZIP cannot stand in for a GitHub CLI tag");
+  assert.equal(listed(ref125).status, 0);
+  assert.notEqual(listed("skills-v1.25.0").status, 0, "A ZIP cannot stand in for a GitHub CLI tag");
   assert.notEqual(listed(ref114).status, 0);
   cpSync(guide114(name), join(project, path, "SKILL.md"));
   assert.equal(listed(ref114).status, 0);
@@ -774,6 +779,7 @@ const releasedGuides = new Map([
   [ref122, ["1.22.0", guide122]],
   [ref123, ["1.23.0", guide123]],
   [ref124, ["1.24.0", guide124]],
+  [ref125, ["1.25.0", guide124]],
 ]);
 
 const githubGuides = [
@@ -813,6 +819,10 @@ const githubGuides = [
   ["first-django-worker", ref124, "ec18050a4a379b1accade0b05fce6098b0ca99b0", guide115("first-django-worker")],
   ["first-fastapi-worker", ref124, "63d8b5edffff2374dd620fbfcc19bdddfe377949", guide121("first-fastapi-worker")],
   ["first-node-csv-worker", ref124, "b49a5a561c3d8399ad2a589f5f708a7a9f6d4b9b", guide123("first-node-csv-worker")],
+  ["first-django-worker", ref125, "ec18050a4a379b1accade0b05fce6098b0ca99b0", guide115("first-django-worker")],
+  ["first-fastapi-worker", ref125, "63d8b5edffff2374dd620fbfcc19bdddfe377949", guide121("first-fastapi-worker")],
+  ["first-node-csv-worker", ref125, "b49a5a561c3d8399ad2a589f5f708a7a9f6d4b9b", guide123("first-node-csv-worker")],
+  ["first-pydantic-ai-worker", ref125, "c4aa441fe6d289bb00f5d7f2a0f35eaf5fc51121"],
 ];
 
 for (const [name, rev, tree, previous] of githubGuides) {
@@ -828,7 +838,7 @@ for (const [name, rev, tree, previous] of githubGuides) {
     const pinned = githubInstall(name, path, rev, tree, true);
     const tagged = githubInstall(name, path, tag, tree, false);
     assert.notEqual(run(selected).status, 0, "A raw source file is not a GitHub install");
-    if (rev !== ref124) {
+    if (rev !== ref125) {
       const earlier = name === "first-node-csv-worker" ? '"$skill@' + rev + '"' : rev + "/skills/" + name;
       assert.ok(guide.includes(earlier) || guide.includes('"' + selected + '"'));
     } else {
@@ -870,6 +880,12 @@ for (const [name, rev, tree, previous] of githubGuides) {
     }
     checkClientCopies(project, run, name, selected);
     checkTagCopy(file, run, name, selected, tagged, guide, tag);
+    if (name === "first-pydantic-ai-worker") {
+      writeFileSync(file, pinned.replace("license: MIT\n", ""));
+      assert.match(run(selected).stderr, /changed size/);
+      writeFileSync(file, pinned.replace("license: MIT", "license: ISC"));
+      assert.match(run(selected).stderr, /differs from/);
+    }
     for (const [selector, text] of [[selected, pinned], [name + "@skills-v" + version, tagged]]) {
       writeFileSync(file, text.replace("\n# ", "\n! "));
       assert.match(run(selector).stderr, /differs from/);
