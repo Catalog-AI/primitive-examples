@@ -443,7 +443,27 @@ before setting a deadline.
 
 You sent the export. SQLite committed it. Then the caller lost the reply. What happens if it tries again with a different request ID?
 
-Use Python 3.11+ with SQLite. From the repository root, run this [single file](free_export.py). It needs no packages, account or network access.
+Use Python 3.11+ with SQLite. This [single file](https://github.com/primitivesystemsdev/examples/blob/76c6b30d1f4e8ce6494d4a943fd79871ecd3b465/python/free_export.py) needs no package install or account.
+
+**Without a checkout**, [download the script from the retry demo](https://primitivesystemsdev.github.io/examples/retry/#python) and check its SHA-256 there. Or use Bash or Zsh on macOS or Linux with curl and shasum. This downloads the same file to a new folder and checks it. Stop on any error.
+
+```sh
+trial_dir=$(mktemp -d) &&
+cd "$trial_dir" &&
+curl -qfsS --max-time 30 --max-filesize 20000 \
+  'https://raw.githubusercontent.com/primitivesystemsdev/examples/76c6b30d1f4e8ce6494d4a943fd79871ecd3b465/python/free_export.py' \
+  -o free_export.py &&
+printf '%s  free_export.py\n' 5d74b1c4026f327b0dde9dd799dba72bad411e997b5c01ee29d6204d938fe61e | shasum -a 256 -c - &&
+pwd
+```
+
+After reviewing the file, run the local check from its folder.
+
+```sh
+python3 -ISB free_export.py --check-local
+```
+
+**With a checkout**, use this command from the repository root instead.
 
 ```sh
 python3 -ISB python/free_export.py --check-local
@@ -464,7 +484,7 @@ To see how the same CSV fares when a real worker exits after writing it, [review
 
 [This client](free_export.py) runs the built-in `worker-crash` job with 200 synthetic rows. It leaves your FastAPI app and inventory data local. You only need Python 3.11 or later. No package install, account, project key or payment method is required.
 
-The [local check](#compare-two-csv-retries-with-python) compares two retry strategies. To test how the client handles simulated service responses, run this offline from the repository root.
+The [local check](#compare-two-csv-retries-with-python) compares two retry strategies. If you have a checkout, you can also test the client against simulated service responses. Run this offline from the repository root.
 
 ```sh
 python3 -B python/test_free_export.py
@@ -472,13 +492,21 @@ python3 -B python/test_free_export.py
 
 Only with permission to use shared capacity, start one hosted job. The client repeats the submission with the same key to check that it gets the same receipt. It requests deletion at the end. Leave the process running until it finishes. With no arguments, the client just prints help.
 
+Run **one** of these commands. From the download folder use
+
+```sh
+python3 -ISB free_export.py --run-free-sample
+```
+
+From the root of a checkout use this instead.
+
 ```sh
 python3 -ISB python/free_export.py --run-free-sample
 ```
 
 Allow a few minutes. Progress appears on stderr in a terminal. Read the final JSON from stdout.
 
-Compare the JSON with the [recorded JavaScript result](../docs/hosted-export.md#observed-on-december-18-2026). Expect exit codes 42 then 0, one confirmed export write, a 1,593-byte CSV verified in memory and zero cost. `tokenRevoked: true` confirms access was revoked. Deletion is asynchronous. [On HTTP 429](../docs/hosted-export.md#what-if-the-free-trial-returns-http-429), stop and report the hosted check as incomplete.
+Compare the JSON with the [recorded Python result](../docs/hosted-export.md#from-a-python-retry-to-one-hosted-export). The client took 81 seconds to check that file in one trial. Expect exit codes 42 then 0, one confirmed export write, a 1,593-byte CSV verified in memory and zero cost. `tokenRevoked: true` confirms access was revoked. Deletion is asynchronous. [On HTTP 429](../docs/hosted-export.md#what-if-the-free-trial-returns-http-429), stop and report the hosted check as incomplete.
 
 ## Connect a development project
 

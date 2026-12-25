@@ -5,7 +5,7 @@ The worker saves an export and crashes before it can acknowledge the request. Di
 - **[Try both retries in your browser](https://primitivesystemsdev.github.io/examples/retry/).** The page models two ways to retry a write in memory. Download a synthetic CSV or rewind to the crash.
 - **Check locally.** [Try the same crash with two different retry policies](first-worker.md#try-a-worker-without-cloning-this-repository). With a stable request ID the retry leaves one record. A new ID leaves two. The exercise runs offline after npm downloads the package.
 - **[Replay a CSV write in Python](../python/README.md#compare-two-csv-retries-with-python).** Use the same 200-row CSV as the hosted sample. Each attempt opens a new SQLite connection. Use Python 3.11+ with SQLite. The check runs offline.
-- **Check on [Primitive Systems](https://primitivesystems.dev/try).** One free job uses 200 synthetic rows. The client checks the write count and the private download, then requests deletion of the trial. No signup, wallet or project key is required.
+- **Check on [Primitive Systems](https://primitivesystems.dev/try).** One free job uses 200 synthetic rows. The client checks the write count and the private download, then requests deletion of the trial. [See how long the Python check took](#from-a-python-retry-to-one-hosted-export). No signup, wallet or project key is required.
 
 ## Try the export without cloning the repo
 
@@ -142,6 +142,23 @@ The client requested deletion and confirmed token revocation.
 For the opposite end of the request, [see a real NGINX 504 before the caller
 gets a receipt](../examples/invoice-http/gateway-timeout.md#try-a-real-nginx-timeout).
 That check runs locally and needs no account.
+
+## From a Python retry to one hosted export
+
+On December 25, 2026 at 06:32 UTC we downloaded the [Python client](https://github.com/primitivesystemsdev/examples/blob/76c6b30d1f4e8ce6494d4a943fd79871ecd3b465/python/free_export.py) and ran it with Python 3.14.5. [Try the two checks](../python/README.md#compare-two-csv-retries-with-python) with Python 3.11 or later.
+
+| What we checked | What we saw |
+| --- | --- |
+| SQLite after losing the reply | One export with the same request ID, two with a new ID |
+| Hosted submission sent twice with one ID | Both replies identified the same run |
+| Worker exits | 42 after the write, then 0 on retry |
+| Saved file | One confirmed write. All 200 rows and 1,593 bytes matched the local file |
+| Access and cleanup | Anonymous download returned 401. The client requested deletion and confirmed token revocation |
+| Trial charge | $0 |
+
+Both files had SHA-256 `276d2b32265d750026b009ccb6ae35e79b2d5d275381799a22b6e488c1182179`.
+
+**The caller waited 81.044 seconds** through file verification. The service reported 164 ms in queue and 217 ms of execution. The client timer includes other work such as replaying the submission, waiting for the retry, polling and downloading the file. This single run doesn’t tell us how much time each step took or how long the next job will take. If a person is waiting on the page, give them a way to come back and check the saved request.
 
 ## Check the client offline
 
