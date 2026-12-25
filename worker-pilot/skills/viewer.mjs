@@ -2,11 +2,23 @@ import { choose, clients, guides, revision } from "./commands.mjs";
 
 const byId = id => document.getElementById(id);
 // Published ZIPs and their digests. Update them together, separately from revision.
-const zipBase = "https://github.com/primitivesystemsdev/examples/releases/download/skills-v1.22.0/";
+const examplesZip = {
+  repo: "primitivesystemsdev/examples",
+  commit: "2051452c2abb4de0364ffe7305ead19b773d03f9",
+  tag: "skills-v1.22.0",
+  version: "1.22.0",
+};
+const nextZip = {
+  repo: "primitivesystemsdev/nextjs-background-jobs",
+  commit: "0b067c9b052f55c4236d2bec45bda9f758e9cc48",
+  tag: "first-nextjs-export-0b067c9b",
+  version: "0b067c9b",
+};
 const zips = new Map([
-  ["first-node-csv-worker", ["first-node-csv-worker-1.22.0.zip", "e02652696b9ef48cb5337cf962ed504fcb723df28eb4b96b5a83c8c563e13af5"]],
-  ["first-fastapi-worker", ["first-fastapi-worker-1.22.0.zip", "7826ddb33e58b8b2199b1f2313882ff86381834afb93517b1acd9e72f5f2b5d8"]],
-  ["first-django-worker", ["first-django-worker-1.22.0.zip", "adbb6ed9093a3cec5f9608a2e8c6319ad8872909e1262af36ac6392f0b74c603"]],
+  ["first-node-csv-worker", { ...examplesZip, sha: "e02652696b9ef48cb5337cf962ed504fcb723df28eb4b96b5a83c8c563e13af5" }],
+  ["first-fastapi-worker", { ...examplesZip, sha: "7826ddb33e58b8b2199b1f2313882ff86381834afb93517b1acd9e72f5f2b5d8" }],
+  ["first-django-worker", { ...examplesZip, sha: "adbb6ed9093a3cec5f9608a2e8c6319ad8872909e1262af36ac6392f0b74c603" }],
+  ["first-nextjs-export", { ...nextZip, sha: "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae" }],
 ]);
 const examples = {
   "first-node-csv-worker": {
@@ -44,11 +56,21 @@ function resetCopy() {
   byId("status").textContent = "";
   return ++lastCopy;
 }
+const zipPick = byId("zip-pick");
+const zipStatus = byId("zip-status");
+let activeZip;
+let lastCheck = 0;
+function resetCheck() {
+  zipPick.value = "";
+  zipStatus.textContent = "";
+  lastCheck++;
+}
 function render(event) {
   const guide = document.querySelector('input[name="guide"]:checked').value;
   const selected = choose(guide, agent.value);
   const example = examples[guide];
   resetCopy();
+  resetCheck();
   byId("source").href = selected.source;
   const [, owner, name, , commit] = new URL(selected.source).pathname.split("/");
   byId("repository").textContent = owner + "/" + name;
@@ -62,15 +84,18 @@ function render(event) {
   byId("name").textContent = guide;
   byId("summary").textContent = example.summary;
   for (const id of ["preview", "install", "list", "file"]) byId(id).textContent = selected[id];
-  const zip = revision === "2051452c2abb4de0364ffe7305ead19b773d03f9" ? zips.get(guide) : undefined;
+  const published = zips.get(guide);
+  const zip = published?.commit === commit && published.repo === owner + "/" + name ? published : undefined;
+  activeZip = zip;
   const zipLink = byId("zip-url");
   byId("zip").hidden = !zip;
-  if (zip) zipLink.href = zipBase + zip[0];
+  const filename = zip ? guide + "-" + zip.version + ".zip" : "";
+  if (zip) zipLink.href = "https://github.com/" + zip.repo + "/releases/download/" + zip.tag + "/" + filename;
   else zipLink.removeAttribute("href");
-  zipLink.textContent = zip ? zip[0] : "";
-  byId("zip-sha").textContent = zip ? zip[1] : "";
+  zipLink.textContent = filename;
+  byId("zip-sha").textContent = zip?.sha ?? "";
   byId("zip-file").textContent = zip ? selected.file : "";
-  byId("prompt").textContent ="“" + example.question + "”";
+  byId("prompt").textContent = "“" + example.question + "”";
   byId("ask").textContent = agent.selectedOptions[0].text;
   byId("example").href = example.link;
   byId("example").textContent = example.text;
@@ -115,6 +140,37 @@ for (const button of document.querySelectorAll("[data-copy]")) {
     }
   });
 }
+// Clear before the picker opens so choosing the same file again still fires change.
+zipPick.addEventListener("click", resetCheck);
+zipPick.addEventListener("change", async () => {
+  const request = ++lastCheck;
+  const file = zipPick.files?.[0];
+  zipStatus.textContent = "";
+  if (!file || !activeZip) return;
+  // Published guide ZIPs are under 64 KiB. Check the size before reading.
+  if (file.size >= 64 * 1024) {
+    zipStatus.textContent = "This file is too large to be the guide ZIP. Choose the ZIP linked above.";
+    return;
+  }
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle) {
+    zipStatus.textContent = "This browser can’t check SHA-256 here. Use the terminal link below.";
+    return;
+  }
+  try {
+    const bytes = await file.arrayBuffer();
+    if (request !== lastCheck) return;
+    const digest = await subtle.digest("SHA-256", bytes);
+    if (request !== lastCheck) return;
+    const sha = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+    zipStatus.textContent = sha === activeZip.sha
+      ? "The SHA-256 matches. Review the files before copying the guide."
+      : "The SHA-256 doesn’t match. Don’t open this file. Choose the ZIP linked above or download it again.";
+  } catch {
+    if (request !== lastCheck) return;
+    zipStatus.textContent = "This file couldn’t be checked. Download the ZIP again or use the terminal link below.";
+  }
+});
 window.addEventListener("hashchange", fromLink);
 fromLink();
 byId("setup").hidden = false;

@@ -11,7 +11,9 @@
 
 Choose Codex, Claude Code, GitHub Copilot, Cursor, OpenCode, Amp, Kiro CLI, Junie, Devin Local (Windsurf), Cline or Gemini CLI. The URL changes with your selection, so you can [share a setup with a teammate](https://primitivesystemsdev.github.io/examples/skills/#first-fastapi-worker/claude-code). The URL includes the guide and agent names. No project path or code goes into it.
 
-**No GitHub CLI on this machine?** Pick Node.js, FastAPI or Django, choose your editor and open **Download the guide without GitHub CLI**. [Check the archive](../../docs/offline-skills.md#verify-before-copying) before extracting it. Keep the guide and license together. Use the folder shown on the page if your editor has its own directory. Skip the CLI install. Next.js uses a separate starter and has no ZIP on this page.
+**No GitHub CLI on this machine?** Choose your stack and editor, then open **Download the guide without GitHub CLI**. Download the ZIP. Select that file under **Check my downloaded ZIP** or [check it in a terminal](../../docs/offline-skills.md#verify-before-copying) before extracting it. The page hashes the file locally. If the digest differs, stop. Review the guide and license, then copy both into the folder shown for your editor. Skip the CLI install.
+
+The digest tells you whether the file matches the listed download. Check the publisher and source before trusting it. The [Next.js guide](https://github.com/primitivesystemsdev/nextjs-background-jobs/releases/tag/first-nextjs-export-0b067c9b) comes from the starter. Its ZIP contains no app code.
 
 Use a trusted project and a signed-in [GitHub CLI](https://cli.github.com/manual/gh_skill) 2.94.0. Preview and install point to one of these commits.
 
@@ -24,7 +26,7 @@ The first three come from [skills 1.22.0](https://github.com/primitivesystemsdev
 
 If the preview wraps a command, read the pinned source. If the project already contains that skill, compare the files before replacing anything.
 
-An install adds Markdown. With GitHub CLI 2.94.0, Codex, GitHub Copilot, Cursor, OpenCode, Amp, Cline and Gemini CLI share `.agents/skills`. Install once, then list the guides for each agent you use. Claude Code, Kiro CLI, [Junie and Devin Local](../../docs/plugins.md#find-the-guide-in-your-editor) use separate directories. Check the [installed copy](../../docs/plugins.md#choose-the-check-for-your-copy) and start a new agent session to see which file it loaded. Review any proposed commands before running them. If you need a Node.js, FastAPI or Django guide without signing in on this machine, [transfer one ZIP](../../docs/offline-skills.md).
+An install adds Markdown. With GitHub CLI 2.94.0, Codex, GitHub Copilot, Cursor, OpenCode, Amp, Cline and Gemini CLI share `.agents/skills`. Install once, then list the guides for each agent you use. Claude Code, Kiro CLI, [Junie and Devin Local](../../docs/plugins.md#find-the-guide-in-your-editor) use separate directories. Check the [installed copy](../../docs/plugins.md#choose-the-check-for-your-copy) and start a new agent session to see which file it loaded. Review any proposed commands before running them. For a ZIP copy, use the [offline comparison](../../docs/offline-skills.md#add-the-reviewed-copy) instead.
 
 Working on a Node.js handler that returns 202? [Preview the stock forecast guide with TanStack Intent](../../examples/first-worker-package/README.md#try-the-packaged-guide-with-tanstack-intent) in a fresh directory. It walks through recovering the same job when the client misses the response.
 

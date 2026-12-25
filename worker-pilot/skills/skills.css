@@ -24,7 +24,7 @@ h2 { line-height: 1.24; font-size: 1.3rem; letter-spacing: -.025em }
 .intro { color: #385169; max-width: 64ch; font-size: clamp(1.04rem, 1.8vw, 1.25rem); margin-block: .9rem 1.7rem }
 .pick { display: flex; gap: 1.7rem; align-items: end; margin-bottom: 1.4rem; flex-wrap: wrap }
 fieldset { padding: 0; margin: 0; min-width: 0; border: 0 }
-legend, .client label { font-weight: 650; margin-bottom: .45rem; padding: 0; display: block }
+legend, .client label, #zip label { font-weight: 650; margin-bottom: .45rem; padding: 0; display: block }
 #framework { display: flex; flex-wrap: wrap; gap: .44rem }
 #framework label, select { display: flex; align-items: center; gap: .45em; padding: .65rem .9rem; border: 1px solid #7891a3; border-radius: .4rem; background: #fff; cursor: pointer; font: inherit; color: inherit; min-height: 3rem }
 #framework label:has(:checked) { border-color: var(--teal); background: #ddf4ee; box-shadow: inset 0 0 0 1px var(--teal) }
@@ -59,6 +59,7 @@ blockquote { font-size: clamp(1.18rem, 2.6vw, 1.52rem); line-height: 1.4; letter
 #zip summary { font-weight: 650 }
 #zip summary:hover { text-decoration: underline; text-underline-offset: .18em }
 #zip > code { display: block; margin-top: .5rem; user-select: all; -webkit-user-select: all }
+#zip-pick { display: block; width: 100%; height: auto; font: inherit }
 .packaged summary { padding-block: .85rem; color: var(--teal); cursor: pointer }
 .packaged summary h2 { display: inline; font-size: 1.1rem }
 .packaged summary:hover h2 { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em }
