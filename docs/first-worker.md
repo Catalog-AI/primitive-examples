@@ -38,6 +38,8 @@ gh first-worker demo
 
 The app saves an invoice and drops the reply. The same ID goes from `pending` to `succeeded`. Look for 250 cents and one completed job. The demo removes its temporary files. To keep the invoice and run each step yourself, [start with an editable worker](#start-without-a-function).
 
+**Already installed `try-first-worker`?** [Use the folder check and the invoice sample](plugins.md#did-you-install-try-first-worker-with-github-cli). If a step fails, [tell us which one](https://github.com/primitivesystemsdev/examples/issues/new?template=worker-example.yml) using made-up data. Skip any repeat submission.
+
 ## Where will the worker run?
 
 | What you have | First test |
@@ -189,6 +191,8 @@ If you already created `invoice-worker/`, keep that directory and skip the gener
 Without a checkout, [download a Python worker](../python/first_worker/README.md#run-a-batch-without-http) and save one timesheet in SQLite. Approve it in one shell and finish it in another. You can replace the calculation in a fresh copy.
 
 Using FastAPI BackgroundTasks? [Move the restart point in your browser](https://primitivesystemsdev.github.io/examples/fastapi/), [compare two invoice routes with GitHub CLI](../worker-pilot/fastapi/README.md#compare-backgroundtasks-with-a-saved-request) or [stop a real Uvicorn process](../worker-pilot/fastapi/README.md#run-it-without-cloning). Both local tests run on macOS or Linux and stop only their own processes.
+
+**Need a download after the tab closes?** [Save an invoice PDF from a restarted FastAPI app](../python/first_worker/README.md#download-a-saved-invoice-pdf). The sample payment of 125 cents takes at least two invoices to match.
 
 How often does a shop with 300 units run out of stock? This [test](../python/test_async_stock.py) approves one synthetic forecast in a temporary directory. It runs offline without Node.js, a server, an account or an API key.
 

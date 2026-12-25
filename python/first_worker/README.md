@@ -178,7 +178,7 @@ hosted run before uploading anything.
 ### Download a saved invoice PDF
 
 What if the customer closes the tab and comes back after a deploy?
-Use the [full FastAPI starter at this commit](https://github.com/primitivesystemsdev/fastapi-background-worker/tree/b1a64107a73fc765e40ccc5d96467e3bb11a7561/pdf_export).
+Use the [full FastAPI starter at this commit](https://github.com/primitivesystemsdev/fastapi-background-worker/tree/1a832dbaf0989403a30b15d0c7a11004501f9fc7/pdf_export).
 From its repository root, try a 125-cent payment in separate processes.
 Setup may download packages. The wheel and Copier starter omit this example.
 
@@ -190,6 +190,12 @@ The request starts as `pending`. The worker calculates the answer, two
 invoices. The download still returns 202 with `awaiting_pdf`. A second
 step saves the PDF in the same private SQLite database. The test drops
 that reply, starts a fresh app and checks the downloaded bytes.
+
+To keep the file, run the same command with `pdf_export.try_report` in
+place of `pdf_export.test_restart` on macOS or Linux. This starts a new
+synthetic trial. Open `march-sample.pdf` in the repository root. The
+[trial](https://github.com/primitivesystemsdev/fastapi-background-worker/tree/1a832dbaf0989403a30b15d0c7a11004501f9fc7/pdf_export#keep-the-pdf-you-downloaded)
+needs a directory that supports hard links and leaves existing files alone.
 
 In your app, authorize the payment every time the customer visits.
 Use its original owner, request ID, revision and batch. A GET should

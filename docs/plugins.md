@@ -47,6 +47,14 @@ Reading the status never starts the calculation. A finished sample returns 623 s
 
 [Review the folder check](../examples/antigravity/primitive-first-worker/skills/try-first-worker/scripts/check-folder.mjs) or run `node --test examples/antigravity/trial.test.mjs` from the checkout root on macOS or Linux. The test runs the guide in two local folders without installing anything. To reproduce the ZIP from a reviewed checkout with Python 3.11+ and Node, run `python3 -ISB examples/antigravity/bundle.py first-worker-trial-1.0.0.zip`. This runs the local invoice generator in a temporary directory.
 
+### Did you install try-first-worker with GitHub CLI?
+
+The [manual skill](../examples/antigravity/primitive-first-worker/skills/try-first-worker/SKILL.md) includes a folder check. You need the invoice example too. For a new trial, [review and extract the ZIP](../examples/antigravity/README.md#start-from-the-zip). Stop after step 2 if you already installed the skill. One copy is enough.
+
+Start in `first-worker-trial/`. Open the skill you installed and follow **Save one invoice** for a fresh ZIP. Skip the generator. Keep the folder code. In a new terminal, use the same folder and [check the save](../examples/antigravity/primitive-first-worker/skills/try-first-worker/SKILL.md#check-the-save). A finished invoice has three items totaling 250 cents and one completed job.
+
+If you might have sent the request already, leave setup alone. Go back to the original folder and use the code you saved before the request. Stop if the code is missing or the folder check fails.
+
 ## Try a TypeScript function with GitHub CLI
 
 > Can my report run outside the request? Check `./src/report.ts#buildReport` without executing it. Tell me which files it needs and ask before running any code or installing anything.
