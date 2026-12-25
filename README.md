@@ -178,6 +178,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Find a worker with shadcn MCP | [Search for a report worker or an AI SDK approval panel in your project](docs/shadcn.md) |
 | Close the chat while a tool runs in AI SDK React | [Add an approval panel with shadcn and read the saved result after a restart](examples/ai-sdk-chat/README.md) |
 | Check a job after closing a TanStack AI chat | [Approve a forecast, run it separately and read it in a new session](examples/tanstack-ai-forecast/README.md) |
+| Check a job after an OpenAI Agents SDK run ends | [Restore an approval and read the forecast from a new agent](examples/openai-agents-forecast/README.md) |
 | Resume an AgentOS tool in a new session | [Save an approved stock forecast and retrieve it after the call ID changes](examples/agentos-forecast/README.md) |
 | Check a Strands tool from a new process | [Save a latency report and recover the p95 with a read-only tool](examples/own-function/strands/README.md) |
 | Resume a LangGraph.js tool after losing the reply | [Approve a report, recover the pending request and check it from a fresh graph](examples/own-function/langgraph/README.md) |
