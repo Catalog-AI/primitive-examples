@@ -11,12 +11,12 @@ Save a job, close the terminal and read the result after a separate worker finis
 - **Using a coding agent?** [Preview a Node.js, FastAPI, Django or Next.js skill](https://primitivesystemsdev.github.io/examples/skills/). For a lost HTTP response, [try the forecast guide with TanStack Intent](examples/first-worker-package/README.md#try-the-packaged-guide-with-tanstack-intent).
 - **Already have a worker?** Keep it if it meets your deadline.
 - **Does the job itself call an API, read a database or run a native binary?** [Compare runtimes](docs/compare.md). A [hosted Primitive job](https://primitivesystems.dev/) has no outbound network access or native binaries.
-- **Using a serverless host?** [Compare your own TypeScript function with a saved result](docs/first-worker.md#take-the-finished-calculation-to-a-serverless-app) or [read a saved forecast in Next.js](examples/bring-a-job/FORECAST.md).
+- **Using a serverless host?** [Compare your TypeScript function with a saved result](docs/first-worker.md#take-the-finished-calculation-to-a-serverless-app) or [read a saved forecast in Next.js](examples/bring-a-job/FORECAST.md). For a 45-second report, [set the timeout before staging](examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds).
 
 **Serverless host and no function yet?** Its temporary disk can lose a local queue. Try a self-contained forecast of how often a shop with 350 units runs out of stock over 10,000 simulated months. Start locally in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x with npm 11 and Bash or Zsh. [Ask before downloading or writing files](AGENTS.md).
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.23.0 --init --forecast &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.24.0 --init --forecast &&
 cat forecast-worker/forecast.ts forecast-worker/sample.json forecast-worker/package.json forecast-worker/first-job/job.json
 ```
 
@@ -28,10 +28,10 @@ Setup downloads the CLI and prints four files. Stop if it fails. Review the file
 
 **Already saved an invoice?** Return to the original folder. Skip setup and `request`, then use the checked pickup below. For HTTP, [recover the reply](docs/first-worker.md#recover-a-lost-http-reply). Setup in a new folder creates a different queue.
 
-The invoice example uses persistent local disk. Choose the stock forecast above if you want to try `--stage-job`. For a new trial, start in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. This downloads [first-worker 0.23.0](examples/first-worker-package/README.md) and creates an [editable invoice example](docs/first-worker.md#start-without-a-function). [Coding agents should ask first](AGENTS.md).
+The invoice example uses persistent local disk. Choose the stock forecast above if you want to try `--stage-job`. For a new trial, start in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. This downloads [first-worker 0.24.0](examples/first-worker-package/README.md) and creates an [editable invoice example](docs/first-worker.md#start-without-a-function). [Coding agents should ask first](AGENTS.md).
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.23.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.24.0 --init --example &&
 pwd -P
 ```
 

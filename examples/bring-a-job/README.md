@@ -17,7 +17,7 @@ node forecast-worker/first-job/worker.mjs result-checked route-demo-1 < forecast
 
 Expect `{"trials":10000,"stockouts":623,"totalShortfall":9774}`. On any error or a different answer, stop and keep the files. Don't save the request again.
 
-For the package skill, check that `node -p 'require("./node_modules/@primitivesystemsdev/first-worker/package.json").version'` prints `0.24.0`, or `0.23.0` if you installed it from an earlier guide. For the HTTP example without a local install, replace the path ending in `primitive-first-worker` in each of the next two commands with `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.23.0`. Use npm 11 and get permission first. It may download and run the CLI.
+For the package skill, check that `node -p 'require("./node_modules/@primitivesystemsdev/first-worker/package.json").version'` prints `0.24.0`, or `0.23.0` if you installed it from an earlier guide. For the HTTP example without a local install, replace the path ending in `primitive-first-worker` in each of the next two commands with `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.24.0`. Use npm 11 and get permission first. It may download and run the CLI.
 
 ```sh
 (cd ./forecast-worker &&
@@ -103,7 +103,7 @@ Using Next.js? [Read the saved answer in your local app](FORECAST.md#try-the-rou
 
 Start here after the [package skill or HTTP example](#compare-a-forecast-saved-through-http) matches `route-demo-1`, the [npm CLI forecast](../first-worker-package/README.md#forecast-stock-for-a-serverless-app) matches `demo-1` or the [Hono example](../hono-forecast/SERVERLESS.md#compare-the-calculation-locally) matches its saved approval. You need no checkout or earlier shell variables. Run both blocks in Bash or Zsh from the directory that contains `forecast-worker/`. If you staged under another name, change the `stage` line in each.
 
-The first block installs `esbuild@0.28.2` and its platform binary in the staged folder. The second needs the [verified CLI 0.2.0](https://primitivesystems.dev/docs/install) and uses first-worker 0.23.0. Run both on Node 24.24+ on 24.x with npm 11. **Get permission for these downloads.** Once the packages are available, both CLI builds run locally.
+The first block installs `esbuild@0.28.2` and its platform binary in the staged folder. The second needs the [verified CLI 0.2.0](https://primitivesystems.dev/docs/install) and uses first-worker 0.24.0. Run both on Node 24.24+ on 24.x with npm 11. **Get permission for these downloads.** Once the packages are available, both CLI builds run locally.
 
 ```sh
 (
@@ -125,7 +125,7 @@ umask 077
 out=$(mktemp -d "$PWD/forecast-worker/bundle-check.XXXXXXXX") &&
 (cd "$stage" && "$cli" validate jobs/measure.ts --json > "$out/validate.json") &&
 (cd "$stage" && "$cli" deploy --dry-run jobs/measure.ts --json > "$out/preview.json") &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.23.0 --check-preview "$stage" "$out/validate.json" "$out/preview.json" &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.24.0 --check-preview "$stage" "$out/validate.json" "$out/preview.json" &&
 printf 'Previews saved in %s\n' "$out"
 )
 ```
