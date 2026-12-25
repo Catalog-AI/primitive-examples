@@ -10,6 +10,11 @@ This optional example targets the [Full Stack FastAPI Template](https://github.c
 in local development on one persistent disk. Keep the template’s own
 sign-in and PostgreSQL database. SQLite holds just the job queue.
 
+If the API and worker run on different machines, [queue the same report
+in the template’s PostgreSQL database](../postgres_reports/full_stack/README.md).
+That version takes its inputs from an operator-approved row. Choose one
+router. Both register the same paths.
+
 ## Generate the worker
 
 Start with the template’s [local backend](https://github.com/fastapi/full-stack-fastapi-template/blob/7578e890e346fad139e34ce8900fd6b72ef7ccb1/backend/README.md#local-development)
