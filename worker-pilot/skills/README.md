@@ -11,6 +11,8 @@
 
 Choose Codex, Claude Code, GitHub Copilot, Cursor, OpenCode, Amp, Kiro CLI, Junie, Devin Local (Windsurf), Cline or Gemini CLI. The URL changes with your selection, so you can [share a setup with a teammate](https://primitivesystemsdev.github.io/examples/skills/#first-fastapi-worker/claude-code). The URL includes the guide and agent names. No project path or code goes into it.
 
+**No GitHub CLI on this machine?** Pick Node.js, FastAPI or Django, choose your editor and open **Download the guide without GitHub CLI**. [Check the archive](../../docs/offline-skills.md#verify-before-copying) before extracting it. Keep the guide and license together. Use the folder shown on the page if your editor has its own directory. Skip the CLI install. Next.js uses a separate starter and has no ZIP on this page.
+
 Use a trusted project and a signed-in [GitHub CLI](https://cli.github.com/manual/gh_skill) 2.94.0. Preview and install point to one of these commits.
 
 | Guides | Repository | Commit |

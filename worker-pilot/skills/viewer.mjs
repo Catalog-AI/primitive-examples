@@ -1,6 +1,13 @@
 import { choose, clients, guides, revision } from "./commands.mjs";
 
 const byId = id => document.getElementById(id);
+// Published ZIPs and their digests. Update them together, separately from revision.
+const zipBase = "https://github.com/primitivesystemsdev/examples/releases/download/skills-v1.22.0/";
+const zips = new Map([
+  ["first-node-csv-worker", ["first-node-csv-worker-1.22.0.zip", "e02652696b9ef48cb5337cf962ed504fcb723df28eb4b96b5a83c8c563e13af5"]],
+  ["first-fastapi-worker", ["first-fastapi-worker-1.22.0.zip", "7826ddb33e58b8b2199b1f2313882ff86381834afb93517b1acd9e72f5f2b5d8"]],
+  ["first-django-worker", ["first-django-worker-1.22.0.zip", "adbb6ed9093a3cec5f9608a2e8c6319ad8872909e1262af36ac6392f0b74c603"]],
+]);
 const examples = {
   "first-node-csv-worker": {
     summary: "Run a TypeScript calculation in a separate process. Find a saved request after a timeout and compare the input before another attempt.",
@@ -55,7 +62,15 @@ function render(event) {
   byId("name").textContent = guide;
   byId("summary").textContent = example.summary;
   for (const id of ["preview", "install", "list", "file"]) byId(id).textContent = selected[id];
-  byId("prompt").textContent = "“" + example.question + "”";
+  const zip = revision === "2051452c2abb4de0364ffe7305ead19b773d03f9" ? zips.get(guide) : undefined;
+  const zipLink = byId("zip-url");
+  byId("zip").hidden = !zip;
+  if (zip) zipLink.href = zipBase + zip[0];
+  else zipLink.removeAttribute("href");
+  zipLink.textContent = zip ? zip[0] : "";
+  byId("zip-sha").textContent = zip ? zip[1] : "";
+  byId("zip-file").textContent = zip ? selected.file : "";
+  byId("prompt").textContent ="“" + example.question + "”";
   byId("ask").textContent = agent.selectedOptions[0].text;
   byId("example").href = example.link;
   byId("example").textContent = example.text;

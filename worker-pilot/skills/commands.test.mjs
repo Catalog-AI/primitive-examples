@@ -33,12 +33,17 @@ const build = () => execFileSync(process.execPath, [fileURLToPath(new URL("build
 const page = build();
 const script = page.match(/<script type="module">([\s\S]*)<\/script>/)[1];
 
-// Run the built script with only the DOM features used on load.
+// Run the built script with only the DOM features used on load and change.
 function openPage(hash) {
   const elements = new Map();
   const inputs = [];
   const options = [];
-  const element = () => ({ textContent: "", addEventListener() {}, append() {} });
+  const element = () => ({
+    textContent: "",
+    addEventListener(type, listener) { this[`on${type}`] = listener; },
+    removeAttribute(name) { delete this[name]; },
+    append() {},
+  });
   elements.set("agent", {
     ...element(),
     value: "",
@@ -66,7 +71,19 @@ function openPage(hash) {
       querySelectorAll: selector => selector === "[data-copy]" ? [] : inputs,
     },
   });
-  return { get: getElementById, checked: inputs.filter(({ checked }) => checked).map(({ value }) => value) };
+  return {
+    get: getElementById,
+    checked: inputs.filter(({ checked }) => checked).map(({ value }) => value),
+    pickGuide(guide) {
+      for (const input of inputs) input.checked = input.value === guide;
+      inputs.find(({ checked }) => checked).onchange({ type: "change" });
+    },
+    pickClient(client) {
+      const agent = getElementById("agent");
+      agent.value = client;
+      agent.onchange({ type: "change" });
+    },
+  };
 }
 
 function assertPage(hash, [guide, , repository, commit], client) {
@@ -144,6 +161,53 @@ test("links the Next.js next step at the pinned commit", () => {
     `https://github.com/${nextRepo}/blob/${nextPin}/README.md#offline-csv-check`);
 });
 
+test("updates the ZIP on change and clears it for Next.js", () => {
+  const base = "https://github.com/primitivesystemsdev/examples/releases/download/skills-v1.22.0/";
+  const digests = {
+    "first-node-csv-worker": "e02652696b9ef48cb5337cf962ed504fcb723df28eb4b96b5a83c8c563e13af5",
+    "first-fastapi-worker": "7826ddb33e58b8b2199b1f2313882ff86381834afb93517b1acd9e72f5f2b5d8",
+    "first-django-worker": "adbb6ed9093a3cec5f9608a2e8c6319ad8872909e1262af36ac6392f0b74c603",
+  };
+  const { get, pickGuide, pickClient } = openPage("#first-nextjs-export/claude-code");
+  const assertZip = (guide, folder) => {
+    const digest = digests[guide];
+    const url = digest && `${base}${guide}-1.22.0.zip`;
+    assert.equal(get("zip").hidden, !digest);
+    assert.equal(get("zip-url").href, url);
+    assert.equal(get("zip-url").textContent, digest ? guide + "-1.22.0.zip" : "");
+    assert.equal(get("zip-sha").textContent, digest ?? "");
+    assert.equal(get("zip-file").textContent, digest ? `${folder}/skills/${guide}/SKILL.md` : "");
+  };
+  const next = "first-nextjs-export";
+  assertZip(next);
+  for (const guide of Object.keys(digests)) {
+    pickGuide(guide);
+    assertZip(guide, ".claude");
+    for (const [client, , folder] of clientRows) {
+      pickClient(client);
+      assertZip(guide, folder);
+    }
+    pickGuide(next);
+    assertZip(next);
+    pickClient("claude-code");
+    assertZip(next);
+  }
+  pickGuide("first-node-csv-worker");
+  assertZip("first-node-csv-worker", ".claude");
+  pickGuide("first-django-worker");
+  assertZip("first-django-worker", ".claude");
+});
+
+test("keeps the ZIP disclosure closed with one pinned docs link", () => {
+  const [, attributes, body] = page.match(/<details id="zip"([^>]*)>([\s\S]*?)<\/details>/);
+  assert.equal(attributes.trim(), 'class="packaged path" hidden');
+  assert.match(body, /^\s*<summary>[^<]+<\/summary>/);
+  assert.doesNotMatch(body, /<button|<script|data-copy|\son\w+=/);
+  assert.deepEqual([...body.matchAll(/href="([^"]*)"/g)].map(match => match[1]), [
+    "https://github.com/primitivesystemsdev/examples/blob/599c6093699520e5be9e6b59d931e83067317855/docs/offline-skills.md#verify-before-copying",
+  ]);
+});
+
 test("builds the same page twice with no tokens left", () => {
   assert.equal(build(), page);
   assert.doesNotMatch(page, /RELEASE_REV|SHORT_REV|SCRIPT_HASH|STYLE_HASH|\/\* (?:STYLES|SCRIPT) \*\//);
@@ -161,7 +225,7 @@ test("shows every source and full commit without scripts", () => {
 });
 
 test("offers the packaged guide in a closed disclosure without scripts", () => {
-  const blocks = [...page.matchAll(/<details\b([^>]*)>([\s\S]*?)<\/details>/g)];
+  const blocks = [...page.matchAll(/<details\b(?! id="zip")([^>]*)>([\s\S]*?)<\/details>/g)];
   assert.equal(blocks.length, 1);
   const [{ index, 1: attributes, 2: body }] = blocks;
   assert.equal(attributes.trim(), 'class="packaged"');
