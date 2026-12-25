@@ -22,6 +22,8 @@ const implementation = "first-node-csv-worker";
 const workerSource = "339ea15db9c2ee7f8cf3eb2bbde46ce80bf251a192ecd7fe71e5c5b4d6118b03";
 const django = "first-django-worker";
 const djangoSource = "b9776b1ca1ee56001f735e1cbc17594e189b82dbfdf303b63bdb3611c8623630";
+const pydantic = "first-pydantic-ai-worker";
+const pydanticSource = "9cef8a64ba92397d486b36c6b7347f58641c9338e3767586bfc26abce68747fc";
 const previousRef = "8f6e0a1c22a05813a5874589dac04fca12fd3eb0";
 const previousWorker = implementation + "@" + previousRef;
 const releaseWorkerRef = "264ef394656c39d15d70ad373f37b7743a7a31be";
@@ -732,7 +734,8 @@ const copilot = mode === "--copilot-worker";
 const rawWorker = mode === "--worker-source";
 const rawForecast = mode === "--fastapi-source";
 const rawDjango = mode === "--django-source";
-const rawSource = rawWorker || rawForecast || rawDjango;
+const rawPydantic = mode === "--pydantic-source";
+const rawSource = rawWorker || rawForecast || rawDjango || rawPydantic;
 const github = mode === "--gh-installed";
 const selection = github ? targets.shift() : undefined;
 const copy = githubCopies.get(selection);
@@ -757,8 +760,8 @@ if (synced || copilot) {
 } else if (args.length) {
   assert(offline && (github ? copy : rawSource || mode === "--installed") && project && targets.length &&
     targets.every(t => clients.has(t)) && new Set(targets.map(t => clients.get(t))).size === targets.length,
-  "Use --offline with --installed PATH, --worker-source PATH, --fastapi-source PATH, --django-source PATH " +
-    "or --gh-installed PATH SKILL[@REV] " +
+  "Use --offline with --installed PATH, --worker-source PATH, --fastapi-source PATH, --django-source PATH, " +
+    "--pydantic-source PATH or --gh-installed PATH SKILL[@REV] " +
     `followed by one client per directory (${[...clients.keys()].join(", ")})`);
 }
 async function read(path) {
@@ -783,6 +786,7 @@ for (const [name, raw, sourceHash] of [
   [implementation, rawWorker, workerSource],
   [forecast, rawForecast, forecastSource],
   [django, rawDjango, djangoSource],
+  [pydantic, rawPydantic, pydanticSource],
 ]) {
   if (!raw && selectedGuide !== name) continue;
   const dir = new URL("../skills/" + name + "/", import.meta.url);

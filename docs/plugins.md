@@ -17,7 +17,7 @@ cp "skills/$skill/SKILL.md" "$project/.agents/skills/$skill/" &&
 node examples/verify-skills.mjs --offline "$check" "$project" codex
 ```
 
-Expect `codex first-node-csv-worker matches`. For Django, use `skill=first-django-worker` and `check=--django-source`. For FastAPI, set `skill=first-fastapi-worker` and `check=--fastapi-source`. For Claude Code, use `.claude` in place of `.agents` and `claude-code` in place of `codex`. The commands stop if the project already has that guide. Copying it starts no worker.
+Expect `codex first-node-csv-worker matches`. For [Pydantic AI](../python/CHAT.md), use `skill=first-pydantic-ai-worker` and `check=--pydantic-source`. For Django, use `skill=first-django-worker` and `check=--django-source`. For FastAPI, set `skill=first-fastapi-worker` and `check=--fastapi-source`. For Claude Code, use `.claude` in place of `.agents` and `claude-code` in place of `codex`. The commands stop if the project already has that guide. Copying it starts no worker.
 
 **No checkout?** [Try a first background job in Claude Code](#build-a-worker-in-claude-code), [add one guide with the skills CLI](../README.md#install-the-first-nodejs-worker-skill-in-your-project) or install the [Node](#build-a-first-csv-export-worker), [FastAPI](#try-a-first-fastapi-worker) or [Django](#try-a-first-django-worker) guide in a trusted project with GitHub CLI. If the project machine has no GitHub login, [transfer one reviewed skill offline](offline-skills.md).
 
@@ -606,7 +606,7 @@ If a [custom agent](https://kiro.dev/docs/custom-agents/configuration-reference/
 
 ## Build a worker in Claude Code
 
-Choose one plugin. `worker-quickstart` has the [single restart and recovery skill](../examples/first-worker-plugin/skills/add-background-job/SKILL.md) used by Codex and Copilot CLI. In Claude Code, `first-worker` is the [four-guide bundle](#use-the-four-worker-guides).
+Choose one plugin. `worker-quickstart` has the [single restart and recovery skill](../examples/first-worker-plugin/skills/add-background-job/SKILL.md) used by Codex and Copilot CLI. In Claude Code, `first-worker` is the [worker guides](#use-the-worker-guides).
 
 Review the [catalog](../.claude-plugin/marketplace.json). With permission to download it and change local settings, run this in a trusted project. If you already use this catalog, replace the first command with `claude plugin marketplace update primitive-tools`.
 
@@ -634,16 +634,18 @@ Expect one skill, `add-background-job`, and no hooks or servers. Installing the 
 
 The local Node trial uses first-worker 0.22.0. Expect `{"count":3,"total":250}` in cents. To remove the plugin, run `claude plugin uninstall --scope local worker-quickstart@primitive-tools`. Your files and saved requests stay on disk. If this was your only plugin from the catalog and you added it locally for this trial, remove that entry with `claude plugin marketplace remove --scope local primitive-tools`.
 
-### Use the four worker guides
+<a id="use-the-four-worker-guides"></a>
 
-Use `first-worker` for a [SQLite export](../skills/first-node-csv-worker/SKILL.md), a [FastAPI forecast](../skills/first-fastapi-worker/SKILL.md), a [Django task after commit](../skills/first-django-worker/SKILL.md) or an [approved AI SDK tool call](../skills/approved-job-receipt/SKILL.md) whose result the owner can read after closing the chat. If you already installed an individual skill, check for duplicates before adding this plugin.
+### Use the worker guides
+
+Use `first-worker` for a [SQLite export](../skills/first-node-csv-worker/SKILL.md), a [FastAPI forecast](../skills/first-fastapi-worker/SKILL.md), a [Django task after commit](../skills/first-django-worker/SKILL.md), a [Pydantic AI forecast](../skills/first-pydantic-ai-worker/SKILL.md) or an [approved AI SDK tool call](../skills/approved-job-receipt/SKILL.md) whose result the owner can read after closing the chat. If you already installed an individual skill, check for duplicates before adding this plugin.
 
 ```sh
 claude plugin install --scope local first-worker@primitive-tools
 claude plugin details first-worker@primitive-tools
 ```
 
-Expect four skills, no hooks and no servers. Claude Code saves the selection in `.claude/settings.local.json` and caches the [skills directory](../skills/). This plugin loads only the four implementation skills. The install runs no worker and needs no Primitive key.
+Expect five skills, no hooks and no servers. Claude Code saves the selection in `.claude/settings.local.json` and caches the [skills directory](../skills/). This plugin loads only the five implementation skills. The install runs no worker and needs no Primitive key.
 
 In a new session, choose one.
 
@@ -651,6 +653,7 @@ In a new session, choose one.
 /first-worker:first-node-csv-worker Show me how to test a lost reply with synthetic data. Ask before downloading anything or writing files.
 /first-worker:first-fastapi-worker Can I close FastAPI after sending a 202 and finish the forecast in a terminal? Show the steps before installing anything.
 /first-worker:first-django-worker My view calls enqueue() but the response still waits. Check the task backend before changing anything.
+/first-worker:first-pydantic-ai-worker The buyer closed a Pydantic AI chat before approval. Can the app resume it without repeating the inventory read?
 /first-worker:approved-job-receipt How can the same user reopen a receipt without launching the tool a second time? Start with a local test.
 ```
 

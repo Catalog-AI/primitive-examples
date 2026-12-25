@@ -639,6 +639,41 @@ test("check only raw Django guides at the selected project paths", t => {
   assert.match(verifyDjango().stderr, /one regular SKILL.md/);
 });
 
+test("check only raw Pydantic AI guides at the selected project paths", t => {
+  const { project, run } = check(t, "codex");
+  const name = "first-pydantic-ai-worker";
+  const verifyPydantic = (script = verify) => spawnSync(process.execPath,
+    [script, "--offline", "--pydantic-source", project, "codex", "claude-code"], { encoding: "utf8" });
+  const result = verifyPydantic();
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /codex first-pydantic-ai-worker matches/);
+  assert.match(result.stdout, /claude-code first-pydantic-ai-worker matches/);
+  assert.match(result.stdout, /first-pydantic-ai-worker sha256:9cef8a64ba92397d486b36c6b7347f58641c9338e3767586bfc26abce68747fc local/);
+  assert.notEqual(run(name).status, 0);
+
+  const dir = join(project, ".claude", "skills", name);
+  const file = join(dir, "SKILL.md");
+  const original = readFileSync(file);
+  const changed = Buffer.from(original);
+  changed[0] ^= 1;
+  writeFileSync(file, changed);
+  assert.match(verifyPydantic().stderr, /differs from/);
+  writeFileSync(file, original);
+  writeFileSync(join(dir, "extra.md"), "Unexpected file\n");
+  assert.match(verifyPydantic().stderr, /one regular SKILL.md/);
+  rmSync(join(dir, "extra.md"));
+
+  // Run a copied verifier so its reviewed source can change without touching the repository.
+  const script = join(project, "examples", "verify-skills.mjs");
+  const reviewed = join(project, "skills", name, "SKILL.md");
+  cpSync(verify, script);
+  cpSync(file, reviewed);
+  assert.equal(verifyPydantic(script).status, 0);
+  // Matching copies must not hide a source that differs from the pinned digest.
+  for (const path of [reviewed, file, join(project, ".agents", "skills", name, "SKILL.md")]) writeFileSync(path, changed);
+  assert.match(verifyPydantic(script).stderr, /guide source changed/);
+});
+
 const releasedCalculation = new URL("./fixtures/first-fastapi-worker-c0c9886.txt", import.meta.url);
 
 test("check the FastAPI router source separately from installed GitHub copies", t => {

@@ -404,6 +404,10 @@ In OpenCode V2, [load the four worker guides from one catalog](docs/plugins.md#l
 
 ### Let someone close the chat while a tool runs
 
+For Python, [run a Pydantic AI tool in a separate worker](python/CHAT.md) or [resume the original chat](python/CHAT.md#resume-the-same-chat-after-approval). [Review the worker skill](skills/first-pydantic-ai-worker/SKILL.md) before adding it to a project.
+
+For the Vercel AI SDK, follow the TypeScript steps below.
+
 [Review the approval skill](skills/approved-job-receipt/SKILL.md) and its [acceptance checks](skills/approved-job-receipt/references/acceptance.md). It helps you add a first long-running tool to a TypeScript app using the Vercel AI SDK. The app keeps a receipt so the owner can check progress without another model call.
 
 To install it for Codex in a trusted project, run the following command. It downloads the installer and skill, copies the files and may update the project lockfile. For Claude Code or GitHub Copilot, change `codex` to `claude-code` or `github-copilot`.
@@ -416,7 +420,7 @@ Try asking “Our chatbot runs a forecast. Add approval and a status page. Show 
 
 ### Standalone skills
 
-The two guidance skills below are also available in the documentation plugin. The four implementation guides above are distributed separately.
+The two guidance skills below are also available in the documentation plugin. The implementation guides above are distributed separately.
 
 - [Primitive background jobs](skills/primitive-background-jobs/SKILL.md) covers evaluation, integration and private downloads.
 - [Diagnose job retries](skills/diagnose-job-retries/SKILL.md) inspects a sanitized ledger from any worker.
