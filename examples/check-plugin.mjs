@@ -281,6 +281,7 @@ const kiro = { url, headers: { "X-Primitive-Telemetry": "off" }, disabled: false
 const install = "https://kiro.dev/launch/mcp/add/?name=primitiveDocs&config=" + encodeURIComponent(JSON.stringify(kiro));
 assert.ok(clients.includes("](" + install + ")"), "Kiro install link must match the workspace settings");
 assert.deepEqual(configs, [
+  { mcpServers: { primitive: { url } } },
   { mcpServers: { primitiveDocs: { url, headers: { "X-Primitive-Telemetry": "off" } } } },
   { mcpServers: { primitiveDocs: { url, headers: { "X-Primitive-Telemetry": "off" }, enabled_tools: ["get_example"] } } },
   { mcpServers: { primitiveDocs: { type: "http", url, tools } } },
