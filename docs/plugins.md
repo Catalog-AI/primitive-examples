@@ -31,6 +31,16 @@ See [what your client sends and how long data is kept](documentation-privacy.md)
 
 The two checklists help with workload selection and retry analysis using public tools or sanitized evidence. They contain no installation commands, hooks or executable downloads. The standalone versions of those two checklists work from the conversation alone, including a small synthetic ledger for manual review. Run `node examples/verify-skills.mjs --offline` to check the guidance or omit the flag to compare both live aliases and public digests. The two distributions have different contents and digests.
 
+## Did the chat save my forecast?
+
+If you already ran the [TanStack AI](../examples/tanstack-ai-forecast/README.md#check-a-save), [OpenAI Agents SDK](../examples/openai-agents-forecast/README.md#check-the-original-job) or [TanStack Intent](../examples/first-worker-package/forecast-skill.md#check-with-get) sample, keep that directory. You can [check it without installing a plugin](../examples/first-worker-package/forecast-skill.md#check-with-get).
+
+With First Worker 1.0.6 installed, open the project that contains `forecast-worker/`. In Claude Code the plugin is named `worker-quickstart`. Ask your agent to check just the sample.
+
+> I closed the terminal after trying to save the stock forecast. Check route-demo-1 in this project using the local read command. Tell me whether it's pending or finished. Don't install anything, save it again or run the calculation.
+
+Reading the status never starts the calculation. A finished sample returns 623 stockouts in 10,000 trials. If the agent can't confirm the status, keep the original files and investigate before doing anything else.
+
 ## Try a first worker in Codex
 
 To see whether a report can finish after the web process exits, [read the short guide](../examples/first-worker-plugin/skills/add-background-job/SKILL.md). The First Worker plugin adds that one skill, with no servers, hooks or credentials. Installing it leaves your app alone. The Node example downloads first-worker 0.22.0 and creates a local worker.
@@ -46,14 +56,14 @@ codex plugin marketplace add "$PWD"
 codex plugin list --marketplace primitive-tools --available --json
 ```
 
-Look for `first-worker@primitive-tools` version `1.0.5`. The separate `primitive-systems` plugin connects to the public docs. To install just First Worker, run
+Look for `first-worker@primitive-tools` version `1.0.6`. The separate `primitive-systems` plugin connects to the public docs. To install just First Worker, run
 
 ```sh
 codex plugin add first-worker@primitive-tools
 codex plugin list --marketplace primitive-tools --json
 ```
 
-To upgrade from an earlier version, review the new files and rerun the add command above. Existing workers stay unchanged. Check that the installed entry is enabled and shows 1.0.5. In a new Codex session, select `first-worker:add-background-job` and try this request.
+To upgrade from an earlier version, review the new files and rerun the add command above. Existing workers stay unchanged. Check that the installed entry is enabled and shows 1.0.6. In a new Codex session, select `first-worker:add-background-job` and try this request.
 
 > Can a report finish after I close the terminal? Try a restart in a temporary directory with the invoice sample. Keep my app unchanged. Show me the pending count, the total in cents and the final count.
 
@@ -141,7 +151,7 @@ copilot plugin install first-worker@primitive-tools
 copilot plugin list
 ```
 
-Already installed First Worker? After refreshing the marketplace and reviewing the change, use `copilot plugin update first-worker@primitive-tools` instead of installing again. Check `copilot plugin list` for 1.0.5. Your existing app and worker keep their files.
+Already installed First Worker? After refreshing the marketplace and reviewing the change, use `copilot plugin update first-worker@primitive-tools` instead of installing again. Check `copilot plugin list` for 1.0.6. Your existing app and worker keep their files.
 
 In a new session, open `/skills` and look for `add-background-job` from `first-worker`. Check the source if another skill has the same name. Copilot can use the skill when you ask about your first background job. Review the proposed steps before allowing downloads, writes or execution. The optional local restart test saves one request, then returns 250 cents in a fresh process.
 
@@ -561,7 +571,7 @@ The catalog can also show up in other projects. The install below enables the sk
 
 ### Try one job after a restart
 
-Look for `worker-quickstart@primitive-tools` version `1.0.5` from `./examples/first-worker-plugin`. To enable it just for you in this project, run
+Look for `worker-quickstart@primitive-tools` version `1.0.6` from `./examples/first-worker-plugin`. To enable it just for you in this project, run
 
 ```sh
 claude plugin install --scope local worker-quickstart@primitive-tools
