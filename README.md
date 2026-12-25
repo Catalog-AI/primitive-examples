@@ -139,7 +139,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Move a GitHub webhook report out of the request | [Save a completed workflow job and find the slowest steps after the receiver exits](examples/workflow-job-report/README.md) |
 | Handle Shopify price changes in a React Router app | [Retry a product update and run a separate Node worker](examples/shopify-price-event/README.md) |
 | Add a first background worker to a Next.js app | [Start with a private CSV, a retry and a download after restart](https://github.com/primitivesystemsdev/nextjs-background-jobs) |
-| Offer a first Node.js worker in Backstage | [Stop a CSV worker before or after the write and check what the retry saved](examples/backstage/README.md) |
+| Offer a first Node.js worker in Backstage | [Stop a CSV worker, then resume a sales report from its original input](examples/backstage/README.md) |
 | Run a marimo notebook calculation after closing the app | [Approve a forecast, stop the server and compare the saved results after a restart](python/marimo_stock/README.md) |
 | Generate a PDF in Node after the request ends | Queue a 50-page statement and return the verified PDF from [Express](examples/statement-pdf/README.md#return-the-pdf-after-the-app-exits) or [Next.js App Router](examples/statement-pdf/next/README.md) |
 | Add a background job to the Full Stack FastAPI Template | [Use CurrentUser and recover an invoice report after the API stops](python/first_worker/full-stack-fastapi.md) |

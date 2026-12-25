@@ -31,7 +31,7 @@ spec:
       - title: Run the worker locally
         content: |
           Review and save [first-export.mjs](https://github.com/primitivesystemsdev/examples/blob/main/examples/backstage/template/content/first-export.mjs) or use your team's reviewed copy.
-          With Node 24.20+ on the 24.x line, run
+          With Node 24.24+ on 24.x or 26.15.1+ on 26.x, run
 
           ```sh
           node first-export.mjs ${{ parameters.stop }}
@@ -39,22 +39,56 @@ spec:
 
           Expect exit codes 42 and 0, one saved CSV, 4,107 verified bytes and a denied read for a second owner.
           Backstage only prepared the exercise. Your machine runs it.
-      - title: Keep a SQLite worker you can edit (optional)
+      - title: Keep a CSV between processes (optional)
         content: |
-          For a separate single-user project, use Node 24.20+ on 24.x and npm 11.
-          npm normally downloads the package on first use. Choose a private directory
-          where `first-export` does not exist and will not match workspace patterns.
+          In an empty private directory outside any workspace, use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11.
+          Review the package before allowing npm to download and run it. Only the temporary exercise checks owners and uses your stop point.
 
           ```sh
-          npx --workspaces=false --ignore-scripts @primitivesystemsdev/first-worker@0.1.1 --init &&
+          npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.21.0 --init &&
           cd first-export &&
           node worker.mjs request november 2026-11 &&
-          node worker.mjs work-next &&
+          node worker.mjs work november &&
           node worker.mjs status november
           ```
 
-          Expect 100,000 rows. Run `node worker.mjs work-next` again to see `idle`.
-          The CSV stays in SQLite. Only the temporary exercise tests ownership and the selected stop point.
+          Expect 100,000 rows. After a restart, run `node worker.mjs status november` in the original `first-export` directory.
+          Check the month before running `node worker.mjs work november` for a pending export.
+      - title: Resume a sales report from the original input (optional)
+        content: |
+          To total sales of at least 500 cents, use a private folder containing only the reviewed `first-export.mjs` from the first step.
+          Use Bash or Zsh, Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Review the package before letting `npx` download and run it.
+
+          ```sh
+          pwd -P &&
+          npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.21.0 --init --from './first-export.mjs#summarize' &&
+          node first-job/worker.mjs check-module
+          ```
+
+          Stop unless setup succeeds and the **last line** is `{"status":"loaded"}`. Older copies of `first-export.mjs` lack `summarize`.
+          Review `first-job/job.json`, then save this request once.
+
+          ```sh
+          (set -C && printf '%s\n' '{"minimumCents":500}' > sales.json) &&
+          node first-job/worker.mjs request november < sales.json
+          ```
+
+          Close the terminal. Even after a lost reply, reopen the folder printed by `pwd` and skip setup and submission.
+          Keep `sales.json` byte for byte. This check only reads.
+
+          ```sh
+          node first-job/worker.mjs confirm november < sales.json
+          ```
+
+          Read `status`. Stop on errors or `conflict`, which also exits zero.
+          For `pending` with no active worker, run both lines. For `succeeded`, run only the last line.
+
+          ```sh
+          node first-job/worker.mjs work-checked november < sales.json &&
+          node first-job/worker.mjs result-checked november < sales.json
+          ```
+
+          Expect `{"rows":95,"totalCents":70954}`. The single-user queue stays on your disk.
     links:
       - title: Try the Next.js app with a lost HTTP response
         url: https://github.com/primitivesystemsdev/nextjs-background-jobs/tree/v0.1.0
