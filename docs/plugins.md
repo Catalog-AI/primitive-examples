@@ -47,6 +47,27 @@ Reading the status never starts the calculation. A finished sample returns 623 s
 
 [Review the folder check](../examples/antigravity/primitive-first-worker/skills/try-first-worker/scripts/check-folder.mjs) or run `node --test examples/antigravity/trial.test.mjs` from the checkout root on macOS or Linux. The test runs the guide in two local folders without installing anything. To reproduce the ZIP from a reviewed checkout with Python 3.11+ and Node, run `python3 -ISB examples/antigravity/bundle.py first-worker-trial-1.0.0.zip`. This runs the local invoice generator in a temporary directory.
 
+## Try a TypeScript function with GitHub CLI
+
+> Can my report run outside the request? Check `./src/report.ts#buildReport` without executing it. Tell me which files it needs and ask before running any code or installing anything.
+
+Use this [project skill](https://github.com/primitivesystemsdev/gh-first-worker/blob/73da2fdb157849dfaced47cadcb040d18fdade66/skills/typescript-background-worker/SKILL.md) for one TypeScript export. If the app may already have accepted a job, [check the original request](first-worker.md#did-my-request-save) first.
+
+With GitHub CLI 2.94.0, preview the guide on GitHub.
+
+```sh
+gh skill preview primitivesystemsdev/gh-first-worker typescript-background-worker@v1.5.2
+```
+
+In a trusted Git project, check `gh skill list` for an existing copy. If you want a new project skill, run these commands for Codex. For Claude Code, replace `codex` with `claude-code` in both commands.
+
+```sh
+gh skill install primitivesystemsdev/gh-first-worker typescript-background-worker --pin v1.5.2 --agent codex --scope project
+gh skill list --scope project --agent codex --json skillName,version,pinned
+```
+
+Look for `typescript-background-worker`, version `v1.5.2` and `"pinned":true`. The skill adds instructions. To run the [sample with GitHub CLI](first-worker.md#try-your-function-before-setup), review and install the extension separately. The sample runs the entire module with your local permissions.
+
 ## Try a worker in VS Code or replay your timings
 
 First Worker 1.0.8 includes [one guide](../examples/first-worker-plugin/skills/add-background-job/SKILL.md) for [Codex](#try-a-first-worker-in-codex), [Copilot CLI](#try-a-first-worker-in-copilot-cli) and [Claude Code](#try-one-job-after-a-restart). With the plugin installed, try one of these requests.
@@ -101,7 +122,7 @@ To remove the plugin, use `codex plugin remove first-worker@primitive-tools`. To
 
 ## Add a first worker in OpenCode V2
 
-Use the [standalone guide](https://github.com/primitivesystemsdev/examples/blob/ed1e8d3194ae763569da5c9055577fb5903b6cde/examples/first-worker-plugin/skills/add-background-job/SKILL.md) to save a request and finish the job after the caller exits. The [input plugin](check-job-input.md#check-a-sample-in-opencode) is optional and only checks JSON.
+Use the [standalone guide](https://github.com/primitivesystemsdev/examples/blob/648a3e073d52f95caf5b3e680d4b354db91dd9af/examples/first-worker-plugin/skills/add-background-job/SKILL.md) to save a request and finish the job after the caller exits. The [input plugin](check-job-input.md#check-a-sample-in-opencode) is optional and only checks JSON.
 
 Review the guide before installing. In a new trusted project, run this in Bash or Zsh with `curl` and `shasum` before opening OpenCode. It installs one [project skill](https://opencode.ai/docs/skills/#discovery) and stops if `.opencode` exists. Check for [another copy](https://opencode.ai/docs/skills/#precedence) in parent directories or your user settings first.
 
@@ -109,9 +130,9 @@ Review the guide before installing. In a new trusted project, run this in Bash o
 (
   mkdir -m 700 .opencode &&
   cd .opencode &&
-  rev=ed1e8d3194ae763569da5c9055577fb5903b6cde &&
+  rev=648a3e073d52f95caf5b3e680d4b354db91dd9af &&
   curl -qfsS "https://raw.githubusercontent.com/primitivesystemsdev/examples/$rev/examples/first-worker-plugin/skills/add-background-job/SKILL.md" -o guide.part &&
-  printf '%s  guide.part\n' e04468c5b7524f5da39bc475b4bb25107a267512549fa915b92366f7feb72083 | shasum -a 256 -c - &&
+  printf '%s  guide.part\n' 0789843479084f4892c1ec91b95807c4374efe6f8bebe2fb12f9001add1961f3 | shasum -a 256 -c - &&
   mkdir -p skills/add-background-job &&
   mv guide.part skills/add-background-job/SKILL.md
 )

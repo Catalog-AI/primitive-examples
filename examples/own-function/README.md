@@ -8,6 +8,14 @@ report could finish after the caller exits.
 
 **Want to run it without an app?** [Download the report worker](quick-report.md) and finish the sample from a fresh terminal. You only need Node.js to run it.
 
+**Using GitHub CLI?** With [extension v1.5.0 through v1.5.2](../../docs/first-worker.md#try-your-function-before-setup), try the report from this directory before creating `first-job/`. This runs [src/report.ts](src/report.ts) with your local permissions, so read the file first.
+
+```sh
+gh first-worker try './src/report.ts#buildReport' < sample.json
+```
+
+Expect `succeeded`, `p95Ms` of 260 and `overBudget` of 2. The command removes its temporary queue before printing the result. To save requests you can return to, [keep a local worker](#keep-a-local-worker).
+
 If an agent starts the report, these examples run without a model or API key.
 
 - [AgentOS](../agentos-forecast/README.md) checks the same stock forecast from a fresh tool call. The owner and plan revision identify the request.

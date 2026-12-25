@@ -8,7 +8,7 @@ Keep quick work in the request. If a calculation blocks the event loop but can s
 
 **Have a `first-export/` folder from an older example?** [Save its CSV](#save-a-csv-from-an-older-starter) without running setup again.
 
-**Already have a function?** Try it in [TypeScript or JavaScript](../examples/first-worker-package/README.md#run-a-function-from-your-app) or [Python with FastAPI](../python/first_worker/README.md#run-your-own-function).
+**Already have a function?** [Run a TypeScript export once with GitHub CLI](#try-your-function-before-setup) in a temporary queue. To keep a worker, use [TypeScript or JavaScript](../examples/first-worker-package/README.md#run-a-function-from-your-app) or [Python with FastAPI](../python/first_worker/README.md#run-your-own-function).
 
 **Starting from scratch?** [Generate a TypeScript worker](#start-without-a-function) or [save one stock forecast, close the terminal and pick up that exact job](worker-after-restart.md). Both run locally with Node.js and SQLite.
 
@@ -30,7 +30,7 @@ To check the same retry on a hosted worker, [review the free 200-row sample](hos
 
 ### Recover a lost reply with GitHub CLI
 
-If the app loses the reply after saving a job, can a worker still pick it up? With [gh-first-worker v1.4.0](https://github.com/primitivesystemsdev/gh-first-worker/blob/04ccee6a3f049e6083cc9d40ee8fc11723d4f501/README.md#install) installed on macOS or Linux, run this offline. Use the same Node versions as above and a writable temporary directory outside your project.
+If the app loses the reply after saving a job, can a worker still pick it up? With [gh-first-worker v1.4.0 through v1.5.2](https://github.com/primitivesystemsdev/gh-first-worker/blob/73da2fdb157849dfaced47cadcb040d18fdade66/README.md#install) installed on macOS or Linux, run this offline. Use the same Node versions as above and a writable temporary directory outside your project.
 
 ```sh
 gh first-worker demo
@@ -209,11 +209,45 @@ The [example function](../examples/own-function/README.md) summarizes 20 request
 
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x. From a checkout on Node 24, `node --test examples/own-function/worker.test.mjs` runs a temporary local test.
 
-To keep a worker, open `examples/own-function` with no `first-job/` directory. Review the [worker code](../examples/function-worker.mjs) and [report](../examples/own-function/src/report.ts). Run every command below from that directory, which holds `src/report.ts`, `sample.json` and, after setup, `first-job/`.
+For this example, open `examples/own-function` in a fresh checkout. If a request may already exist, [check the original](#did-my-request-save) before doing any work. Review the [worker code](../examples/function-worker.mjs) and [report](../examples/own-function/src/report.ts). Run every command below from that directory, which holds `src/report.ts`, `sample.json` and, after setup, `first-job/`.
+
+### Try your function before setup
+
+On macOS or Linux, `gh first-worker try` runs the report without creating `first-job/`. To try it with a coding agent, [preview the TypeScript skill](plugins.md#try-a-typescript-function-with-github-cli).
+
+Check `gh extension list`. GitHub CLI can show a short commit ID instead of the version. For `primitivesystemsdev/gh-first-worker`, keep v1.5.0 (`2cb12b46`), v1.5.1 (`012b0c20`) or v1.5.2 (`73da2fdb`). They run the same code. For a different version or source, leave it in place and [use the npm check](#can-the-function-run-on-its-own).
+
+For a new install, [review the pinned version](https://github.com/primitivesystemsdev/gh-first-worker/tree/2cb12b4683fd4ad8a8a21a97725c290aacfce2d9) first. GitHub access is required for the download.
+
+```sh
+gh extension install primitivesystemsdev/gh-first-worker --pin 2cb12b4683fd4ad8a8a21a97725c290aacfce2d9
+```
+
+To check that the export exists without running the file, use `gh first-worker check './src/report.ts#buildReport'`.
+
+**The trial runs the file with your local permissions, without a sandbox.** Read all of it first, including code outside the function. Use a writable temporary directory outside the project.
+
+```sh
+gh first-worker try './src/report.ts#buildReport' < sample.json
+```
+
+```json
+{"id":"try-1","before":"pending","after":"succeeded","result":{"region":"São Paulo","requests":20,"p95Ms":260,"overBudget":2},"queue":{"pending":0,"completed":1}}
+```
+
+The worker runs a private `.mts` copy. The command removes that copy and its temporary queue before printing the result. It never resumes a saved request.
+
+For your own function, use a self-contained `.ts` or `.mts` file and synthetic JSON. Leave out network calls, file access and other side effects. Static runtime imports fail, and the trial has a 30-second limit. [See all limits](https://github.com/primitivesystemsdev/gh-first-worker/blob/2cb12b4683fd4ad8a8a21a97725c290aacfce2d9/README.md#try-your-function-before-setup).
+
+| Command | Runs your code | What it leaves |
+| --- | --- | --- |
+| `gh first-worker try` | Yes | No worker or queue after a clean finish |
+| `gh first-worker check` | No, read-only | Nothing |
+| `gh first-worker init` | No | An editable worker in `first-job/` |
 
 ### Can the function run on its own?
 
-If you're using GitHub CLI, [use the extension below](#save-and-finish-one-request) for both the check and setup. With npm 11, check the TypeScript export before creating a queue with this command.
+If you already checked the export with GitHub CLI, go to [setup](#save-and-finish-one-request). With npm 11, check the TypeScript export before creating a queue with this command.
 
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.26.0 --check-entry './src/report.ts#buildReport'
@@ -233,11 +267,7 @@ Otherwise, save the path from `pwd -P`. Choose one setup method below. For a fir
 
 **GitHub CLI on macOS or Linux**
 
-[Review the extension](https://github.com/primitivesystemsdev/gh-first-worker/blob/04ccee6a3f049e6083cc9d40ee8fc11723d4f501/README.md#install) before installing it. Check `gh extension list` and skip the install if you already have v1.2.0, v1.3.0 or v1.4.0 for these setup commands. Only v1.4.0 includes the [one-command demo](#recover-a-lost-reply-with-github-cli). For another installed version, leave it in place and use the npm steps below. Setup works offline after installation. For an example without npm, [save and check an invoice in VS Code](../examples/own-function/editor/README.md#use-github-cli) or [finish it in a second terminal](https://github.com/primitivesystemsdev/gh-first-worker/blob/04ccee6a3f049e6083cc9d40ee8fc11723d4f501/README.md#try-an-invoice-in-two-terminals).
-
-```sh
-gh extension install primitivesystemsdev/gh-first-worker --pin v1.4.0
-```
+Check `gh extension list`. These setup commands work with v1.2.0 through v1.5.2, so keep any of those. For another installed version, leave it in place and use the npm steps below. If the extension is missing, [review and install v1.5.0](#try-your-function-before-setup). Setup works offline after installation. For an example without npm, [save and check an invoice in VS Code](../examples/own-function/editor/README.md#use-github-cli) or [finish it in a second terminal](https://github.com/primitivesystemsdev/gh-first-worker/blob/04ccee6a3f049e6083cc9d40ee8fc11723d4f501/README.md#try-an-invoice-in-two-terminals).
 
 To see whether the calculation stands alone, run the optional check from the app root.
 
