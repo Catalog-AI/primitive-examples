@@ -218,6 +218,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Check a Genkit job after closing the chat | [Try the 62 KiB example](https://github.com/primitivesystemsdev/examples/releases/tag/genkit-forecast-333a8638) or [read the original job](examples/genkit-approved-forecast/README.md#check-the-original-job) |
 | Check a job after an OpenAI Agents SDK run ends | [Restore an approval and read the forecast from a new agent](examples/openai-agents-forecast/README.md) |
 | Resume an AgentOS tool in a new session | [Save an approved stock forecast and retrieve it after the call ID changes](examples/agentos-forecast/README.md) |
+| Can a Strands agent check a job after the chat ends? | [Approve a forecast in the Python app and read it from a fresh session](examples/strands-forecast/README.md#run-the-whole-example-in-one-command) |
 | Check a Strands tool from a new process | [Save a latency report and recover the p95 with a read-only tool](examples/own-function/strands/README.md) |
 | Resume a LangGraph.js tool after losing the reply | [Approve a report, recover the pending request and check it from a fresh graph](examples/own-function/langgraph/README.md) |
 | Add a long-running tool to Vercel AI SDK 7 | [Approve a simulation and recover its status across chat sessions](ai-sdk-worker/README.md) |
