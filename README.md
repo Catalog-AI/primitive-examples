@@ -8,7 +8,7 @@ Save a job, close the terminal and read the result after a separate worker finis
 - **Just Node.js installed?** [Save a report and read it from a new terminal](examples/own-function/quick-report.md) with an 85 KiB ZIP. No package install needed.
 - **Starting with Python?** [Approve a timesheet and finish it from a second terminal](python/first_worker/README.md#run-a-batch-without-http). The ZIP needs only Python 3.11+ with SQLite.
 - **Using FastAPI?** [Check what happens to BackgroundTasks after a 202](worker-pilot/fastapi/README.md#compare-backgroundtasks-with-a-saved-request), [start with a working app](https://github.com/primitivesystemsdev/fastapi-background-worker), [add a worker to your app](python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app) or [keep the Full Stack FastAPI Template’s sign-in](python/first_worker/full-stack-fastapi.md). In the starter, you can [start a worker before the first request](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/2aa8d445c257147364a481c7a9cef789ef5ee0c9/README.md#start-the-worker-before-the-request).
-- **Using a coding agent?** [Preview a Node.js, FastAPI, Django, Next.js or Pydantic AI skill](https://primitivesystemsdev.github.io/examples/skills/). For a lost HTTP response, [try the forecast guide with TanStack Intent](examples/first-worker-package/README.md#try-the-packaged-guide-with-tanstack-intent).
+- **Using a coding agent?** [Preview a Node.js, FastAPI, Django, Next.js, Pydantic AI or Vercel AI SDK skill](https://primitivesystemsdev.github.io/examples/skills/). For a lost HTTP response, [try the forecast guide with TanStack Intent](examples/first-worker-package/README.md#try-the-packaged-guide-with-tanstack-intent).
 - **Already have a worker?** Keep it if it meets your deadline.
 - **Does the job itself call an API, read a database or run a native binary?** [Compare runtimes](docs/compare.md). A [hosted Primitive job](https://primitivesystems.dev/) has no outbound network access or native binaries.
 - **Using a serverless host?** [Compare your TypeScript function with a saved result](docs/first-worker.md#take-the-finished-calculation-to-a-serverless-app) or [read a saved forecast in Next.js](examples/bring-a-job/FORECAST.md). For a 45-second report, [set the timeout before staging](examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds).
@@ -379,28 +379,29 @@ Using Factory Droid or sharing a skill across checkouts? [Pin the worker guide i
 | Keep your sign-in and run a report after FastAPI stops | [`first-fastapi-worker`](skills/first-fastapi-worker/SKILL.md) |
 | Check why Django’s `enqueue()` still blocks a view | [`first-django-worker`](skills/first-django-worker/SKILL.md) |
 | Get a forecast after a Pydantic AI chat closes | [`first-pydantic-ai-worker`](skills/first-pydantic-ai-worker/SKILL.md) |
+| Check whether the job started after you approved a Vercel AI SDK tool | [`approved-job-receipt`](skills/approved-job-receipt/SKILL.md) |
 
-Start in an empty private folder. You need Git, npm 11 and Node 24.24+ on 24.x. Read the [pinned guides](https://github.com/primitivesystemsdev/examples/tree/d60d3f115d0c3ddbb2736867ce381280052f75ac/skills) first. The table links point to the latest guides. Check what the pinned copy asks your agent to do before giving it access to tools.
+Start in an empty private folder. You need Git, npm 11 and Node 24.24+ on 24.x. Read the [pinned guides](https://github.com/primitivesystemsdev/examples/tree/fceb35aa7c98e2a50b927c4b143e514a0c793ff1/skills) first. The table links point to the latest guides. Check what the pinned copy asks your agent to do before giving it access to tools.
 
 To see all eight guides without installing one, run the command below. It downloads the CLI and repository. Both commands disable CLI usage telemetry. The installer can still send a security audit request.
 
 ```sh
 npx --workspaces=false --ignore-scripts skills@1.12.2 \
-  add primitivesystemsdev/examples@d60d3f115d0c3ddbb2736867ce381280052f75ac --list --no-telemetry
+  add primitivesystemsdev/examples@fceb35aa7c98e2a50b927c4b143e514a0c793ff1 --list --no-telemetry
 ```
 
-Look under **First Worker** for `first-node-csv-worker`, `first-fastapi-worker`, `first-django-worker` or `first-pydantic-ai-worker`. To install one, set `skill` below to its exact name.
+Look under **First Worker** for `first-node-csv-worker`, `first-fastapi-worker`, `first-django-worker`, `first-pydantic-ai-worker` or `approved-job-receipt`. To install one, set `skill` below to its exact name.
 
 ```sh
 skill=first-node-csv-worker
-rev=d60d3f115d0c3ddbb2736867ce381280052f75ac
+rev=fceb35aa7c98e2a50b927c4b143e514a0c793ff1
 npx --workspaces=false --ignore-scripts skills@1.12.2 add "primitivesystemsdev/examples@$rev" \
   --skill "$skill" --agent codex --copy --no-telemetry
 ```
 
 Choose **Project**. Confirm only the guide you chose. Decline the optional `find-skills` install. Stop if the plan includes an overwrite or a path outside the project. The CLI can remember these choices in `~/.agents/.skill-lock.json`.
 
-Review `.agents/skills/<name>/SKILL.md` and `skills-lock.json`. For the selected guide, check that `installMode` is `copy` and both `ref` and `commit` match `$rev`. [Check the guide’s contents](docs/plugins.md#choose-the-check-for-your-copy) before starting a new session. The worker itself needs a separate installation.
+Review `.agents/skills/<name>/SKILL.md` and `skills-lock.json`. For `approved-job-receipt`, also check `references/acceptance.md` inside the skill folder. For the selected guide, check that `installMode` is `copy` and both `ref` and `commit` match `$rev`. [Check the guide’s contents](docs/plugins.md#choose-the-check-for-your-copy) before starting a new session. The worker itself needs a separate installation.
 
 | Other clients for `--agent` | File to review |
 | --- | --- |
@@ -410,21 +411,13 @@ Review `.agents/skills/<name>/SKILL.md` and `skills-lock.json`. For the selected
 
 For Node, try asking “Can my report finish after I close the terminal? Use a synthetic sample, save one request and compare the result with a direct call. Leave the route unchanged.”
 
-In OpenCode V2, [load the five worker guides from one catalog](docs/plugins.md#load-the-five-worker-guides-in-opencode-v2) or [check a sample and run it in a fresh terminal](docs/check-job-input.md#run-the-checked-sample-as-a-first-background-job). For all four implementation guides in Claude Code, [install the worker plugin](docs/plugins.md#build-a-worker-in-claude-code).
+In OpenCode V2, [load the five worker guides from one catalog](docs/plugins.md#load-the-five-worker-guides-in-opencode-v2) or [check a sample and run it in a fresh terminal](docs/check-job-input.md#run-the-checked-sample-as-a-first-background-job). For all five implementation guides in Claude Code, [install the worker plugin](docs/plugins.md#build-a-worker-in-claude-code).
 
 ### Let someone close the chat while a tool runs
 
 For Python, [run a Pydantic AI tool in a separate worker](python/CHAT.md) or [resume the original chat](python/CHAT.md#resume-the-same-chat-after-approval). [Preview and install the skill with GitHub CLI](docs/plugins.md#try-a-first-pydantic-ai-worker) before adding it to a project.
 
-For the Vercel AI SDK, follow the TypeScript steps below.
-
-[Review the approval skill](skills/approved-job-receipt/SKILL.md) and its [acceptance checks](skills/approved-job-receipt/references/acceptance.md). It helps you add a first long-running tool to a TypeScript app using the Vercel AI SDK. The app keeps a receipt so the owner can check progress without another model call.
-
-To install it for Codex in a trusted project, run the following command. It downloads the installer and skill, copies the files and may update the project lockfile. For Claude Code or GitHub Copilot, change `codex` to `claude-code` or `github-copilot`.
-
-```sh
-npx --ignore-scripts skills@1.11.0 add primitivesystemsdev/examples --skill approved-job-receipt --agent codex --copy
-```
+For the Vercel AI SDK in TypeScript, [check whether the approved job started](docs/plugins.md#did-the-approved-job-start). You can also set `skill=approved-job-receipt` in the [skills CLI steps](#install-the-first-nodejs-worker-skill-in-your-project) above. Review the [guide](skills/approved-job-receipt/SKILL.md) and [acceptance checks](skills/approved-job-receipt/references/acceptance.md) together.
 
 Try asking “Our chatbot runs a forecast. Add approval and a status page. Show me what happens if I close the chat and the worker loses its reply.” The [four-process demo](ai-sdk-worker/README.md#what-if-the-app-stops-after-approval) saves the approval, exits, then drops the reply. Replay the same chat and count how many requests reach the simulated provider.
 

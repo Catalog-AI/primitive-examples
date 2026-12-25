@@ -1,4 +1,5 @@
 import { strict as assert } from "node:assert";
+import { fileURLToPath } from "node:url";
 import { lstat, readFile, readdir } from "node:fs/promises";
 import { hash } from "node:crypto";
 import { basename, join, resolve } from "node:path";
@@ -22,6 +23,9 @@ const implementation = "first-node-csv-worker";
 const workerSource = "51ef14a6e395d2e068d61086a3fa1caedee165e403786b693a51181b277d2a9b";
 const django = "first-django-worker";
 const djangoSource = "b9776b1ca1ee56001f735e1cbc17594e189b82dbfdf303b63bdb3611c8623630";
+const approval = "approved-job-receipt";
+const approvalSource = "3060592fc7c480e3fe532fcca5888ad8cb5ccaf44b963228cf0863cfeded6b0b";
+const acceptanceSource = "e72e196fd95e044e7b23ba1beeab1616c4c323d8e3abc0f790e2566898cc0b9a";
 const pydantic = "first-pydantic-ai-worker";
 const pydanticSource = "9cef8a64ba92397d486b36c6b7347f58641c9338e3767586bfc26abce68747fc";
 const previousRef = "8f6e0a1c22a05813a5874589dac04fca12fd3eb0";
@@ -75,7 +79,68 @@ const guides125 = "63222517eca4e6791fbdef9304efe8ff0d26ed83";
 const guides126 = "fb45144eec3a28daaca860682dd626c4e725a45d";
 const guides127 = "ae46968be765a4577c1ed9eb2e9374cc815ded3f";
 const guides128 = "d60d3f115d0c3ddbb2736867ce381280052f75ac";
+const guides129 = "fceb35aa7c98e2a50b927c4b143e514a0c793ff1";
 const githubCopies = new Map([
+  [django + "@" + guides129, {
+    ref: guides129,
+    source: "b9776b1ca1ee56001f735e1cbc17594e189b82dbfdf303b63bdb3611c8623630",
+    installed: "c2a2c30c583487a9cea60d1eb6380cda99152cd93ca7f7525937090c468764d6",
+    size: 7993,
+  }],
+  [django + "@skills-v1.29.0", {
+    ref: "refs/tags/skills-v1.29.0",
+    source: "b9776b1ca1ee56001f735e1cbc17594e189b82dbfdf303b63bdb3611c8623630",
+    installed: "8dd4a93f7eaba8c27ebca291487ae21fdc56da7f1ebc3b3a0f56812899d251a3",
+    size: 7917,
+  }],
+  [forecast + "@" + guides129, {
+    ref: guides129,
+    source: "d128e0483df1941ff2517ec60951e20d48eeaba7f877150efee1c78eccf17eb1",
+    installed: "4939f9d0c0ecc3be67d86ffaae390738d646a6fc1a2a26cc8d97c0fbf03da4b6",
+    size: 27623,
+  }],
+  [forecast + "@skills-v1.29.0", {
+    ref: "refs/tags/skills-v1.29.0",
+    source: "d128e0483df1941ff2517ec60951e20d48eeaba7f877150efee1c78eccf17eb1",
+    installed: "05039e78255a24b65969e2f5c61c9b59d63ab877e7a1d651b31e577eb44b2e06",
+    size: 27547,
+  }],
+  [implementation + "@" + guides129, {
+    ref: guides129,
+    source: "51ef14a6e395d2e068d61086a3fa1caedee165e403786b693a51181b277d2a9b",
+    installed: "5d2ef0bd6adefe092097ae75b59d685d02495cc12a59e391f604f2aa2a5ff688",
+    size: 32278,
+  }],
+  [implementation + "@skills-v1.29.0", {
+    ref: "refs/tags/skills-v1.29.0",
+    source: "51ef14a6e395d2e068d61086a3fa1caedee165e403786b693a51181b277d2a9b",
+    installed: "29013807013f6de582aaeb07b494ccaedbc43183cea282077f7f481a53f07e7e",
+    size: 32202,
+  }],
+  [pydantic + "@" + guides129, {
+    ref: guides129,
+    source: "9cef8a64ba92397d486b36c6b7347f58641c9338e3767586bfc26abce68747fc",
+    installed: "8ef7cffae6daca70ebbe8d09164779da5fdcc7944262c192d7a3eab73acea806",
+    size: 4752,
+  }],
+  [pydantic + "@skills-v1.29.0", {
+    ref: "refs/tags/skills-v1.29.0",
+    source: "9cef8a64ba92397d486b36c6b7347f58641c9338e3767586bfc26abce68747fc",
+    installed: "9832f2ca417b0c9bdd28cd0387834ff9511c602b7a82a90e5f973e288ad3b726",
+    size: 4676,
+  }],
+  [approval + "@" + guides129, {
+    ref: guides129,
+    source: "3060592fc7c480e3fe532fcca5888ad8cb5ccaf44b963228cf0863cfeded6b0b",
+    installed: "adf34c21ee2a4bab7c824d1dc84da3811298cf5e18fb0c64480d5bafb70da187",
+    size: 6130,
+  }],
+  [approval + "@skills-v1.29.0", {
+    ref: "refs/tags/skills-v1.29.0",
+    source: "3060592fc7c480e3fe532fcca5888ad8cb5ccaf44b963228cf0863cfeded6b0b",
+    installed: "1a86d4c9a3f0221f89999db8e5bb33efc2551d105c6237caebe21b0b1e780ec4",
+    size: 6054,
+  }],
   [django + "@" + guides128, {
     ref: guides128,
     source: "b9776b1ca1ee56001f735e1cbc17594e189b82dbfdf303b63bdb3611c8623630",
@@ -947,7 +1012,8 @@ const rawWorker = mode === "--worker-source";
 const rawForecast = mode === "--fastapi-source";
 const rawDjango = mode === "--django-source";
 const rawPydantic = mode === "--pydantic-source";
-const rawSource = rawWorker || rawForecast || rawDjango || rawPydantic;
+const rawApproval = mode === "--approval-source";
+const rawSource = rawWorker || rawForecast || rawDjango || rawPydantic || rawApproval;
 const github = mode === "--gh-installed";
 const selection = github ? targets.shift() : undefined;
 const copy = githubCopies.get(selection);
@@ -963,7 +1029,7 @@ if (synced || copilot) {
   const ref = args[1] ?? workerRef;
   const selector = implementation + "@" + ref;
   const pin = githubCopies.get(selector);
-  const commit = [workerRef, worker190Ref, guides112, guides113, guides114, guides115, guides116, guides117, guides118, guides119, guides120, guides121, guides122, guides123, guides124, guides125, guides126, guides127, guides128].includes(ref);
+  const commit = [workerRef, worker190Ref, guides112, guides113, guides114, guides115, guides116, guides117, guides118, guides119, guides120, guides121, guides122, guides123, guides124, guides125, guides126, guides127, guides128, guides129].includes(ref);
   const tagged = copilot && selector !== legacyTag && pin?.ref === "refs/tags/" + ref;
   assert(offline && args.length <= 2 && (commit || tagged),
     "From the project root, use --offline " + mode + " with an optional reviewed revision");
@@ -973,7 +1039,7 @@ if (synced || copilot) {
   assert(offline && (github ? copy : rawSource || mode === "--installed") && project && targets.length &&
     targets.every(t => clients.has(t)) && new Set(targets.map(t => clients.get(t))).size === targets.length,
   "Use --offline with --installed PATH, --worker-source PATH, --fastapi-source PATH, --django-source PATH, " +
-    "--pydantic-source PATH or --gh-installed PATH SKILL[@REV] " +
+    "--pydantic-source PATH, --approval-source PATH or --gh-installed PATH SKILL[@REV] " +
     `followed by one client per directory (${[...clients.keys()].join(", ")})`);
 }
 async function read(path) {
@@ -991,7 +1057,7 @@ async function read(path) {
 // for commands that omit a revision, even when a newer release is available.
 const selectedGuide = selection?.split("@")[0];
 if (github) {
-  assert([implementation, forecast, django, pydantic].includes(selectedGuide) || Object.hasOwn(aliases, selection),
+  assert([implementation, forecast, django, pydantic, approval].includes(selectedGuide) || Object.hasOwn(aliases, selection),
     "No verifier for this GitHub install");
 }
 for (const [name, raw, sourceHash] of [
@@ -999,10 +1065,12 @@ for (const [name, raw, sourceHash] of [
   [forecast, rawForecast, forecastSource],
   [django, rawDjango, djangoSource],
   [pydantic, rawPydantic, pydanticSource],
+  [approval, rawApproval, approvalSource],
 ]) {
   if (!raw && selectedGuide !== name) continue;
   const dir = new URL("../skills/" + name + "/", import.meta.url);
-  assert.deepEqual(await readdir(dir), ["SKILL.md"]);
+  if (name === approval) await checkApprovalFiles(fileURLToPath(dir));
+  else assert.deepEqual(await readdir(dir), ["SKILL.md"]);
   // Earlier releases retain their own source and installation metadata.
   const bytes = await readFile(copy?.fixture
     ? new URL(`./fixtures/${name}-${copy.fixture}.txt`, import.meta.url)
@@ -1107,11 +1175,32 @@ async function checkOpenCodeProject(root, name, file) {
   }
 }
 
+// A matching entry point alone cannot verify the separate checks the agent reads.
+async function checkApprovalFiles(dir) {
+  const entries = await readdir(dir, { withFileTypes: true });
+  assert(entries.length === 2 &&
+    entries.some(e => e.name === "SKILL.md" && e.isFile()) &&
+    entries.some(e => e.name === "references" && e.isDirectory()),
+    "Expected the approval guide and its references directory");
+  const folder = join(dir, "references");
+  const files = await readdir(folder, { withFileTypes: true });
+  assert(files.length === 1 && files[0].name === "acceptance.md" && files[0].isFile(),
+    "Expected only a regular references/acceptance.md");
+  const checklist = join(folder, "acceptance.md");
+  assert((await lstat(checklist)).size === 2553 &&
+    hash("sha256", await readFile(checklist)) === acceptanceSource,
+    "The approval checks in references/acceptance.md differ from the reviewed file");
+}
+
 async function skillFile(root, folder, name, target, allowArchive = false) {
   let installed = root;
   for (const part of [folder, "skills", name]) {
     installed = join(installed, part);
     assert((await lstat(installed)).isDirectory(), "Expected copied directories for " + target);
+  }
+  if (name === approval) {
+    await checkApprovalFiles(installed);
+    return { file: join(installed, "SKILL.md"), archive: false };
   }
   const entries = await readdir(installed, { withFileTypes: true });
   const archive = allowArchive && entries.some(e => e.name === "LICENSE" && e.isFile());

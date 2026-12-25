@@ -6,7 +6,7 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-STYLE_HASH'; script-src 'sha256-SCRIPT_HASH'">
   <title>Install a background worker skill for your coding agent | Primitive Systems</title>
-  <meta name="description" content="Preview and install one project skill for a Node.js, FastAPI, Django or Pydantic AI worker or a Next.js export. Get the GitHub CLI commands and the file path for your coding agent.">
+  <meta name="description" content="Preview and install one project skill for a Node.js, FastAPI, Django, Pydantic AI or AI SDK worker, or a Next.js export. Get the GitHub CLI commands and the file path for your coding agent.">
   <style>/* STYLES */</style>
 </head>
 <body>
@@ -24,7 +24,7 @@
   </header>
   <main>
     <h1>Add a worker skill to your project</h1>
-    <p class="intro">Pick a stack and a coding agent. Add one Markdown guide to pick up a saved job after a restart, or try a local Next.js export after a lost HTTP reply.</p>
+    <p class="intro">Pick a stack and a coding agent. Add one guide to pick up a saved job after a restart, check on a paid job you approved or try a local Next.js export after a lost HTTP reply.</p>
     <div id="setup" hidden>
       <div class="pick">
         <fieldset>
@@ -47,6 +47,10 @@
             <p>To try the worker on macOS or Linux, <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/a719222ab94e42b4eafa2e36e28f0df45882bdf4/README.md#install">install the GitHub CLI extension</a> separately. <code>gh fastapi-worker demo</code> needs no FastAPI. It matches invoices of 50 and 75 cents to a payment of 125 cents. Expect <code>minimumInvoices</code> of 2. The demo uses a fresh temporary SQLite file and no HTTP.</p>
             <p><code>gh fastapi-worker compare</code> needs extension v1.1.0 or v1.2.0 and Python with FastAPI and Pydantic 2. It stops temporary processes after 202. It opens no ports and needs no existing queue. With v1.2.0, you can also <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/a719222ab94e42b4eafa2e36e28f0df45882bdf4/README.md#try-it-in-two-terminals">start the worker before the first request</a>.</p>
           </div>
+          <div id="approval-files" class="path" hidden>
+            <p>This guide includes <code>references/acceptance.md</code>. When you copy it, keep the <code>references</code> folder beside <code>SKILL.md</code>.</p>
+            <a href="https://github.com/primitivesystemsdev/examples/blob/RELEASE_REV/skills/approved-job-receipt/references/acceptance.md">Read the acceptance checks</a>
+          </div>
         </section>
         <div class="steps">
           <p class="system">Start in a project you trust. The commands below use a signed-in <a href="https://cli.github.com/manual/gh_skill">GitHub CLI</a> 2.94.0.</p>
@@ -62,6 +66,7 @@
             <p>Stop unless you see the ZIP filename shown above followed by <code>OK</code>. Then review the files.</p>
             <p>Extract it outside your project. Review <code>SKILL.md</code> and <code>LICENSE</code>, then copy the guide folder into your project so the file lands here.</p>
             <code id="zip-file"></code>
+            <p id="zip-checks-note" hidden>Review <code>references/acceptance.md</code> too. Keep its <code>references</code> folder inside the guide folder so the checks land here. <code id="zip-checks"></code></p>
             <p>If a copy already exists, compare it first. Keep the license with the guide. Skip the GitHub CLI install below.</p>
           </details>
           <ol>
@@ -102,6 +107,7 @@
         <li><a href="https://github.com/primitivesystemsdev/examples/blob/RELEASE_REV/skills/first-django-worker/SKILL.md">Run a Django task after commit</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>RELEASE_REV</code></p></li>
         <li><a href="https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/skills/first-nextjs-export/SKILL.md">Try a local Next.js export after a lost HTTP reply</a><p class="path">From <code>primitivesystemsdev/nextjs-background-jobs</code> at commit <code>0b067c9b052f55c4236d2bec45bda9f758e9cc48</code></p></li>
         <li><a href="https://github.com/primitivesystemsdev/examples/blob/RELEASE_REV/skills/first-pydantic-ai-worker/SKILL.md">Check a saved Pydantic AI job from a fresh chat</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>RELEASE_REV</code></p></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/RELEASE_REV/skills/approved-job-receipt/SKILL.md">Check an approved AI SDK job after the chat closes</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>RELEASE_REV</code></p><p class="path">Includes <a href="https://github.com/primitivesystemsdev/examples/blob/RELEASE_REV/skills/approved-job-receipt/references/acceptance.md">references/acceptance.md</a>. Keep the <code>references</code> folder beside <code>SKILL.md</code> when you copy the guide.</p></li>
       </ul>
     </section>
     <details class="packaged">
@@ -135,7 +141,7 @@
     </aside>
   </main>
   <footer>
-    <a href="https://github.com/primitivesystemsdev/examples/tree/RELEASE_REV/skills">Node.js, FastAPI, Django and Pydantic AI source at <code>SHORT_REV</code></a>
+    <a href="https://github.com/primitivesystemsdev/examples/tree/RELEASE_REV/skills">Node.js, FastAPI, Django, Pydantic AI and AI SDK source at <code>SHORT_REV</code></a>
     <a href="https://github.com/primitivesystemsdev/nextjs-background-jobs/tree/0b067c9b052f55c4236d2bec45bda9f758e9cc48/skills">Next.js source at <code>0b067c9b</code></a>
     <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/offline-skills.md">Transfer a guide offline</a>
   </footer>
