@@ -704,6 +704,10 @@ After verification, start a fresh session at the project root and type `/` to fi
 
 If a [custom agent](https://kiro.dev/docs/custom-agents/configuration-reference/#resources-field) excludes default resources, add only the reviewed guide to its existing `resources` list. For example, the Node guide installed with `client=kiro-cli` uses `skill://.kiro/skills/first-node-csv-worker/SKILL.md`. Keep the agent’s existing permissions.
 
+## Compare worker counts in Claude Code
+
+[Worker Planner](../plugins/worker-planner/README.md) adds one local tool to compare queue waits and deadlines. Ask about six synthetic reports or use timings you can share with your model provider. The plugin downloads an unsigned desktop bundle from GitHub. It never starts a worker.
+
 ## Build a worker in Claude Code
 
 Choose one plugin. `worker-quickstart` has the [single restart and recovery skill](../examples/first-worker-plugin/skills/add-background-job/SKILL.md) used by Codex and Copilot CLI. In Claude Code, `first-worker` is the [worker guides](#use-the-worker-guides).

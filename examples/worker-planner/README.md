@@ -19,6 +19,8 @@ In [Claude Desktop](https://support.claude.com/en/articles/10949351-getting-star
 
 ## Connect a coding agent
 
+In Claude Code you can [install the Worker Planner plugin](../../plugins/worker-planner/README.md) for one project. Choose either the plugin or the manual steps below.
+
 You can use the [published bundle](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.0.0) without cloning the repo or installing npm packages. Use Bash or Zsh on macOS or Linux, Node 22.24.0 or newer, curl and unzip. Keep the files on the machine where the agent runs.
 
 Review [the helper](connect.mjs) and [the server](server.mjs) first. The bundle is unsigned. Follow your organization's installation policy. The helper checks the server and chart against version 1.0.0 and prints settings. It never edits your configuration or starts the server.

@@ -15,7 +15,7 @@ assert.equal(cfg.name, "primitive-systems");
 assert.equal(c.name, "primitive-tools");
 assert.equal(o.name, c.name);
 assert.equal(o.plugins.length, 2);
-assert.equal(c.plugins.length, 3);
+assert.equal(c.plugins.length, 4);
 const worker = c.plugins[1];
 const workerSkills = ["first-node-csv-worker", "first-fastapi-worker", "first-django-worker", "approved-job-receipt", "first-pydantic-ai-worker"];
 assert.deepEqual(worker, {
@@ -80,6 +80,44 @@ assert.ok(guide.includes("claude plugin install --scope local " + quickstart.nam
 assert.ok(guide.includes("/" + quickstart.name + ":add-background-job"));
 assert.ok(guide.includes("copilot plugin install " + firstCfg.name + "@" + github.name));
 assert.equal(firstCfg.version, "1.0.7");
+// Only the Claude marketplace points to the desktop bundle. Keep the other clients independent.
+const plannerRoot = new URL("plugins/worker-planner/", repo);
+const planner = await load(plannerRoot, ".claude-plugin/plugin.json");
+const registry = await load(repo, "examples/worker-planner/server.json");
+assert.equal(registry.name, "io.github.primitivesystemsdev/worker-planner");
+assert.equal(registry.version, "1.0.0");
+assert.equal(registry.packages.length, 1);
+assert.equal(registry.packages[0].registryType, "mcpb");
+assert.equal(registry.packages[0].identifier,
+  "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.0.0/primitive-worker-planner-1.0.0.mcpb");
+assert.deepEqual(planner, {
+  name: "worker-planner",
+  version: registry.version,
+  description: planner.description,
+  author: { name: "Primitive Systems", url: "https://primitivesystems.dev" },
+  homepage: registry.websiteUrl,
+  repository: registry.repository.url,
+  license: "MIT",
+  network: { hosts: ["github.com", "release-assets.githubusercontent.com"] },
+  mcpServers: registry.packages[0].identifier,
+});
+assert.deepEqual(c.plugins[3], {
+  name: planner.name,
+  source: "./plugins/worker-planner",
+  description: planner.description,
+  version: planner.version,
+});
+assert.deepEqual((await readdir(plannerRoot, { recursive: true })).map(path => path.split(sep).join("/")).sort(),
+  [".claude-plugin", ".claude-plugin/plugin.json", "LICENSE", "README.md"]);
+assert.deepEqual(await readFile(new URL("LICENSE", plannerRoot)), await readFile(new URL("LICENSE", repo)));
+const plannerGuide = await readFile(new URL("README.md", plannerRoot), "utf8");
+assert.ok(plannerGuide.includes("claude plugin install --scope local " + planner.name + "@" + c.name));
+assert.ok(plannerGuide.includes("claude mcp list"));
+assert.ok(plannerGuide.includes("plugin:" + planner.name + ":primitive-worker-planner"));
+assert.ok(plannerGuide.includes("compare_worker_counts"));
+assert.ok(plannerGuide.includes("**unsigned**"));
+assert.equal(registry.packages[0].fileSha256, "6e8b5e505669ff35285cb6877cafb4976b41493fc2b847b5a08c8afd9347cbc6");
+
 assert.deepEqual(Object.keys(firstCfg).sort(), [
   "$schema", "author", "description", "extensions", "homepage", "keywords", "name", "repository", "version",
 ]);
