@@ -5,7 +5,7 @@ description: Help a developer add a first background worker for a slow report, e
 
 # Add a first background worker
 
-**Already submitted a job, closed the terminal or lost a reply?** [Check the original request](#did-the-request-save) before any setup, write or pickup.
+**Lost the reply?** Stop before setup, submission or pickup. For an existing function’s [generated HTTP route](#connect-the-app), send only GET for that approved revision. For the [invoice handler](#lost-the-http-reply), confirm the original POST. For a CLI job, [check the original request](#did-the-request-save).
 
 Check the project's dependencies, processes and deployment files. Explain which option fits in a sentence, then help implement it within the user's permissions.
 
@@ -22,11 +22,11 @@ For [Python apps](#fastapi-or-django), start with the framework. For Node, use a
 If a stateless app has no worker or function yet, offer a local stock forecast. Skip the invoice trial. Ask before downloading the CLI or writing files. Start in a new private folder outside the app.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.21.0 --init --forecast &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.22.0 --init --forecast &&
 cat forecast-worker/forecast.ts forecast-worker/sample.json forecast-worker/package.json forecast-worker/first-job/job.json
 ```
 
-Stop if setup fails. Show the files and ask before running the code. From the same folder, [continue after setup](https://github.com/primitivesystemsdev/examples/blob/0e1ad15ef8e0341e27654120c4353a96bc009953/examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app). Stop after the local comparison. Keep the queue on this machine. Get separate approval for any upload, deployment or paid run.
+Stop if setup fails. Show the files and ask before running the code. From the same folder, [continue after setup](https://github.com/primitivesystemsdev/examples/blob/a31e532dd430c9e6b9b672ef0161ad21f4f010a0/examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app). Stop after the local comparison. Keep the queue on this machine. Get separate approval for any upload, deployment or paid run.
 
 ## Try a restart in Node
 
@@ -36,7 +36,7 @@ Start in a fresh private folder outside the app. Record its path with `pwd -P` a
 
 ```sh
 test ! -e ./invoice-worker &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.21.0 --init --example
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.22.0 --init --example
 ```
 
 If `invoice-worker/` already exists, keep it and inspect its queue. npm downloads one package on first use. Stop if setup fails. In the new `invoice-worker/`, review `report.mts`, `sample.json` and `first-job/`. The function runs with your normal permissions. From the trial folder, save one approved input.
@@ -132,7 +132,7 @@ Pick a pure named export that receives and returns plain JSON, up to 256 KiB eac
 Optionally check whether the file stands alone.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.21.0 --check-entry './src/report.mts#buildReport'
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.22.0 --check-entry './src/report.mts#buildReport'
 ```
 
 This links the export without running it and fails on static runtime imports. A local worker can still load them if plain Node can resolve them. Review the source for dynamic imports, side effects and top-level code. A pass can't prove the export is callable.
@@ -140,7 +140,7 @@ This links the export without running it and fails on static runtime imports. A 
 In the app package, stop if `first-job/` already exists. Prepare a small synthetic `sample.json` with a known answer. Use this command once.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.21.0 --init --from './src/report.mts#buildReport'
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.22.0 --init --from './src/report.mts#buildReport'
 ```
 
 Review the generated worker and `first-job/job.json`. The module check runs top-level code. The preview calls the function.
@@ -150,7 +150,7 @@ node first-job/worker.mjs check-module &&
 node first-job/worker.mjs preview < sample.json
 ```
 
-Only if the answer matches, save one approved request.
+Stop unless the preview matches the expected answer. For a web request, [connect the app](#connect-the-app). For a CLI trial, save one approved request below. Pick one path.
 
 ```sh
 node first-job/worker.mjs request report-1 < sample.json
@@ -196,13 +196,16 @@ First `confirm` a pending match with no other worker running, because `work-next
 
 ## Connect the app
 
-For the invoice example, [use its HTTP handler](#connect-the-invoice-handler). For your own function, use the generated `first-job/client.mjs`. Check sign-in and access on every request. Derive the owner and stable ID on the server, store the original approved bytes and protect writes against CSRF.
+For the invoice, [use its own handler](#connect-the-invoice-handler). For an existing function, keep the app and worker on one private persistent disk and follow the generated guide. A serverless instance can lose that disk.
 
-- POST calls `requestJobChecked(id, bytes)` once. Return HTTP 202 only for a confirmed pending request.
-- GET uses `readJobStatusChecked(id, bytes)`. For success, pass the verified receipt to `readJobResult`. Check the result before showing it. Keep responses private and uncached.
-- Return 409 for a conflict. If the outcome is unknown, offer a status check. Never start work on GET.
+A worker created with 0.22.0 includes `first-job/route.mjs` and `route.d.mts`. If they’re missing, keep the old worker and queue together. Follow its existing integration or [use the earlier client](https://github.com/primitivesystemsdev/examples/blob/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/examples/first-worker-plugin/skills/add-background-job/SKILL.md#connect-the-app).
 
-If the app already holds the approved input, [try a report handler](https://github.com/primitivesystemsdev/examples/blob/main/examples/own-function/README.md#when-the-input-already-lives-on-your-server) that checks access again before showing the result.
+1. When the user approves a revision, store its owner, one globally unique key and the exact validated JSON bytes. Use an opaque key such as a UUID. Keep that key and input together for the life of the approval.
+2. In the server, import `createJobHandler` from `./first-job/route.mjs`. Give it a `lookup(request, action)` that checks the current session and permission for that revision. For `"save"`, verify approval and CSRF. Deny with `null`. Otherwise return the stored `{ key, input }` with input as a Uint8Array. Never take the key or bytes from the request.
+3. Supply `selectResult(value)` to validate the saved answer and select only the fields this user can see. The handler checks read access again before it returns the result. Pass it a Fetch Request and return its Response. Set request deadlines and rate limits.
+4. An empty POST saves the job. Run a separate worker with permission. After a lost reply, send GET as the same owner. Expect 202 for pending or 200 with a result. On 404, check access. On 409 or 503, stop and check the original approval, queue and disk. Never POST to check.
+
+[Try it with Hono and React](https://github.com/primitivesystemsdev/examples/tree/451e33c8f28cf6185a53a934642c9b08487a3c53/examples/hono-forecast). The command-line demo discards the POST reply. Expect one pending job, then 6.23% stockout risk after pickup. Before using real data, confirm a second owner cannot read it and a late response stays out of a new session.
 
 Report what ran, which files changed, the result and any remaining operator steps.
 
