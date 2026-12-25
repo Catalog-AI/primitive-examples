@@ -2,11 +2,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Hono } from "hono";
+import { watchForecast } from "./watch.mjs";
 import { forecastRoutes } from "./routes.mts";
 
 const [action] = process.argv.slice(2);
-if (process.argv.length !== 3 || (action !== "save" && action !== "read")) {
-  throw new Error("Use node visit.mts save or node visit.mts read");
+if (process.argv.length !== 3 || !["save", "read", "watch"].includes(action ?? "")) {
+  throw new Error("Use node visit.mts save, read or watch");
 }
 
 const path = "/forecasts/november";
@@ -31,6 +32,21 @@ function visit(userId: string, options: { revoke?: boolean } = {}) {
 if (action === "save") {
   await visit("alex").request(path, { method: "POST" });
   console.log("Discarded the reply. Check the save with node visit.mts read.");
+} else if (action === "watch") {
+  const app = visit("alex");
+  const result = await watchForecast(async (signal) => {
+    const response = await app.request(path, { method: "GET", signal });
+    console.log("GET", response.status);
+    return response;
+  });
+  if (result.status === "succeeded") {
+    assert.equal(result.stockoutPercent, 6.23);
+    console.log("6.23% stockout risk");
+  } else if (result.status === "pending") {
+    console.log("Still pending. Check later with node visit.mts read.");
+  } else {
+    throw new Error(`Stopped (${result.status}). Check access, the queue and input before doing anything else.`);
+  }
 } else {
   assert.equal((await visit("sam").request(path)).status, 404);
   const reply = await visit("alex").request(path);

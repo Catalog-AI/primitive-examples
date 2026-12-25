@@ -255,7 +255,7 @@ On one machine with persistent disk, import `createJobHandler` from `./first-job
 
 [The Hono route](../examples/hono-forecast/routes.mts) shows how to check the session and load one approved revision. Your app keeps the owner, globally unique key and exact JSON bytes. Check CSRF and permission to save before accepting an empty POST. Check read access again before returning the result. Run the worker separately.
 
-If the POST reply disappears, [use GET for the same revision](../examples/hono-forecast/README.md) from the same account. A 202 means the request is pending. A 200 contains the selected result. For 409 or 503, stop and check the original approval, queue and files. Don’t create another request to check the first one.
+If the POST reply disappears, [use GET for the same revision](../examples/hono-forecast/README.md) from the same account. A 202 means the request is pending. A 200 contains the selected result. [Try five GETs with increasing delays](../examples/hono-forecast/README.md#poll-an-asynchronous-api-after-a-202) and stop early when the answer arrives. For 409 or 503, stop and check the original approval, queue and files. Don’t create another request to check the first one.
 
 ### What if the app loads the module but Node can't?
 

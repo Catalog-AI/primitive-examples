@@ -69,9 +69,9 @@ Using a repository checkout? [Check your own stage](#check-your-own-stage). For 
 
 Using Next.js? [Read the saved answer in your local app](FORECAST.md#try-the-route-locally-before-deploying) before installing build tools or connecting a hosted job.
 
-Start here after the [npm-only forecast](../first-worker-package/README.md#forecast-stock-for-a-serverless-app) matches `demo-1`. You need no checkout or earlier shell variables. Run both blocks in Bash or Zsh from the directory that contains `forecast-worker/`. If you staged under another name, change the `stage` line in each.
+Start here after the [npm-only forecast](../first-worker-package/README.md#forecast-stock-for-a-serverless-app) matches `demo-1` or the [Hono example](../hono-forecast/SERVERLESS.md#compare-the-calculation-locally) matches its saved approval. You need no checkout or earlier shell variables. Run both blocks in Bash or Zsh from the directory that contains `forecast-worker/`. If you staged under another name, change the `stage` line in each.
 
-The first block installs `esbuild@0.28.2` and its platform binary in the staged folder. The second uses the same first-worker package as the local trial. **Get permission for these downloads.** Once the packages are available, both CLI builds run locally.
+The first block installs `esbuild@0.28.2` and its platform binary in the staged folder. The second needs the [verified CLI 0.2.0](https://primitivesystems.dev/docs/install) and uses first-worker 0.22.0. Run both on Node 24.24+ on 24.x with npm 11. **Get permission for these downloads.** Once the packages are available, both CLI builds run locally.
 
 ```sh
 (
@@ -93,7 +93,7 @@ umask 077
 out=$(mktemp -d "$PWD/forecast-worker/bundle-check.XXXXXXXX") &&
 (cd "$stage" && "$cli" validate jobs/measure.ts --json > "$out/validate.json") &&
 (cd "$stage" && "$cli" deploy --dry-run jobs/measure.ts --json > "$out/preview.json") &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.2 --check-preview "$stage" "$out/validate.json" "$out/preview.json" &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.22.0 --check-preview "$stage" "$out/validate.json" "$out/preview.json" &&
 printf 'Previews saved in %s\n' "$out"
 )
 ```
