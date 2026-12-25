@@ -130,7 +130,9 @@ test("two concurrent workers agree on one saved result", async () => {
     replies = workers.map(finish);
     await sleep(1_000);
     for (const child of workers) assert.equal(child.exitCode, null, "a worker finished without the lock");
-    lock.exec("COMMIT");
+    // This transaction only holds the lock. Committing can need an exclusive
+    // lock while a worker is still reading the request.
+    lock.exec("ROLLBACK");
   } finally {
     lock.close();
   }
