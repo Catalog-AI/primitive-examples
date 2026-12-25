@@ -32,15 +32,18 @@ const ref126 = "fb45144eec3a28daaca860682dd626c4e725a45d";
 const ref127 = "ae46968be765a4577c1ed9eb2e9374cc815ded3f";
 const ref128 = "d60d3f115d0c3ddbb2736867ce381280052f75ac";
 const ref129 = "fceb35aa7c98e2a50b927c4b143e514a0c793ff1";
-const guide129 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
-const guide128 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+// The Node guide was identical in 1.26.0 through 1.29.0.
+const guide129 = name => name === "first-node-csv-worker"
+  ? new URL("./fixtures/" + name + "-1.29.0.txt", import.meta.url)
+  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const guide128 = guide129;
 const guide127 = name => name === "first-fastapi-worker"
   ? new URL("./fixtures/" + name + "-1.27.0.txt", import.meta.url)
-  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+  : guide129(name);
 // These releases share the same FastAPI guide, each with its own installation metadata.
 const guide126 = name => name === "first-fastapi-worker"
   ? new URL("./fixtures/" + name + "-1.22.0.txt", import.meta.url)
-  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+  : guide129(name);
 // 1.24.0 and 1.25.0 shipped identical Node guides with separate installation metadata.
 const guide124 = name => name === "first-node-csv-worker"
   ? new URL("./fixtures/" + name + "-1.24.0.txt", import.meta.url)
