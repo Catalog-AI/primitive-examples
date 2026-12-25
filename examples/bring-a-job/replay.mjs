@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 import { readSample } from "./sample.mjs";
+import { toStagedInput } from "../check-job-input.mjs";
 
 if (isMainThread) {
   let step = "Use node replay.mjs STAGE [--timeout-seconds N] < sample.json with your original synthetic input. N is a whole number from 30 to 3600.";
@@ -16,10 +17,11 @@ if (isMainThread) {
     const timeoutSeconds = Number(seconds);
     assert(stage && (args.length === 1 || (args.length === 3 && flag === "--timeout-seconds")));
     assert(/^[1-9][0-9]{1,3}$/.test(seconds) && timeoutSeconds >= 30 && timeoutSeconds <= 3600);
-    const { bytes, value } = await readSample();
+    const { bytes, value: original } = await readSample();
     const proof = JSON.parse(readFileSync(join(stage, "comparison.json"), "utf8"));
     assert.equal(hash("sha256", bytes), proof.inputSha256);
-    step = "Restore the three staged files or start a fresh comparison.";
+    step = "Restore the three staged files and comparison.json or start a fresh comparison.";
+    const value = toStagedInput(original, proof.inputEnvelope);
     assert(/^[a-z][a-z0-9-]{0,30}$/.test(proof.name));
     const entry = join(stage, "jobs", proof.name + ".ts");
     const verified = (file, expected) => {

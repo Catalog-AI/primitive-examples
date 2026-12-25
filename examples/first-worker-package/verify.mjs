@@ -336,10 +336,50 @@ try {
   assert.equal(JSON.parse(inCommon(["--compare-job", "review"], original)).matchesSavedResult, true);
   assert.equal(readFileSync(join(common, "package.json"), "utf8"), metadata);
   assert.deepEqual(summary(common, job), { pending: 0, completed: 1 });
-  // The example uses a top-level array. Only object inputs can be staged.
-  assert.throws(() => example([bin, "--stage-job", "demo-1", "measure", "review"], sample),
-    error => noCounts(error) && error.stderr.toString().includes("Use an object of numbers"));
-  assert(!readdirSync(app).includes("review"));
+  // The completed invoice stages from its raw top-level array. Only the hosted input is wrapped.
+  assert.deepEqual(JSON.parse(sample), [50, 75, 125]);
+  const invoiceCode = readFileSync(join(app, "report.mts"));
+  const invoiceQueuePath = join(app, "first-job", "requests.sqlite");
+  const invoiceQueue = readFileSync(invoiceQueuePath);
+  example([bin, "--stage-job", "demo-1", "measure", "review"], sample);
+  const compareInvoice = input => example([bin, "--compare-job", "review"], input);
+  assert.deepEqual(JSON.parse(compareInvoice(sample)), {
+    mode: "local", matchesSavedResult: true, job: "measure",
+  });
+  // The same array with one extra newline is not the saved input.
+  assert.throws(() => compareInvoice(changed), noCounts);
+  const { inputEnvelope, inputSha256, sourceSha256, resultSha256 } =
+    JSON.parse(readFileSync(join(app, "review/comparison.json")));
+  assert.deepEqual({ inputEnvelope, inputSha256, sourceSha256, resultSha256 }, {
+    inputEnvelope: "items", inputSha256: hash("sha256", sample),
+    sourceSha256: hash("sha256", invoiceCode), resultSha256: built.sha256,
+  });
+  assert.deepEqual(JSON.parse(readFileSync(join(app, "review/jobs/measure.json"))), {
+    name: "measure", timeoutSeconds: 30, maxAttempts: 1,
+    inputSchema: {
+      type: "object",
+      properties: {
+        items: {
+          type: "array", items: { type: "number", minimum: -1_000_000_000, maximum: 1_000_000_000 },
+          minItems: 1, maxItems: 1000,
+        },
+      },
+      required: ["items"], additionalProperties: false,
+    },
+  });
+  // The generated handler takes the wrapped input, refuses the raw array and returns the same report.
+  assert.equal(example(["--input-type=module", "-e", `import assert from "node:assert/strict";
+    import job from "./review/jobs/measure.ts";
+    import items from "./sample.json" with { type: "json" };
+    assert.throws(() => job.input.parse(items));
+    console.log(JSON.stringify(await job.run(job.input.parse({ items }))));`]).toString(), report + "\n");
+  assert(readFileSync(join(app, "review/jobs/calculation.ts")).equals(invoiceCode), "Staging changed the calculation");
+  assert(readFileSync(join(app, "report.mts")).equals(invoiceCode), "Staging changed the original code");
+  assert(readFileSync(join(app, "sample.json")).equals(sample), "Staging changed the sample");
+  assert(readFileSync(invoiceQueuePath).equals(invoiceQueue), "Staging changed the invoice queue");
+  assert.deepEqual(confirmed("demo-1", sample), built);
+  assert.equal(checkedResult("demo-1", sample).toString(), report + "\n");
+  assert.deepEqual(summary(app, job), { pending: 0, completed: 1 });
   // A new npm user can compare the installed sample without a checkout or account.
   run(bin, "--init", "--forecast");
   const project = join(dir, "forecast-worker");

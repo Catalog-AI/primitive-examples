@@ -61,6 +61,17 @@ export function parseJobInput(bytes) {
   return result.input;
 }
 
+// Staged jobs require an object. Apply the recorded mapping only after checking
+// the original bytes. An existing object with its own items field stays intact.
+export function toStagedInput(value, inputEnvelope) {
+  if (Array.isArray(value)) {
+    if (inputEnvelope === "items") return { items: value };
+  } else if (value && typeof value === "object" && inputEnvelope === undefined) {
+    return value;
+  }
+  throw new Error("The input does not match the staged job.");
+}
+
 function inspect(bytes, includeInput, safeIntegers = false) {
   if (!Buffer.isBuffer(bytes))
     throw new TypeError("Pass the original input as a Buffer.");

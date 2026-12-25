@@ -17,7 +17,7 @@ node forecast-worker/first-job/worker.mjs result-checked route-demo-1 < forecast
 
 Expect `{"trials":10000,"stockouts":623,"totalShortfall":9774}`. On any error or a different answer, stop and keep the files. Don't save the request again.
 
-For the package skill, check that `node -p 'require("./node_modules/@primitivesystemsdev/first-worker/package.json").version'` prints `0.24.0`, or `0.23.0` if you installed it from an earlier guide. For the HTTP example without a local install, replace the path ending in `primitive-first-worker` in each of the next two commands with `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.24.0`. Use npm 11 and get permission first. It may download and run the CLI.
+For the package skill, check that `node -p 'require("./node_modules/@primitivesystemsdev/first-worker/package.json").version'` prints `0.25.0`, or `0.24.0` or `0.23.0` if you installed it from an earlier guide. For the HTTP example without a local install, replace the path ending in `primitive-first-worker` in each of the next two commands with `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.25.0`. Use npm 11 and get permission first. It may download and run the CLI.
 
 ```sh
 (cd ./forecast-worker &&
@@ -103,7 +103,7 @@ Using Next.js? [Read the saved answer in your local app](FORECAST.md#try-the-rou
 
 Start here after the [package skill or HTTP example](#compare-a-forecast-saved-through-http) matches `route-demo-1`, the [npm CLI forecast](../first-worker-package/README.md#forecast-stock-for-a-serverless-app) matches `demo-1` or the [Hono example](../hono-forecast/SERVERLESS.md#compare-the-calculation-locally) matches its saved approval. You need no checkout or earlier shell variables. Run both blocks in Bash or Zsh from the directory that contains `forecast-worker/`. If you staged under another name, change the `stage` line in each.
 
-The first block installs `esbuild@0.28.2` and its platform binary in the staged folder. The second needs the [verified CLI 0.2.0](https://primitivesystems.dev/docs/install) and uses first-worker 0.24.0. Run both on Node 24.24+ on 24.x with npm 11. **Get permission for these downloads.** Once the packages are available, both CLI builds run locally.
+The first block installs `esbuild@0.28.2` and its platform binary in the staged folder. The second needs the [verified CLI 0.2.0](https://primitivesystems.dev/docs/install) and uses first-worker 0.25.0. Run both on Node 24.24+ on 24.x with npm 11. **Get permission for these downloads.** Once the packages are available, both CLI builds run locally.
 
 ```sh
 (
@@ -125,7 +125,7 @@ umask 077
 out=$(mktemp -d "$PWD/forecast-worker/bundle-check.XXXXXXXX") &&
 (cd "$stage" && "$cli" validate jobs/measure.ts --json > "$out/validate.json") &&
 (cd "$stage" && "$cli" deploy --dry-run jobs/measure.ts --json > "$out/preview.json") &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.24.0 --check-preview "$stage" "$out/validate.json" "$out/preview.json" &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.25.0 --check-preview "$stage" "$out/validate.json" "$out/preview.json" &&
 printf 'Previews saved in %s\n' "$out"
 )
 ```
@@ -159,7 +159,7 @@ node "$bring/check-preview.mjs" "$stage" "$scratch/validate.json" "$scratch/prev
 
 ### Check a job that takes over 30 seconds
 
-This example allows 120 seconds and one attempt for a development project job, never the free trial. Everything here stays offline apart from the approved npm download. No checkout? Use the [npm steps](../first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds) with first-worker 0.24.0.
+This example allows 120 seconds and one attempt for a development project job, never the free trial. Everything here stays offline apart from the approved npm download. No checkout? Use the [npm steps](../first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds) with first-worker 0.25.0.
 
 `--timeout-seconds` takes a whole number from 30 to 3600, in digits with no leading zero. Above 30, pass the same value to all three commands. Leave the flag out for existing 30-second stages. To change a limit, stage again in a fresh path.
 
@@ -196,9 +196,11 @@ By default, a staged job allows 30 seconds and one attempt. Local replay allows 
 
 The inline JSON result must fit in 64 KiB. Staging checks the size recorded on the receipt. If the worker omits it, use a current worker for a fresh sample in a separate app.
 
-Supply 1–16 required fields. Use ASCII field names starting with a letter and up to 39 more letters, digits or underscores. Use booleans, strings of 1–100 UTF-16 code units (`value.length` in JavaScript) or numbers from −1 billion to 1 billion.
+For an object, supply 1–16 required fields. Use ASCII field names starting with a letter and up to 39 more letters, digits or underscores. Use booleans, strings of 1–100 UTF-16 code units (`value.length` in JavaScript) or numbers from −1 billion to 1 billion.
 
 An array field can hold 1–1,000 numbers or 1–1,000 flat records. For `{"parcels":[{"grams":350,"fragile":false}]}`, every parcel must have exactly `grams` and `fragile` with those types. Each record follows the same field and value limits. No nested arrays or objects inside a record. The CLI reads a manifest up to 64 KiB. The service requires the compact JSON input schema to be smaller than 64 KiB.
+
+Starting with first-worker 0.25.0, you can also pass a [top-level list](../first-worker-package/README.md#compare-the-invoice-before-choosing-a-host) with the same array limits. Stage and compare with the original bytes. For `[50,75,125]`, the hosted request contains `{"input":{"items":[50,75,125]}}`. Both wrappers count toward 256 KiB. The job unwraps the list before calling your function. If you started with an object, such as `{"items":[50,75,125]}`, the function still receives that object.
 
 **One sample cannot define your API.** Before accepting real application inputs, tighten both `input.parse` and `inputSchema` and test valid and invalid inputs. For this report, set both numeric minima to zero and require a nonblank region. Adapt the [local test](../../docs/validate-typescript.md#check-the-calculation) to the edited job and validate again. The original comparison covers only the unchanged files.
 
@@ -226,6 +228,8 @@ For a Next.js app, [save a forecast and check it after a restart](FORECAST.md).
 The route uses a shared database and returns the original counts only after a match.
 
 Use [the server helper](hosted.mjs) for one already reviewed, deployed synthetic trial with **unchanged** staged files, one attempt and a non-null inline JSON answer. The limit is 30 seconds unless you set `timeoutSeconds` as shown below. If you edited the job or limits, stop here. This comparison only covers the version you reviewed against the saved files.
+
+For a top-level list, use the matching versions of `hosted.mjs` and `../check-job-input.mjs`. Keep the original list in `originalBytes`. Check for `inputEnvelope: "items"` in the comparison and in the prepared review. Approval covers that mapping and the hash of the original bytes. The helper wraps the list once when submitting.
 
 Use `buildId` or `sourceId` for an external reference. The SDK treats a nonempty top-level `artifactId` as a file to check, and this helper only compares inline results. For a saved file, [select the returned artifact](https://github.com/primitivesystemsdev/typescript-sdk#which-file-is-the-report).
 

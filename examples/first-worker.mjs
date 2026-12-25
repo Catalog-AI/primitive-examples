@@ -32,7 +32,7 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           Create invoice-worker with a TypeScript function, sample input and worker.
           Includes route.mjs, a POST and GET handler to call from your own server.
           See route.md there. For an optional test, run node --test route.test.mjs.
-          Its sample is a JSON array, so the invoice cannot be staged.
+          Finish the invoice locally before staging it with --stage-job.
   --init --forecast
           Create forecast-worker with a .ts calculation, sample input and worker.
           Setup never runs the forecast. Finish one request locally, then pass
@@ -75,7 +75,9 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           From your own trusted app root, run first-job/worker.mjs confirm
           with the original synthetic bytes. Stage one self-contained .ts or .mts
           calculation and a trial schema in a new private directory. In a
-          CommonJS app, use .mts. The sample must be a plain JSON object.
+          CommonJS app, use .mts. Use a plain JSON object or a list of
+          numbers or matching records. Pass the original bytes to both
+          local commands. A staged list travels in the items field.
           The saved answer must fit in 64 KiB of UTF-8 JSON.
           Allow 30 seconds by default or specify 30 to 3600 whole seconds.
           Use the same timeout for staging, comparison and both preview checks.
@@ -334,7 +336,8 @@ This test uses a private copy. Run it before editing the report.
   (cd ./invoice-worker && node --test route.test.mjs)
 
 After saving, run node ./invoice-worker/first-job/worker.mjs summary to
-count pending and completed jobs.
+count pending and completed jobs. To compare a completed invoice locally,
+use --stage-job inside invoice-worker with the same ID and sample.json.
 See invoice-worker/first-job/README.md for time limits and how to stop the worker.
 Commands in that guide run inside invoice-worker.
 To edit report.mts, finish pending work first. After editing, rerun this installer
