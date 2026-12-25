@@ -2,6 +2,8 @@
 
 A buyer selects a saved stock count, authorizes a forecast and returns later for the CSV. If a surrounding transaction rolls back, no submission leaves Django. The CSV can combine completed snapshots but must belong to one signed-in user.
 
+Need a spreadsheet? [Export finished forecasts to Excel with django-import-export](EXCEL.md). The worker runs the simulation. The admin action formats up to 120 saved results.
+
 Already have a Django admin app? [Add `stock_reports` to it](#use-it-in-a-development-app), then [finish one report with the local worker](#pick-up-one-report-in-a-local-project). You don't need a new project. The `primitive-forecast-init` command creates FastAPI projects only. Copy the [local command](management/commands/local_forecast.py) and the other modules from one reviewed commit. To see the flow first, run the disposable demo below.
 
 ## Try the admin actions offline

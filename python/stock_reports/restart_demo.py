@@ -1,5 +1,6 @@
-"""Approve a synthetic stock forecast, exit Django, run it and return for the CSV."""
+"""Approve a stock forecast, exit Django, run it and return for a CSV or workbook."""
 
+import argparse
 import csv
 import os
 import subprocess
@@ -8,7 +9,7 @@ import tempfile
 from pathlib import Path
 
 
-def admin_step(*, approve):
+def admin_step(*, approve, workbook=False):
     """Exercise the real admin actions in our disposable startproject scaffold."""
     from django.conf import settings
     from django.contrib.auth import get_user_model
@@ -59,9 +60,33 @@ def admin_step(*, approve):
     _, row = csv.reader(data.splitlines())
     assert row == ["42", report.captured.isoformat(), "300", "100000", "49415", "1319085"]
     print(data, end="")
+    if workbook:
+        check_workbook(action, row)
 
 
-def run(project):
+def check_workbook(action, expected):
+    # Register the optional action only in this temporary admin process.
+    from io import BytesIO
+    from unittest.mock import patch
+
+    from openpyxl import load_workbook
+
+    from .admin import StockReportAdmin
+    from .workbook import XLSX, download_workbook
+
+    actions = (*StockReportAdmin.actions, download_workbook)
+    with patch.object(StockReportAdmin, "actions", actions):
+        response = action("download_workbook")
+    assert response.status_code == 200 and response["Content-Type"] == XLSX
+    book = load_workbook(BytesIO(response.content))
+    columns, values = book.active.values
+    assert columns == ("item", "captured", "stock", "trials", "stockouts", "shortfall")
+    assert list(map(str, values)) == expected
+    assert [type(v) for v in values] == [int, str, int, int, int, int]
+    Path("stock-reports.xlsx").write_bytes(response.content)
+
+
+def run(project, *, workbook=False):
     # Don't inherit a caller's settings module, project imports or service keys.
     env = {
         "PYTHONPATH": str(Path(__file__).resolve().parents[1]),
@@ -93,9 +118,20 @@ INVENTORY_API = LocalJob(BASE_DIR / "local-jobs.sqlite3")
     print(f"Report {report} is pending. Django exited before pickup.")
     python("manage.py", "local_forecast", "--report", report)  # Discard the worker's reply.
     print(python("manage.py", "local_forecast", "--status", report), end="")
-    print(python(*admin, step + "admin_step(approve=False)"), end="")
+    print(python(*admin, step + f"admin_step(approve=False, workbook={bool(workbook)})"), end="")
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--xlsx", type=Path, metavar="FILE", help="also save a new synthetic workbook")
+    output = parser.parse_args().xlsx
+    if output is not None and (output.suffix.lower() != ".xlsx" or output.exists() or output.is_symlink()):
+        parser.error("choose a new .xlsx file")
     with tempfile.TemporaryDirectory() as directory:
-        run(Path(directory))
+        project = Path(directory)
+        run(project, workbook=output is not None)
+        if output is not None:
+            data = (project / "stock-reports.xlsx").read_bytes()
+            with output.open("xb") as f:
+                f.write(data)
+            print(f"Saved {output}")

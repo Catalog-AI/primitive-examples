@@ -152,7 +152,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Run a forecast after Gradio stops | [Queue one calculation, restart Gradio and change the margin without rerunning it](python/gradio_stock/README.md) |
 | Keep a Shiny for Python dashboard responsive | [Change an order while a worker simulates 100,000 months of demand](python/shiny_stock/README.md) |
 | Resume a forecast in a Solara app | [Recover a missing receipt after restarting the dashboard](python/README.md#how-can-a-solara-app-resume-a-forecast-after-a-restart) |
-| Export selected rows from Django admin | [Submit only after commit, recover a lost reply and download the buyer's CSV](python/stock_reports/README.md) |
+| Export selected rows from Django admin | [Submit after commit and recover a lost reply](python/stock_reports/README.md). Download a CSV or [make an Excel workbook with django-import-export](python/stock_reports/EXCEL.md). |
 | Two result rows came back for two forecasts, but one forecast is missing | [Check overlapping SQLite exports with Nushell](python/nushell_receipts/README.md) |
 | Run a Python function outside an HTTP request | [Save a stock forecast, approve it and run it in another process with Python and SQLite](python/first_worker/PROJECT.md#run-the-worker-without-http) |
 | Find unfinished Flask exports after a restart | [List pending revisions, submit from the CLI and serve a private CSV](python/README.md#how-can-flask-return-202-before-the-worker-starts) |
