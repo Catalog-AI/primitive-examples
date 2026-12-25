@@ -10,6 +10,8 @@ uv run --locked --group demo python -B test_restart.py
 
 The app saves a request and exits. A second process finds it still pending. A worker matches a 125-cent payment to two invoices. A fresh app reads `{"minimumInvoices": 2}`. The test removes its temporary queue when it finishes.
 
+To keep a worker running between requests, [start the template’s foreground worker](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/2aa8d445c257147364a481c7a9cef789ef5ee0c9/README.md#start-the-worker-before-the-request) before approving a payment. Choose one job or keep taking approved jobs until you stop it. The worker can process jobs for every owner in the queue. The `run_worker.py` script comes with the template only.
+
 **Prefer a CLI?** [Build an editable project with your coding agent](../../skills/first-fastapi-worker/SKILL.md) or [try the forecast with uvx](#try-it-from-github-with-uv). A shop has 300 units in stock. How often would it run out over 100,000 simulated months? Stop FastAPI **before any worker starts**, then run the calculation and retrieve the result at the original status URL.
 
 Both examples use Python 3.11+ and SQLite on one machine. Use persistent disk for requests you want to keep. No account or queue service is needed.

@@ -23,10 +23,12 @@ const ref118 = "8800d7122cbdd03a14dc673cb9f4a569fc12303a";
 const ref119 = "177b74af27e7db37629fa8f1ee4560218b68e738";
 const ref120 = "0519b5bfbf3d85bc0c60209a27fa8f81e899cce5";
 const ref121 = "e9fb9639b8a8b7717fdd76c36bb5f99cda22e191";
-const guide121 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const guide121 = name => name === "first-node-csv-worker" || name === "first-fastapi-worker"
+  ? new URL("./fixtures/" + name + "-1.21.0.txt", import.meta.url)
+  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const guide120 = name => name === "first-node-csv-worker"
   ? new URL("./fixtures/" + name + "-1.20.0.txt", import.meta.url)
-  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+  : guide121(name);
 const guide119 = name => name === "first-node-csv-worker" || name === "first-fastapi-worker"
   ? new URL("./fixtures/" + name + "-1.19.0.txt", import.meta.url)
   : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
@@ -233,6 +235,8 @@ test("verify the current worker source separately from older pinned installs", t
   cpSync(guide119("first-node-csv-worker"), file);
   assert.notEqual(run().status, 0);
   cpSync(guide120("first-node-csv-worker"), file);
+  assert.notEqual(run().status, 0);
+  cpSync(guide121("first-node-csv-worker"), file);
   assert.notEqual(run().status, 0);
 });
 
@@ -625,6 +629,8 @@ test("check the FastAPI router source separately from installed GitHub copies", 
   cpSync(guide113("first-fastapi-worker"), file);
   assert.notEqual(run().status, 0);
   cpSync(guide119("first-fastapi-worker"), file);
+  assert.notEqual(run().status, 0);
+  cpSync(guide121("first-fastapi-worker"), file);
   assert.notEqual(run().status, 0);
 });
 
