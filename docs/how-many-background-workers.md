@@ -13,6 +13,8 @@ Six report requests arrive within ten seconds. The longest takes 45 seconds to r
 
 [Try two or three slots in a browser](https://primitivesystemsdev.github.io/examples/) or [build an offline copy](../worker-pilot/guide/README.md). Both use the same FIFO calculation as the CLI.
 
+To compare these workers inside a chat, [run the local MCP App](../examples/worker-planner/README.md). Try the example with a deadline of 44,000 ms. Report A runs for 45 seconds even when it starts immediately. A larger pool alone can’t fix that.
+
 ## Follow report F
 
 A slot runs one export at a time. Reports start in arrival order, with ties in input order.

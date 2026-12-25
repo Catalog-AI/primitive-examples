@@ -1,0 +1,108 @@
+# Compare worker counts before you choose hosting
+
+With two workers, the slowest report takes 62 seconds from arrival to finish. A third brings the slowest result down to 45. If the deadline were 44 seconds, adding workers wouldn't help. One job takes 45 seconds on its own.
+
+This local MCP App compares one to 64 workers using [Primitive’s queue replay](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.27.0). [Try the six reports in a browser](https://primitivesystemsdev.github.io/examples/) or use the tool inside a chat.
+
+## Use the desktop bundle
+
+[Download the MCPB file](https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.0.0/primitive-worker-planner-1.0.0.mcpb). It’s an unsigned bundle with a local Node.js server and its chart. It needs Node 22.24.0 or newer. Review the files and verify the download before installing. On macOS, compare the first column with the hash below.
+
+```sh
+shasum -a 256 primitive-worker-planner-1.0.0.mcpb
+# 6e8b5e505669ff35285cb6877cafb4976b41493fc2b847b5a08c8afd9347cbc6
+```
+
+In [Claude Desktop](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop), open **Settings → Desktop app → Extensions → Manage → Advanced settings → Install Extension**. Select the file if your organization allows it. Leave any signature requirements in place. Once installed, skip to [the example](#try-the-example).
+
+## Build from source
+
+Use Bash or Zsh, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Start at the root of a private checkout you trust. The install downloads public npm packages, so it needs internet access. The tests need no model or account.
+
+```sh
+cd examples/worker-planner &&
+  npm ci --ignore-scripts --workspaces=false &&
+  npm run build &&
+  npm test &&
+  npm run demo
+```
+
+The demo calls the actual server three times with [these four jobs](#use-your-own-timings). Look for 2 workers, then 3, then two jobs that miss the deadline even without waiting.
+
+Keep the files in `dist/` together. The server loads `comparison.html` from beside `server.mjs`. Print the two absolute paths your MCP host needs.
+
+```sh
+node -p 'process.execPath'
+node -p 'require("node:path").resolve("dist/server.mjs")'
+```
+
+## Connect your own build
+
+In [VS Code](https://code.visualstudio.com/docs/agent-customization/mcp-servers), add a server and choose **Command (stdio)**. Use the first path as the executable and the second as its only argument. Quote paths containing spaces. Keep the configuration personal unless the team wants to share it.
+
+For [Claude Desktop](https://modelcontextprotocol.io/docs/develop/connect-local-servers), put the same paths in `claude_desktop_config.json`. If it already contains servers, add only the `worker-planner` entry. Use either this entry or the desktop bundle.
+
+```json
+{
+  "mcpServers": {
+    "worker-planner": {
+      "command": "/absolute/path/to/node",
+      "args": ["/absolute/path/to/dist/server.mjs"]
+    }
+  }
+}
+```
+
+The host starts the server over stdio, with no localhost address or credentials.
+
+## Try the example
+
+Ask your assistant to call `compare_worker_counts` with source `example`, `deadlineMs` 60000 and `maxWorkers` 4. Leave out `jobs`.
+
+The answer is three workers. With two, one job is late and the longest total is 62,000 ms. With three, none are late and the longest total is 45,000 ms. Totals run from arrival to finish.
+
+Hosts that support MCP Apps can show a chart with a slider. Others still get the text and structured result.
+
+## Use your own timings
+
+Pass this as the tool input.
+
+```json
+{
+  "source": "timings",
+  "deadlineMs": 4000,
+  "maxWorkers": 3,
+  "jobs": [
+    { "arrivalMs": 0, "runMs": 4000 },
+    { "arrivalMs": 0, "runMs": 4000 },
+    { "arrivalMs": 1000, "runMs": 2000 },
+    { "arrivalMs": 9000, "runMs": 1000 }
+  ]
+}
+```
+
+| `deadlineMs` | `firstOnTimeSlots` |
+| --- | --- |
+| 3999 | `null` |
+| 4000 | 3 |
+| 5000 | 2 |
+
+At 3999, two jobs run longer than the deadline, so `lateEvenWithoutWaiting` is 2. More workers can't fix that. If it is 0 and the answer is `null`, try a higher `maxWorkers`, up to 64.
+
+Send 1 to 128 jobs in arrival order. Use relative times in whole milliseconds. The maximum for any time you supply is 86,400,000 ms. Leave queue wait out of `runMs`. A job that finishes exactly on the deadline counts as on time.
+
+## Know what leaves your machine
+
+The server reads no job files, makes no network requests and starts no jobs. Your MCP host may still send the timings to a model and keep them in chat history. Send only numbers you're happy to share. Results omit the job list, but a maximum can still reveal one job's timing.
+
+## Test the answer
+
+The replay assumes an empty queue at the start and independent workers that run at a fixed speed. It leaves out startup, retries and contention for CPU, memory or a database. The same input always gives the same estimate, but real workers may be slower.
+
+Before paying for hosting, [measure real CSV exports](../../worker-pilot/measure-exports.md) on your own machine. From the repository root, this command compares the replay with two real workers using synthetic data.
+
+```sh
+node worker-pilot/measure-exports.mjs --compare
+```
+
+Then [edit a TypeScript job](../../docs/first-worker.md) and time your own work. The [worker count guide](../../docs/how-many-background-workers.md) works through the example.

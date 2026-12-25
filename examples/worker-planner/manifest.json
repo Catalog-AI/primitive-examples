@@ -1,0 +1,47 @@
+{
+  "manifest_version": "0.4",
+  "name": "primitive-worker-planner",
+  "display_name": "Background Worker Planner",
+  "version": "1.0.0",
+  "description": "Compare how many workers a queue needs to meet a deadline using arrival times and job durations.",
+  "long_description": "Replay a sample burst or up to 128 job timings. Compare wait times and missed deadlines for 1 to 64 workers. Find jobs that would take too long even with no queue. The calculation runs locally. The tool has no network calls, credentials or background processes.",
+  "author": {
+    "name": "Primitive Systems",
+    "url": "https://primitivesystems.dev"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/primitivesystemsdev/examples"
+  },
+  "homepage": "https://primitivesystemsdev.github.io/examples/",
+  "documentation": "https://github.com/primitivesystemsdev/examples/tree/main/examples/worker-planner",
+  "license": "MIT",
+  "server": {
+    "type": "node",
+    "entry_point": "server.mjs",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/server.mjs"
+      ]
+    }
+  },
+  "tools": [
+    {
+      "name": "compare_worker_counts",
+      "description": "Replay a FIFO queue against a deadline. Return a text comparison and an optional interactive chart."
+    }
+  ],
+  "keywords": [
+    "background jobs",
+    "worker sizing",
+    "queue",
+    "FIFO",
+    "MCP Apps"
+  ],
+  "compatibility": {
+    "runtimes": {
+      "node": ">=22.24.0"
+    }
+  }
+}

@@ -6,6 +6,12 @@ Paste the URL into your MCP client. Opening it in a browser sends a GET request 
 
 Review the [connection and data policy](documentation-privacy.md) first. Use synthetic examples. Keep project secrets, real job inputs and customer records out of requests. Your editor or agent may have other tools and separate sign-in requirements.
 
+## How many workers would meet a deadline?
+
+The [local Worker Planner](../examples/worker-planner/README.md) is a separate stdio server. It replays six sample jobs or up to 128 arrival times and durations. Ask for the example with a 60-second deadline and up to four workers. Two workers miss one deadline by two seconds. Three finish all six on time.
+
+The tool returns text and a chart for hosts that support MCP Apps. Use only timings you can share with the host. For private inputs, [use the terminal](how-many-background-workers.md#use-your-own-timings).
+
 ## Test a first Node.js worker without MCP
 
 If a worker saves a CSV and stops before it can reply, will a retry save a second copy? Try both cases with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. npm downloads the [worker package](../examples/first-worker-package/README.md) on first use. The exercise uses synthetic data and temporary SQLite files. It needs no account or project key.

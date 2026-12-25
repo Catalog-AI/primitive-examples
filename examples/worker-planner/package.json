@@ -1,0 +1,28 @@
+{
+  "name": "primitive-worker-planner",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "description": "Compare background worker counts against a deadline over MCP.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24.24.0 <25 || >=26.15.1 <27"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "demo": "node demo.mjs",
+    "test": "node --test *.test.mjs",
+    "start": "node dist/server.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/core": "2.6.0",
+    "@modelcontextprotocol/ext-apps": "2.2.0",
+    "@modelcontextprotocol/server": "2.6.0",
+    "zod": "4.6.7",
+    "@primitivesystemsdev/first-worker": "0.27.0"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.6.0",
+    "esbuild": "0.28.2"
+  }
+}

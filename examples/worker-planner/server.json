@@ -1,0 +1,23 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.primitivesystemsdev/worker-planner",
+  "title": "Background Worker Planner",
+  "description": "Compare worker counts, queue waits and missed deadlines using job timings or a six-job example.",
+  "version": "1.0.0",
+  "websiteUrl": "https://primitivesystemsdev.github.io/examples/",
+  "repository": {
+    "url": "https://github.com/primitivesystemsdev/examples",
+    "source": "github",
+    "subfolder": "examples/worker-planner"
+  },
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.0.0/primitive-worker-planner-1.0.0.mcpb",
+      "fileSha256": "6e8b5e505669ff35285cb6877cafb4976b41493fc2b847b5a08c8afd9347cbc6",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

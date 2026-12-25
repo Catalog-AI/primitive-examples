@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Worker count comparison</title>
+  <!-- STYLES -->
+</head>
+<body>
+  <main>
+    <div id="status" role="status" aria-atomic="true" data-state="waiting">
+      <p id="source" hidden></p>
+      <h1 id="headline">Waiting for a queue to compare.</h1>
+      <p id="reason" hidden></p>
+    </div>
+    <div id="detail" hidden>
+      <h2>Worst total time by worker count</h2>
+      <ul class="legend">
+        <li class="ok">All on time</li>
+        <li class="late">Some late</li>
+        <li class="limit">Deadline <span id="deadline-value"></span></li>
+      </ul>
+      <div class="plot">
+        <svg id="chart" role="img">
+          <g id="bars"></g>
+          <!-- Two offset lines reach past the half bars at both ends. -->
+          <svg id="deadline" overflow="visible">
+            <line x1="-10" x2="100%"></line>
+            <line x1="0" x2="100%" transform="translate(10)"></line>
+          </svg>
+        </svg>
+      </div>
+      <input id="range" type="range" min="1" max="1" step="1" value="1" disabled>
+      <div class="axis">
+        <span aria-hidden="true">1</span>
+        <label for="range">Workers to inspect</label>
+        <span id="cap" aria-hidden="true"></span>
+      </div>
+      <h2 id="selected"></h2>
+      <dl>
+        <div><dt>Late jobs</dt><dd id="late"></dd></div>
+        <div><dt>95th percentile wait</dt><dd id="p95-wait"></dd></div>
+        <div><dt>Worst total</dt><dd id="worst-total"></dd></div>
+      </dl>
+      <p id="verdict"></p>
+      <p class="note">Total time includes the wait. This estimate assumes equal worker speeds and one queue in arrival order. It excludes startup, retries and contention.</p>
+    </div>
+  </main>
+  <!-- SCRIPT -->
+</body>
+</html>
