@@ -1,5 +1,19 @@
 # Add a calculation to an existing FastAPI app
 
+Use [BackgroundTasks](https://fastapi.tiangolo.com/tutorial/background-tasks/)
+for a short callback you can afford to lose. If a report needs to survive
+a restart, choose where to save it.
+
+- **One machine with persistent disk?** Use the SQLite worker below.
+- **Already have sign-in and PostgreSQL?** From a source checkout,
+  [try two workers](../../postgres_reports/README.md#try-it-with-two-workers).
+  One skips the row the other has locked. If you generated `report_jobs`,
+  [open the separate Postgres example](https://github.com/primitivesystemsdev/examples/tree/main/python/postgres_reports).
+
+If a POST reply goes missing, GET the original report URL as the same
+owner. Another owner gets 404 unless they have their own report with
+that ID.
+
 How few invoices could explain a payment of 125 cents? With invoices for
 50 and 75 cents, the answer is two. Add an invoice for 125 cents and the
 answer is one. Each request can supply a different batch. The API saves

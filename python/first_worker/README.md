@@ -2,6 +2,10 @@
 
 For a short callback you can afford to lose when FastAPI stops, start with [BackgroundTasks](https://fastapi.tiangolo.com/tutorial/background-tasks/). If a report has to survive a restart, save the request before returning 202. A separate worker can finish it later. You can also [try the built-in callback on a saved request](#can-fastapi-backgroundtasks-pick-up-the-job).
 
+**Already have sign-in and PostgreSQL?** [Queue an invoice report in your app database](../postgres_reports/README.md). The API and worker can run on different machines. [Try two workers](../postgres_reports/README.md#try-it-with-two-workers) on a disposable database. While one holds a row lock, the other can finish a different owner’s report.
+
+If the POST reply goes missing, GET the original report URL as the same owner. Two owners can both use `march` and see only their own results. For a first worker on one machine with persistent disk, [use SQLite](#add-a-worker-to-an-existing-fastapi-app).
+
 **Starting a new app?** Use the [FastAPI background worker template](https://github.com/primitivesystemsdev/fastapi-background-worker). From the root of a fresh copy, run this with Python 3.11+ and uv. The first run may download dependencies.
 
 ```sh
@@ -16,7 +20,7 @@ If the page stays open, [stream the job status with FastAPI](https://github.com/
 
 **Prefer a CLI?** [Review the FastAPI skill](../../skills/first-fastapi-worker/SKILL.md) and [get the install commands for your coding agent](https://primitivesystemsdev.github.io/examples/skills/#first-fastapi-worker). You can also [try the forecast with uvx](#try-it-from-github-with-uv). A shop has 300 units in stock. How often would it run out over 100,000 simulated months? Stop FastAPI **before any worker starts**, then run the calculation and retrieve the result at the original status URL.
 
-Both examples use Python 3.11+ and SQLite on one machine. Use persistent disk for requests you want to keep. No account or queue service is needed.
+The template and the forecast use Python 3.11+ and SQLite on one machine. Use persistent disk for requests you want to keep. No account or queue service is needed.
 
 - **First Python job without a server?** [Download the sample ZIP](#run-a-batch-without-http) and run one batch with just Python and SQLite.
 - **Already have FastAPI and sign-in?** [Mount a router in your app](#add-a-worker-to-an-existing-fastapi-app). Use your own owner and approval checks.
