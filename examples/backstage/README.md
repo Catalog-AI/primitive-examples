@@ -6,7 +6,7 @@ The [Backstage Software Template](template/template.yaml) lets you move the inte
 
 ## Try it with Node alone
 
-Review [first-export.mjs](template/content/first-export.mjs). From this directory, use Node 24.20+ on the 24.x line. These commands work offline without an install, account or API key.
+Review [first-export.mjs](template/content/first-export.mjs). From this directory, use Node 24.24+ on 24.x or 26.15.1+ on 26.x. These commands work offline without an install, account or API key.
 
 ```sh
 node template/content/first-export.mjs before-write
@@ -41,21 +41,22 @@ catalog:
 
 If the portal already reads GitHub, you can use `type: url` and set `target` to a commit permalink for [template.yaml](https://github.com/primitivesystemsdev/examples/blob/main/examples/backstage/template/template.yaml). Keep the same location rule.
 
-A regular task discards the generated workspace. Its first output links to the source and shows the selected command. If you change the file, point that link at your reviewed copy. This template never installs or runs the worker on the portal.
+A regular task discards its workspace. Its first output links to the source and gives the command with your stop point. Pin the link to the same reviewed revision as the template. In a hosted portal, copy the file to **your machine**. This template runs no worker on the portal. SQLite stays on your disk.
 
 ## Offer a worker developers can keep
 
-The second output gives developers a separate SQLite project without a GitHub download. On their machine, npm fetches [the pinned package](../first-worker-package/README.md). The worker runs offline and keeps its CSV between processes. This single-user starter has no owner checks and ignores the portal's stop selection.
+The [task outputs](template/template.yaml) offer two optional projects. Each needs one private disk that survives restarts. Use a new directory outside your app workspaces for each. Both use npm 11 for setup and then run locally without a service or account. Neither handles multiple users.
 
-For offline machines, run `npm pack --ignore-scripts @primitivesystemsdev/first-worker@0.1.1` on a connected machine. Review and distribute the archive. In the second output of `template.yaml`, replace the first command with the one below, keeping the trailing `&&` in the template.
+- **Keep a CSV** creates `first-export/` with a 100,000-row export. Run `node --test worker.test.mjs` inside it before rollout. Existing users should keep their original worker and SQLite file together.
+- **Resume a sales report** imports `summarize` from the reviewed `first-export.mjs` without running the interruption demo. The report uses the same 200 synthetic sales. Save the request, exit, then follow the check in the output from the original folder. Changing even the final newline in `sales.json` must cause a conflict. Only the summary is stored as the result.
+
+For offline setup, run `npm pack --ignore-scripts @primitivesystemsdev/first-worker@0.21.0` on a connected machine. Review the [package](../first-worker-package/README.md) and distribute the archive with the template. Put the archive in the private folder and substitute this command for the `npx` command, leaving the following `&&` in the template. For the CSV project, omit `--from` and its argument.
 
 ```sh
-npx --workspaces=false --ignore-scripts --offline --package="$PWD/primitivesystemsdev-first-worker-0.1.1.tgz" primitive-first-worker --init
+npx --workspaces=false --ignore-scripts --yes --offline --package="$PWD/primitivesystemsdev-first-worker-0.21.0.tgz" primitive-first-worker --init --from './first-export.mjs#summarize'
 ```
 
-Run the commands in Bash or Zsh from the directory containing the archive. The absolute path keeps npm from looking for the file in a parent package.
-
-Before rollout, run `node --test worker.test.mjs` inside the new `first-export` directory. To offer only the temporary exercise, remove the second entry from `spec.output.text`.
+To offer only the temporary exercise, keep just the first entry in `spec.output.text`.
 
 ## What changes in an app?
 

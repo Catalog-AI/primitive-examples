@@ -31,13 +31,22 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { Worker, isMainThread, workerData } from "node:worker_threads";
 
+// The CSV and the optional saved report use the same 200 synthetic sales.
+const subtotals = Array.from({ length: 200 }, (_, i) => (((i + 1) * 47 + 13) % 997) + 1);
+
+export function summarize({ minimumCents }) {
+  if (!Number.isSafeInteger(minimumCents) || minimumCents < 0) throw new Error("Invalid minimum");
+  const sales = subtotals.filter(cents => cents >= minimumCents);
+  return { rows: sales.length, totalCents: sales.reduce((sum, cents) => sum + cents, 0) };
+}
+
 function publish({ file, stop }) {
   const db = new DatabaseSync(file);
   try {
     const { month } = db.prepare("SELECT month FROM exports WHERE id=1").get();
     let csv = "account_id,month,batch,subtotal_cents\n";
-    for (let i = 1; i <= 200; i++) {
-      csv += `demo,${month},${i},${((i * 47 + 13) % 997) + 1}\n`;
+    for (const [index, cents] of subtotals.entries()) {
+      csv += `demo,${month},${index + 1},${cents}\n`;
     }
 
     // Simulate losing the worker on either side of the SQLite commit.
@@ -108,5 +117,7 @@ async function demo() {
   }
 }
 
-if (isMainThread) await demo();
-else publish(workerData);
+if (import.meta.main) {
+  if (isMainThread) await demo();
+  else publish(workerData);
+}
