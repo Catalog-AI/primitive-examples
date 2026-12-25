@@ -148,7 +148,7 @@ The offline service supplies a known answer. For an independent run of the [actu
 
 A small [BackgroundTasks](https://fastapi.tiangolo.com/tutorial/background-tasks/) callback is a good fit for a best-effort notification. An abrupt process exit can interrupt it after the client has received HTTP 202. If the work must finish, save enough information to recover it and use a worker that can resume or safely retry it.
 
-[Compare two callbacks in your browser](https://primitivesystemsdev.github.io/examples/fastapi/) or [run the abrupt-stop test](../worker-pilot/fastapi/README.md). Both apps send 202. Only one saves the request before replying.
+[Compare two callbacks in your browser](https://primitivesystemsdev.github.io/examples/fastapi/) or [run the abrupt-stop test from one file with uv](../worker-pilot/fastapi/README.md#run-it-without-cloning). Both apps send 202. Only one saves the request before replying.
 
 To test a lost reply from a separate job service, run the [restart demo](restart_demo.py) from the repository root with Python 3.11+ and SQLite. Installation needs network access. The demo only uses loopback, a temporary directory and synthetic data.
 
