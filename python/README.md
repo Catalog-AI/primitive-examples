@@ -292,7 +292,9 @@ A new process can read the count without starting the job again.
 
 ## How can a Pydantic AI tool request a forecast and check it in another chat?
 
-Run the [offline walkthrough](test_forecast_tools.py) from the repository root.
+To run the calculation, [try a first worker with Pydantic AI](CHAT.md). The buyer approves one request, the chat exits and a separate Python process runs 100,000 simulations. [Resume the paused conversation](CHAT.md#resume-the-same-chat-after-approval) when you also need the result of another tool that finished in the same step.
+
+To check just the tool and receipt handling, run the [offline walkthrough](test_forecast_tools.py) from the repository root.
 Use a separate Python 3.12 environment with SQLite. Only package installation
 needs a network connection.
 
@@ -301,7 +303,7 @@ python -m pip install --only-binary=:all: pydantic-ai-slim==2.84.0
 python -B python/test_forecast_tools.py
 ```
 
-The five tests use Pydantic AI's [TestModel](https://pydantic.dev/docs/ai/testing/)
+The five tests use Pydantic AI's [TestModel](https://pydantic.dev/docs/ai/guides/testing/)
 and the existing in-memory HTTP fixture. No inference, account or job is needed.
 The forecast numbers are a fixture. [Run the calculation locally](../docs/inventory.md#run-the-local-example)
 to check them independently.
@@ -310,7 +312,7 @@ to check them independently.
 
 1. Build a frozen `Selection` in your app from the signed-in owner, saved stock
    revision and database path. Neither tool takes model-supplied arguments.
-2. `request_forecast` raises [CallDeferred](https://pydantic.dev/docs/ai/deferred-tools/)
+2. `request_forecast` raises [CallDeferred](https://pydantic.dev/docs/ai/tools-toolsets/deferred-tools/)
    for a new revision. Keep the pending call on the server. Show the owner
    the saved input, job version and maximum cost. Only your app calls
    `resolve_request`, with `None` to decline or the exact approved revision.
