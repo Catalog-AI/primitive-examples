@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-STYLE_HASH'; script-src 'sha256-SCRIPT_HASH'">
+  <title>Install a background worker skill for your coding agent | Primitive Systems</title>
+  <meta name="description" content="Preview and install one project skill for a Node.js, FastAPI or Django worker. Get the GitHub CLI commands and the file path for your coding agent.">
+  <style>/* STYLES */</style>
+</head>
+<body>
+  <header>
+    <a class="source" href="https://github.com/primitivesystemsdev/examples">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+        <path fill="currentColor" d="M2 4h26v6H2zm0 9h17v6H2zm0 9h8v6H2z"/>
+        <path fill="#00746a" d="M22 13h8v6h-8zM13 22h8v6h-8z"/>
+      </svg>Primitive Systems
+    </a>
+    <nav aria-label="More examples">
+      <a href="https://primitivesystemsdev.github.io/examples/fastapi/">Restart FastAPI</a>
+      <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/plugins.md">Agent setup</a>
+    </nav>
+  </header>
+  <main>
+    <h1>Add a worker skill to your project</h1>
+    <p class="intro">Pick a stack and a coding agent. Add one Markdown guide that shows how to save a job, close the terminal and pick it up after a restart.</p>
+    <div id="setup" hidden>
+      <div class="pick">
+        <fieldset>
+          <legend>What are you building with?</legend>
+          <div id="framework"></div>
+        </fieldset>
+        <div class="client">
+          <label for="agent">Coding agent</label>
+          <select id="agent"></select>
+        </div>
+      </div>
+      <div class="sheet">
+        <section class="summary" aria-live="polite" aria-atomic="true">
+          <h2 id="name"></h2>
+          <p id="summary"></p>
+          <a id="source">Read the guide on GitHub</a>
+        </section>
+        <div class="steps">
+          <p class="system">Start in the root of a project you trust. Use a signed-in <a href="https://cli.github.com/manual/gh_skill">GitHub CLI</a> 2.94.0.</p>
+          <ol>
+            <li>
+              <h2>Preview the guide</h2>
+              <p>Review the examples and the files they create. For long commands, use the source on GitHub. The preview may wrap lines.</p>
+              <div class="terminal"><code id="preview"></code><button type="button" data-copy="preview" aria-label="Copy preview command">Copy</button></div>
+            </li>
+            <li>
+              <h2>Install for this project</h2>
+              <p>Check the path below first. If you already have a copy, stop and compare it with the guide on GitHub.</p>
+              <div class="terminal"><code id="install"></code><button type="button" data-copy="install" aria-label="Copy installation command">Copy</button></div>
+              <p class="path">Project file <code id="file"></code></p>
+              <p class="path" id="shared">Other agents that read <code>.agents/skills</code> can use this file too.</p>
+            </li>
+            <li>
+              <h2>Check the installation</h2>
+              <p>Look for the selected guide in the list. Start a fresh agent session in this project and check which copy it loaded.</p>
+              <div class="terminal"><code id="list"></code><button type="button" data-copy="list" aria-label="Copy list command">Copy</button></div>
+            </li>
+          </ol>
+          <p id="status" role="status"></p>
+        </div>
+      </div>
+      <section class="question">
+        <h2>Try asking <span id="ask"></span></h2>
+        <blockquote id="prompt"></blockquote>
+        <a id="example"></a>
+      </section>
+    </div>
+    <section id="alternatives">
+      <h2>Read a guide without installing anything</h2>
+      <ul>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/RELEASE_REV/skills/first-node-csv-worker/SKILL.md">Finish a Node.js report in another terminal</a></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/RELEASE_REV/skills/first-fastapi-worker/SKILL.md">Pick up a saved FastAPI request</a></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/RELEASE_REV/skills/first-django-worker/SKILL.md">Run a Django task after commit</a></li>
+      </ul>
+    </section>
+    <aside>
+      <h2>What changes?</h2>
+      <p>This page shows the commands. You choose whether to run them. Installation downloads the guide from GitHub. It starts no worker and creates no cloud account. Your agent decides when to use the guide. Review any proposed code or downloads before running them.</p>
+      <p>If your project already has a queue, see whether it fits the job first. The local examples assume one machine with a persistent disk.</p>
+    </aside>
+  </main>
+  <footer>
+    <a href="https://github.com/primitivesystemsdev/examples/tree/RELEASE_REV/skills">Pinned source at <code>SHORT_REV</code></a>
+    <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/offline-skills.md">Use a ZIP offline</a>
+  </footer>
+  <script type="module">/* SCRIPT */</script>
+</body>
+</html>

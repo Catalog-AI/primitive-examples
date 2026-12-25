@@ -1,0 +1,73 @@
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+:root {
+  color-scheme: light;
+  --ink: #172b3d;
+  --quiet: #486077;
+  --paper: #f3f8fb;
+  --teal: #006e66;
+  --line: #c2d2dc;
+  font: 100%/1.5 "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: var(--paper);
+}
+body { margin: auto; max-width: 71rem; padding: 0 clamp(1rem, 4vw, 3rem); overflow-wrap: anywhere }
+header, .source, nav, footer { display: flex; flex-wrap: wrap; align-items: center; gap: 1.3rem }
+header, footer { justify-content: space-between; padding-block: 1.5rem }
+a { color: var(--teal); text-underline-offset: .18em; text-decoration-thickness: 1px }
+a:hover { text-decoration-thickness: 2px }
+.source { gap: .55rem; font-weight: 700; font-size: 1.13rem; color: var(--ink); text-decoration: none; letter-spacing: -.035em }
+h1, h2, p, ol, blockquote { margin: 0 }
+h1 { font-size: clamp(2.5rem, 5.25vw, 4.1rem); line-height: 1.05; letter-spacing: -.052em; margin-top: clamp(1rem, 2.5vw, 2rem); text-wrap: balance }
+h2 { line-height: 1.24; font-size: 1.3rem; letter-spacing: -.025em }
+.intro { color: #385169; max-width: 64ch; font-size: clamp(1.04rem, 1.8vw, 1.25rem); margin-block: .9rem 1.7rem }
+.pick { display: flex; gap: 1.7rem; align-items: end; margin-bottom: 1.4rem; flex-wrap: wrap }
+fieldset { padding: 0; margin: 0; min-width: 0; border: 0 }
+legend, .client label { font-weight: 650; margin-bottom: .45rem; padding: 0; display: block }
+#framework { display: flex; flex-wrap: wrap; gap: .44rem }
+#framework label, select { display: flex; align-items: center; gap: .45em; padding: .65rem .9rem; border: 1px solid #7891a3; border-radius: .4rem; background: #fff; cursor: pointer; font: inherit; color: inherit; min-height: 3rem }
+#framework label:has(:checked) { border-color: var(--teal); background: #ddf4ee; box-shadow: inset 0 0 0 1px var(--teal) }
+input { margin: 0; width: 1.07rem; height: 1.07rem; accent-color: var(--teal) }
+.client { min-width: 0; max-width: 100% }
+select { min-width: min(100%,16rem); width: 100%; padding-right: 2rem }
+:focus-visible { outline: 3px solid #114ca0; outline-offset: 3px }
+.sheet { border-top: .3rem solid var(--ink); background: white; display: grid; grid-template-columns: 17.5rem minmax(0,1fr); align-items: start }
+.summary, .steps { min-width: 0; padding: 1.7rem }
+.summary { background: #e3f0f4; align-self: stretch }
+.summary h2 { font: 700 1.13rem/1.35 ui-monospace, Menlo, Consolas, monospace; color: #075853; letter-spacing: -.05em }
+.summary p, .steps li p, aside p { margin-top: .65rem; max-width: 65ch }
+.summary a { display: inline-block; margin-top: 1rem; font-weight: 650 }
+.system, .path { color: var(--quiet); font-size: .95rem }
+ol { padding: 0; counter-reset: task; list-style: none }
+li { margin-top: .65rem }
+ol > li { position: relative; counter-increment: task; margin-top: 1.5rem; padding-left: 2.3rem }
+ol > li::before { content: "0" counter(task); position: absolute; left: 0; top: .12rem; color: var(--teal); font-weight: 700 }
+code { font: .93em/1.55 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; white-space: pre-wrap }
+.terminal { background: var(--ink); color: white; margin-top: .85rem; padding: .95rem 1.1rem; display: flex; align-items: center; gap: 1rem; border-radius: .4rem }
+.terminal code { display: block; min-width: 0; flex: 1; user-select: all; -webkit-user-select: all }
+button { cursor: pointer; background: transparent; color: #9df8df; font-family: inherit; font-weight: 650; font-size: .95rem; border-radius: .3rem; border: 1px solid #7faca9; padding: .5rem .9rem; min-height: 2.75rem; min-width: 5.35rem; max-width: 7rem }
+button:hover { background: #254554 }
+button:focus-visible { outline-color: white }
+#status { margin-left: 2.3rem; color: var(--teal); font-weight: 650 }
+#status:not(:empty) { margin-top: .8rem }
+.question, aside, #alternatives { margin-top: 2.45rem; max-width: 45rem }
+blockquote { font-size: clamp(1.18rem, 2.6vw, 1.52rem); line-height: 1.4; letter-spacing: -.015em; margin: .65rem 0 1rem; text-wrap: pretty }
+footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
+@media (max-width: 53rem) {
+  .sheet { display: block }
+  .pick { gap: 1rem }
+  .summary, .steps { padding: 1.25rem }
+  .summary h2 { font-size: 1.1rem }
+}
+@media (max-width: 38rem) {
+  header, nav, footer { gap: .8rem }
+  .client, fieldset { width: 100% }
+  #framework label { padding-inline: .55rem; font-size: .96rem; flex: auto; justify-content: center }
+  .summary, .steps { padding: 1rem }
+  ol > li { padding-left: 0 }
+  ol > li h2 { padding-left: 2rem }
+  .terminal { align-items: stretch; flex-direction: column; padding: .85rem }
+  button { max-width: none }
+  #status { margin-left: 0 }
+}
