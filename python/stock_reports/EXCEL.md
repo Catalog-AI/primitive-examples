@@ -6,7 +6,9 @@ Use this with **django-import-export** when your first long-running job is the c
 
 ## Make a workbook locally
 
-Use Python 3.13 or 3.14 with SQLite. Review [the demo](restart_demo.py), [the export action](workbook.py) and [the worker command](management/commands/local_forecast.py). Start at a fresh checkout's root with no `.venv` or `stock-reports.xlsx`.
+[Download the 30 KB example](https://github.com/primitivesystemsdev/examples/releases/download/django-stock-b80dc26a/django-stock-reports.zip) and [verify the checksum](https://github.com/primitivesystemsdev/examples/releases/tag/django-stock-b80dc26a). Unzip it and open `django-stock-reports/README.md`. The archive includes the demo, worker and tests.
+
+Use Python 3.13 or 3.14 with SQLite. Review [the demo](restart_demo.py), [the export action](workbook.py) and [the worker command](management/commands/local_forecast.py). Run these commands in the extracted folder or at a fresh checkout's root with no `.venv` or `stock-reports.xlsx`.
 
 ```sh
 python3 -m venv .venv &&
