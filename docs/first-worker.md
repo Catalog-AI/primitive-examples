@@ -200,10 +200,10 @@ Otherwise, save the path from `pwd -P`. Choose one setup method below. For a fir
 
 **GitHub CLI on macOS or Linux**
 
-[Review the extension](https://github.com/primitivesystemsdev/gh-first-worker/blob/v1.1.0/README.md#install) before installing it. Skip the install if that version is already available. Setup works offline after installation. To try this without your own code, [save an invoice and finish it in another terminal](https://github.com/primitivesystemsdev/gh-first-worker/blob/v1.1.0/README.md#try-an-invoice-in-two-terminals).
+[Review the extension](https://github.com/primitivesystemsdev/gh-first-worker/blob/v1.2.0/README.md#install) before installing it. Skip the install if that version is already available. Setup works offline after installation. For an example without npm, [save and check an invoice in VS Code](../examples/own-function/editor/README.md#use-github-cli) or [finish it in a second terminal](https://github.com/primitivesystemsdev/gh-first-worker/blob/v1.2.0/README.md#try-an-invoice-in-two-terminals).
 
 ```sh
-gh extension install primitivesystemsdev/gh-first-worker --pin v1.1.0
+gh extension install primitivesystemsdev/gh-first-worker --pin v1.2.0
 ```
 
 To see whether the calculation stands alone, run the optional check from the app root.

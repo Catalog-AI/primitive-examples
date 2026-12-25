@@ -27,7 +27,10 @@ const ref122 = "2051452c2abb4de0364ffe7305ead19b773d03f9";
 const ref123 = "a6fbdea1405ff03a424fd40a59d3da83f0041d4f";
 const ref125 = "63222517eca4e6791fbdef9304efe8ff0d26ed83";
 const ref124 = "1d4ca290eee96e4ee0a0c4acefd8422429becc4a";
-const guide124 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+// 1.24.0 and 1.25.0 shipped identical Node guides with separate installation metadata.
+const guide124 = name => name === "first-node-csv-worker"
+  ? new URL("./fixtures/" + name + "-1.24.0.txt", import.meta.url)
+  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const guide123 = name => name === "first-node-csv-worker"
   ? new URL("./fixtures/" + name + "-1.23.0.txt", import.meta.url)
   : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
@@ -259,6 +262,8 @@ test("verify the current worker source separately from older pinned installs", t
   cpSync(guide121("first-node-csv-worker"), file);
   assert.notEqual(run().status, 0);
   cpSync(guide122("first-node-csv-worker"), file);
+  assert.notEqual(run().status, 0);
+  cpSync(guide124("first-node-csv-worker"), file);
   assert.notEqual(run().status, 0);
   cpSync(guide123("first-node-csv-worker"), file);
   assert.notEqual(run().status, 0);

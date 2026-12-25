@@ -19,7 +19,7 @@ const [mode, project, ...targets] = args;
 const githubRef = "1c8d8c0fa3f0806a2dc78775eea4d6eb149e726a";
 const implementation = "first-node-csv-worker";
 // Raw source copies have no GitHub CLI metadata or release commit.
-const workerSource = "339ea15db9c2ee7f8cf3eb2bbde46ce80bf251a192ecd7fe71e5c5b4d6118b03";
+const workerSource = "51ef14a6e395d2e068d61086a3fa1caedee165e403786b693a51181b277d2a9b";
 const django = "first-django-worker";
 const djangoSource = "b9776b1ca1ee56001f735e1cbc17594e189b82dbfdf303b63bdb3611c8623630";
 const pydantic = "first-pydantic-ai-worker";
@@ -99,12 +99,14 @@ const githubCopies = new Map([
   }],
   [implementation + "@" + guides125, {
     ref: guides125,
+    fixture: "1.24.0",
     source: "339ea15db9c2ee7f8cf3eb2bbde46ce80bf251a192ecd7fe71e5c5b4d6118b03",
     installed: "ee3dfbc64ad62c38a9b4cf1d96b6547ab3b07b85910d76c87a10a2f9814eb2a2",
     size: 32629,
   }],
   [implementation + "@skills-v1.25.0", {
     ref: "refs/tags/skills-v1.25.0",
+    fixture: "1.24.0",
     source: "339ea15db9c2ee7f8cf3eb2bbde46ce80bf251a192ecd7fe71e5c5b4d6118b03",
     installed: "d46cfc8c82e8e6d35b7f74365bd6f9a4f15dd612ae509b5d5dd522abe62067b3",
     size: 32553,
@@ -147,12 +149,14 @@ const githubCopies = new Map([
   }],
   [implementation + "@" + guides124, {
     ref: guides124,
+    fixture: "1.24.0",
     source: "339ea15db9c2ee7f8cf3eb2bbde46ce80bf251a192ecd7fe71e5c5b4d6118b03",
     installed: "500a6d7e07601a112f9900327d062eea9e2fbd37ce3fdc66e199464b93115b74",
     size: 32629,
   }],
   [implementation + "@skills-v1.24.0", {
     ref: "refs/tags/skills-v1.24.0",
+    fixture: "1.24.0",
     source: "339ea15db9c2ee7f8cf3eb2bbde46ce80bf251a192ecd7fe71e5c5b4d6118b03",
     installed: "63d409135ae83a981148cbba17894bc5d65ae0437f85a25561c3bb9f8a6f0e46",
     size: 32553,
