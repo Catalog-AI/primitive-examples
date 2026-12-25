@@ -13,7 +13,7 @@ declare module 'fastify' {
 const path = '/bundle-reports/:digest'
 type Route = { Params: { digest: string } }
 
-function jobId (request: FastifyRequest, digest: string) {
+export function jobId (request: Pick<FastifyRequest, 'reportOwner'>, digest: string) {
   return hash('sha256', JSON.stringify(['bundle-v1', request.reportOwner, digest]))
 }
 

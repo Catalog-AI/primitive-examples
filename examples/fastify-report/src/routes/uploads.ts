@@ -3,7 +3,7 @@ import { parse } from 'csv-parse/sync'
 import type { FastifyPluginAsync } from 'fastify'
 import { requireOwner, saveManifest } from './bundles.ts'
 
-function manifest (bytes: Uint8Array) {
+export function manifest (bytes: Uint8Array) {
   const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
   const [header, ...rows] = parse(text)
   if (header?.length !== 3 || header[0] !== 'file' || header[1] !== 'before' || header[2] !== 'after' ||

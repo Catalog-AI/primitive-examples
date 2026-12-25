@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { hash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import Fastify from 'fastify'
 import app from './src/app.ts'
+import { readJobStatusChecked } from './first-job/client.mjs'
+import { jobId } from './src/routes/bundles.ts'
 
 const csv = process.argv[3] === '--csv'
 if (process.argv.length > (csv ? 4 : 3)) throw new Error('Only --csv is supported')
@@ -15,7 +19,8 @@ const file = csv
       ''
     ].join('\r\n'))
   : readFileSync(new URL('./sizes.json', import.meta.url))
-const url = '/bundle-reports/' + hash('sha256', file)
+const digest = hash('sha256', file)
+const url = '/bundle-reports/' + digest
 
 async function options (payload) {
   if (!payload) return { method: 'GET', url }
@@ -47,7 +52,37 @@ async function inject (owner, payload) {
   }
 }
 
-if (process.argv[2] === 'save') {
+// Inspect never calls the upload route. Work selects only this request, even on a shared queue.
+async function resume (work) {
+  const id = jobId({ reportOwner: 'team-a' }, digest)
+  // The ID covers the upload. The worker receives the converted JSON for a CSV.
+  const input = csv ? (await import('./src/routes/uploads.ts')).manifest(file) : file
+  const saved = await readJobStatusChecked(id, input)
+  if (!saved.ok) {
+    if (saved.outcome === 'conflict') throw new Error('Conflict. Check the original input and job definition.')
+    throw new Error('Request not confirmed. Check the original app directory and queue.')
+  }
+  if (!work || saved.receipt.status === 'succeeded') return saved.receipt
+
+  const worker = fileURLToPath(new URL('./first-job/worker.mjs', import.meta.url))
+  execFileSync(process.execPath, [worker, 'work-checked', id, '--timeout-ms', '30000'], {
+    input, cwd: import.meta.dirname, env: {}, stdio: ['pipe', 'ignore', 'inherit']
+  })
+  const finished = await readJobStatusChecked(id, input)
+  if (!finished.ok || finished.receipt.status !== 'succeeded') {
+    throw new Error('Completion not confirmed. Inspect the same request again.')
+  }
+  return finished.receipt
+}
+
+if (process.argv[2] === 'inspect' || process.argv[2] === 'work') {
+  try {
+    console.log(JSON.stringify(await resume(process.argv[2] === 'work')))
+  } catch (error) {
+    console.error(error.message)
+    process.exitCode = 1
+  }
+} else if (process.argv[2] === 'save') {
   assert.equal((await inject(null, file)).statusCode, 401)
   if (csv) {
     const duplicate = Buffer.concat([file, Buffer.from('search.js,1,2\r\n')])
@@ -82,5 +117,5 @@ if (process.argv[2] === 'save') {
   assert.deepEqual(replay.json(), { status: 'succeeded' })
   console.log(response.payload)
 } else {
-  throw new Error('Run node check.mjs save or node check.mjs download')
+  throw new Error('Use save, inspect, work or download with node check.mjs')
 }
