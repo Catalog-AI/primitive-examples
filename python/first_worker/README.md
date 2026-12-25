@@ -143,6 +143,11 @@ in the full starter checkout. Two customers can both have a payment called
 displaying the answer. The test uses simulated sessions and a temporary
 queue. NiceGUI and the panel are optional and separate from the wheel.
 
+If a report needs to finish while your machine is offline,
+[compare the Python worker with a TypeScript job](../../examples/fastapi-match/README.md).
+Run the same payment through both, then check the credit needed for a
+hosted run before uploading anything.
+
 ### Keep a DuckDB report current
 
 If your app has a local [DuckDB file open for writing](https://duckdb.org/docs/2.0/connect/concurrency.html),
