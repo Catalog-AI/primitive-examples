@@ -35,7 +35,7 @@ The two checklists help with workload selection and retry analysis using public 
 
 If you already ran the [Genkit](../examples/genkit-approved-forecast/README.md#check-the-original-job), [TanStack AI](../examples/tanstack-ai-forecast/README.md#check-a-save), [OpenAI Agents SDK](../examples/openai-agents-forecast/README.md#check-the-original-job) or [TanStack Intent](../examples/first-worker-package/forecast-skill.md#check-with-get) sample, keep that directory. You can [check it without installing a plugin](../examples/first-worker-package/forecast-skill.md#check-with-get).
 
-With First Worker 1.0.8 installed, open the project that contains `forecast-worker/`. In Claude Code the plugin is named `worker-quickstart`. Ask your agent to check just the sample.
+With First Worker 1.0.9 installed, open the project that contains `forecast-worker/`. In Claude Code the plugin is named `worker-quickstart`. Ask your agent to check just the sample.
 
 > I closed the terminal after trying to save the stock forecast. Check route-demo-1 in this project using the local read command. Tell me whether it's pending or finished. Don't install anything, save it again or run the calculation.
 
@@ -82,11 +82,15 @@ Want to start with a synthetic invoice? After checking the extension is v1.7.0, 
 
 ## Try a worker in VS Code or replay your timings
 
-First Worker 1.0.8 includes [one guide](../examples/first-worker-plugin/skills/add-background-job/SKILL.md) for [Codex](#try-a-first-worker-in-codex), [Copilot CLI](#try-a-first-worker-in-copilot-cli) and [Claude Code](#try-one-job-after-a-restart). With the plugin installed, try one of these requests.
+First Worker 1.0.9 includes [one guide](../examples/first-worker-plugin/skills/add-background-job/SKILL.md) for [Codex](#try-a-first-worker-in-codex), [Copilot CLI](#try-a-first-worker-in-copilot-cli) and [Claude Code](#try-one-job-after-a-restart). With the plugin installed, try one of these requests.
+
+> Can I start a TypeScript worker before the first request arrives? Show me one invoice. Leave my project alone and ask before installing or running anything.
+
+[Start the worker first](first-worker.md#start-a-worker-before-the-first-request) with `gh first-worker demo --wait` on v1.7.0. Look for `workerReadyBeforeRequest` set to `true` and one completed invoice worth 250 cents. To keep the files, ask for [the two-terminal version](../examples/first-worker-plugin/skills/add-background-job/SKILL.md#start-the-worker-before-the-first-job). It uses a fresh queue so the worker can't pick up someone else's report.
 
 > Can a job finish if the app misses the reply? With my permission, use GitHub CLI to try one invoice in a temporary folder. Leave my app alone and show me the queue counts.
 
-With [gh-first-worker v1.4.0](first-worker.md#recover-a-lost-reply-with-github-cli), `gh first-worker demo` shows the request pending after the caller exits, then one completed job worth 250 cents. It removes the temporary queue. To keep an editable worker, try this instead.
+With [gh-first-worker v1.4.0 through v1.7.0](first-worker.md#recover-a-lost-reply-with-github-cli), `gh first-worker demo` shows the request pending after the caller exits, then one completed job worth 250 cents. It removes the temporary queue. To keep an editable worker, try this instead.
 
 > I want to run my first background job in VS Code. Use GitHub CLI in a new private folder and show me how to confirm the same invoice after closing the editor. Ask before installing anything or saving a job.
 
@@ -94,11 +98,11 @@ After reopening the generated folder, use the [confirmation task](../examples/ow
 
 > Two reports arrive five seconds apart. Each needs 30 seconds. Can one worker return both results within 45 seconds of their requests? Use the First Worker timing replay. Leave my project unchanged.
 
-A single worker makes the second user wait 55 seconds. [Replay the pair](https://github.com/primitivesystemsdev/gh-first-worker/blob/04ccee6a3f049e6083cc9d40ee8fc11723d4f501/README.md#will-one-worker-be-enough) before choosing how many slots to test.
+A single worker makes the second user wait 55 seconds. [Replay the pair](https://github.com/primitivesystemsdev/gh-first-worker/blob/c5898314fbe5a21f2b78366edaea517e7485e34d/README.md#will-one-worker-be-enough) before choosing how many slots to test.
 
 ## Try a first worker in Codex
 
-To see whether a report can finish after the web process exits, [read the short guide](../examples/first-worker-plugin/skills/add-background-job/SKILL.md). The First Worker plugin adds that one skill, with no servers, hooks or credentials. Installing it leaves your app alone. For the terminal example, npm downloads first-worker 0.26.0. You can also use the [GitHub CLI extension](https://github.com/primitivesystemsdev/gh-first-worker/tree/04ccee6a3f049e6083cc9d40ee8fc11723d4f501) without npm on macOS or Linux.
+To see whether a report can finish after the web process exits, [read the short guide](../examples/first-worker-plugin/skills/add-background-job/SKILL.md). The First Worker plugin adds that one skill, with no servers, hooks or credentials. Installing it leaves your app alone. For the terminal example, npm downloads first-worker 0.28.0. You can also use the [GitHub CLI extension](https://github.com/primitivesystemsdev/gh-first-worker/tree/c5898314fbe5a21f2b78366edaea517e7485e34d) without npm on macOS or Linux.
 
 If your route already calls a slow TypeScript function, [run it once with a synthetic request](../examples/first-worker-plugin/skills/add-background-job/SKILL.md#use-a-function-from-the-app). Check that a new process gets the same answer as the preview before you [connect the generated handler](../examples/first-worker-plugin/skills/add-background-job/SKILL.md#connect-the-app). [Try the same pattern in Hono and React](../examples/hono-forecast/README.md).
 
@@ -111,14 +115,14 @@ codex plugin marketplace add "$PWD"
 codex plugin list --marketplace primitive-tools --available --json
 ```
 
-Look for `first-worker@primitive-tools` version `1.0.8`. The separate `primitive-systems` plugin connects to the public docs. To install just First Worker, run
+Look for `first-worker@primitive-tools` version `1.0.9`. The separate `primitive-systems` plugin connects to the public docs. To install just First Worker, run
 
 ```sh
 codex plugin add first-worker@primitive-tools
 codex plugin list --marketplace primitive-tools --json
 ```
 
-To upgrade from an earlier version, review the new files and rerun the add command above. Existing workers stay unchanged. Check that the installed entry is enabled and shows 1.0.8. In a new Codex session, select `first-worker:add-background-job` and try this request.
+To upgrade from an earlier version, review the new files and rerun the add command above. Existing workers stay unchanged. Check that the installed entry is enabled and shows 1.0.9. In a new Codex session, select `first-worker:add-background-job` and try this request.
 
 > Can a report finish after I close the terminal? Use the editable invoice sample in a new private directory and keep it so I can inspect the result. Keep my app unchanged. Show me the pending count, the total in cents and the final count.
 
@@ -160,7 +164,7 @@ Open a new session in that project. Once OpenCode has loaded its skills, type `@
 
 Keep the agent’s [skill permissions](https://opencode.ai/docs/skills/#permissions) in place. Review downloads, writes and code execution before approving them.
 
-The invoice needs Node 24.24+ on 24.x or 26.15.1+ on 26.x. For the terminal example, the pinned guide uses npm 11 and first-worker 0.26.0. Confirm the original input in a fresh process, then finish just that pending job. Expect `{"count":3,"total":250}` in cents.
+The invoice needs Node 24.24+ on 24.x or 26.15.1+ on 26.x. For the terminal example, the pinned guide uses npm 11 and first-worker 0.28.0. Confirm the original input in a fresh process, then finish just that pending job. Expect `{"count":3,"total":250}` in cents.
 
 For a VS Code project, ask for the five manual invoice tasks instead. If you're still deciding how many workers to run, ask to [replay six report timings](how-many-background-workers.md#run-the-demo) with GitHub CLI and skip the invoice. The replay creates no queue.
 
@@ -213,7 +217,7 @@ copilot plugin install first-worker@primitive-tools
 copilot plugin list
 ```
 
-Already installed First Worker? After refreshing the marketplace and reviewing the change, use `copilot plugin update first-worker@primitive-tools` instead of installing again. Check `copilot plugin list` for 1.0.8. Your existing app and worker keep their files.
+Already installed First Worker? After refreshing the marketplace and reviewing the change, use `copilot plugin update first-worker@primitive-tools` instead of installing again. Check `copilot plugin list` for 1.0.9. Your existing app and worker keep their files.
 
 In a new session, open `/skills` and look for `add-background-job` from `first-worker`. Check the source if another skill has the same name. Copilot can use the skill when you ask about your first background job. Review the proposed steps before allowing downloads, writes or execution. The optional local restart test saves one request, then returns 250 cents in a fresh process.
 
@@ -770,7 +774,7 @@ The catalog can also show up in other projects. The install below enables the sk
 
 ### Try one job after a restart
 
-Look for `worker-quickstart@primitive-tools` version `1.0.8` from `./examples/first-worker-plugin`. To enable it just for you in this project, run
+Look for `worker-quickstart@primitive-tools` version `1.0.9` from `./examples/first-worker-plugin`. To enable it just for you in this project, run
 
 ```sh
 claude plugin install --scope local worker-quickstart@primitive-tools
@@ -783,7 +787,7 @@ Expect one skill, `add-background-job`, and no hooks or servers. Installing the 
 /worker-quickstart:add-background-job Can a report finish after my app exits? Ask before downloads, writes or execution. In a new private folder, save one synthetic invoice locally. Exit the caller, confirm the same request from a fresh process, then finish just that ID if pending. Don't deploy anything.
 ```
 
-The local Node trial uses first-worker 0.26.0. Expect `{"count":3,"total":250}` in cents. To remove the plugin, run `claude plugin uninstall --scope local worker-quickstart@primitive-tools`. Your files and saved requests stay on disk. If this was your only plugin from the catalog and you added it locally for this trial, remove that entry with `claude plugin marketplace remove --scope local primitive-tools`.
+The local Node trial uses first-worker 0.28.0. Expect `{"count":3,"total":250}` in cents. To remove the plugin, run `claude plugin uninstall --scope local worker-quickstart@primitive-tools`. Your files and saved requests stay on disk. If this was your only plugin from the catalog and you added it locally for this trial, remove that entry with `claude plugin marketplace remove --scope local primitive-tools`.
 
 <a id="use-the-four-worker-guides"></a>
 
