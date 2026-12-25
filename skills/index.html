@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-xS3KG/cS6Idt5TjlHLrRV9WdlCnQBDlT1SlG3MxRxwY='; script-src 'sha256-U97OSnR4UNHx25zIbHs8KE6c5dzBM9tH2Nc8xv+5Czk='">
+  <title>Install a background worker skill for your coding agent | Primitive Systems</title>
+  <meta name="description" content="Preview and install one project skill for a Node.js, FastAPI or Django worker. Get the GitHub CLI commands and the file path for your coding agent.">
+  <style>* { box-sizing: border-box }
+[hidden] { display: none !important }
+:root {
+  color-scheme: light;
+  --ink: #172b3d;
+  --quiet: #486077;
+  --paper: #f3f8fb;
+  --teal: #006e66;
+  --line: #c2d2dc;
+  font: 100%/1.5 "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: var(--paper);
+}
+body { margin: auto; max-width: 71rem; padding: 0 clamp(1rem, 4vw, 3rem); overflow-wrap: anywhere }
+header, .source, nav, footer { display: flex; flex-wrap: wrap; align-items: center; gap: 1.3rem }
+header, footer { justify-content: space-between; padding-block: 1.5rem }
+a { color: var(--teal); text-underline-offset: .18em; text-decoration-thickness: 1px }
+a:hover { text-decoration-thickness: 2px }
+.source { gap: .55rem; font-weight: 700; font-size: 1.13rem; color: var(--ink); text-decoration: none; letter-spacing: -.035em }
+h1, h2, p, ol, blockquote { margin: 0 }
+h1 { font-size: clamp(2.5rem, 5.25vw, 4.1rem); line-height: 1.05; letter-spacing: -.052em; margin-top: clamp(1rem, 2.5vw, 2rem); text-wrap: balance }
+h2 { line-height: 1.24; font-size: 1.3rem; letter-spacing: -.025em }
+.intro { color: #385169; max-width: 64ch; font-size: clamp(1.04rem, 1.8vw, 1.25rem); margin-block: .9rem 1.7rem }
+.pick { display: flex; gap: 1.7rem; align-items: end; margin-bottom: 1.4rem; flex-wrap: wrap }
+fieldset { padding: 0; margin: 0; min-width: 0; border: 0 }
+legend, .client label { font-weight: 650; margin-bottom: .45rem; padding: 0; display: block }
+#framework { display: flex; flex-wrap: wrap; gap: .44rem }
+#framework label, select { display: flex; align-items: center; gap: .45em; padding: .65rem .9rem; border: 1px solid #7891a3; border-radius: .4rem; background: #fff; cursor: pointer; font: inherit; color: inherit; min-height: 3rem }
+#framework label:has(:checked) { border-color: var(--teal); background: #ddf4ee; box-shadow: inset 0 0 0 1px var(--teal) }
+input { margin: 0; width: 1.07rem; height: 1.07rem; accent-color: var(--teal) }
+.client { min-width: 0; max-width: 100% }
+select { min-width: min(100%,16rem); width: 100%; padding-right: 2rem }
+:focus-visible { outline: 3px solid #114ca0; outline-offset: 3px }
+.sheet { border-top: .3rem solid var(--ink); background: white; display: grid; grid-template-columns: 17.5rem minmax(0,1fr); align-items: start }
+.summary, .steps { min-width: 0; padding: 1.7rem }
+.summary { background: #e3f0f4; align-self: stretch }
+.summary h2 { font: 700 1.13rem/1.35 ui-monospace, Menlo, Consolas, monospace; color: #075853; letter-spacing: -.05em }
+.summary p, .steps li p, aside p { margin-top: .65rem; max-width: 65ch }
+.summary a { display: inline-block; margin-top: 1rem; font-weight: 650 }
+.system, .path { color: var(--quiet); font-size: .95rem }
+ol { padding: 0; counter-reset: task; list-style: none }
+li { margin-top: .65rem }
+ol > li { position: relative; counter-increment: task; margin-top: 1.5rem; padding-left: 2.3rem }
+ol > li::before { content: "0" counter(task); position: absolute; left: 0; top: .12rem; color: var(--teal); font-weight: 700 }
+code { font: .93em/1.55 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; white-space: pre-wrap }
+.terminal { background: var(--ink); color: white; margin-top: .85rem; padding: .95rem 1.1rem; display: flex; align-items: center; gap: 1rem; border-radius: .4rem }
+.terminal code { display: block; min-width: 0; flex: 1; user-select: all; -webkit-user-select: all }
+button { cursor: pointer; background: transparent; color: #9df8df; font-family: inherit; font-weight: 650; font-size: .95rem; border-radius: .3rem; border: 1px solid #7faca9; padding: .5rem .9rem; min-height: 2.75rem; min-width: 5.35rem; max-width: 7rem }
+button:hover { background: #254554 }
+button:focus-visible { outline-color: white }
+#status { margin-left: 2.3rem; color: var(--teal); font-weight: 650 }
+#status:not(:empty) { margin-top: .8rem }
+.question, aside, #alternatives { margin-top: 2.45rem; max-width: 45rem }
+blockquote { font-size: clamp(1.18rem, 2.6vw, 1.52rem); line-height: 1.4; letter-spacing: -.015em; margin: .65rem 0 1rem; text-wrap: pretty }
+footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
+@media (max-width: 53rem) {
+  .sheet { display: block }
+  .pick { gap: 1rem }
+  .summary, .steps { padding: 1.25rem }
+  .summary h2 { font-size: 1.1rem }
+}
+@media (max-width: 38rem) {
+  header, nav, footer { gap: .8rem }
+  .client, fieldset { width: 100% }
+  #framework label { padding-inline: .55rem; font-size: .96rem; flex: auto; justify-content: center }
+  .summary, .steps { padding: 1rem }
+  ol > li { padding-left: 0 }
+  ol > li h2 { padding-left: 2rem }
+  .terminal { align-items: stretch; flex-direction: column; padding: .85rem }
+  button { max-width: none }
+  #status { margin-left: 0 }
+}
+</style>
+</head>
+<body>
+  <header>
+    <a class="source" href="https://github.com/primitivesystemsdev/examples">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+        <path fill="currentColor" d="M2 4h26v6H2zm0 9h17v6H2zm0 9h8v6H2z"/>
+        <path fill="#00746a" d="M22 13h8v6h-8zM13 22h8v6h-8z"/>
+      </svg>Primitive Systems
+    </a>
+    <nav aria-label="More examples">
+      <a href="https://primitivesystemsdev.github.io/examples/fastapi/">Restart FastAPI</a>
+      <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/plugins.md">Agent setup</a>
+    </nav>
+  </header>
+  <main>
+    <h1>Add a worker skill to your project</h1>
+    <p class="intro">Pick a stack and a coding agent. Add one Markdown guide that shows how to save a job, close the terminal and pick it up after a restart.</p>
+    <div id="setup" hidden>
+      <div class="pick">
+        <fieldset>
+          <legend>What are you building with?</legend>
+          <div id="framework"></div>
+        </fieldset>
+        <div class="client">
+          <label for="agent">Coding agent</label>
+          <select id="agent"></select>
+        </div>
+      </div>
+      <div class="sheet">
+        <section class="summary" aria-live="polite" aria-atomic="true">
+          <h2 id="name"></h2>
+          <p id="summary"></p>
+          <a id="source">Read the guide on GitHub</a>
+        </section>
+        <div class="steps">
+          <p class="system">Start in the root of a project you trust. Use a signed-in <a href="https://cli.github.com/manual/gh_skill">GitHub CLI</a> 2.94.0.</p>
+          <ol>
+            <li>
+              <h2>Preview the guide</h2>
+              <p>Review the examples and the files they create. For long commands, use the source on GitHub. The preview may wrap lines.</p>
+              <div class="terminal"><code id="preview"></code><button type="button" data-copy="preview" aria-label="Copy preview command">Copy</button></div>
+            </li>
+            <li>
+              <h2>Install for this project</h2>
+              <p>Check the path below first. If you already have a copy, stop and compare it with the guide on GitHub.</p>
+              <div class="terminal"><code id="install"></code><button type="button" data-copy="install" aria-label="Copy installation command">Copy</button></div>
+              <p class="path">Project file <code id="file"></code></p>
+              <p class="path" id="shared">Other agents that read <code>.agents/skills</code> can use this file too.</p>
+            </li>
+            <li>
+              <h2>Check the installation</h2>
+              <p>Look for the selected guide in the list. Start a fresh agent session in this project and check which copy it loaded.</p>
+              <div class="terminal"><code id="list"></code><button type="button" data-copy="list" aria-label="Copy list command">Copy</button></div>
+            </li>
+          </ol>
+          <p id="status" role="status"></p>
+        </div>
+      </div>
+      <section class="question">
+        <h2>Try asking <span id="ask"></span></h2>
+        <blockquote id="prompt"></blockquote>
+        <a id="example"></a>
+      </section>
+    </div>
+    <section id="alternatives">
+      <h2>Read a guide without installing anything</h2>
+      <ul>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/skills/first-node-csv-worker/SKILL.md">Finish a Node.js report in another terminal</a></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/skills/first-fastapi-worker/SKILL.md">Pick up a saved FastAPI request</a></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/skills/first-django-worker/SKILL.md">Run a Django task after commit</a></li>
+      </ul>
+    </section>
+    <aside>
+      <h2>What changes?</h2>
+      <p>This page shows the commands. You choose whether to run them. Installation downloads the guide from GitHub. It starts no worker and creates no cloud account. Your agent decides when to use the guide. Review any proposed code or downloads before running them.</p>
+      <p>If your project already has a queue, see whether it fits the job first. The local examples assume one machine with a persistent disk.</p>
+    </aside>
+  </main>
+  <footer>
+    <a href="https://github.com/primitivesystemsdev/examples/tree/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/skills">Pinned source at <code>0519b5bf</code></a>
+    <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/offline-skills.md">Use a ZIP offline</a>
+  </footer>
+  <script type="module">"use strict";
+// Pinned commit from docs/plugins.md. Commands target GitHub CLI 2.94.0.
+const revision = "0519b5bfbf3d85bc0c60209a27fa8f81e899cce5";
+
+const guides = Object.freeze([
+  Object.freeze({ id: "first-node-csv-worker", label: "Node.js" }),
+  Object.freeze({ id: "first-fastapi-worker", label: "FastAPI" }),
+  Object.freeze({ id: "first-django-worker", label: "Django" }),
+]);
+
+const clients = Object.freeze([
+  Object.freeze({ id: "codex", label: "Codex" }),
+  Object.freeze({ id: "claude-code", label: "Claude Code" }),
+  Object.freeze({ id: "github-copilot", label: "GitHub Copilot" }),
+  Object.freeze({ id: "cursor", label: "Cursor" }),
+  Object.freeze({ id: "opencode", label: "OpenCode" }),
+  Object.freeze({ id: "amp", label: "Amp" }),
+  Object.freeze({ id: "kiro-cli", label: "Kiro CLI" }),
+]);
+
+const repository = "primitivesystemsdev/examples";
+const folders = new Map([
+  ["codex", ".agents"],
+  ["claude-code", ".claude"],
+  ["github-copilot", ".agents"],
+  ["cursor", ".agents"],
+  ["opencode", ".agents"],
+  ["amp", ".agents"],
+  ["kiro-cli", ".kiro"],
+]);
+
+function choose(guideId, clientId) {
+  if (!guides.some(({ id }) => id === guideId)) throw new TypeError("Unknown guide ID");
+  if (!folders.has(clientId)) throw new TypeError("Unknown client ID");
+  const skill = `skills/${guideId}`;
+  return {
+    preview: `gh skill preview ${repository} ${skill}@${revision}`,
+    install: `gh skill install ${repository} ${skill} --pin ${revision} --scope project --agent ${clientId}`,
+    list: `gh skill list --scope project --agent ${clientId}`,
+    file: `${folders.get(clientId)}/${skill}/SKILL.md`,
+    source: `https://github.com/${repository}/blob/${revision}/${skill}/SKILL.md`,
+  };
+}
+
+
+const byId = id => document.getElementById(id);
+const examples = {
+  "first-node-csv-worker": {
+    summary: "Run a TypeScript calculation in a separate process. Find a saved request after a timeout and compare the input before another attempt.",
+    question: "I closed my terminal after saving an invoice. How can I tell whether the job finished without submitting it again?",
+    text: "Try a forecast across two terminals",
+    link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/docs/worker-after-restart.md",
+  },
+  "first-fastapi-worker": {
+    summary: "Decide whether a FastAPI callback is enough. Save a request to SQLite when another process needs to finish it after a restart.",
+    question: "My report needs to finish after the API restarts. What gets saved before the client sees 202? Check our current setup first.",
+    text: "Compare two FastAPI apps after a restart",
+    link: "https://primitivesystemsdev.github.io/examples/fastapi/",
+  },
+  "first-django-worker": {
+    summary: "Check whether enqueue() still does the work inside the view. Use the existing task backend where possible and test what happens after a commit.",
+    question: "My Django view calls enqueue() but still waits. Can you check the backend and when the work starts before we change the app?",
+    text: "Follow a Django task through a commit",
+    link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/skills/first-django-worker/SKILL.md#if-the-view-still-waits",
+  },
+};
+
+const agent = byId("agent");
+for (const client of clients) agent.add(new Option(client.label, client.id));
+
+let lastCopy = 0;
+function resetCopy() {
+  for (const button of document.querySelectorAll("[data-copy]")) button.textContent = "Copy";
+  byId("status").textContent = "";
+  return ++lastCopy;
+}
+function render(event) {
+  const guide = document.querySelector('input[name="guide"]:checked').value;
+  const selected = choose(guide, agent.value);
+  const example = examples[guide];
+  resetCopy();
+  byId("source").href = selected.source;
+  // Keep the URL shareable without storing the choice or adding a history entry per click.
+  const fragment = "#" + guide + "/" + agent.value;
+  if (event?.type === "change" && location.protocol === "https:" && location.hash !== fragment) {
+    try { history.replaceState(null, "", fragment); } catch { /* a sandbox may block changes */ }
+  }
+  byId("shared").hidden = !selected.file.startsWith(".agents/");
+  byId("name").textContent = guide;
+  byId("summary").textContent = example.summary;
+  for (const id of ["preview", "install", "list", "file"]) byId(id).textContent = selected[id];
+  byId("prompt").textContent = "“" + example.question + "”";
+  byId("ask").textContent = agent.selectedOptions[0].text;
+  byId("example").href = example.link;
+  byId("example").textContent = example.text;
+}
+
+function fromLink() {
+  const [guide, client] = location.hash.slice(1).split("/");
+  const known = guides.some(g => g.id === guide);
+  agent.value = known && clients.some(c => c.id === client) ? client : clients[0].id;
+  for (const input of document.querySelectorAll('input[name="guide"]')) {
+    input.checked = input.value === (known ? guide : guides[0].id);
+  }
+  render();
+}
+for (const { id, label } of guides) {
+  const choice = document.createElement("label");
+  const input = document.createElement("input");
+  input.type = "radio";
+  input.name = "guide";
+  input.value = id;
+  input.addEventListener("change", render);
+  choice.append(input, label);
+  byId("framework").append(choice);
+}
+agent.addEventListener("change", render);
+for (const button of document.querySelectorAll("[data-copy]")) {
+  const id = button.dataset.copy;
+  button.addEventListener("click", async () => {
+    const code = byId(id);
+    const request = resetCopy();
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      if (request !== lastCopy) return;
+      button.textContent = "Copied";
+      byId("status").textContent = "Copied the " + id + " command.";
+    } catch {
+      if (request !== lastCopy) return;
+      button.textContent = "Copy manually";
+      const selection = window.getSelection();
+      selection?.selectAllChildren(code);
+      byId("status").textContent = "Clipboard access is unavailable. Copy the " + id + " command manually.";
+    }
+  });
+}
+window.addEventListener("hashchange", fromLink);
+fromLink();
+byId("setup").hidden = false;
+byId("alternatives").hidden = true;
+</script>
+</body>
+</html>
