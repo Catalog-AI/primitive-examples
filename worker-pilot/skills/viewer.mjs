@@ -4,9 +4,9 @@ const byId = id => document.getElementById(id);
 // Published ZIPs and their digests. Update them together, separately from revision.
 const examplesZip = {
   repo: "primitivesystemsdev/examples",
-  commit: "fb45144eec3a28daaca860682dd626c4e725a45d",
-  tag: "skills-v1.26.0",
-  version: "1.26.0",
+  commit: "ae46968be765a4577c1ed9eb2e9374cc815ded3f",
+  tag: "skills-v1.27.0",
+  version: "1.27.0",
 };
 const nextZip = {
   repo: "primitivesystemsdev/nextjs-background-jobs",
@@ -16,7 +16,7 @@ const nextZip = {
 };
 const zips = new Map([
   ["first-node-csv-worker", { ...examplesZip, sha: "f0bced0542f291f0625712224c7aaa01bb03dffa0029b85302343002b852b9e7" }],
-  ["first-fastapi-worker", { ...examplesZip, sha: "7826ddb33e58b8b2199b1f2313882ff86381834afb93517b1acd9e72f5f2b5d8" }],
+  ["first-fastapi-worker", { ...examplesZip, sha: "ed75cac66829872b7878ae91e62d5cddfd227402cbaa2d8dbf3b0c82c94d2ce2" }],
   ["first-django-worker", { ...examplesZip, sha: "adbb6ed9093a3cec5f9608a2e8c6319ad8872909e1262af36ac6392f0b74c603" }],
   ["first-pydantic-ai-worker", { ...examplesZip, sha: "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c" }],
   ["first-nextjs-export", { ...nextZip, sha: "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae" }],
@@ -90,6 +90,7 @@ function render(event) {
   byId("shared").hidden = !selected.file.startsWith(".agents/");
   byId("name").textContent = guide;
   byId("summary").textContent = example.summary;
+  byId("fastapi-demo").hidden = guide !== "first-fastapi-worker";
   for (const id of ["preview", "install", "list", "file"]) byId(id).textContent = selected[id];
   const published = zips.get(guide);
   const zip = published?.commit === commit && published.repo === owner + "/" + name ? published : undefined;

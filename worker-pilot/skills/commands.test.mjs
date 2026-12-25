@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import { choose, clients, guides, revision } from "./commands.mjs";
 
-const pin = "fb45144eec3a28daaca860682dd626c4e725a45d";
+const pin = "ae46968be765a4577c1ed9eb2e9374cc815ded3f";
 const nextPin = "0b067c9b052f55c4236d2bec45bda9f758e9cc48";
 const examplesRepo = "primitivesystemsdev/examples";
 const nextRepo = "primitivesystemsdev/nextjs-background-jobs";
@@ -177,6 +177,42 @@ test("links the Next.js next step at the pinned commit", () => {
     `https://github.com/${nextRepo}/blob/${nextPin}/README.md#offline-csv-check`);
 });
 
+test("shows the optional GitHub CLI demo only for FastAPI", () => {
+  const [, summary] = page.match(/<section class="summary"[^>]*>([\s\S]*?)<\/section>/);
+  const [, passage] = summary.match(/<p id="fastapi-demo" class="path" hidden>([\s\S]*?)<\/p>/);
+  assert.deepEqual([...passage.matchAll(/href="([^"]*)"/g)].map(match => match[1]), [
+    "https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/3760a1cc0f25b96f3b459fc880df4a7f11cd785f/README.md#install",
+  ]);
+  assert(passage.includes("<code>gh fastapi-worker demo</code>"));
+  assert(passage.includes("50 and 75 cents to a payment of 125 cents. Expect <code>minimumInvoices</code> of 2"));
+  assert.match(passage, /fresh temporary SQLite file and no HTTP/);
+  assert.doesNotMatch(passage, /<button|<input|data-copy/);
+
+  const fastapi = "first-fastapi-worker";
+  const assertDemo = ({ get }, guide) => {
+    assert.equal(get("name").textContent, guide);
+    assert.equal(get("fastapi-demo").hidden, guide !== fastapi, guide);
+    if (guide === fastapi) {
+      assert.equal(get("example").href, "https://primitivesystemsdev.github.io/examples/fastapi/");
+    }
+  };
+  assertDemo(openPage(""), guideRows[0][0]);
+  for (const [guide] of guideRows) assertDemo(openPage(`#${guide}/codex`), guide);
+
+  const opened = openPage(`#${fastapi}/codex`);
+  for (const [other] of guideRows.filter(([guide]) => guide !== fastapi)) {
+    for (const change of [
+      guide => opened.pickGuide(guide),
+      guide => opened.pickLink(`#${guide}/codex`),
+    ]) {
+      change(other);
+      assertDemo(opened, other);
+      change(fastapi);
+      assertDemo(opened, fastapi);
+    }
+  }
+});
+
 test("gives Pydantic AI the same commands and paths as Django for every agent", () => {
   const [added, django] = ["first-pydantic-ai-worker", "first-django-worker"];
   for (const [client] of clientRows) {
@@ -210,11 +246,11 @@ test("names every stack in the description and Pydantic AI in the source footer"
 });
 
 test("updates the ZIP, checksum and project path when switching guides and editors", () => {
-  const base = "https://github.com/primitivesystemsdev/examples/releases/download/skills-v1.26.0/";
+  const base = "https://github.com/primitivesystemsdev/examples/releases/download/skills-v1.27.0/";
   const digests = {
     "first-nextjs-export": "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae",
     "first-node-csv-worker": "f0bced0542f291f0625712224c7aaa01bb03dffa0029b85302343002b852b9e7",
-    "first-fastapi-worker": "7826ddb33e58b8b2199b1f2313882ff86381834afb93517b1acd9e72f5f2b5d8",
+    "first-fastapi-worker": "ed75cac66829872b7878ae91e62d5cddfd227402cbaa2d8dbf3b0c82c94d2ce2",
     "first-django-worker": "adbb6ed9093a3cec5f9608a2e8c6319ad8872909e1262af36ac6392f0b74c603",
     "first-pydantic-ai-worker": "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c",
   };
@@ -222,7 +258,7 @@ test("updates the ZIP, checksum and project path when switching guides and edito
   const assertZip = (guide, folder) => {
     const digest = digests[guide];
     const next = guide === "first-nextjs-export";
-    const file = next ? "first-nextjs-export-0b067c9b.zip" : guide + "-1.26.0.zip";
+    const file = next ? "first-nextjs-export-0b067c9b.zip" : guide + "-1.27.0.zip";
     const prefix = next ? `https://github.com/${nextRepo}/releases/download/first-nextjs-export-0b067c9b/` : base;
     assert.equal(get("zip").hidden, false);
     assert.equal(get("zip-url").href, prefix + file);
@@ -280,7 +316,7 @@ test("checks ZIP bytes against the active guide, not the name or type", async ()
   assert.match(status.textContent, matched);
   assert.equal(get("zip-check").textContent, command);
   assert.doesNotMatch(status.textContent, /renamed/);
-  await pickZip(new File([otherBytes], "first-node-csv-worker-1.26.0.zip", { type: "application/zip" }));
+  await pickZip(new File([otherBytes], "first-node-csv-worker-1.27.0.zip", { type: "application/zip" }));
   assert.match(status.textContent, mismatched);
   assert.doesNotMatch(status.textContent, /first-node/);
   pickGuide("first-fastapi-worker");
