@@ -42,6 +42,7 @@ test("the Git package exposes the same tool and includes its shared checker", ()
     "examples/worker-crash.mjs",
     "examples/first-export/worker.mjs",
     "examples/first-export/worker.test.mjs",
+    "examples/first-export/save-csv.mjs",
     "examples/first-export/README.md",
     "examples/first-export/verify-job.mjs",
     "examples/first-export/check-result.mjs",

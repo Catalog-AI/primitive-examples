@@ -1,6 +1,6 @@
 {
   "name": "@primitivesystemsdev/first-worker",
-  "version": "0.26.0",
+  "version": "0.27.0",
   "description": "Create a Node.js background worker, a SQLite queue and a Fetch handler for a TypeScript or JavaScript function. Return 202 and check the result after a restart.",
   "license": "MIT",
   "keywords": ["background-jobs", "job-queue", "sqlite", "worker", "typescript", "nodejs", "background-worker", "fetch", "tanstack-intent"],
@@ -50,6 +50,7 @@
     "examples/first-export/README.md",
     "examples/first-export/worker.mjs",
     "examples/first-export/worker.test.mjs",
+    "examples/first-export/save-csv.mjs",
     "examples/first-export/verify-job.mjs",
     "examples/first-export/check-result.mjs",
     "examples/first-export/check-result-sdk.mjs",

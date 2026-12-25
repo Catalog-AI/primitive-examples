@@ -13,7 +13,7 @@ const { values } = parseArgs({ options: { tarball: { type: "string" }, sha256: {
 const root = new URL("../../", import.meta.url);
 const cli = "examples/first-worker.mjs";
 const starter = [
-  "README.md", "worker.mjs", "worker.test.mjs", "verify-job.mjs", "check-result.mjs",
+  "README.md", "worker.mjs", "worker.test.mjs", "save-csv.mjs", "verify-job.mjs", "check-result.mjs",
   "check-result-sdk.mjs", "jobs/csv-export.ts", "jobs/csv-export.json",
 ];
 const route = ["route.mjs", "route.d.mts", "route.test.mjs.template", "route.md"];
@@ -114,7 +114,19 @@ try {
   assert(!readdirSync(csv).some(name => name.startsWith("first-export.sqlite")), "Summary created a CSV queue");
   runIn(csv, "worker.mjs", "request", "november", "2026-11");
   assert.deepEqual(summary(csv, "worker.mjs"), { pending: 1, completed: 0 });
+  const save = () => runIn(csv, "save-csv.mjs", "november", "2026-11", "november.csv");
+  const delivered = join(csv, "november.csv");
+  assert.throws(save, noCounts);
+  assert(!readdirSync(csv).includes("november.csv"));
   runIn(csv, "worker.mjs", "work", "november");
+  const download = JSON.parse(save());
+  const expectedCsv = "0521686ea4ff8ff6890666933705c377ba11b5cbc4a9bc39f91a015d6b43b10e";
+  assert.deepEqual(download, {
+    id: "november", month: "2026-11", status: "saved", rows: 100000,
+    bytes: 2377880, sha256: expectedCsv, file: "november.csv",
+  });
+  assert.throws(save, noCounts);
+  assert.equal(hash("sha256", readFileSync(delivered)), expectedCsv);
   assert.deepEqual(summary(csv, "worker.mjs"), { pending: 0, completed: 1 });
   writeFileSync(join(dir, "report.mjs"), "export function sum({ a, b }) { return a + b; }");
   run(bin, "--init", "--from", "./report.mjs#sum");

@@ -14,7 +14,7 @@ node worker.mjs status november
 
 The request creates `first-export.sqlite` and reports `pending`. Use a stable ID for a particular request. Repeating the first request is safe. Changing its month while keeping the same ID fails. Stop if the request fails. Looking up that ID alone can show a previous export.
 
-Lost the reply? Repeat `node worker.mjs request november 2026-11` from the same directory and check for a successful receipt.
+Lost the reply? In the original directory, run `node worker.mjs status november`. Check the ID and month before continuing. If the request is missing, check the directory and database before submitting anything else.
 
 ### Count the exports without printing IDs
 
@@ -38,11 +38,31 @@ node worker.mjs work november
 
 The second worker finds a finished result. Both report 100,000 rows and 2,377,880 bytes. The SHA-256 for November 2026 is `0521686ea4ff8ff6890666933705c377ba11b5cbc4a9bc39f91a015d6b43b10e`.
 
-To save a copy, choose a new filename. In Bash or Zsh, the following command refuses to overwrite a regular file.
+## Save the finished CSV
+
+A shell can create an empty file before the worker reports that the job is
+still pending. On macOS or Linux, save directly from the original private
+directory on a local disk that supports hard links.
 
 ```sh
-(set -C && node worker.mjs csv november > november.csv)
+node save-csv.mjs november 2026-11 november.csv
 ```
+
+The command reads the saved row once and checks the month, byte count and
+SHA-256. It reports the stored row count. The checks cover the saved bytes.
+Review the contents separately to check the calculation.
+
+Expect `"status":"saved"` with `"file":"november.csv"` and the numbers above.
+If the job is pending, the command creates no CSV. Check the status and
+try again after it succeeds. The save command never runs a job.
+
+If the terminal closes, the file might already be there. The command
+refuses to replace even an empty file. Choose a new name to recover a fresh
+copy. For the filename rules and temporary file cleanup, run
+`node save-csv.mjs --help`.
+
+To stream a completed result to another program, use
+`node worker.mjs csv november` and check its exit status.
 
 ## Find a request after the app stops
 
