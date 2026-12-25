@@ -12,7 +12,7 @@ Save a job, close the terminal and read the result after a separate worker finis
 **Serverless host and no function yet?** Its temporary disk can lose a local queue. Try a self-contained forecast of how often a shop with 350 units runs out of stock over 10,000 simulated months. Start locally in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x with npm 11 and Bash or Zsh. [Ask before downloading or writing files](AGENTS.md).
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.20.0 --init --forecast &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.21.0 --init --forecast &&
 cat forecast-worker/forecast.ts forecast-worker/sample.json forecast-worker/package.json forecast-worker/first-job/job.json
 ```
 
@@ -24,10 +24,10 @@ Setup downloads the CLI and prints four files. Stop if it fails. Review the file
 
 **Already saved an invoice?** Return to the original folder. Skip setup and `request`, then use the checked pickup below. For HTTP, [recover the reply](docs/first-worker.md#recover-a-lost-http-reply). Setup in a new folder creates a different queue.
 
-The invoice example uses persistent local disk. Choose the stock forecast above if you want to try `--stage-job`. For a new trial, start in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. This downloads [first-worker 0.20.0](examples/first-worker-package/README.md) and creates an [editable invoice example](docs/first-worker.md#start-without-a-function). [Coding agents should ask first](AGENTS.md).
+The invoice example uses persistent local disk. Choose the stock forecast above if you want to try `--stage-job`. For a new trial, start in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. This downloads [first-worker 0.21.0](examples/first-worker-package/README.md) and creates an [editable invoice example](docs/first-worker.md#start-without-a-function). [Coding agents should ask first](AGENTS.md).
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.20.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.21.0 --init --example &&
 pwd -P
 ```
 
@@ -47,6 +47,8 @@ node ./invoice-worker/first-job/worker.mjs result-checked demo-1 < ./invoice-wor
 ```
 
 The last line should be `{"count":3,"total":250}`. If the job had already finished, it doesn't run again.
+
+For a [longer calculation](docs/first-worker.md#run-a-15-minute-calculation) on macOS or Linux, a worker created with 0.21.0 or later can limit one pickup. Put `--timeout-ms 60000` after `work-checked demo-1` for one minute, including startup. If it times out, check the save below before trying again. The answer may already be on disk.
 
 Stop on any error. The request may be missing, or its input or job definition may differ. Even an extra newline counts. Check the original folder and file. Workers generated before 0.20.0 lack these commands. Keep the old worker and queue and [check the request there](docs/first-worker.md#did-my-request-save).
 
