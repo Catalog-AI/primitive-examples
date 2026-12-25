@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import { choose, clients, guides, revision } from "./commands.mjs";
 
-const pin = "fceb35aa7c98e2a50b927c4b143e514a0c793ff1";
+const pin = "fb180ff9bdf385f9ad094418c2cef8fc50155b56";
 const nextPin = "0b067c9b052f55c4236d2bec45bda9f758e9cc48";
 const examplesRepo = "primitivesystemsdev/examples";
 const nextRepo = "primitivesystemsdev/nextjs-background-jobs";
@@ -225,7 +225,7 @@ test("shows both FastAPI outcomes and the optional commands only for FastAPI", (
   const assertDemo = ({ get }, guide) => {
     assert.equal(get("name").textContent, guide);
     assert.equal(get("fastapi-demo").hidden, guide !== fastapi, guide);
-    assert.equal(get("fastapi-question").hidden, guide !== fastapi, guide);
+    assert.equal(get("fastapi-question").hidden, ![fastapi, "first-node-csv-worker"].includes(guide), guide);
     if (guide === fastapi) {
       assert.equal(get("example").href, "https://primitivesystemsdev.github.io/examples/fastapi/");
     }
@@ -299,6 +299,70 @@ test("switches FastAPI questions, keeps the choice across agents and resets afte
       assert.deepEqual(read(), callback);
     }
   }
+});
+
+const recipe = "https://github.com/primitivesystemsdev/typescript-sdk/blob/6f0586ea77de197dab23d154daca8577f0243c3f/examples/forecast/next.md";
+
+test("offers a serverless question on the Node.js guide without changing its setup or URL", async () => {
+  const node = "first-node-csv-worker";
+  const copied = [];
+  const { get, copyButton, location, pickClient, pickGuide, pickLink } = openPage("", {
+    writeText: async text => { copied.push(text); },
+  });
+  const read = () => [...["prompt", "example", "other-question"].map(id => get(id).textContent), get("example").href];
+  const setup = () => ["name", "summary", "preview", "install", "list", "file", "zip-sha"].map(id => get(id).textContent);
+  const invoice = read();
+  const before = setup();
+  assert.match(invoice[0], /closed VS Code after saving an invoice/);
+  assert.equal(invoice[2], "Ask about a serverless app");
+  assert(get("summary").textContent.includes(`“${invoice[2]}”`));
+  assert.equal(invoice[3], `https://github.com/${examplesRepo}/blob/${pin}/examples/own-function/editor/README.md#use-github-cli`);
+
+  get("other-question").onclick();
+  const serverless = read();
+  assert.match(serverless[0], /^“I need a result after closing this tab\.[^“”]*serverless Node\.js app[^“”]*\?[^“”]*”$/);
+  assert.match(serverless[0], /must not start a second job.*plan before changing anything/);
+  assert.equal(serverless[1], "Try the App Router recipe in an SDK checkout");
+  assert.equal(serverless[2], "Ask about a VS Code invoice");
+  assert.equal(serverless[3], recipe);
+  assert.equal(get("status").textContent, "Showing the serverless question.");
+  assert.deepEqual(setup(), before);
+  assert.equal(location.hash, "");
+
+  await copyButton("prompt").onclick();
+  assert.equal(`“${copied.at(-1)}”`, serverless[0]);
+
+  pickClient("cursor");
+  assert.deepEqual(read(), serverless);
+  assert.equal(location.hash, `#${node}/cursor`);
+  get("other-question").onclick();
+  assert.deepEqual(read(), invoice);
+  assert.equal(get("status").textContent, "Showing the VS Code question.");
+
+  for (const [other] of guideRows.filter(([guide]) => guide !== node)) {
+    const fresh = openPage(`#${other}/cursor`);
+    for (const change of [pickGuide, guide => pickLink(`#${guide}/cursor`)]) {
+      get("other-question").onclick();
+      assert.deepEqual(read(), serverless);
+      change(other);
+      assert.equal(get("prompt").textContent, fresh.get("prompt").textContent);
+      assert.equal(get("example").href, fresh.get("example").href);
+      change(node);
+      assert.deepEqual(read(), invoice);
+    }
+  }
+});
+
+test("links the serverless recipe without scripts and in the README", () => {
+  const [, fallback] = page.match(/<section id="alternatives">([\s\S]*?)<\/section>/);
+  const items = fallback.split("<li>").slice(1);
+  assert.deepEqual(items.map(item => item.includes(`href="${recipe}"`)), guideRows.map((row, index) => index === 0));
+
+  const readme = readFileSync(new URL("README.md", import.meta.url), "utf8");
+  const guide = "skills/first-node-csv-worker/SKILL.md";
+  assert(readme.includes(`(${recipe})`));
+  assert(readme.includes(`(https://github.com/${examplesRepo}/blob/${pin}/${guide}#approve-a-forecast-and-check-it-later)`));
+  assert.match(readFileSync(new URL(`../../${guide}`, import.meta.url), "utf8"), /^## Approve a forecast and check it later$/m);
 });
 
 test("copies each FastAPI question without its display quotes", async () => {
@@ -406,11 +470,11 @@ test("keeps the acceptance checks with the approved job through editor and guide
 });
 
 test("updates the ZIP, checksum and project path when switching guides and editors", () => {
-  const base = "https://github.com/primitivesystemsdev/examples/releases/download/skills-v1.29.0/";
+  const base = "https://github.com/primitivesystemsdev/examples/releases/download/skills-v1.30.0/";
   const digests = {
     [approval]: "35d39a0e574239c05e914faa0e166b5779685cde42bfc29cd31807a397e54f1f",
     "first-nextjs-export": "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae",
-    "first-node-csv-worker": "f0bced0542f291f0625712224c7aaa01bb03dffa0029b85302343002b852b9e7",
+    "first-node-csv-worker": "fe99291e53c8a351ca1dd941fb14ad0795e092a44d0ac73188b21f37b45bc5b4",
     "first-fastapi-worker": "3629e7d0c814ea700d89b84469e7e3e7b80259fda58a62f91cc51d0a1df1eadf",
     "first-django-worker": "adbb6ed9093a3cec5f9608a2e8c6319ad8872909e1262af36ac6392f0b74c603",
     "first-pydantic-ai-worker": "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c",
@@ -419,7 +483,7 @@ test("updates the ZIP, checksum and project path when switching guides and edito
   const assertZip = (guide, folder) => {
     const digest = digests[guide];
     const next = guide === "first-nextjs-export";
-    const file = next ? "first-nextjs-export-0b067c9b.zip" : guide + "-1.29.0.zip";
+    const file = next ? "first-nextjs-export-0b067c9b.zip" : guide + "-1.30.0.zip";
     const prefix = next ? `https://github.com/${nextRepo}/releases/download/first-nextjs-export-0b067c9b/` : base;
     assert.equal(get("zip").hidden, false);
     assert.equal(get("zip-url").href, prefix + file);
@@ -459,7 +523,7 @@ test("hides mismatched releases independently when a source changes", () => {
 // Swap the Node.js digest for a small fixture's so matches use real SHA-256.
 const zipBytes = new TextEncoder().encode("guide zip");
 const otherBytes = zipBytes.map((byte, index) => index ? byte : byte ^ 1);
-const source = script.replace("f0bced0542f291f0625712224c7aaa01bb03dffa0029b85302343002b852b9e7", createHash("sha256").update(zipBytes).digest("hex"));
+const source = script.replace("fe99291e53c8a351ca1dd941fb14ad0795e092a44d0ac73188b21f37b45bc5b4", createHash("sha256").update(zipBytes).digest("hex"));
 const zipHash = "#first-node-csv-worker/codex";
 const matched = /^The SHA-256 matches\./;
 const mismatched = /^The SHA-256 doesn’t match\./;
@@ -477,7 +541,7 @@ test("checks ZIP bytes against the active guide, not the name or type", async ()
   assert.match(status.textContent, matched);
   assert.equal(get("zip-check").textContent, command);
   assert.doesNotMatch(status.textContent, /renamed/);
-  await pickZip(new File([otherBytes], "first-node-csv-worker-1.29.0.zip", { type: "application/zip" }));
+  await pickZip(new File([otherBytes], "first-node-csv-worker-1.30.0.zip", { type: "application/zip" }));
   assert.match(status.textContent, mismatched);
   assert.doesNotMatch(status.textContent, /first-node/);
   pickGuide("first-fastapi-worker");

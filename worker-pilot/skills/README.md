@@ -5,15 +5,18 @@
 | Start here | Question to try |
 | --- | --- |
 | [Node.js](https://primitivesystemsdev.github.io/examples/skills/#first-node-csv-worker) | Did the invoice save before I closed VS Code? |
+| [Node.js on serverless](https://primitivesystemsdev.github.io/examples/skills/#first-node-csv-worker) | How do I get a result after closing this tab? |
 | [FastAPI](https://primitivesystemsdev.github.io/examples/skills/#first-fastapi-worker) | Can a customer still download a PDF after a restart? |
 | [Django](https://primitivesystemsdev.github.io/examples/skills/#first-django-worker) | Why does a view still wait after calling `enqueue()`? |
 | [Pydantic AI](https://primitivesystemsdev.github.io/examples/skills/#first-pydantic-ai-worker) | How can a new chat read a forecast without running it twice? |
 | [AI SDK](https://primitivesystemsdev.github.io/examples/skills/#approved-job-receipt) | I said yes and closed the chat. Did the paid job start? |
 | [Next.js](https://primitivesystemsdev.github.io/examples/skills/#first-nextjs-export) | How do I check an export after losing the HTTP reply? |
 
+**Adding a first worker to a serverless Node.js app?** Choose **Node.js**, then **Ask about a serverless app** below the sample question. Try the [App Router recipe](https://github.com/primitivesystemsdev/typescript-sdk/blob/6f0586ea77de197dab23d154daca8577f0243c3f/examples/forecast/next.md) in an SDK checkout, or read [Approve a forecast and check it later](https://github.com/primitivesystemsdev/examples/blob/fb180ff9bdf385f9ad094418c2cef8fc50155b56/skills/first-node-csv-worker/SKILL.md#approve-a-forecast-and-check-it-later) in the Node.js guide. Your app needs auth and durable storage. The CSV worker is for one server with a persistent disk.
+
 **Trying FastAPI?** Choose **Ask about an invoice PDF** below the sample question to copy a request for a worker that finishes after a restart. Or try the local demo first. [Install the GitHub CLI extension](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/a719222ab94e42b4eafa2e36e28f0df45882bdf4/README.md#install) separately to try the Python worker offline with `gh fastapi-worker demo`. The caller can exit as soon as it saves the job. The worker matches invoices of 50 and 75 cents to a payment of 125 cents. With extension v1.2.0, [start the worker before the first request](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/a719222ab94e42b4eafa2e36e28f0df45882bdf4/README.md#try-it-in-two-terminals) and check the saved answer in a second terminal.
 
-**Lost the reply after approving a Vercel AI SDK job?** Choose **AI SDK** and use the sample question to have your agent check the saved approval, attempt and run ID. If the outcome is unknown, hold off on sending again. The guide includes [`references/acceptance.md`](https://github.com/primitivesystemsdev/examples/blob/fceb35aa7c98e2a50b927c4b143e514a0c793ff1/skills/approved-job-receipt/references/acceptance.md) with the checks to add to your tests. Copy the whole `approved-job-receipt` folder and keep `references` beside `SKILL.md`. The runnable demo is a separate download linked from that file.
+**Lost the reply after approving a Vercel AI SDK job?** Choose **AI SDK** and use the sample question to have your agent check the saved approval, attempt and run ID. If the outcome is unknown, hold off on sending again. The guide includes [`references/acceptance.md`](https://github.com/primitivesystemsdev/examples/blob/fb180ff9bdf385f9ad094418c2cef8fc50155b56/skills/approved-job-receipt/references/acceptance.md) with the checks to add to your tests. Copy the whole `approved-job-receipt` folder and keep `references` beside `SKILL.md`. The runnable demo is a separate download linked from that file.
 
 Choose Codex, Claude Code, GitHub Copilot, Cursor, OpenCode, Amp, Kiro CLI, Junie, Devin Local (Windsurf), Cline or Gemini CLI. The URL changes with your selection, so you can [share a setup with a teammate](https://primitivesystemsdev.github.io/examples/skills/#first-fastapi-worker/claude-code). The URL includes the guide and agent names. No project path or code goes into it.
 
@@ -25,10 +28,10 @@ Use a trusted project and a signed-in [GitHub CLI](https://cli.github.com/manual
 
 | Guides | Repository | Commit |
 | --- | --- | --- |
-| Node.js, FastAPI, Django, Pydantic AI, AI SDK | `primitivesystemsdev/examples` | `fceb35aa7c98e2a50b927c4b143e514a0c793ff1` |
+| Node.js, FastAPI, Django, Pydantic AI, AI SDK | `primitivesystemsdev/examples` | `fb180ff9bdf385f9ad094418c2cef8fc50155b56` |
 | Next.js | `primitivesystemsdev/nextjs-background-jobs` | `0b067c9b052f55c4236d2bec45bda9f758e9cc48` |
 
-The five examples guides come from [skills 1.29.0](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.29.0). The [Next.js guide](https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/skills/first-nextjs-export/SKILL.md) lives in the starter alongside its [offline CSV check](https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/README.md#offline-csv-check), which runs `node first-export.mjs` with two workers and checks a 4,107-byte CSV.
+The five examples guides come from [skills 1.30.0](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.30.0). The [Next.js guide](https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/skills/first-nextjs-export/SKILL.md) lives in the starter alongside its [offline CSV check](https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/README.md#offline-csv-check), which runs `node first-export.mjs` with two workers and checks a 4,107-byte CSV.
 
 If the preview wraps a command, read the pinned source. If the project already contains that skill, compare the files before replacing anything.
 
