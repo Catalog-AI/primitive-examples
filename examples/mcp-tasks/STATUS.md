@@ -119,6 +119,32 @@ node_bin=$(node -p 'process.execPath') &&
 For a client that accepts a command and arguments, use the first path as the
 command and the second as its only argument. Call `check_job` with `{}`.
 
+### Mastra Code
+
+With the two paths above, print a project entry. This only prints JSON.
+
+```sh
+"$node_bin" - "$server" <<'NODE'
+const server = process.argv[2];
+const forecast = { command: process.execPath, args: [server] };
+console.log(JSON.stringify({ mcpServers: { forecast } }, null, 2));
+NODE
+```
+
+Review the paths. In a trusted project, add just the `forecast` entry under
+`mcpServers` in [`.mastracode/mcp.json`](https://code.mastra.ai/configuration).
+Keep other entries intact. Stop if the name or server is already configured.
+The paths are local to your machine. Keep the file private and out of Git.
+
+Start a new session and use `/mcp` to check the server. Ask for
+`forecast_check_job` with `{}`. It should return only the status. You don't
+need MCP Tasks for this check. To disconnect, remove just the entry you
+added and start a new session.
+
+[Try the client without a model](mastra/README.md#return-only-the-status)
+or [wait for a shareable report](mastra/README.md#return-the-report)
+if the agent needs the result.
+
 ### Claude Code
 
 To enable the server locally for this project, first check that the name
