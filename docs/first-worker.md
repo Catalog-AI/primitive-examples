@@ -85,6 +85,8 @@ For strict TypeScript, import `handleInvoiceRequest` from the `.mjs` file and ke
 
 With a plain Node server, [connect the handler to node:http](../examples/invoice-http/README.md#use-it-in-an-existing-node-server). [Try the asynchronous API with curl](../examples/invoice-http/README.md#try-it-with-curl) over a private socket without cloning this repo. Close the client, restart the server and confirm the saved request before running the worker. Make sure your router forwards both POST paths and authenticates every request.
 
+For oRPC, [retry a status check without resubmitting the invoice](../examples/invoice-orpc/README.md). Lose the save reply and the first read, then check the original amounts after a form edit.
+
 For [Vike with Hono](../examples/invoice-vike/README.md), save the invoice in a POST handler in `+server.ts`. Stop Vike, run the worker and restart the app to check the result.
 
 For self-hosted Next.js, [connect the handler to an App Router session](https://github.com/primitivesystemsdev/nextjs-background-jobs/tree/252a358b18f5346c09556f6f464fc6f1e6b8592c/invoice/next). Two users can both request `november` and retrieve their own totals after a restart. The worker and app need the same private, persistent disk.
