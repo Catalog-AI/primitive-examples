@@ -41,6 +41,8 @@ If pickup times out or its reply disappears, the result may already be saved. Ru
 
 ## Poll an asynchronous API after a 202
 
+[Change the finish time in the interactive example](https://primitivesystemsdev.github.io/examples/accepted/) to see how a job can finish between two checks.
+
 An [HTTP 202](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.3) means the server accepted a request. The job may still fail. Here the route returns 202 for a saved, pending job and 200 for a finished result. The client already knows the URL for its approved revision, even if it missed the POST reply.
 
 After `node visit.mts save`, try this **instead of** the first manual read.

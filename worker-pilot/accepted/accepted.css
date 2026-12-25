@@ -1,0 +1,82 @@
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+:root {
+  color-scheme: light;
+  --ink: #132e3c;
+  --teal: #00695e;
+  --muted: #456172;
+  --line: #bfd1d7;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  color: var(--ink);
+  background: #f3f8fa;
+  font: 100%/1.55 "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+body { margin: auto; max-width: 69rem; padding: 0 clamp(1rem, 4vw, 3.5rem); overflow-wrap: anywhere }
+header, footer, .actions, .presets, .route, nav, .source { display: flex; gap: .7rem 1.3rem; align-items: center; flex-wrap: wrap }
+header, footer, .route { justify-content: space-between }
+header, footer { padding-block: 1.4rem }
+header { border-bottom: 1px solid var(--line); margin-bottom: clamp(1.8rem, 4vw, 3rem) }
+.source { text-decoration: none; gap: .55rem; color: var(--ink); font-weight: 750; letter-spacing: -.03em; font-size: 1.1rem }
+a { color: var(--teal); text-underline-offset: .2em }
+a:hover { text-decoration-thickness: 2px }
+:focus-visible { outline: 3px solid #ad460a; outline-offset: 4px }
+h1, h2, h3, p { margin: 0 }
+h1, h2, h3 { line-height: 1.13; text-wrap: balance }
+h1 { max-width: 19ch; font-size: clamp(2.45rem, 6.25vw, 4.55rem); letter-spacing: -.057em }
+h2 { font-size: 1.45rem; letter-spacing: -.03em }
+.eyebrow, .route span { font: 700 .78rem var(--mono); letter-spacing: .115em; text-transform: uppercase; color: var(--teal); margin-bottom: .8rem }
+main > p { max-width: 70ch }
+.intro { margin-block: 1.05rem .6rem; max-width: 56ch; font-size: clamp(1.12rem, 2vw, 1.34rem); line-height: 1.44 }
+.demo { display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); margin-block: 1.9rem 2.5rem }
+.controls, .terminal, .run { padding: clamp(1.1rem, 3.2vw, 2rem) }
+.controls, .run { background: white; border: 1px solid var(--line) }
+.controls { border-radius: 1.1rem 0 0 1.1rem; border-right: none }
+.presets { gap: .45rem; margin: 1.05rem 0 1.45rem }
+button { border-radius: 4rem; border: 1px solid #8aa3af; color: var(--ink); background: white; font: inherit; font-weight: 650; font-size: .91rem; min-height: 2.65rem; padding: .45em .86em; cursor: pointer }
+button:hover { background: #edf6f6; border-color: var(--teal) }
+button[aria-pressed="true"] { background: var(--teal); border-color: var(--teal); color: white }
+.slider { display: grid; grid-template-columns: 1fr auto; gap: .1rem 1rem; align-items: baseline; margin-block: .8rem }
+label { font-weight: 600; cursor: pointer }
+output { color: var(--teal); font: 700 1.15rem var(--mono) }
+input { margin: 0; accent-color: var(--teal); cursor: pointer }
+input[type="range"] { grid-column: 1 / -1; width: 100%; height: 2rem }
+.drop { display: inline-flex; gap: .65rem; align-items: center; min-height: 2.5rem }
+.drop input { width: 1.2em; height: 1.2em; flex-shrink: 0 }
+.quiet { font-size: .94rem; color: var(--muted); margin-top: 1rem }
+.terminal { display: flex; flex-direction: column; color: #fcfdfa; border-radius: 0 1.1rem 1.1rem 0; background: #102c3a }
+.route { gap: .25rem 1rem; padding-bottom: .9rem; border-bottom: 1px solid #4a6572 }
+.route span { color: #87e5cf; margin: 0; font-size: .72rem }
+code { font: .9rem var(--mono) }
+table { width: 100%; border-collapse: collapse; margin: .7rem 0 1.4rem; text-align: left; line-height: 1.25 }
+caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+th { color: #bdd2da; font-size: .84rem; font-weight: 550; padding-bottom: .4rem }
+td { padding: .42rem .18rem .42rem 0; font: .93rem var(--mono) }
+td:first-child { width: 21%; color: #bdd2da }
+td:nth-child(2) { width: 25% }
+td:last-child { color: #ffda8d }
+td.finished { color: #87e5cf }
+td.dropped { color: #edb7a0 }
+[role="status"] { border-top: 1px solid #4a6572; padding-top: 1.05rem; margin-top: auto }
+h3 { font-size: 1.42rem; letter-spacing: -.025em }
+#detail { margin-top: .5rem; color: #d6e5ea }
+.reading { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem 4rem }
+.reading p, .run p { margin-top: .85rem }
+.run { margin-top: 2rem; border-radius: 1.1rem }
+.run p { max-width: 70ch }
+.actions { margin: 1.15rem 0 }
+.action { padding: .75rem 1rem; background: var(--teal); color: white; text-decoration: none; border-radius: .55rem; font-weight: 650 }
+.action:hover { background: #004d44 }
+@media (max-width: 49rem) {
+  .demo, .reading { grid-template-columns: 1fr }
+  .controls { border-radius: 1rem 1rem 0 0; border-right: 1px solid var(--line); border-bottom: none }
+  .terminal { border-radius: 0 0 1rem 1rem }
+  .route { gap: .45rem 1rem }
+  .reading { gap: 1.65rem }
+}
+@media (max-width: 24rem) {
+  td { font-size: .83rem }
+  .controls, .terminal, .run { padding: 1rem }
+  .presets { gap: .5rem }
+  button { font-size: .85rem }
+}
