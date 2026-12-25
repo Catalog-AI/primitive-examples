@@ -1,0 +1,16 @@
+{
+  "name": "worker-planner",
+  "version": "1.0.0",
+  "description": "How many workers can finish six reports in a minute? Compare queue waits and missed deadlines locally using the example or your own timings.",
+  "author": {
+    "name": "Primitive Systems",
+    "url": "https://primitivesystems.dev"
+  },
+  "homepage": "https://primitivesystemsdev.github.io/examples/",
+  "repository": "https://github.com/primitivesystemsdev/examples",
+  "license": "MIT",
+  "network": {
+    "hosts": ["github.com", "release-assets.githubusercontent.com"]
+  },
+  "mcpServers": "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.0.0/primitive-worker-planner-1.0.0.mcpb"
+}
