@@ -59,22 +59,26 @@ If you might have sent the request already, leave setup alone. Go back to the or
 
 > Can my report run outside the request? Check `./src/report.ts#buildReport` without executing it. Tell me which files it needs and ask before running any code or installing anything.
 
-Use this [project skill](https://github.com/primitivesystemsdev/gh-first-worker/blob/d155df1eab39871637c40c7fc1c470c2c4e9fbb5/skills/typescript-background-worker/SKILL.md) for one TypeScript export. If the app may already have accepted a job, [check the original request](first-worker.md#did-my-request-save) first.
+Use this [project skill](https://github.com/primitivesystemsdev/gh-first-worker/blob/c5898314fbe5a21f2b78366edaea517e7485e34d/skills/typescript-background-worker/SKILL.md) for one TypeScript export. If the app may already have accepted a job, [check the original request](first-worker.md#did-my-request-save) first.
 
 With GitHub CLI 2.94.0, preview the guide on GitHub.
 
 ```sh
-gh skill preview primitivesystemsdev/gh-first-worker typescript-background-worker@v1.6.0
+gh skill preview primitivesystemsdev/gh-first-worker typescript-background-worker@v1.7.0
 ```
 
 In a trusted Git project, check `gh skill list` for an existing copy. If you want a new project skill, run these commands for Codex. For Claude Code, replace `codex` with `claude-code` in both commands.
 
 ```sh
-gh skill install primitivesystemsdev/gh-first-worker typescript-background-worker --pin v1.6.0 --agent codex --scope project
+gh skill install primitivesystemsdev/gh-first-worker typescript-background-worker --pin v1.7.0 --agent codex --scope project
 gh skill list --scope project --agent codex --json skillName,version,pinned
 ```
 
-Look for `typescript-background-worker`, version `v1.6.0` and `"pinned":true`. The skill adds instructions. To run the [sample with GitHub CLI](first-worker.md#try-your-function-before-setup), review and install the extension separately. The sample runs the entire module with your local permissions. If you have a saved result and need a serverless host, [compare the finished job locally](first-worker.md#stage-and-compare-with-github-cli).
+Look for `typescript-background-worker`, version `v1.7.0` and `"pinned":true`. The skill adds instructions. To run the [sample with GitHub CLI](first-worker.md#try-your-function-before-setup), review and install the extension separately. The sample runs the entire module with your local permissions. If you have a saved result and need a serverless host, [compare the finished job locally](first-worker.md#stage-and-compare-with-github-cli).
+
+Want to start with a synthetic invoice? After checking the extension is v1.7.0, try this request.
+
+> Can a worker be ready before the first request comes in? Use the [waiting worker demo](first-worker.md#start-a-worker-before-the-first-request) in a temporary folder. Show me the result and how many jobs finished. Leave my app alone.
 
 ## Try a worker in VS Code or replay your timings
 
