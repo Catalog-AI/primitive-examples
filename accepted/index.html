@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-LIyJ4Dc2kQSYU9hvgzFLQ3rk51OLBOhwtL7EfBsxMP0='; script-src 'sha256-Pcc5griDJYw8HSyUmf5Iwn89xXngmNh/Orz803H4W8A='">
+  <title>HTTP 202 Accepted and API polling with a background job | Primitive Systems</title>
+  <meta name="description" content="Try a lost POST response, a slow worker and a late GET. See when an asynchronous API can return 200, then run the same polling client in Node.js and Hono.">
+  <style>* { box-sizing: border-box }
+[hidden] { display: none !important }
+:root {
+  color-scheme: light;
+  --ink: #132e3c;
+  --teal: #00695e;
+  --muted: #456172;
+  --line: #bfd1d7;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  color: var(--ink);
+  background: #f3f8fa;
+  font: 100%/1.55 "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+body { margin: auto; max-width: 69rem; padding: 0 clamp(1rem, 4vw, 3.5rem); overflow-wrap: anywhere }
+header, footer, .actions, .presets, .route, nav, .source { display: flex; gap: .7rem 1.3rem; align-items: center; flex-wrap: wrap }
+header, footer, .route { justify-content: space-between }
+header, footer { padding-block: 1.4rem }
+header { border-bottom: 1px solid var(--line); margin-bottom: clamp(1.8rem, 4vw, 3rem) }
+.source { text-decoration: none; gap: .55rem; color: var(--ink); font-weight: 750; letter-spacing: -.03em; font-size: 1.1rem }
+a { color: var(--teal); text-underline-offset: .2em }
+a:hover { text-decoration-thickness: 2px }
+:focus-visible { outline: 3px solid #ad460a; outline-offset: 4px }
+h1, h2, h3, p { margin: 0 }
+h1, h2, h3 { line-height: 1.13; text-wrap: balance }
+h1 { max-width: 19ch; font-size: clamp(2.45rem, 6.25vw, 4.55rem); letter-spacing: -.057em }
+h2 { font-size: 1.45rem; letter-spacing: -.03em }
+.eyebrow, .route span { font: 700 .78rem var(--mono); letter-spacing: .115em; text-transform: uppercase; color: var(--teal); margin-bottom: .8rem }
+main > p { max-width: 70ch }
+.intro { margin-block: 1.05rem .6rem; max-width: 56ch; font-size: clamp(1.12rem, 2vw, 1.34rem); line-height: 1.44 }
+.demo { display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); margin-block: 1.9rem 2.5rem }
+.controls, .terminal, .run { padding: clamp(1.1rem, 3.2vw, 2rem) }
+.controls, .run { background: white; border: 1px solid var(--line) }
+.controls { border-radius: 1.1rem 0 0 1.1rem; border-right: none }
+.presets { gap: .45rem; margin: 1.05rem 0 1.45rem }
+button { border-radius: 4rem; border: 1px solid #8aa3af; color: var(--ink); background: white; font: inherit; font-weight: 650; font-size: .91rem; min-height: 2.65rem; padding: .45em .86em; cursor: pointer }
+button:hover { background: #edf6f6; border-color: var(--teal) }
+button[aria-pressed="true"] { background: var(--teal); border-color: var(--teal); color: white }
+.slider { display: grid; grid-template-columns: 1fr auto; gap: .1rem 1rem; align-items: baseline; margin-block: .8rem }
+label { font-weight: 600; cursor: pointer }
+output { color: var(--teal); font: 700 1.15rem var(--mono) }
+input { margin: 0; accent-color: var(--teal); cursor: pointer }
+input[type="range"] { grid-column: 1 / -1; width: 100%; height: 2rem }
+.drop { display: inline-flex; gap: .65rem; align-items: center; min-height: 2.5rem }
+.drop input { width: 1.2em; height: 1.2em; flex-shrink: 0 }
+.quiet { font-size: .94rem; color: var(--muted); margin-top: 1rem }
+.terminal { display: flex; flex-direction: column; color: #fcfdfa; border-radius: 0 1.1rem 1.1rem 0; background: #102c3a }
+.route { gap: .25rem 1rem; padding-bottom: .9rem; border-bottom: 1px solid #4a6572 }
+.route span { color: #87e5cf; margin: 0; font-size: .72rem }
+code { font: .9rem var(--mono) }
+table { width: 100%; border-collapse: collapse; margin: .7rem 0 1.4rem; text-align: left; line-height: 1.25 }
+caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+th { color: #bdd2da; font-size: .84rem; font-weight: 550; padding-bottom: .4rem }
+td { padding: .42rem .18rem .42rem 0; font: .93rem var(--mono) }
+td:first-child { width: 21%; color: #bdd2da }
+td:nth-child(2) { width: 25% }
+td:last-child { color: #ffda8d }
+td.finished { color: #87e5cf }
+td.dropped { color: #edb7a0 }
+[role="status"] { border-top: 1px solid #4a6572; padding-top: 1.05rem; margin-top: auto }
+h3 { font-size: 1.42rem; letter-spacing: -.025em }
+#detail { margin-top: .5rem; color: #d6e5ea }
+.reading { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem 4rem }
+.reading p, .run p { margin-top: .85rem }
+.run { margin-top: 2rem; border-radius: 1.1rem }
+.run p { max-width: 70ch }
+.actions { margin: 1.15rem 0 }
+.action { padding: .75rem 1rem; background: var(--teal); color: white; text-decoration: none; border-radius: .55rem; font-weight: 650 }
+.action:hover { background: #004d44 }
+@media (max-width: 49rem) {
+  .demo, .reading { grid-template-columns: 1fr }
+  .controls { border-radius: 1rem 1rem 0 0; border-right: 1px solid var(--line); border-bottom: none }
+  .terminal { border-radius: 0 0 1rem 1rem }
+  .route { gap: .45rem 1rem }
+  .reading { gap: 1.65rem }
+}
+@media (max-width: 24rem) {
+  td { font-size: .83rem }
+  .controls, .terminal, .run { padding: 1rem }
+  .presets { gap: .5rem }
+  button { font-size: .85rem }
+}
+</style>
+</head>
+<body>
+  <header>
+    <a class="source" href="https://github.com/primitivesystemsdev/examples">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+        <path fill="currentColor" d="M2 4h26v6H2zm0 9h17v6H2zm0 9h8v6H2z"/>
+        <path fill="#00746a" d="M22 13h8v6h-8zM13 22h8v6h-8z"/>
+      </svg>Primitive Systems
+    </a>
+    <nav aria-label="More examples">
+      <a href="https://primitivesystemsdev.github.io/examples/fastapi/">Restart FastAPI</a>
+      <a href="https://primitivesystemsdev.github.io/examples/skills/#first-node-csv-worker">Install a skill</a>
+    </nav>
+  </header>
+  <main>
+    <p class="eyebrow">Asynchronous APIs</p>
+    <h1>What does HTTP&nbsp;202 Accepted mean?</h1>
+    <p class="intro">The server accepted the request. It might still fail. To find out how the job ended, the client needs a way to check on it.</p>
+    <p>Here a shop asks for a stock forecast. The server saves one job. Close the tab before the reply arrives and you can still check the same forecast when you come back.</p>
+
+    <section class="demo" id="demo" aria-labelledby="try" hidden>
+      <div class="controls">
+        <h2 id="try">Change the timing</h2>
+        <div class="presets" role="group" aria-label="Example scenarios">
+          <button type="button" id="lost">Lost reply</button>
+          <button type="button" id="slow">Slow worker</button>
+          <button type="button" id="late">Reopen later</button>
+        </div>
+        <div class="slider">
+          <label for="finish">Result ready at</label>
+          <output id="finishLabel" for="finish">7 s</output>
+          <input type="range" id="finish" min="1" max="45" value="7">
+        </div>
+        <div class="slider">
+          <label for="reopen">Reopen tab at</label>
+          <output id="reopenLabel" for="reopen">1 s</output>
+          <input type="range" id="reopen" min="0" max="45" value="1">
+        </div>
+        <label class="drop"><input type="checkbox" id="drop" checked> Lose the POST reply</label>
+        <p class="quiet">Simulation in seconds, starting at the save. Requests take no time here. The controls run locally and send no requests.</p>
+      </div>
+      <div class="terminal">
+        <p class="route"><span>ONE SAVED JOB</span> <code>/forecasts/november</code></p>
+        <table>
+          <caption>Requests for this forecast</caption>
+          <thead><tr><th scope="col">Time</th><th scope="col">Method</th><th scope="col">Client sees</th></tr></thead>
+          <tbody id="trace"></tbody>
+        </table>
+        <div role="status" aria-atomic="true">
+          <h3 id="answer"></h3>
+          <p id="detail"></p>
+        </div>
+      </div>
+    </section>
+    <noscript><p>In this example the result is ready at 7 seconds. Reopen at 1 second and GET returns 202 at 1, 2 and 4 seconds, then 200 at 8 seconds. The app sends only one POST.</p></noscript>
+
+    <div class="reading">
+      <section>
+        <h2>How long should the client poll?</h2>
+        <p>Try a GET when the page opens. This client waits 1, 2, 4 and then 8 seconds between pending replies. After five reads it stops. The worker can still finish.</p>
+        <p>In <strong>Slow worker</strong>, the client stops at 17 seconds. The worker finishes at 23 seconds. Open the page later to see the answer. For a long wait, offer a <strong>Check result</strong> button.</p>
+      </section>
+      <section>
+        <h2>What if the save failed?</h2>
+        <p>The simulation assumes the save succeeded. In a real app, store an approval with a stable owner and revision first. Give the client a URL for that revision before it sends POST.</p>
+        <p>On a lost reply, GET that URL as the same user. A missing record or a timeout leaves the outcome uncertain. Check access and the original queue before submitting anything else.</p>
+      </section>
+    </div>
+    <section class="run">
+      <h2>Try it with a real worker</h2>
+      <p>Use Node.js and Hono on one persistent disk. Save the job, close the shell and poll from a new one. Start the worker separately. With the sample input, 623 of 10,000 simulated months run out of stock.</p>
+      <div class="actions">
+        <a class="action" href="https://github.com/primitivesystemsdev/examples/tree/main/examples/hono-forecast">Run the Hono example <span aria-hidden="true">↗</span></a>
+        <a href="https://github.com/primitivesystemsdev/examples/blob/main/examples/hono-forecast/watch.mjs">Read the polling code</a>
+      </div>
+      <p class="quiet">Serverless app? Keep the queue off temporary storage. <a href="https://github.com/primitivesystemsdev/examples/blob/main/examples/hono-forecast/SERVERLESS.md">Compare this calculation locally</a> before choosing a host.</p>
+    </section>
+  </main>
+  <footer>
+    <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.3">HTTP 202 in RFC 9110</a>
+    <a href="https://github.com/primitivesystemsdev/examples/tree/main/worker-pilot/accepted">Source and tests</a>
+  </footer>
+  <script type="module">// Simulate a successful save with zero network delay. See examples/hono-forecast.
+const MAX_MS = 120_000;
+const GET_DELAYS_MS = [0, 1000, 2000, 4000, 8000];
+
+function assertMs(name, value, min) {
+  if (!Number.isInteger(value) || value < min || value > MAX_MS) {
+    throw new RangeError(`${name} must be an integer from ${min} to ${MAX_MS}`);
+  }
+}
+
+function timeline({ finishMs, reopenMs, lostReply }) {
+  assertMs("finishMs", finishMs, 1);
+  assertMs("reopenMs", reopenMs, 0);
+  if (typeof lostReply !== "boolean") throw new TypeError("lostReply must be a boolean");
+
+  // The approval is saved at t=0 even when the client never receives the 202.
+  const events = [{ method: "POST", atMs: 0, code: 202, received: !lostReply }];
+  let lastCheckMs = reopenMs;
+  let succeeded = false;
+
+  for (const delay of GET_DELAYS_MS) {
+    lastCheckMs += delay;
+    succeeded = lastCheckMs >= finishMs;
+    events.push({ method: "GET", atMs: lastCheckMs, code: succeeded ? 200 : 202, received: true });
+    if (succeeded) break;
+  }
+
+  return {
+    events,
+    clientOutcome: succeeded ? "succeeded" : "pending",
+    savedJobs: 1, // Approvals saved, including finished work. GET never adds one.
+    serverFinishedAtMs: finishMs, // The client cannot see this time.
+    lastCheckMs,
+    resultSeenAtMs: succeeded ? lastCheckMs : null,
+  };
+}
+
+const get = id => document.getElementById(id);
+const finish = get("finish");
+const reopen = get("reopen");
+const drop = get("drop");
+const presets = [
+  [get("lost"), 7, 1, true],
+  [get("slow"), 23, 2, false],
+  [get("late"), 7, 12, true],
+];
+
+function eventRow({ atMs, code, method, received }) {
+  const text = !received ? "Reply lost" : code === 200 ? "200 · Done" : "202 · Pending";
+  const row = document.createElement("tr");
+  for (const value of [atMs / 1000 + " s", method, text]) {
+    const cell = document.createElement("td");
+    cell.textContent = value;
+    row.append(cell);
+  }
+  if (!received) row.lastElementChild.className = "dropped";
+  else if (code === 200) row.lastElementChild.className = "finished";
+  return row;
+}
+
+function render() {
+  const ready = Number(finish.value);
+  const check = Number(reopen.value);
+  get("finishLabel").textContent = ready + " s";
+  get("reopenLabel").textContent = check + " s";
+  finish.setAttribute("aria-valuetext", ready === 1 ? "1 second" : ready + " seconds");
+  reopen.setAttribute("aria-valuetext", check === 1 ? "1 second" : check + " seconds");
+  for (const [button, end, start, lost] of presets) {
+    button.setAttribute("aria-pressed", String(ready === end && check === start && drop.checked === lost));
+  }
+
+  const result = timeline({ finishMs: ready * 1000, reopenMs: check * 1000, lostReply: drop.checked });
+  get("trace").replaceChildren(...result.events.map(eventRow));
+  const reads = result.events.length - 1;
+  const seen = result.resultSeenAtMs;
+  if (seen === null) {
+    get("answer").textContent = "Still pending at " + result.lastCheckMs / 1000 + " s";
+    get("detail").textContent = "The client stopped after five checks. Reopen at " + ready +
+      " s or later to get the result with one GET.";
+  } else {
+    get("answer").textContent = "Result received at " + seen / 1000 + " s";
+    const delay = seen / 1000 - ready;
+    const timing = delay === 0 ? "The result was ready at this exact check." :
+      "The result was ready " + delay + " s earlier.";
+    get("detail").textContent = (reads === 1 ? "One GET was enough. " : reads + " GETs. ") + timing;
+  }
+}
+
+for (const [button, end, start, lost] of presets) {
+  button.addEventListener("click", () => {
+    finish.value = String(end);
+    reopen.value = String(start);
+    drop.checked = lost;
+    render();
+  });
+}
+for (const control of [finish, reopen, drop]) control.addEventListener("input", render);
+render();
+get("demo").hidden = false;
+</script>
+</body>
+</html>
