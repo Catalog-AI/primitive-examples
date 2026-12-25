@@ -311,6 +311,8 @@ The crash flag calls `process.exit(42)` in a disposable Node worker. Keep it in 
 
 ## Run a Monte Carlo inventory simulation in TypeScript
 
+[How much stock will last 30 days?](https://primitivesystemsdev.github.io/examples/stock/) Pick a quantity, see how many months the shop runs short and [run the same calculation offline](worker-pilot/stock/README.md#run-the-job). The 13 KB download includes the worker from our [Epic Stack example](https://github.com/primitivesystemsdev/epic-stack-with-primitive/blob/1f20cf6b0897892623cc7aa2791b94a9e1c6dd5f/README.md).
+
 [Inventory](jobs/inventory.ts) calculates the chance of running out of stock over 30 days. The job accepts a seed, initial stock and a bounded trial count. It uses no network or native modules and returns three integers. After installing the signed tools, run the following from the repository root.
 
 ```sh

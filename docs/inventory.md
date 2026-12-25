@@ -6,6 +6,8 @@ For a private CSV, see the [30-minute job configuration](../jobs/inventory-repor
 
 ## Run the local example
 
+How many units cover at least 95% of these months? [Move the slider](https://primitivesystemsdev.github.io/examples/stock/) and compare 353 with 354. Then [run the calculation and recover a lost reply](../worker-pilot/stock/README.md) without npm or a service account.
+
 Using TanStack Start? [Recover a lost forecast receipt after a page reload](../tanstack-start/README.md) with a local test service and the TypeScript SDK.
 
 Using Python on the server? [Test a FastAPI caller](../python/README.md) that uses this TypeScript calculation, recovers a lost submission receipt and checks the stock revision before saving the result.
