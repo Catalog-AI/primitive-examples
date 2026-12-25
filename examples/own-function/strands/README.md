@@ -1,5 +1,7 @@
 # Read a Strands tool result after the Node process exits
 
+Using Strands in Python? [Check a stock forecast in a later session](../../strands-forecast/README.md).
+
 A Strands [background task](https://github.com/strands-agents/harness-sdk/blob/d6fa718a53526f8ee96624f2cd4eaabf3c7b6ec1/site/src/content/docs/user-guide/sdk/tools/background-tasks.mdx#L447-L459)
 that was still running when saved comes back as failed on restore. For a
 report that must finish after the host exits, save a job and return its ID.
