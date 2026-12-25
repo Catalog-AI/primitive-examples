@@ -29,10 +29,23 @@ in the same folder without an editor or AI account.
 
 ## Ask a coding agent
 
-For a client that supports project skills in `.agents/skills`, review
-[the skill](check-forecast-job/SKILL.md). Copy it to a new
-`.agents/skills/check-forecast-job/SKILL.md` in the same demo folder.
-Leave existing files alone. Start a new session in that folder and try
+[Review the skill](https://github.com/primitivesystemsdev/examples/blob/50581c336602835e333c9edf51891a6b6efbf11e/examples/agent-job/editor/check-forecast-job/SKILL.md)
+before you add it. Work in the original demo folder. Skip installation
+if `.agents/skills/check-forecast-job` already exists.
+
+With GitHub CLI 2.94.0, install the reviewed revision for GitHub Copilot.
+
+```sh
+gh skill install primitivesystemsdev/examples examples/agent-job/editor/check-forecast-job \
+  --pin 50581c336602835e333c9edf51891a6b6efbf11e --scope project --agent github-copilot
+```
+
+For Codex, replace `--agent github-copilot` with `--agent codex`. Choose
+one. Both put the same file at `.agents/skills/check-forecast-job/SKILL.md`
+and add source metadata. You can also copy the reviewed file there by hand
+if your client reads project skills from `.agents/skills`.
+
+Start a new session in that folder and try
 
 > I lost the reply when I saved the forecast. Use check-forecast-job to
 > run node check-status.ts once. Tell me just the status.
