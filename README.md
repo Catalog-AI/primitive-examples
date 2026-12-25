@@ -3,6 +3,7 @@
 Save a job, close the terminal and read the result after a separate worker finishes. [Choose where it runs](docs/first-worker.md#where-will-the-worker-run).
 
 - **App and worker on one machine with persistent disk?** [Save an invoice job and finish it from a new terminal](#run-your-first-background-job). No account required.
+- **Just Node.js installed?** [Save a report and read it from a new terminal](examples/own-function/quick-report.md) with an 85 KiB ZIP. No package install needed.
 - **Starting with Python?** [Approve a timesheet and finish it from a second terminal](python/first_worker/README.md#run-a-batch-without-http). The ZIP needs only Python 3.11+ with SQLite.
 - **Using FastAPI?** [Start with a working app](https://github.com/primitivesystemsdev/fastapi-background-worker), [add a worker to your app](python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app) or [keep the Full Stack FastAPI Template’s sign-in](python/first_worker/full-stack-fastapi.md).
 - **Using a coding agent?** [Choose a Node.js, FastAPI or Django skill](https://primitivesystemsdev.github.io/examples/skills/) and preview it before you add it to your project.

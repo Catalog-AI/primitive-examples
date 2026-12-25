@@ -2,6 +2,8 @@
 
 If your app already stores the approved input, [serve the report with `report-route.mjs`](../examples/own-function/INSTALL.md#serve-an-approved-report). If it must save input sent by the caller, [use the `requests.mts` handler](../examples/own-function/INSTALL.md#connect-your-app). The `report-worker` install includes both.
 
+To try the report outside an app, [download the worker and its sample](../examples/own-function/quick-report.md). The ZIP uses the same file layout. Keep its sample queue separate from your app.
+
 For a single install, [add the report directly from GitHub](../examples/own-function/README.md#install-the-report-in-an-existing-app). To let teammates and the [shadcn MCP server](https://ui.shadcn.com/docs/mcp) find the report worker and the AI SDK approval panel by description later, configure a project alias. The 1.2.0 alias below installs the same 16 report files as the direct install.
 
 After a lost POST reply, use only GET with `report-route.mjs`, which checks the input snapshot stored on your server. With `requests.mts`, the browser supplies the input, so [confirm the exact original bytes](../examples/own-function/README.md#lost-the-save-reply). For the installed sample, [run `confirm`](#try-the-report-in-three-processes). You can also use [two worker routes in one app](../examples/own-function/INSTALL.md#add-a-second-job-without-replacing-the-first) and [continuous pickup](../examples/own-function/README.md#keep-a-worker-running-in-a-terminal).
