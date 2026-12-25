@@ -62,6 +62,9 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           Use pending for IDs or status ID for one request.
           Append --name v2 to create a separate first-job-v2 directory.
           Use 1-32 lowercase letters, digits or hyphens. Start with a letter or digit.
+          For preview, request, confirm, work-checked and result-checked in
+          a generated worker, replace < sample.json with --input-file sample.json
+          to read the original bytes directly. Put the file option last.
   --separate-state
           Add this last, after --init --example, --init --forecast or --init --from,
           to keep the queue in state/ inside the generated worker directory. Mount that folder,
@@ -224,6 +227,8 @@ function checkedSteps(directory, app) {
 in a new terminal, check the original save without running the job.
 Keep the original worker, disk and exact sample.json bytes, including
 line endings. Another copy can match the same ID and input.
+For an editor task, use --input-file sample.json instead of < sample.json
+on the generated worker. See ${app ? app + "/" : ""}${directory}/README.md.
 
   ${step("confirm")}
 

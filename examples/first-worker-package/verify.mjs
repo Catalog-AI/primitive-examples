@@ -215,6 +215,8 @@ try {
   const report = '{"count":3,"total":250}';
   const preview = () => assert.equal(example([job, "preview"], sample).toString(), report + "\n");
   preview();
+  const fromFile = (...args) => example([job, ...args, "--input-file", "sample.json"]);
+  assert.equal(fromFile("preview").toString(), report + "\n");
   assertNoQueue("Preview saved a queue");
   assert.throws(() => summary(app, job), noCounts);
   assertNoQueue("Summary created a queue");
@@ -222,7 +224,7 @@ try {
   assert.equal(example(["--input-type=module", "-e", `import { buildReport } from "./report.mts";
     import sample from "./sample.json" with { type: "json" };
     console.log(JSON.stringify(await buildReport(sample)));`]).toString(), report + "\n");
-  assert.deepEqual(JSON.parse(example([job, "request", "demo-1"], sample)), { id: "demo-1", status: "pending" });
+  assert.deepEqual(JSON.parse(fromFile("request", "demo-1")), { id: "demo-1", status: "pending" });
   // After a lost reply, check the original bytes. Checking should leave one pending job.
   const confirmed = (id, input) => JSON.parse(example([job, "confirm", id], input));
   const checkedResult = (id, input) => example([job, "result-checked", id], input);
@@ -238,8 +240,10 @@ try {
   assert.deepEqual(JSON.parse(example([job, "pending"])), { ids: ["demo-1"], more: false });
   assert.deepEqual(summary(app, job), { pending: 1, completed: 0 });
   const built = { id: "demo-1", status: "succeeded", bytes: 23, sha256: hash("sha256", report) };
+  assert.deepEqual(JSON.parse(fromFile("confirm", "demo-1")), { id: "demo-1", status: "pending" });
+  assert.deepEqual(JSON.parse(fromFile("work-checked", "demo-1")), built);
   assert.deepEqual(checkedWork(sample), built);
-  assert.deepEqual(checkedWork(sample), built);
+  assert.equal(fromFile("result-checked", "demo-1").toString(), report + "\n");
   assert.deepEqual(JSON.parse(example([job, "work-next"])), { status: "idle" });
   assert.deepEqual(confirmed("demo-1", sample), built);
   assert.equal(checkedResult("demo-1", sample).toString(), report + "\n");

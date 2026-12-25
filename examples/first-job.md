@@ -50,6 +50,28 @@ Review pending IDs before switching. Finish them only with the code intended for
 
 Installing a new worker leaves existing workers unchanged. Each directory has its own queue. Keep the directory, ID and original input bytes together for retries. The same ID in another queue starts independent work.
 
+## Use a file in an editor task
+
+Replace `< sample.json`
+with `--input-file sample.json` for `preview`, `request`, `confirm`,
+`work-checked` and `result-checked`. This also works when a task starts
+Node directly with no shell. Pass each argument separately.
+
+```json
+["first-job/worker.mjs", "confirm", "demo-1", "--input-file", "sample.json"]
+```
+
+Use the directory containing `first-job/` as the working directory. Put
+`--input-file` and its path last, after any timeout. The worker ignores
+stdin and reads up to 256 KiB of UTF-8 JSON from a regular file. Choose
+a file you trust, keep it unchanged and avoid symbolic links. Relative
+paths start at the caller’s working directory. Quote paths with spaces
+in a shell.
+
+The flag applies to the generated worker. The setup CLI still reads
+staging and comparison inputs from stdin. Installing a new CLI leaves
+earlier workers unchanged.
+
 ## Try one request
 
 Use small, synthetic data. From the parent directory, save a request.
