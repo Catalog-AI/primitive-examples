@@ -46,7 +46,11 @@ Use the same interpreter for setup, `init` and `work`. These examples
 call it `python3`.
 
 **With GitHub CLI**, use macOS or Linux with `env -S` and Python 3.11 to
-3.14. [Review the extension and install v1.0.0](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/3760a1cc0f25b96f3b459fc880df4a7f11cd785f/README.md#install).
+3.14. [Review the extension and install v1.1.0](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/6884c3a3a791dfec690b877f6d0dbb6b59f70b2f/README.md#install).
+With v1.0.0 already installed, keep it for the demo and setup. To see what
+happens after a 202, [compare the callback with a saved job](../../worker-pilot/fastapi/README.md#compare-backgroundtasks-with-a-saved-request)
+in v1.1.0. That command also needs FastAPI and Pydantic 2.
+
 The demo uses the Python standard library. It saves a synthetic request,
 closes the submitting process and reads the same job after a worker runs.
 

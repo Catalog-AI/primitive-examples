@@ -80,6 +80,8 @@
       <p>An ordinary shutdown can give the callback time to finish. In separate tests we sent one interrupt and let each callback finish. Both answers survived.</p>
       <a class="example" href="https://github.com/primitivesystemsdev/examples/tree/main/worker-pilot/fastapi#run-it-without-cloning">Run the test from one Python file</a>
       <p>Use uv on macOS or Linux. If you already have the repo, <a href="https://github.com/primitivesystemsdev/examples/tree/main/worker-pilot/fastapi#run-the-abrupt-stop-test">run the abrupt-stop test from your checkout</a>.</p>
+      <p>Using GitHub CLI? <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/6884c3a3a791dfec690b877f6d0dbb6b59f70b2f/README.md#what-happens-if-the-process-stops-after-fastapi-sends-202">Compare both routes with one invoice payment</a>.
+        The <code>gh fastapi-worker compare</code> command calls FastAPI directly without opening a port. It uses temporary processes on macOS or Linux.</p>
     </section>
     <section class="proof">
       <h2>Does this job need a worker?</h2>
