@@ -4,15 +4,129 @@ A customer clicks **Export**, closes the tab and returns after a deploy. Their f
 
 Keep quick work in the request. If a calculation blocks the event loop but can stop with the app, consider a [Node worker thread](#would-a-worker-thread-be-enough). If you already operate a job runner that meets the deadline, start there.
 
+**First time here?** [Run one invoice from a new folder](#start-without-a-function). You'll save it, close the terminal, then finish it with a separate Node process. Use a private machine with persistent local disk. If your host only has temporary storage, [choose where the worker will run](#where-will-the-worker-run) first.
+
 **Already sent a request?** Skip setup. [Check the saved ID and original file](#did-my-request-save) or [confirm the invoice POST](#recover-a-lost-http-reply) without submitting again.
-
-**Want the worker ready when a request arrives?** [Start a worker first](#start-a-worker-before-the-first-request) on macOS or Linux.
-
-**Have a `first-export/` folder from an older example?** [Save its CSV](#save-a-csv-from-an-older-starter) without running setup again.
 
 **Already have a function?** [Run a TypeScript export once with GitHub CLI](#try-your-function-before-setup) in a temporary queue. To keep a worker, use [TypeScript or JavaScript](../examples/first-worker-package/README.md#run-a-function-from-your-app) or [Python with FastAPI](../python/first_worker/README.md#run-your-own-function).
 
-**Starting from scratch?** [Generate a TypeScript worker](#start-without-a-function) or [save one stock forecast, close the terminal and pick up that exact job](worker-after-restart.md). Both run locally with Node.js and SQLite.
+[Start a worker before the request](#start-a-worker-before-the-first-request) · [Try a forecast](worker-after-restart.md) · [Find a guide for your coding agent](plugins.md) · [Recover an older CSV](#save-a-csv-from-an-older-starter)
+
+## Start without a function
+
+Try an editable TypeScript worker that totals three invoices in cents. Keep a sum this small inline in a real app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. No checkout, account, key or server is needed.
+
+Already have `invoice-worker/`? Keep it and [check the original queue](#did-my-request-save). For a fresh trial, start in a private folder without it. npm downloads the CLI on first use.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.28.0 --init --example &&
+pwd -P
+```
+
+Stop if setup fails. Record the printed parent path. Run each command from there, keeping the `./invoice-worker/` prefix. A bare `first-job/worker.mjs` could run another app's worker. To try the HTTP route instead, [simulate a lost reply](#recover-a-lost-http-reply).
+
+### Save an invoice request
+
+Start in the folder that contains `invoice-worker/`. Keep any serving worker stopped during manual pickup. Open `./invoice-worker/sample.json` to see the JSON array of amounts in cents. Leave the file unchanged, including its newline. Check the input without running the function. Expect `"ok":true` for `[50, 75, 125]`. This checks JSON and number precision. For example, `[-1]` is valid JSON but the report rejects negative amounts.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.28.0 --check-input < ./invoice-worker/sample.json
+```
+
+In `invoice-worker/`, review `report.mts` and `first-job/job.json`. Preview executes the function with your normal Node permissions and saves nothing to the queue.
+
+```sh
+node ./invoice-worker/first-job/worker.mjs preview < ./invoice-worker/sample.json
+```
+
+Expect `{"count":3,"total":250}`. For a new request, save the same input in SQLite once. If you already tried to save it, skip to the confirmation below and use the original ID in every command.
+
+```sh
+node ./invoice-worker/first-job/worker.mjs request demo-1 < ./invoice-worker/sample.json
+```
+
+Stop on failure. If you missed the receipt, check the original ID and file. Run this read-only command alone (0.11.0+).
+
+```sh
+node ./invoice-worker/first-job/worker.mjs confirm demo-1 < ./invoice-worker/sample.json
+```
+
+[Read the JSON `status`](#did-my-request-save). Stop on any error or `conflict`, even with exit code 0. If you only wanted confirmation, stop here.
+
+For `pending`, close the terminal. In a new terminal, return to the path you saved and verify it with `pwd -P`. A different queue can have the same ID and input.
+
+With approval and no other worker active, give the report up to one minute including startup. On `succeeded`, skip pickup and run only the last line.
+
+Timed pickup requires macOS or Linux and a worker created with 0.21.0 or later. On 0.20.0, omit `--timeout-ms 60000` only if you accept a pickup without a time limit. [Keep an older worker with its queue](#did-my-request-save) and follow its own `first-job/README.md`.
+
+```sh
+node ./invoice-worker/first-job/worker.mjs work-checked demo-1 --timeout-ms 60000 < ./invoice-worker/sample.json &&
+node ./invoice-worker/first-job/worker.mjs result-checked demo-1 < ./invoice-worker/sample.json
+```
+
+Expect a `succeeded` receipt with 23 bytes, then the preview result.
+
+Pickup can time out or lose its reply after saving the result. Run `confirm` again with the same ID and file. If it says `pending`, a worker may still be running. Make sure it has stopped before retrying. Don't resubmit or create a new queue to recover.
+
+Finish pending work before editing the function. To call it from Node or set up a separate queue after an edit, change to `invoice-worker/` and follow its `first-job/README.md`.
+
+After the job finishes, run `node ./invoice-worker/first-job/worker.mjs summary` (0.9.0+) to count jobs without printing IDs. With only `demo-1`, expect `{"pending":0,"completed":1}`.
+
+- Zero pending means every request saved in this queue has a result.
+- With no queue, `summary` fails instead of printing zeros. Any failure leaves the counts unknown.
+- Counts don't confirm a save. After a lost reply, [check the original ID and bytes](#did-my-request-save).
+
+[Compare the saved `demo-1` result with a TypeScript SDK job](../examples/invoice-job/README.md) before deciding whether a longer calculation needs hosting. For a standalone copy of the same function, [stage and compare `demo-1`](../examples/first-worker-package/README.md#compare-the-invoice-before-choosing-a-host) on your machine with the unchanged `sample.json`.
+
+### Recover a lost HTTP reply
+
+Review `invoice-worker/report.mts`, [the route](../examples/invoice-job/route.mjs) and [its tests](../examples/invoice-job/route.test.mjs.template). Run this against an unedited example from 0.8.0 or later. If an older project lacks the route, keep it intact and generate the example in a different directory.
+
+```sh
+node --test ./invoice-worker/route.test.mjs
+```
+
+The tests use Web `Request` objects, a temporary SQLite queue and a separate worker. Two owners can use the same invoice ID and still get their own totals.
+
+For your app, [connect the handler](../examples/invoice-job/route.md) and derive the owner from the signed-in session on every request. The trial folder's relative paths stop here. In your worker service, set the working directory to the absolute path of `invoice-worker/`, then [run one worker](#keep-the-worker-running-beside-your-app) on the same persistent disk as the app. Send `POST /invoices` with `Content-Type: application/json` and this body.
+
+```json
+{"id":"november","cents":[50,75,125]}
+```
+
+Expect `202` and `Location: /invoices/november`. If the reply is lost or the save returns `503 save_unknown`, send the same JSON to `POST /invoices/requests/confirm` as the same owner. This read-only check requires a handler generated by **0.12.0 or later**. It compares the amounts in order without saving or running a job.
+
+| Confirmation | Next step |
+| --- | --- |
+| `200` | Expect `{"statusUrl":"/invoices/november","status":"pending"}` or the same reply with `succeeded`. Check that `Location` and `statusUrl` both match `/invoices/november`. |
+| `409 id_conflict` | Stop on either POST. The saved input or job definition differs. |
+| `503 status_unknown` | Stop. Check the original account and queue. The request may be missing or unreadable. |
+
+After a matching save or confirmation, use `GET /invoices/november`. Wait between polls while pending (`202`). On completion, expect `200` with `{"count":3,"total":250}` in `result`. GET alone cannot tell you which amounts were saved.
+
+Older handlers lack the confirmation route. Installing a new CLI leaves them unchanged. With a worker generated by 0.11.0 or later, [CLI `confirm`](#did-my-request-save) needs the internal queue ID and exact saved bytes. The URL ID alone is insufficient. Repeat `POST /invoices` with the same owner and input only if the original queue is intact and creating a missing job is still intended.
+
+If the gateway returns 504, [try a timeout before and after the save](../examples/invoice-http/gateway-timeout.md). The client sees the same error in both cases.
+
+### Serve the invoice from your app
+
+For strict TypeScript, import `handleInvoiceRequest` from the `.mjs` file and keep `route.d.mts` beside it. Pass an unread Web `Request` and a stable owner ID from the server session. [Check the path after compilation](../examples/invoice-job/route.md#add-it-to-your-api). If the unchanged 0.19.3 handler gives you TS7016, [add the missing declaration](../examples/invoice-job/README.md) to the existing worker. Keep the queue and request IDs.
+
+With a plain Node server, [connect the handler to node:http](../examples/invoice-http/README.md#use-it-in-an-existing-node-server). [Try the asynchronous API with curl](../examples/invoice-http/README.md#try-it-with-curl) over a private socket without cloning this repo. Close the client, restart the server and confirm the saved request before running the worker. Make sure your router forwards both POST paths and authenticates every request.
+
+For oRPC, [retry a status check without resubmitting the invoice](../examples/invoice-orpc/README.md). Lose the save reply and the first read, then check the original amounts after a form edit.
+
+For [Vike with Hono](../examples/invoice-vike/README.md), save the invoice in a POST handler in `+server.ts`. Stop Vike, run the worker and restart the app to check the result.
+
+For self-hosted Next.js, [connect the handler to an App Router session](https://github.com/primitivesystemsdev/nextjs-background-jobs/tree/252a358b18f5346c09556f6f464fc6f1e6b8592c/invoice/next). Two users can both request `november` and retrieve their own totals after a restart. The worker and app need the same private, persistent disk.
+
+If your team generates clients, [try the invoice OpenAPI contract](../examples/invoice-openapi/README.md#generate-a-typescript-client). A successful GET can mean the job is still pending (202) or the total is available (200). If Python calls your Node API, [generate a Python client and retry after restarting the server](../examples/python-invoice-client/README.md).
+
+### Run it from your development tools
+
+If a task runner can pass arguments but has no stdin, a worker created by 0.26.0 or later takes `--input-file sample.json` as the last two arguments to `preview`, `request`, `confirm`, `work-checked` and `result-checked`. Use the original regular file. The path is relative to the process working directory. Even a trailing newline counts. [Run one saved ID in VS Code or Neovim](../examples/own-function/editor/README.md), [select the right invoice folder in Zed](../examples/own-function/zed/README.md) or [try the retry check in IntelliJ IDEA](../examples/own-function/jetbrains/README.md).
+
+If you already created `invoice-worker/`, keep that directory and skip the generator. Use a fresh demo ID if the instructions would reuse one of your own. [See other task runners](../examples/own-function/README.md#choose-how-to-run-the-worker).
 
 ## Start a worker before the first request
 
@@ -41,7 +155,7 @@ A worker saves a CSV and stops before acknowledging the job. Should the retry us
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Review the [command](../examples/first-worker.mjs) and [worker](../examples/worker-crash.mjs) first.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.26.0
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.28.0
 ```
 
 npm downloads the package on first use. The worker runs offline with temporary SQLite files and needs no account or API key. On a restricted runner, set `TMPDIR` (`TEMP` on Windows) to a writable local directory before starting npm. The exercise never submits a job or changes the app.
@@ -91,122 +205,6 @@ By default the queue sits beside the generated code. If you choose `--separate-s
 For Node.js, check `node --version` in both the app and worker. [On Node 26, upgrade to 26.15.1 or a later 26.x patch before accepting JSON](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability). Restart both processes. Keep your generated files, queue and request IDs in place. Reinstalling the CLI does not update a running app.
 
 Did you start with first-worker 0.6.x? Finish those requests on patched Node 24 with the original files. Keep that queue for old IDs. To start new work on Node 26, use a fresh directory or a new queue name with 0.7.0 or later. The SDK walkthroughs still use Node 24.
-
-## Start without a function
-
-Try an editable TypeScript worker that totals three invoices in cents. Keep a sum this small inline in a real app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. No checkout, account, key or server is needed.
-
-Already have `invoice-worker/`? Keep it and [check the original queue](#did-my-request-save). For a fresh trial, start in a private folder without it. npm downloads the CLI on first use.
-
-```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.26.0 --init --example &&
-pwd -P
-```
-
-Stop if setup fails. Record the printed parent path. Run each command from there, keeping the `./invoice-worker/` prefix. A bare `first-job/worker.mjs` could run another app's worker. For a CLI job, skip to [Save an invoice request](#save-an-invoice-request).
-
-### Recover a lost HTTP reply
-
-Review `invoice-worker/report.mts`, [the route](../examples/invoice-job/route.mjs) and [its tests](../examples/invoice-job/route.test.mjs.template). Run this against an unedited example from 0.8.0 or later. If an older project lacks the route, keep it intact and generate the example in a different directory.
-
-```sh
-node --test ./invoice-worker/route.test.mjs
-```
-
-The tests use Web `Request` objects, a temporary SQLite queue and a separate worker. Two owners can use the same invoice ID and still get their own totals.
-
-For your app, [connect the handler](../examples/invoice-job/route.md) and derive the owner from the signed-in session on every request. The trial folder's relative paths stop here. In your worker service, set the working directory to the absolute path of `invoice-worker/`, then [run one worker](#keep-the-worker-running-beside-your-app) on the same persistent disk as the app. Send `POST /invoices` with `Content-Type: application/json` and this body.
-
-```json
-{"id":"november","cents":[50,75,125]}
-```
-
-Expect `202` and `Location: /invoices/november`. If the reply is lost or the save returns `503 save_unknown`, send the same JSON to `POST /invoices/requests/confirm` as the same owner. This read-only check requires a handler generated by **0.12.0 or later**. It compares the amounts in order without saving or running a job.
-
-| Confirmation | Next step |
-| --- | --- |
-| `200` | Expect `{"statusUrl":"/invoices/november","status":"pending"}` or the same reply with `succeeded`. Check that `Location` and `statusUrl` both match `/invoices/november`. |
-| `409 id_conflict` | Stop on either POST. The saved input or job definition differs. |
-| `503 status_unknown` | Stop. Check the original account and queue. The request may be missing or unreadable. |
-
-After a matching save or confirmation, use `GET /invoices/november`. Wait between polls while pending (`202`). On completion, expect `200` with `{"count":3,"total":250}` in `result`. GET alone cannot tell you which amounts were saved.
-
-Older handlers lack the confirmation route. Installing a new CLI leaves them unchanged. With a worker generated by 0.11.0 or later, [CLI `confirm`](#did-my-request-save) needs the internal queue ID and exact saved bytes. The URL ID alone is insufficient. Repeat `POST /invoices` with the same owner and input only if the original queue is intact and creating a missing job is still intended.
-
-If the gateway returns 504, [try a timeout before and after the save](../examples/invoice-http/gateway-timeout.md). The client sees the same error in both cases.
-
-### Serve the invoice from your app
-
-For strict TypeScript, import `handleInvoiceRequest` from the `.mjs` file and keep `route.d.mts` beside it. Pass an unread Web `Request` and a stable owner ID from the server session. [Check the path after compilation](../examples/invoice-job/route.md#add-it-to-your-api). If the unchanged 0.19.3 handler gives you TS7016, [add the missing declaration](../examples/invoice-job/README.md) to the existing worker. Keep the queue and request IDs.
-
-With a plain Node server, [connect the handler to node:http](../examples/invoice-http/README.md#use-it-in-an-existing-node-server). [Try the asynchronous API with curl](../examples/invoice-http/README.md#try-it-with-curl) over a private socket without cloning this repo. Close the client, restart the server and confirm the saved request before running the worker. Make sure your router forwards both POST paths and authenticates every request.
-
-For oRPC, [retry a status check without resubmitting the invoice](../examples/invoice-orpc/README.md). Lose the save reply and the first read, then check the original amounts after a form edit.
-
-For [Vike with Hono](../examples/invoice-vike/README.md), save the invoice in a POST handler in `+server.ts`. Stop Vike, run the worker and restart the app to check the result.
-
-For self-hosted Next.js, [connect the handler to an App Router session](https://github.com/primitivesystemsdev/nextjs-background-jobs/tree/252a358b18f5346c09556f6f464fc6f1e6b8592c/invoice/next). Two users can both request `november` and retrieve their own totals after a restart. The worker and app need the same private, persistent disk.
-
-If your team generates clients, [try the invoice OpenAPI contract](../examples/invoice-openapi/README.md#generate-a-typescript-client). A successful GET can mean the job is still pending (202) or the total is available (200). If Python calls your Node API, [generate a Python client and retry after restarting the server](../examples/python-invoice-client/README.md).
-
-### Save an invoice request
-
-Start in the folder that contains `invoice-worker/`. The route tests leave this queue untouched. Keep any serving worker stopped during manual pickup. Open `./invoice-worker/sample.json` to see the JSON array of amounts in cents. Leave the file unchanged, including its newline. Check the input without running the function. Expect `"ok":true` for `[50, 75, 125]`. This checks JSON and number precision. For example, `[-1]` is valid JSON but the report rejects negative amounts.
-
-```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.26.0 --check-input < ./invoice-worker/sample.json
-```
-
-In `invoice-worker/`, review `report.mts` and `first-job/job.json`. Preview executes the function with your normal Node permissions and saves nothing to the queue.
-
-```sh
-node ./invoice-worker/first-job/worker.mjs preview < ./invoice-worker/sample.json
-```
-
-Expect `{"count":3,"total":250}`. For a new request, save the same input in SQLite once. If you already tried to save it, skip to the confirmation below and use the original ID in every command.
-
-```sh
-node ./invoice-worker/first-job/worker.mjs request demo-1 < ./invoice-worker/sample.json
-```
-
-Stop on failure. If you missed the receipt, check the original ID and file. Run this read-only command alone (0.11.0+).
-
-```sh
-node ./invoice-worker/first-job/worker.mjs confirm demo-1 < ./invoice-worker/sample.json
-```
-
-[Read the JSON `status`](#did-my-request-save). Stop on any error or `conflict`, even with exit code 0. If you only wanted confirmation, stop here.
-
-For `pending`, close the terminal and return to the original folder in a new one.
-
-With approval and no other worker active, give the report up to one minute including startup. On `succeeded`, skip pickup and run only the last line.
-
-Timed pickup requires macOS or Linux and a worker created with 0.21.0 or later. On 0.20.0, omit `--timeout-ms 60000` only if you accept a pickup without a time limit. [Keep an older worker with its queue](#did-my-request-save) and follow its own `first-job/README.md`.
-
-```sh
-node ./invoice-worker/first-job/worker.mjs work-checked demo-1 --timeout-ms 60000 < ./invoice-worker/sample.json &&
-node ./invoice-worker/first-job/worker.mjs result-checked demo-1 < ./invoice-worker/sample.json
-```
-
-Expect a `succeeded` receipt with 23 bytes, then the preview result.
-
-Pickup can time out or lose its reply after saving the result. Run `confirm` again with the same ID and file. If it says `pending`, a worker may still be running. Make sure it has stopped before retrying. Don't resubmit or create a new queue to recover.
-
-Finish pending work before editing the function. To call it from Node or set up a separate queue after an edit, change to `invoice-worker/` and follow its `first-job/README.md`.
-
-After the job finishes, run `node ./invoice-worker/first-job/worker.mjs summary` (0.9.0+) to count jobs without printing IDs. With only `demo-1`, expect `{"pending":0,"completed":1}`.
-
-- Zero pending means every request saved in this queue has a result.
-- With no queue, `summary` fails instead of printing zeros. Any failure leaves the counts unknown.
-- Counts don't confirm a save. After a lost reply, [check the original ID and bytes](#did-my-request-save).
-
-[Compare the saved `demo-1` result with a TypeScript SDK job](../examples/invoice-job/README.md) before deciding whether a longer calculation needs hosting. For a standalone copy of the same function, [stage and compare `demo-1`](../examples/first-worker-package/README.md#compare-the-invoice-before-choosing-a-host) on your machine with the unchanged `sample.json`.
-
-### Run it from your development tools
-
-If a task runner can pass arguments but has no stdin, a worker created by 0.26.0 or later takes `--input-file sample.json` as the last two arguments to `preview`, `request`, `confirm`, `work-checked` and `result-checked`. Use the original regular file. The path is relative to the process working directory. Even a trailing newline counts. [Run one saved ID in VS Code or Neovim](../examples/own-function/editor/README.md), [select the right invoice folder in Zed](../examples/own-function/zed/README.md) or [try the retry check in IntelliJ IDEA](../examples/own-function/jetbrains/README.md).
-
-If you already created `invoice-worker/`, keep that directory and skip the generator. Use a fresh demo ID if the instructions would reuse one of your own. [See other task runners](../examples/own-function/README.md#choose-how-to-run-the-worker).
 
 ## Try a Python worker
 
