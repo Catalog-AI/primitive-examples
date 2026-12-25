@@ -15,9 +15,10 @@ The example uses a scripted model with Genkit 1.45.0. You don't need a model
 provider, an API key or a Primitive account. npm downloads packages at setup.
 Run this in an ordinary terminal outside Genkit dev mode. Leave telemetry off.
 
-From the root of a reviewed checkout, copy the example to a private
-directory outside your app. If you already have the four files in a fresh
-private directory, start with the install below.
+Choose one way to get the example.
+
+- **Without a checkout**, [download the ZIP and check its SHA-256](https://github.com/primitivesystemsdev/examples/releases/tag/genkit-forecast-333a8638). It contains the source, tests, license and npm lockfile. Run the install below from the extracted `genkit-approved-forecast/` folder.
+- **From a checkout**, review the files first. Copy them to a private directory outside your app. Run this from the repository root.
 
 ```sh
 project=$(mktemp -d "$HOME/genkit-forecast.XXXXXXXX") &&
