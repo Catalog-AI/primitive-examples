@@ -1,0 +1,12 @@
+{
+  "name": "genkit-approved-forecast",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "engines": { "node": ">=24.24.0 <25 || >=26.15.1 <27" },
+  "dependencies": {
+    "@cfworker/json-schema": "4.2.0",
+    "@primitivesystemsdev/first-worker": "0.25.0",
+    "genkit": "1.45.0"
+  }
+}

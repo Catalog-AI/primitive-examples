@@ -9,6 +9,8 @@ The [walkthrough](WALKTHROUGH.md) uses a private folder with a fresh worker
 and a lockfile. No account is needed. Use synthetic data. The app and worker
 need to share one persistent local disk.
 
+Using Genkit? [Try an interrupt with a local job](../genkit-approved-forecast/README.md). If that job may already be saved, [check it in its original folder](../genkit-approved-forecast/README.md#check-the-original-job) and skip the download.
+
 ## Download the example
 
 You can try the [127 KiB ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/agent-forecast-723c8efe) without cloning this repository.
