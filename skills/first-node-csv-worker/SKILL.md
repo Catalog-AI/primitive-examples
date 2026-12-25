@@ -11,6 +11,10 @@ description: Add a first Node.js background worker to a web app. Run a long Type
 
 CSV in progress? From the original `first-export/`, run `node worker.mjs status ID`. Stop unless ID and month match. For a forecast, [confirm](#did-the-request-save) in the original `forecast-worker/`.
 
+For the Express November export, [check it in Bruno](https://github.com/primitivesystemsdev/examples/blob/a9f74891b678b3fef2d5238c74130ab7887b603f/examples/express-export/bruno/README.md) with GET only. Keep the original export folder and use the current port.
+
+If the chat closed during the [agent forecast demo](https://github.com/primitivesystemsdev/examples/blob/a9f74891b678b3fef2d5238c74130ab7887b603f/examples/agent-job/README.md#download-the-example), stay in the original demo folder. [Check the saved job from VS Code or a coding agent](https://github.com/primitivesystemsdev/examples/blob/a9f74891b678b3fef2d5238c74130ab7887b603f/examples/agent-job/editor/README.md). Skip setup and don’t repeat the save.
+
 Reuse existing workers. Keep quick work inline. Fix slow queries first. [Check saved jobs](#check-for-saved-jobs-first) before replacing containers. Use private disk and synthetic input. Get permission for downloads, writes and execution. Stop on errors. Never overwrite files.
 
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. Preserve old queues. Use patched Node 24 for 0.6.x. Update the runtime before opening old queues. No function yet? Try [invoices](#start-with-an-editable-typescript-example) or a [CSV retry](#try-a-csv-retry-before-changing-the-project).

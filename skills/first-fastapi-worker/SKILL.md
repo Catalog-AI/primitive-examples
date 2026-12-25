@@ -26,7 +26,7 @@ Use Python 3.11+ with SQLite. The FastAPI paths also use uv. The wheel commands 
 
 ### Start an editable app
 
-Review a fresh copy of the [pinned starter](https://github.com/primitivesystemsdev/fastapi-background-worker/tree/d1dced6f8a9c14cd183a25b2c65db5fc1cc96c62). From its root run
+Review a fresh copy of the [pinned starter](https://github.com/primitivesystemsdev/fastapi-background-worker/tree/2aa8d445c257147364a481c7a9cef789ef5ee0c9). From its root run
 
 ```sh
 uv run --locked --group demo python -B test_restart.py
@@ -34,7 +34,15 @@ uv run --locked --group demo python -B test_restart.py
 
 The app saves a synthetic invoice calculation and exits without reading the response body. Expect `pending`, then `succeeded` with `{"minimumInvoices": 2}` after a separate worker runs. The test removes its temporary queue. Stop here for a trial.
 
-To [keep a queue](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/d1dced6f8a9c14cd183a25b2c65db5fc1cc96c62/README.md#keep-your-own-queue), save the absolute `REPORT_DB` path. If you lose the reply for `march`, restore that setting and run `uv run --locked --group demo python -B demo.py receipt march`. After a calculation edit, a pending receipt needs the original worker and the same queue. The demo assumes a fictional owner. Supply real authentication and approval checks to `create_app` in `app.py` before serving users.
+To [keep a queue](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/2aa8d445c257147364a481c7a9cef789ef5ee0c9/README.md#keep-your-own-queue), save the absolute `REPORT_DB` path. If you lose the reply for `march`, restore that setting and run `uv run --locked --group demo python -B demo.py receipt march`. After a calculation edit, a pending receipt needs the original worker and the same queue. The demo assumes a fictional owner. Supply real authentication and approval checks to `create_app` in `app.py` before serving users.
+
+**Want the worker running before the request?** Only in this starter, [set up an empty demo queue](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/2aa8d445c257147364a481c7a9cef789ef5ee0c9/README.md#start-the-worker-before-the-request) and stop before approval. With permission to process any one approved job in that queue, start one worker from the project root.
+
+```sh
+uv run --locked --group demo python -EBS run_worker.py "$REPORT_DB" --max-jobs 1
+```
+
+It waits indefinitely, then exits after one job. It can take work for any owner. Wait for `Ready for approved jobs.` before sending one approved request from a second terminal. If the operator wants it to keep taking jobs for every owner, use `--until-stopped` in place of `--max-jobs 1`. Press Ctrl+C to stop after the current job. Wait for it to exit before starting another.
 
 ### Use the Full Stack FastAPI Template
 

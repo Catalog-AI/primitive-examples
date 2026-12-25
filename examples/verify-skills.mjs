@@ -19,7 +19,7 @@ const [mode, project, ...targets] = args;
 const githubRef = "1c8d8c0fa3f0806a2dc78775eea4d6eb149e726a";
 const implementation = "first-node-csv-worker";
 // Raw source copies have no GitHub CLI metadata or release commit.
-const workerSource = "3c3f6e71eb3c3cd7efea9b86190b4403796d49154b282797daa9b433a12d6ffa";
+const workerSource = "6654a29b5f008da5058c9869d55240c7ba191ec4ca8bfdf47f6f5229ab8ec60b";
 const django = "first-django-worker";
 const djangoSource = "b9776b1ca1ee56001f735e1cbc17594e189b82dbfdf303b63bdb3611c8623630";
 const previousRef = "8f6e0a1c22a05813a5874589dac04fca12fd3eb0";
@@ -46,7 +46,7 @@ const taggedWorker = implementation + "@skills-v1.11.0";
 const previousWorkerTag = implementation + "@skills-v1.10.0";
 const legacyTag = implementation + "@skills-v1.0.1";
 const forecast = "first-fastapi-worker";
-const forecastSource = "3da45c0809dc5b658ee3c7a4b1c932e24e707443b4db783f42e28cc9879c0ea1";
+const forecastSource = "34ab1699c2408f4414d710bad0acf74cc49704ca08076cc93c3008415e00e502";
 const previousForecastRef = "50db53f8d287480c61f5c3dd571ea19a34c8548e";
 const releaseForecastRef = "fd1b56840aad172ef34a35e027b53aaaa49294f1";
 const waitForecastRef = "6a5f6e8ae0cab8fb157c0d2899f8afd0b7b78ff3";
@@ -82,24 +82,28 @@ const githubCopies = new Map([
   [forecast + "@" + guides121, {
     ref: guides121,
     source: "3da45c0809dc5b658ee3c7a4b1c932e24e707443b4db783f42e28cc9879c0ea1",
+    fixture: "1.21.0",
     installed: "26cea36fb3681d13b42d840c208e3f0fd19a3d96781c3eaa4674b6a4eeddb8b1",
     size: 23239,
   }],
   [forecast + "@skills-v1.21.0", {
     ref: "refs/tags/skills-v1.21.0",
     source: "3da45c0809dc5b658ee3c7a4b1c932e24e707443b4db783f42e28cc9879c0ea1",
+    fixture: "1.21.0",
     installed: "30c38522df0ecdfa434ae1451f297985319a17faddc1ebc3e005a71bdefea3bb",
     size: 23163,
   }],
   [implementation + "@" + guides121, {
     ref: guides121,
     source: "3c3f6e71eb3c3cd7efea9b86190b4403796d49154b282797daa9b433a12d6ffa",
+    fixture: "1.21.0",
     installed: "865533d85e5f416616ab109aa5c80f0f4161b179634d87a6314a4e7c87b10dd5",
     size: 29648,
   }],
   [implementation + "@skills-v1.21.0", {
     ref: "refs/tags/skills-v1.21.0",
     source: "3c3f6e71eb3c3cd7efea9b86190b4403796d49154b282797daa9b433a12d6ffa",
+    fixture: "1.21.0",
     installed: "8f6b2e2ea9c896fba1de40094c4d02e21ca782d9eacfdddef6f3e7a5f3f83ee3",
     size: 29572,
   }],
@@ -118,12 +122,14 @@ const githubCopies = new Map([
   [forecast + "@" + guides120, {
     ref: guides120,
     source: "3da45c0809dc5b658ee3c7a4b1c932e24e707443b4db783f42e28cc9879c0ea1",
+    fixture: "1.21.0",
     installed: "979d4e7f3b6a8779972e53128080c7fc3ed1cd851f9d4b1d22d4b77f60368a57",
     size: 23239,
   }],
   [forecast + "@skills-v1.20.0", {
     ref: "refs/tags/skills-v1.20.0",
     source: "3da45c0809dc5b658ee3c7a4b1c932e24e707443b4db783f42e28cc9879c0ea1",
+    fixture: "1.21.0",
     installed: "6a1f814be1895fd7dd17c0949f0751d5aecb3687788e23784bc4a220713e850a",
     size: 23163,
   }],
