@@ -46,6 +46,7 @@ The app saves an invoice and drops the reply. The same ID goes from `pending` to
 | Node.js without npm | [Download one report worker](../examples/own-function/quick-report.md), stop the caller and read the result in another terminal. |
 | A blank folder and Node.js | [Generate a TypeScript worker](#start-without-a-function) and [test its HTTP handler](#recover-a-lost-http-reply) or [save a request from the CLI](#save-an-invoice-request). |
 | A Node app on one machine with persistent disk | [Save a TypeScript request](#move-a-typescript-function-out-of-the-request), stop the caller and start the worker. On a VPS, keep one worker running with [systemd](../examples/own-function/systemd/README.md) or [PM2](../examples/own-function/pm2/README.md). |
+| Epic Stack | [Check a forecast after a lost reply](../worker-pilot/stock/README.md#test-a-lost-reply) or [stop the app and finish the job from a separate process](https://github.com/primitivesystemsdev/epic-stack-with-primitive/blob/1f20cf6b0897892623cc7aa2791b94a9e1c6dd5f/README.md#try-it-locally). |
 | A Hono app on Node with persistent disk | [Return 202 for a forecast and read it in another process](../examples/hono-forecast/README.md) |
 | Existing web app on Render | [Save one invoice on a private service](../examples/invoice-job/render/README.md). Use a paid disk and a second request to check the result after a restart. |
 | Docker Compose on one machine | [Put the queue on its own volume](../examples/invoice-job/compose/README.md). Replace the worker with a job pending and [read the saved invoice over HTTP](../examples/invoice-job/compose/HTTP.md). |
@@ -656,6 +657,8 @@ The upload and webhook examples use a local queue. To pick up their later reques
 [Create a React Router 8 app](../examples/react-router-worker/README.md) that suggests text colors for a palette. A single contrast check fits a normal request. Finding the nearest replacement across many pairs takes more work.
 
 With the sample palette, queue a report and bookmark its URL. Stop the dev server, run `npm run work` once and restart the app. The bookmark should show 22 proposed changes. Submit the same palette from the original browser. With no other work waiting, the next worker should return `idle`.
+
+Using Epic Stack? [Pick a stock level](https://primitivesystemsdev.github.io/examples/stock/) and try the local worker with the downloaded calculation. In the [full app](https://github.com/primitivesystemsdev/epic-stack-with-primitive/blob/1f20cf6b0897892623cc7aa2791b94a9e1c6dd5f/README.md#try-it-locally), stop the dev server after saving the request. Finish the job in another process and sign back in to see the result.
 
 ## Run a monthly export in Solid 2
 

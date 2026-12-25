@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-STYLE_HASH'; script-src 'sha256-SCRIPT_HASH'">
+  <title>How much stock will last 30 days? An interactive inventory simulation | Primitive Systems</title>
+  <meta name="description" content="Change a shop’s starting stock and see how often it runs out in 100,000 simulated months. Download the TypeScript job and recover the result after a restart.">
+  <link rel="canonical" href="https://primitivesystemsdev.github.io/examples/stock/">
+  <style>/* STYLES */</style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="https://github.com/primitivesystemsdev/examples">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+        <path fill="currentColor" d="M2 4h26v6H2zm0 9h17v6H2zm0 9h8v6H2z"/>
+        <path fill="#087665" d="M22 13h8v6h-8zM13 22h8v6h-8z"/>
+      </svg>Primitive Systems
+    </a>
+    <nav aria-label="On this page"><a href="#try">Forecast</a><a href="#download">Run locally ↓</a></nav>
+  </header>
+  <main>
+    <p class="eyebrow">Inventory simulation</p>
+    <h1>How much stock will last 30 days?</h1>
+    <p class="intro">A shop sells up to 20 units a day. The next delivery arrives in a month. How often will the shop run short before then?</p>
+
+    <section id="try" aria-label="Change the forecast" hidden>
+      <div class="controls">
+        <div class="field">
+          <label for="stock">Starting stock</label>
+          <output aria-live="off" for="stock" id="units">300 units</output>
+        </div>
+        <input type="range" id="stock" min="0" max="600" step="1" value="300">
+        <div class="ends" aria-hidden="true"><span>0</span><span>600</span></div>
+        <div class="field target">
+          <label for="target">Months to cover</label>
+          <select id="target">
+            <option value="80">80%</option>
+            <option value="90">90%</option>
+            <option value="95" selected>95%</option>
+            <option value="99">99%</option>
+            <option value="100">100%</option>
+          </select>
+        </div>
+        <div class="answer">
+          <h2>Minimum starting stock</h2>
+          <p class="big"><strong id="minimum">354</strong> units</p>
+          <p id="why"></p>
+          <div class="actions">
+            <button type="button" id="use">Try 354 units</button>
+            <button type="button" id="reset">Reset</button>
+          </div>
+        </div>
+      </div>
+      <figure>
+        <h2>Monthly demand</h2>
+        <p id="summary" role="status"></p>
+        <div class="legend">
+          <span class="covered">Enough stock</span><span class="short">Ran short</span>
+          <span class="current" id="current"></span><span class="goal" id="goal"></span>
+        </div>
+        <svg id="histogram"></svg>
+        <figcaption>Units customers wanted over 30 days, grouped in fives. Bar height shows the share of simulated months.</figcaption>
+      </figure>
+    </section>
+    <noscript>
+      <p>With 300 units the shop runs short in 49,415 of 100,000 simulated months. With 354 it runs short in 4,965. Enable JavaScript to try other quantities or run the job below.</p>
+    </noscript>
+    <details id="method">
+      <summary>What counts as a shortfall?</summary>
+      <p>Each month starts with the same stock. On each of 30 days, customers ask for a whole number of units from 0 to 20, all equally likely. If they ask for exactly what’s in stock, the shop fills every order. One unit over counts as a month with a shortfall.</p>
+      <p>The target measures the share of whole months in which the shop meets all demand. A month that falls short by one unit and a month that falls short by 50 each count once. The job also returns the total number of missing units across all 100,000 months.</p>
+      <p>This page generates one sample on your device with seed 41. Moving the slider reuses that sample. Even 100% only covers the months we simulated. Real orders need a model fitted to actual demand.</p>
+    </details>
+
+    <section id="download" aria-labelledby="run">
+      <p class="eyebrow">TypeScript example</p>
+      <h2 id="run">Run the same forecast locally</h2>
+      <p>Unzip the files and open a terminal in <code>restock-worker</code>. With Node.js 22.24.0 or 24.24.0, run the command below. You don’t need npm, credentials or an account.</p>
+      <div class="actions">
+        <a class="zip" href="https://github.com/primitivesystemsdev/epic-stack-with-primitive/releases/download/restock-worker-1f20cf6b/restock-worker-1f20cf6b.zip">Download .zip <span>13 KB</span></a>
+        <a href="https://github.com/primitivesystemsdev/epic-stack-with-primitive/releases/tag/restock-worker-1f20cf6b">Check the download</a>
+      </div>
+      <pre tabindex="0" aria-label="Shell command for the selected stock"><code id="command">node --experimental-strip-types --input-type=module -e 'import {forecast} from "./jobs/inventory.ts"; console.log(JSON.stringify(forecast({stock:300})))'</code></pre>
+      <p class="expected">Expected result for <span id="amount">300 units</span></p>
+      <pre tabindex="0" aria-label="Expected job output"><code id="result">{"trials":100000,"stockouts":49415,"totalShortfall":1319085}</code></pre>
+    </section>
+    <section id="worker" aria-labelledby="next">
+      <h2 id="next">When would you use a worker?</h2>
+      <p>For this small sample, running in the tab is enough. If a larger forecast has to finish after the tab closes, save the request first. A separate process can finish the job and let the customer come back for the answer.</p>
+      <p>Try the restart exercise in the download. The caller exits before it gets a receipt. The worker finishes the forecast. Retry with the same key to recover the result.</p>
+      <details id="queue">
+        <summary>Queue <span id="selected">300 units</span> with a local Primitive worker</summary>
+        <p>Use a new trial on one private machine with persistent disk. This downloads <a href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.27.0">first-worker 0.27.0</a> from npm and creates a separate queue. No Primitive account is needed.</p>
+        <p>On macOS or Linux, use Bash or Zsh with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. From the unzipped folder, review <code>jobs/inventory.ts</code>. Run this once and keep the printed path.</p>
+        <pre tabindex="0" aria-label="Prepare a worker in a new directory"><code id="prepare">demo=$(mktemp -d "$HOME/epic-forecast.XXXXXXXX") &amp;&amp;
+  cp jobs/inventory.ts "$demo/inventory.mts" &amp;&amp;
+  cd "$demo" &amp;&amp;
+  pwd -P &amp;&amp;
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.27.0 --init --from './inventory.mts#forecast'</code></pre>
+        <p>Stop if setup fails. Review <code>first-job/job.json</code> and the code. To save a new request with the selected stock, run this once in the new directory.</p>
+        <pre tabindex="0" aria-label="Queue the selected stock"><code id="save">(set -C &amp;&amp; printf '%s' '{"stock":300}' &gt; stock.json) &amp;&amp;
+  node first-job/worker.mjs request monday --input-file stock.json</code></pre>
+        <p>After <code>pending</code>, close the terminal. Reopen the printed directory with the same Node version. If you missed the reply, check here too. Keep the original file even if you’ve moved the slider.</p>
+        <pre tabindex="0" aria-label="Check the existing request"><code id="confirm">node first-job/worker.mjs confirm monday --input-file stock.json</code></pre>
+        <p>Stop on an error or <code>conflict</code>. Check the original directory, job and file. If the status is <code>pending</code> and no worker is running, finish it and confirm again.</p>
+        <pre tabindex="0" aria-label="Run one pending request"><code id="finish">node first-job/worker.mjs work-checked monday --input-file stock.json &amp;&amp;
+  node first-job/worker.mjs confirm monday --input-file stock.json</code></pre>
+        <p>Once you see <code>succeeded</code>, compare this result to the forecast for the original quantity. Start a fresh trial for another quantity.</p>
+        <pre tabindex="0" aria-label="Read the result"><code id="read">node first-job/worker.mjs result-checked monday --input-file stock.json</code></pre>
+      </details>
+      <p><a href="https://github.com/primitivesystemsdev/epic-stack-with-primitive/blob/1f20cf6b0897892623cc7aa2791b94a9e1c6dd5f/README.md#run-the-forecast-with-a-local-worker">Use a background worker in Epic Stack →</a></p>
+    </section>
+  </main>
+  <footer>
+    <a href="https://github.com/primitivesystemsdev/examples/tree/main/worker-pilot/stock">Source and tests</a>
+    <a href="https://primitivesystemsdev.github.io/examples/accepted/">What happens after HTTP 202?</a>
+  </footer>
+  <script type="module">/* SCRIPT */</script>
+</body>
+</html>
