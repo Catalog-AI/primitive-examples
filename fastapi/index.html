@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-gVS8v2UiHSJGFEvhE4JOJDIeYpBvkWfQpJiKLrqHlrw='; script-src 'sha256-mZmsH6bzMwEcwpSwXQlQ4cYo3sLUNgEpnhQFTP5zrW0='">
+  <title>Can FastAPI BackgroundTasks survive a restart? | Primitive Systems</title>
+  <meta name="description" content="Stop a simulated FastAPI server after HTTP 202. Compare a BackgroundTasks callback with a request saved in SQLite, then finish the pending job.">
+  <style>* { box-sizing: border-box }
+[hidden] { display: none !important }
+:root {
+  color-scheme: light;
+  --ink: #172b3d;
+  --quiet: #486077;
+  --paper: #f3f8fb;
+  --teal: #006e66;
+  --rust: #a53b20;
+  --line: #c2d2dc;
+  font: 100%/1.5 "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: var(--paper);
+}
+body { margin: auto; max-width: 65rem; padding: 0 clamp(1rem, 4vw, 3rem); overflow-wrap: anywhere }
+header, .source, nav, footer, .decision { display: flex; flex-wrap: wrap; align-items: center; gap: 1.3rem }
+header, footer { justify-content: space-between; padding-block: 1.5rem }
+a { color: var(--teal); text-underline-offset: .18em; text-decoration-thickness: 1px }
+a:hover { text-decoration-thickness: 2px }
+.source { gap: .55rem; font-weight: 700; font-size: 1.13rem; color: var(--ink); text-decoration: none; letter-spacing: -.035em }
+h1, h2, h3, p { margin: 0 }
+h1 { font-size: clamp(2.35rem, 5.8vw, 4.25rem); line-height: 1.04; letter-spacing: -.055em; max-width: 19ch; text-wrap: balance; margin-top: clamp(.8rem, 3vw, 2rem) }
+.intro { max-width: 65ch; font-size: clamp(1.06rem, 2vw, 1.25rem); margin-block: 1rem 1.7rem }
+#replay { background: white; padding: clamp(1rem, 3.5vw, 2rem); border-top: .3rem solid var(--ink) }
+fieldset { border: none; margin: 0; padding: 0; min-inline-size: 0 }
+legend { font-size: 1.17rem; font-weight: 700; padding: 0 }
+.choices { display: flex; flex-wrap: wrap; gap: .4rem 1.35rem; margin: .3rem 0 .95rem }
+label { display: flex; align-items: center; gap: .48rem; cursor: pointer; min-height: 2.8rem }
+input { accent-color: var(--teal); width: 1.2rem; height: 1.2rem; margin: 0; flex: none }
+label:has(:checked) { color: var(--teal); text-decoration: underline; text-underline-offset: .25em }
+:focus-visible { outline: 3px solid #125eb2; outline-offset: 4px }
+.diagram { position: relative; padding: 1.7rem 0 .4rem; border-block: 1px solid var(--line); --stop: 50% }
+.diagram[data-point="accepted"] { --stop: 12% }
+.diagram[data-point="saved"] { --stop: 88% }
+.trace { display: grid; grid-template-columns: 28% 42% 30%; align-items: center; min-height: 6.2rem }
+.trace h2, .trace h3 { font-size: clamp(1rem, 2.2vw, 1.25rem); letter-spacing: -.025em; line-height: 1.25 }
+.trace p { margin-top: .2rem; color: var(--quiet); font-size: .94rem }
+.start { padding-right: .8rem }
+.end { padding-left: 1.6rem }
+[data-tone="done"] { color: var(--teal) }
+[data-tone="lost"] { color: var(--rust) }
+.rail { height: .85rem; position: relative; background: repeating-linear-gradient(90deg, var(--line) 0 .45rem, transparent .45rem .8rem) left center / 100% 2px no-repeat }
+.rail span { display: block; width: calc(var(--stop) - .28rem); height: 100%; background: var(--ink); border-radius: .2rem 0 0 .2rem }
+.trace:nth-child(2) .rail span { background: var(--teal) }
+.rail::after { content: ""; position: absolute; top: 0; bottom: 0; left: calc(var(--stop) + .28rem); right: 0 }
+[data-point="saved"] .rail::after, [data-finished="true"] .trace:nth-child(2) .rail::after {
+  background: var(--teal); border-radius: 0 .2rem .2rem 0;
+}
+[data-finished="true"] .trace:nth-child(2) .rail::after {
+  background: repeating-linear-gradient(120deg, #c5e9e3 0 .25rem, var(--teal) .25rem .56rem);
+}
+.split { position: absolute; top: .6rem; bottom: .9rem; left: 28%; width: 42%; pointer-events: none }
+.split::after { content: ""; position: absolute; left: var(--stop); top: 1.6rem; bottom: 0; transform: translateX(-50%); border-left: 2px dashed var(--rust) }
+.split span { position: absolute; left: var(--stop); transform: translateX(-50%); color: var(--rust); font-weight: 700; white-space: nowrap; font-size: .94rem }
+.decision { margin-block: 1.4rem; gap: .9rem 1.65rem }
+.decision p { flex: 1 1 19rem; max-width: 58ch; font-weight: 600 }
+button { cursor: pointer; font: inherit; font-weight: 700; color: white; background: var(--teal); padding: .8rem 1.2rem; border: 0; border-radius: .34rem; min-height: 3rem; white-space: normal }
+button:hover { background: #00524d }
+.caption { color: var(--quiet); max-width: 78ch; font-size: .95rem }
+.proof { max-width: 65ch; margin-top: 2.5rem; font-size: 1.08rem }
+.proof h2 { line-height: 1.18; letter-spacing: -.035em; margin-bottom: .9rem }
+.proof p { margin-bottom: .9rem }
+.example { font-weight: 700 }
+footer { margin-top: 2.5rem; border-top: 1px solid var(--line); gap: .6rem }
+@media (max-width: 46rem) {
+  header { gap: .7rem }
+  .diagram { padding: 0 }
+  .choices { flex-direction: column; gap: 0 }
+  .trace { grid-template-columns: minmax(0, 53fr) minmax(0, 47fr); padding: 1rem 0; gap: 0; align-items: start }
+  .trace + .trace { border-top: 1px solid var(--line) }
+  .start, .end { padding: 0 }
+  .end { text-align: right; padding-left: .4rem }
+  .rail { grid-column: 1 / -1; grid-row: 2; margin: 1rem 0 .25rem }
+  .rail::before { content: ""; position: absolute; left: var(--stop); top: -.38rem; bottom: -.38rem; transform: translateX(-50%); border-left: 2px dashed var(--rust) }
+  .split { display: none }
+  .decision { margin-block: 1.1rem }
+  .decision button { width: 100% }
+}
+@media (forced-colors: active) {
+  .rail span, [data-point="saved"] .rail::after, [data-finished="true"] .trace:nth-child(2) .rail::after { border-block: 2px solid CanvasText }
+  button { border: 2px solid ButtonText }
+}
+</style>
+</head>
+<body>
+  <header>
+    <a class="source" href="https://github.com/primitivesystemsdev/examples">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+        <path fill="currentColor" d="M2 4h26v6H2zm0 9h17v6H2zm0 9h8v6H2z"/>
+        <path fill="#00746a" d="M22 13h8v6h-8zM13 22h8v6h-8z"/>
+      </svg>Primitive Systems
+    </a>
+    <nav aria-label="More examples">
+      <a href="https://primitivesystemsdev.github.io/examples/">Size a queue</a>
+      <a href="https://primitivesystemsdev.github.io/examples/retry/">Replay a retry</a>
+    </nav>
+  </header>
+  <main>
+    <h1>Will my FastAPI job survive a restart?</h1>
+    <p class="intro">Two apps return <strong>202 Accepted</strong> and schedule a stock forecast with FastAPI’s
+      <a href="https://fastapi.tiangolo.com/tutorial/background-tasks/">BackgroundTasks</a>.
+      Only one saves the request before it replies. What can each app recover?</p>
+
+    <section id="replay" hidden aria-label="Restart simulation">
+      <fieldset>
+        <legend>When does the server stop abruptly?</legend>
+        <div class="choices">
+          <label><input type="radio" name="point" value="accepted"> Just after 202</label>
+          <label><input type="radio" name="point" value="running" checked> During calculation</label>
+          <label><input type="radio" name="point" value="saved"> After saving the answer</label>
+        </div>
+      </fieldset>
+      <div class="diagram" id="traces">
+        <div class="trace">
+          <div class="start">
+            <h2>Callback only</h2>
+            <p>Saves the final answer</p>
+          </div>
+          <div class="rail" aria-hidden="true"><span></span></div>
+          <div class="end">
+            <h3 id="callback-state"></h3>
+            <p id="callback-count"></p>
+          </div>
+        </div>
+        <div class="trace">
+          <div class="start">
+            <h2>Request in SQLite</h2>
+            <p>Saves the request first</p>
+          </div>
+          <div class="rail" aria-hidden="true"><span></span></div>
+          <div class="end">
+            <h3 id="disk-state"></h3>
+            <p id="disk-count"></p>
+          </div>
+        </div>
+        <div class="split" aria-hidden="true"><span>Restart</span></div>
+      </div>
+      <div class="decision">
+        <button id="action" type="button">Finish the saved request</button>
+        <p id="outcome" role="status" aria-atomic="true"></p>
+      </div>
+      <p class="caption">The dashed line marks the restart. Each app keeps its local disk. Neither starts a job on restart. This is a simulation on your device.</p>
+    </section>
+
+    <section class="proof">
+      <h2>What happened on a real server?</h2>
+      <p>We ran each app separately. The client read the 202, then we stopped Uvicorn with the callback paused at the start of the calculation.
+        After a restart, the first app had no record of the request. The second returned <code>pending</code> at the same URL.</p>
+      <p>With the API stopped, a separate worker read the saved request and finished the forecast.
+        It found <strong>49,415 stockouts in 100,000 trials</strong>. We read the answer from the original URL after restarting.
+        Each app received just one POST.</p>
+      <p>An ordinary shutdown can give the callback time to finish. In separate tests we sent one interrupt and let each callback finish. Both answers survived.</p>
+      <a class="example" href="https://github.com/primitivesystemsdev/examples/tree/main/worker-pilot/fastapi">Run the abrupt-stop test</a>
+    </section>
+    <section class="proof">
+      <h2>Does this job need a worker?</h2>
+      <p>Keep short, disposable callbacks in the app. If the work has to survive a crash, save the request before returning 202.
+        For a repeatable calculation on one persistent disk, try the
+        <a href="https://github.com/primitivesystemsdev/examples/tree/main/python/first_worker#can-fastapi-backgroundtasks-pick-up-the-job">FastAPI example with SQLite</a>.
+        Use an existing queue if you need automatic pickup, retries or workers on other machines.</p>
+      <p>After a crash the worker repeats an unfinished calculation from the beginning. For a job that sends an email or takes a payment, protect that action against a second attempt.</p>
+    </section>
+  </main>
+  <footer><a href="https://github.com/primitivesystemsdev/examples/tree/main/worker-pilot/fastapi">Source and instructions</a>
+    <a href="https://uvicorn.dev/server-behavior/#graceful-process-shutdown">Uvicorn shutdown behavior</a></footer>
+  <script type="module">"use strict";
+// In-memory model of a hard stop after HTTP 202, then an API restart. It runs no jobs.
+const points = ["accepted", "running", "saved"];
+
+function replayApp(point, pickUp, savesRequest) {
+  // Only what is on disk survives the stop. The callback never does.
+  const known = { request: savesRequest, receipt: savesRequest, result: point === "saved" };
+  let starts = point === "accepted" ? 0 : 1;
+  let commits = known.result ? 1 : 0;
+  // Restart alone runs nothing. A manual pickup needs a saved, unfinished request.
+  const pickedUp = pickUp && known.request && !known.result;
+  if (pickedUp) {
+    starts++; // Repeats the calculation if the first start was interrupted.
+    commits++; // Assumes the pickup itself is not interrupted.
+  }
+  return { known, pickedUp, starts, commits };
+}
+
+// known: on disk at restart, before any pickup. starts and commits: totals after it.
+function replayStop(point, pickUp = false) {
+  if (!points.includes(point)) throw new TypeError('point must be "accepted", "running" or "saved"');
+  if (typeof pickUp !== "boolean") throw new TypeError("pickUp must be a boolean");
+  return {
+    point,
+    callback: replayApp(point, pickUp, false),
+    durable: replayApp(point, pickUp, true),
+  };
+}
+
+
+const get = id => document.getElementById(id);
+const pointsControl = document.querySelectorAll('input[name="point"]');
+const action = get("action");
+let point = "running";
+let pickedUp = false;
+
+function describe(id, run) {
+  const ready = run.commits > 0;
+  const label = ready ? "Answer saved" : run.known.request ? "Pending on disk" : "No record";
+  get(id + "-state").textContent = label;
+  get(id + "-state").dataset.tone = ready ? "done" : run.known.request ? "pending" : "lost";
+  get(id + "-count").textContent =
+    run.starts + (run.starts === 1 ? " start" : " starts") +
+    " · " + run.commits + (run.commits === 1 ? " answer" : " answers");
+}
+
+function show() {
+  const { callback, durable } = replayStop(point, pickedUp);
+  get("traces").dataset.point = point;
+  get("traces").dataset.finished = String(durable.pickedUp);
+  describe("callback", callback);
+  describe("disk", durable);
+  if (durable.known.result) {
+    action.textContent = "Try stopping earlier";
+    get("outcome").textContent = "Both apps can read the answer. No job needs to run again.";
+  } else if (durable.pickedUp) {
+    action.textContent = "Rewind to restart";
+    get("outcome").textContent = point === "running"
+      ? "The worker repeated the calculation from the start. Two starts, one saved answer. The first app still has no record."
+      : "The worker read the saved request and ran it once. The first app still has no record.";
+  } else {
+    action.textContent = "Finish the saved request";
+    get("outcome").textContent = point === "running"
+      ? "Both calculations stopped. Only the second app knows which request to finish."
+      : "Neither calculation started. The second app can still pick up its request.";
+  }
+}
+
+for (const input of pointsControl) {
+  input.checked = input.value === point;
+  input.addEventListener("change", () => {
+    point = input.value;
+    pickedUp = false;
+    show();
+  });
+}
+action.addEventListener("click", () => {
+  if (point === "saved") {
+    point = "running";
+    for (const input of pointsControl) input.checked = input.value === point;
+    pickedUp = false;
+  } else {
+    pickedUp = !pickedUp;
+  }
+  show();
+});
+show();
+get("replay").hidden = false;
+</script>
+</body>
+</html>

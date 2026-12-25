@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-666pqcWbR9w+hUv+pbshQsXSrzP8Pxk/Sdl6EeB3TFg='; script-src 'sha256-e8sBFuVEJwfPqXuVBIYhI84HjE2EVqIn5kO+gr3/l30='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-RzT+WhGGDZrqDB6fGntUjsOf3PGz7ymIoeRBMMmM5f4='; script-src 'sha256-e8sBFuVEJwfPqXuVBIYhI84HjE2EVqIn5kO+gr3/l30='">
   <title>How many background workers do I need? · Primitive Systems examples</title>
   <meta name="description" content="Replay a burst of jobs in a first-in, first-out queue. Change the number of workers and the deadline to see where requests wait and which finish late.">
   <style>* { box-sizing: border-box }
@@ -31,7 +31,7 @@ header, nav, .source, .settings, .headline, .key, .key span, .deadline, .stepper
 }
 header { justify-content: space-between; padding: 1.4rem 0 }
 .source { gap: .6rem; text-decoration: none; font-size: 1.13rem; font-weight: 700; letter-spacing: -.04em; color: var(--ink) }
-nav { gap: clamp(.8rem,3vw,1.75rem); font-size: .94rem }
+nav { flex-wrap: wrap; gap: clamp(.8rem,3vw,1.75rem); font-size: .94rem }
 h1 { margin: 1.35rem 0 .75rem; font-size: clamp(2.1rem, 5.6vw, 3.6rem); line-height: 1.08; letter-spacing: -.055em; text-wrap: balance }
 p { margin: .8em 0; max-width: 67ch }
 .intro { font-size: clamp(1.04rem, 2.2vw, 1.18rem); color: var(--muted); max-width: 65ch }
@@ -120,7 +120,8 @@ footer { padding: 1.25rem 0 2.2rem; color: var(--muted); font-size: .93rem; bord
         <path fill="#00746a" d="M22 13h8v6h-8zM13 22h8v6h-8z"/>
       </svg>Primitive Systems
     </a>
-    <nav aria-label="Example"><a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/how-many-background-workers.md">CLI guide</a>
+    <nav aria-label="More examples"><a href="https://primitivesystemsdev.github.io/examples/fastapi/">Restart FastAPI</a>
+    <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/how-many-background-workers.md">CLI guide</a>
     <a href="https://github.com/primitivesystemsdev/examples/tree/main/worker-pilot/guide">Source</a></nav>
   </header>
   <main>
