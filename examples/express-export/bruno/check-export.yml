@@ -1,0 +1,68 @@
+info:
+  name: Check November export
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "http://127.0.0.1:{{port}}/exports/november"
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        const port = String(bru.getEnvVar("port") ?? "");
+        if (!/^[1-9]\d{0,4}$/.test(port) || Number(port) > 65535) {
+          throw new Error("Invalid port. Pass --env-var port= with the port number Express printed.");
+        }
+    - type: after-response
+      code: |-
+        const MAX_RETRIES = 3;
+
+        // Stop by default. Only a confirmed pending export schedules another GET.
+        bru.setNextRequest(null);
+        const retries = Number(bru.getVar("novemberRetries")) || 0;
+        bru.setVar("novemberRetries", 0);
+
+        const httpStatus = res.getStatus();
+        if (httpStatus === 404) {
+          throw new Error("November was not found. The save is unconfirmed. Check that Express started in the original folder before considering another PUT.");
+        }
+        if (httpStatus === 503) {
+          throw new Error("The export database is busy. The save is unconfirmed. Wait at least 1 second, then run this check again.");
+        }
+        if (httpStatus !== 200) {
+          throw new Error("Unexpected HTTP status. The save is unconfirmed. Check the port and the Express terminal.");
+        }
+
+        const receipt = res.getBody();
+        if (typeof receipt?.month !== "string") {
+          throw new Error("Unrecognized response. The save is unconfirmed. Check that the port belongs to the export server.");
+        }
+        if (receipt.month !== "2026-11") {
+          throw new Error("The november key holds a different month. Stop and check the original key and database.");
+        }
+
+        if (receipt.status === "pending") {
+          if (retries >= MAX_RETRIES) {
+            throw new Error("Still pending after 4 checks. The November request is saved. Follow Finish a pending export in README.md.");
+          }
+          console.log("November is saved and pending. Checking again in 1 second.");
+          await bru.sleep(1000);
+          bru.setVar("novemberRetries", retries + 1);
+          bru.setNextRequest("Check November export");
+        } else {
+          // The published November sample always has this row and byte count.
+          const valid = receipt.status === "succeeded" &&
+            receipt.rows === 100000 &&
+            receipt.bytes === 2377880 &&
+            typeof receipt.sha256 === "string" && /^[a-f0-9]{64}$/.test(receipt.sha256);
+          if (!valid) {
+            throw new Error("The November receipt is invalid. Stop and inspect the stored export before retrying.");
+          }
+          console.log("November succeeded with 100,000 rows and 2,377,880 bytes. No worker run is needed.");
+        }
+
+settings:
+  followRedirects: false
+  timeout: 5000
