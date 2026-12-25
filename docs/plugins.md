@@ -809,8 +809,10 @@ In a new session, choose one.
 /first-worker:first-fastapi-worker Can I close FastAPI after sending a 202 and finish the forecast in a terminal? Show the steps before installing anything.
 /first-worker:first-django-worker My view calls enqueue() but the response still waits. Check the task backend before changing anything.
 /first-worker:first-pydantic-ai-worker The buyer closed a Pydantic AI chat before approval. Can the app resume it without repeating the inventory read?
-/first-worker:approved-job-receipt How can the same user reopen a receipt without launching the tool a second time? Start with a local test.
+/first-worker:approved-job-receipt My app quit after I clicked Approve. How do I tell if the job started? Use a fake provider and check the submission count after reopening the chat.
 ```
+
+The [approval demo](../ai-sdk-worker/README.md#what-if-the-app-stops-after-approval) starts four separate Node processes. Only one sends a job. The last process sees a missing receipt and leaves the request alone.
 
 Remove just this plugin with `claude plugin uninstall --scope local first-worker@primitive-tools`.
 
