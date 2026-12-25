@@ -1,4 +1,4 @@
-// Copied beside job.json by --init --from. Only check-module, preview and work-next import your code.
+// Copied beside job.json by --init --from. Only check-module, preview and work commands import your code.
 // Use one trusted local project and a pure function. See the generated README.
 import { hash } from "node:crypto";
 import { lstatSync, readFileSync, statSync, writeFileSync, writeSync } from "node:fs";
@@ -316,7 +316,7 @@ function checkSaved(db, id, binding, separate) {
   return { row: saved, proof: receipt(saved) };
 }
 
-async function run(args) {
+async function run(args, original) {
   const action = args[0];
   const next = action === "work-next";
   const pending = action === "pending";
@@ -338,7 +338,7 @@ async function run(args) {
     if (resultChecked || workChecked) {
       throw new Problem("Use " + action + " ID < original.json with the saved ID and the exact original input bytes.");
     }
-    throw new Problem("Use check-module (imports your code), preview < sample.json (runs your code), work-next [--id ID [--timeout-ms N]], pending [--after ID], summary, request ID < sample.json, confirm ID < sample.json (read-only match check), work-checked ID < sample.json, result-checked ID < sample.json, status ID, result ID or serve [--timeout-ms N].");
+    throw new Problem("Use check-module (imports your code), preview < sample.json (runs your code), work-next [--id ID [--timeout-ms N]], pending [--after ID], summary, request ID < sample.json, confirm ID < sample.json (read-only match check), work-checked ID [--timeout-ms N] < sample.json, result-checked ID < sample.json, status ID, result ID or serve [--timeout-ms N].");
   }
   let config;
   try {
@@ -350,7 +350,7 @@ async function run(args) {
   }
   const separate = config?.state === "separate";
   const binding = JSON.stringify(config);
-  const input = (request || compare) ? await readInput(action) : null;
+  const input = original?.input ?? (request || compare ? await readInput(action) : null);
   const readOnly = confirm || resultChecked || action === "status" || action === "result" || pending || summary;
   const path = queuePath(separate);
   if (prepare) {
@@ -366,7 +366,7 @@ async function run(args) {
     if (id) throw new Problem("No saved request has this ID.");
     return { ids: [], more: false };
   }
-  if (workChecked && !inspect(path)?.isFile()) {
+  if ((workChecked || original) && !inspect(path)?.isFile()) {
     throw new Problem("Missing queue. Return to the original worker directory and disk.");
   }
   // Avoid creating even an empty queue when the very first request is stale.
@@ -397,8 +397,8 @@ async function run(args) {
     let selected;
     if (compare) {
       const { row, proof } = checkSaved(db, id, binding, separate);
-      if (row.input !== input || row.binding !== binding) {
-        if (confirm) return { id, status: "conflict" };
+      if (row.input !== input || row.binding !== binding || (original && original.binding !== binding)) {
+        if (confirm && !original) return { id, status: "conflict" };
         throw new Problem("This ID was saved with different input bytes or another job definition. " +
           "Use the original input file and the worker that saved it.");
       }
@@ -474,24 +474,35 @@ async function run(args) {
 // The supervisor runs only the selected job. Check the database before
 // starting a child, then compare the child's reply with a fresh read.
 async function runWithLimit(args) {
-  const [, option, id, limit, ms] = args;
-  if (args.length !== 5 || option !== "--id" || !safeId.test(id) ||
+  const checked = args[0] === "work-checked";
+  const [id, limit, ms] = args.slice(checked ? 1 : 2);
+  const valid = checked ? args.length === 4 : args.length === 5 && args[1] === "--id";
+  if (!valid || !safeId.test(id) ||
       limit !== "--timeout-ms" || !/^[1-9]\d{0,6}$/.test(ms) || Number(ms) > 3_600_000 ||
       !["darwin", "linux"].includes(process.platform)) {
-    throw new Problem("Use work-next --id ID --timeout-ms 1-3600000 on macOS or Linux.");
+    throw new Problem(checked
+      ? "Use work-checked ID --timeout-ms 1-3600000 < original.json on macOS or Linux."
+      : "Use work-next --id ID --timeout-ms 1-3600000 on macOS or Linux.");
   }
 
-  const current = await run(["status", id]);
+  // Keep the validated bytes for both read-only checks. The child also checks
+  // its own saved row against these bytes and its job.json before importing.
+  const original = checked ? { binding: JSON.stringify(readConfig()), input: await readInput("work-checked") } : null;
+  const lookup = () => run([checked ? "confirm" : "status", id], original);
+  const current = await lookup();
   if (current.status === "succeeded") return current;
-  const { runSelected } = await import("./_serve.mjs");
-  const reply = await runSelected(id, Number(ms));
+  const { runSelected, runSelectedChecked } = await import("./_serve.mjs");
+  const reply = checked
+    ? await runSelectedChecked(id, Number(ms), original.input)
+    : await runSelected(id, Number(ms));
   if (reply.outcome !== "succeeded") {
     const reason = reply.outcome === "timeout"
       ? "The selected job reached its time limit."
       : "Could not confirm the selected job.";
-    throw new Problem(reason + " A result might already be saved. Check status for the same ID before retrying.");
+    const advice = checked ? "Use confirm with the same ID and original input" : "Check status for the same ID";
+    throw new Problem(reason + " A result might already be saved. " + advice + " before retrying.");
   }
-  const saved = await run(["status", id]);
+  const saved = await lookup();
   if (!isDeepStrictEqual(saved, reply.receipt)) {
     throw new Problem("The receipt differs from the saved status. Stop and check the original request.");
   }
@@ -508,7 +519,7 @@ if (import.meta.main) {
         ? "Use preview < sample.json without other arguments."
         : "Use check-module without other arguments.");
       await preview(args[0]);
-    } else if (args[0] === "work-next" && args.includes("--timeout-ms")) {
+    } else if ((args[0] === "work-next" || args[0] === "work-checked") && args.includes("--timeout-ms")) {
       console.log(JSON.stringify(await runWithLimit(args)));
     } else if (args[0] === "serve") {
       // The loop starts this file again with work-next, one child at a time.

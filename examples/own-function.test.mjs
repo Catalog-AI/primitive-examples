@@ -247,28 +247,48 @@ for (const [extension, type] of [["ts", "module"], ["mjs", "module"], ["mts", "c
   });
 }
 
-test("the printed shell walkthrough works on the requested ID and stops if the input changes", { skip: windows }, t => {
-  const { app, marker } = makeApp(t);
-  const setup = passed(init(app)).stdout;
-  const commands = setup.split("\n").filter(line => line.startsWith("  node first-job/")).join("\n");
-  assert.match(commands, /work-next --id demo-1/);
-  const replay = () => spawnSync("/bin/sh", ["-c", commands], {
-    cwd: app, env: { PATH: dirname(process.execPath) }, encoding: "utf8", timeout: 15_000,
-  });
-  passed(job(app, ["request", "other"], '{"values":[1]}'));
-  writeFileSync(join(app, "sample.json"), '{"values":[2,3]}');
-  assert.deepEqual(JSON.parse(passed(replay()).stdout.trim().split("\n").at(-1)), {
-    label: "Résumé ✓", total: 5,
-  });
-  printed(job(app, ["status", "other"]), { status: "pending" });
+for (const flags of [[], ["--name", "v2", "--separate-state"]]) {
+  const directory = flags.length ? "first-job-v2" : "first-job";
+  test(`the printed steps recover a lost reply for ${directory} with the original bytes`, { skip: windows }, t => {
+    const { app, marker } = makeApp(t);
+    const setup = passed(run(app, [command, "--init", "--from", "./src/report.ts#buildReport", ...flags])).stdout;
+    const commands = setup.split("\n").filter(line => /^ +node /.test(line)).map(line => line.trim());
+    const cli = `node ${directory}/worker.mjs`;
+    const shell = script => spawnSync("/bin/sh", ["-c", script], {
+      cwd: app, env: { PATH: dirname(process.execPath) }, encoding: "utf8", timeout: 15_000,
+    });
+    printed(shell(commands.shift()), { status: "loaded" });
+    if (flags.length) printed(shell(commands.shift()), { status: "prepared" });
+    assert.deepEqual(commands, ["request", "confirm", "work-checked", "result-checked"]
+      .map(action => `${cli} ${action} demo-1 < sample.json`));
+    const [save, confirm, work, result] = commands;
+    const sample = join(app, "sample.json");
+    const input = '{"values":[2,3]}';
+    printed(run(app, [`${directory}/worker.mjs`, "request", "other"], { input }), { status: "pending" });
+    writeFileSync(sample, input);
+    passed(shell(save)); // Discard the receipt. Never repeat the save.
+    printed(shell(confirm), { status: "pending" });
+    writeFileSync(sample, input + "\n");
+    printed(shell(confirm), { status: "conflict" });
+    const conflict = shell(work);
+    failed(conflict);
+    assert.equal(conflict.stdout, "");
+    assert.equal(readFileSync(marker, "utf8"), "imported\n"); // check-module only
 
-  writeFileSync(join(app, "sample.json"), '{"values":[4,5]}');
-  const conflict = replay();
-  assert.equal(conflict.status, 1, conflict.stdout);
-  assert.equal(conflict.stdout, "");
-  assert.equal(readFileSync(marker, "utf8"), "imported\n");
-  printed(job(app, ["status", "other"]), { status: "pending" });
-});
+    writeFileSync(sample, input);
+    const timed = "work-checked demo-1 --timeout-ms 1200000";
+    assert.ok(setup.includes(timed));
+    const bounded = flags.length && ["darwin", "linux"].includes(process.platform);
+    printed(shell(bounded ? work.replace("work-checked demo-1", timed) : work), { id: "demo-1", status: "succeeded" });
+    printed(shell(result), { label: "Résumé ✓", total: 5 });
+    writeFileSync(sample, input + "\n");
+    const mismatch = shell(result);
+    failed(mismatch);
+    assert.equal(mismatch.stdout, "");
+    assert.equal(readFileSync(marker, "utf8"), "imported\nimported\n");
+    printed(run(app, [`${directory}/worker.mjs`, "status", "other"]), { status: "pending" });
+  });
+}
 
 test("the generated Node walkthrough stops on conflicting input before pickup or retrieval", { skip: windows }, t => {
   const { app, marker } = makeApp(t, "mts", "commonjs");

@@ -249,11 +249,23 @@ try {
   assert.throws(() => runIn(dir, separate, "work-next"), noCounts);
   assert.deepEqual(JSON.parse(runIn(dir, separate, "prepare-state")), { status: "prepared" });
   assert.throws(() => runIn(dir, separate, "prepare-state"), noCounts);
-  execFileSync(process.execPath, [separate, "request", "sum-1"], {
-    cwd: dir, env, timeout: 10000, input: '{"a":4,"b":5}',
-  });
-  assert.deepEqual(summary(dir, separate), { pending: 1, completed: 0 });
+  const volume = (args, input) => JSON.parse(execFileSync(process.execPath, [separate, ...args], {
+    cwd: dir, env, timeout: 10000, input, stdio: "pipe",
+  }));
+  const timed = input => volume(["work-checked", "sum-1", "--timeout-ms", "5000"], input);
+  const volumeInput = '{"a":4,"b":5}';
+  volume(["request", "earlier"], '{"a":1,"b":1}');
+  volume(["request", "sum-1"], volumeInput);
+  // The original worker's sum-1 bytes must not pick up this volume's sum-1.
+  assert.throws(() => timed('{"a":2,"b":3}'), noCounts);
+  assert.deepEqual(summary(dir, separate), { pending: 2, completed: 0 });
+  const volumeReceipt = { ...done, bytes: 2, sha256: hash("sha256", "10") };
+  assert.deepEqual(timed(volumeInput), volumeReceipt);
+  assert.deepEqual(timed(volumeInput), volumeReceipt);
+  assert.throws(() => timed('{"a":2,"b":3}'), noCounts);
+  assert.deepEqual(volume(["pending"]), { ids: ["earlier"], more: false });
   runIn(dir, separate, "work-next");
+  assert.equal(runIn(dir, separate, "result", "earlier").toString(), "3\n");
   assert.equal(runIn(dir, separate, "result", "sum-1").toString(), "10\n");
   assert.equal(runIn(dir, job, "result", "sum-1").toString(), "5\n");
   // Stage and compare a saved .ts job through the installed bin without touching its queue.
