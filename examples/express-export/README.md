@@ -4,7 +4,7 @@ An Express 5 route saves a month in SQLite before returning HTTP 202. Stop Expre
 
 Building a client? [Import the OpenAPI 3.1 contract](CONTRACT.md) to try the three routes. If the API stops before you get a reply, check the saved key before sending another request. In React, [poll a saved export with TanStack Query v5](REACT-QUERY.md).
 
-**Already requested November?** Keep the original folder and database. [Check the saved export with Bruno](bruno/README.md) or [read its status with curl](#read-the-saved-export). Both work after a restart.
+**Already requested November?** Keep the original folder and database. After a restart, check the saved export with [Bruno](bruno/README.md), [Postman](postman/README.md) or [curl](#read-the-saved-export).
 
 ## Watch the worker finish after Express exits
 
