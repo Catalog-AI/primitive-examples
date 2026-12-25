@@ -6,7 +6,9 @@ value gives a nearest-rank p95 of **260 ms**, and two requests exceeded 200 ms.
 Keep the direct call for this small input. Try the worker to see how a slower
 report could finish after the caller exits.
 
-If an agent starts the report, try one of these examples. Both run without a model or API key.
+**Want to run it without an app?** [Download the report worker](quick-report.md) and finish the sample from a fresh terminal. You only need Node.js to run it.
+
+If an agent starts the report, these examples run without a model or API key.
 
 - [AgentOS](../agentos-forecast/README.md) checks the same stock forecast from a fresh tool call. The owner and plan revision identify the request.
 - [LangGraph.js](langgraph/README.md) pauses for approval and records the exact input. Reopen the graph after a lost reply and check the same request.
