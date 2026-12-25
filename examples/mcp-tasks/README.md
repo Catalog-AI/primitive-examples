@@ -1,5 +1,8 @@
 # Run a worker behind an MCP task
 
+**Already saved a job?** [Check one request over stdio](STATUS.md) without giving
+the agent a submit tool or showing it the result. This works without the Tasks extension.
+
 How do you return a tool response before a calculation finishes? This example
 returns a task ID, lets the client check progress, and then returns the result
 of a stock simulation on a separate Node worker thread.

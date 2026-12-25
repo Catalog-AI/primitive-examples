@@ -1,0 +1,171 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { copyFile, mkdtemp, readFile, rename, rm, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
+import test, { type TestContext } from "node:test";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+
+const id = "route-demo-1";
+
+async function setup(t: TestContext) {
+  // Stay below this package so the copied status.ts can resolve its dependencies.
+  const root = await mkdtemp(join(import.meta.dirname, ".status-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const elsewhere = await mkdtemp(join(tmpdir(), "status-cwd-"));
+  t.after(() => rm(elsewhere, { recursive: true, force: true }));
+  const worker = join(root, "forecast-worker");
+
+  function run(cwd: string, args: string[], input?: Uint8Array) {
+    return execFileSync(process.execPath, args, {
+      cwd, env: {}, encoding: "utf8", input, timeout: 70_000,
+    });
+  }
+  run(root, [join(import.meta.dirname, "../first-worker.mjs"), "--init", "--forecast"]);
+  await copyFile(join(import.meta.dirname, "status.ts"), join(worker, "status.ts"));
+
+  const sample = await readFile(join(worker, "sample.json"));
+  const idFile = join(worker, "approved-id.txt");
+  const inputFile = join(worker, "approved-input.json");
+  async function approve() {
+    await rm(idFile, { force: true });
+    await rm(inputFile, { force: true });
+    await writeFile(idFile, `${id}\n`, { mode: 0o600 });
+    await writeFile(inputFile, sample, { mode: 0o600 });
+  }
+  await approve();
+
+  // Everything the server sent, including stderr, must omit the key, location and input.
+  function assertPrivate(seen: string) {
+    const input = sample.toString().trim();
+    for (const secret of [id, basename(root), input, JSON.stringify(input).slice(1, -1)]) {
+      assert.equal(seen.includes(secret), false, "server output contains private data");
+    }
+  }
+
+  async function session(use: (client: Client) => Promise<void>) {
+    const client = new Client({ name: "status-test", version: "1.0.0" });
+    const transport = new StdioClientTransport({
+      command: process.execPath, args: [join(worker, "status.ts")], cwd: elsewhere, stderr: "pipe",
+    });
+    let stderr = "";
+    transport.stderr?.on("data", (chunk) => { stderr += String(chunk); });
+    try {
+      await client.connect(transport);
+      await use(client);
+    } finally {
+      await client.close();
+    }
+    assertPrivate(stderr);
+  }
+
+  async function expectStatus(client: Client, status: string) {
+    const result = await client.callTool({ name: "check_job", arguments: {} });
+    assert.notEqual(result.isError, true);
+    assert.deepEqual(result.structuredContent, { status });
+    assert.deepEqual(result.content, [{ type: "text", text: JSON.stringify({ status }) }]);
+    assertPrivate(JSON.stringify(result));
+  }
+
+  return {
+    sample, idFile, inputFile, worker, approve, assertPrivate, session, expectStatus,
+    run: (args: string[], input?: Uint8Array) => run(worker, args, input),
+    launch: (status: string) => session((client) => expectStatus(client, status)),
+  };
+}
+
+test("follow one job from another directory without changing the queue", async (t) => {
+  const s = await setup(t);
+  const database = join(s.worker, "first-job", "requests.sqlite");
+  await s.launch("unknown");
+  await assert.rejects(readFile(database), { code: "ENOENT" });
+
+  s.run(["route-demo.mjs", "save"]);
+  const before = s.run(["first-job/worker.mjs", "pending"]);
+  assert.ok(before.includes(id));
+  const original = await readFile(database);
+
+  await s.session(async (client) => {
+    const { tools } = await client.listTools();
+    s.assertPrivate(JSON.stringify(tools));
+    assert.deepEqual(tools.map((tool) => tool.name), ["check_job"]);
+    assert.equal(tools[0]?.inputSchema.additionalProperties, false);
+    assert.deepEqual(tools[0]?.annotations, {
+      readOnlyHint: true, idempotentHint: true, openWorldHint: false, destructiveHint: false,
+    });
+
+    await s.expectStatus(client, "pending");
+    const refused = await client
+      .callTool({ name: "check_job", arguments: { extra: "value" } })
+      .catch((error: unknown) => ({ isError: true, structuredContent: undefined, content: String(error) }));
+    assert.equal(refused.isError, true);
+    assert.equal(refused.structuredContent, undefined);
+    s.assertPrivate(JSON.stringify(refused));
+    // The refusal came from a server that still works.
+    await s.expectStatus(client, "pending");
+  });
+
+  // Same ID and JSON value, different bytes.
+  await writeFile(s.inputFile, Buffer.concat([s.sample, Buffer.from(" ")]));
+  await s.launch("conflict");
+  await s.approve();
+  assert.equal(s.run(["first-job/worker.mjs", "pending"]), before);
+  assert.deepEqual(await readFile(database), original);
+
+  s.run(["first-job/worker.mjs", "work-checked", id, "--timeout-ms", "60000"], s.sample);
+  const finished = await readFile(database);
+  await s.launch("succeeded");
+  assert.deepEqual(await readFile(database), finished);
+  assert.deepEqual(JSON.parse(s.run(["first-job/worker.mjs", "pending"])), { ids: [], more: false });
+});
+
+test("answer unknown without a valid, unchanged approval", async (t) => {
+  const s = await setup(t);
+  s.run(["route-demo.mjs", "save"]);
+  await s.launch("pending");
+
+  const invalid: [string, () => Promise<void>][] = [
+    ["missing key", () => rm(s.idFile)],
+    ["missing input", () => rm(s.inputFile)],
+    ["empty key", () => writeFile(s.idFile, "")],
+    ["two keys", () => writeFile(s.idFile, `${id}\nother\n`)],
+    ["oversize key", () => writeFile(s.idFile, "a".repeat(65))],
+    ["invalid key", () => writeFile(s.idFile, "demo/report")],
+    ["invalid UTF-8", () => writeFile(s.inputFile, Buffer.from([34, 255, 34]))],
+    ["empty input", () => writeFile(s.inputFile, "")],
+    ["invalid JSON", () => writeFile(s.inputFile, "{")],
+    // Still valid JSON, so only the size limit prevents a conflict reply.
+    ["oversize input", () => writeFile(s.inputFile, Buffer.concat([s.sample, Buffer.alloc(262_144, " ")]))],
+    ["symlinked input", async () => {
+      await rename(s.inputFile, `${s.inputFile}.real`);
+      await symlink(`${s.inputFile}.real`, s.inputFile);
+    }],
+  ];
+  for (const [name, change] of invalid) {
+    await t.test(name, async () => {
+      await s.approve();
+      await change();
+      await s.launch("unknown");
+    });
+  }
+
+  const revoked: [string, () => Promise<void>][] = [
+    ["key removed after launch", () => rm(s.idFile)],
+    ["input changed after launch", () => writeFile(s.inputFile, Buffer.concat([s.sample, Buffer.from(" ")]))],
+  ];
+  for (const [name, change] of revoked) {
+    await t.test(name, async () => {
+      await s.approve();
+      await s.session(async (client) => {
+        await s.expectStatus(client, "pending");
+        await change();
+        await s.expectStatus(client, "unknown");
+        // Restoring the files is not enough. The operator must restart.
+        await s.approve();
+        await s.expectStatus(client, "unknown");
+      });
+      await s.launch("pending");
+    });
+  }
+});
