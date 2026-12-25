@@ -184,6 +184,8 @@ test("--help and bad arguments do not start the exercise", (t) => {
   assert.match(help.stdout, /^Usage: primitive-first-worker/);
   assert.match(help.stdout, /--init --example\n[\s\S]*route\.mjs[\s\S]*route\.md[\s\S]*node --test route\.test\.mjs/);
   assert.match(help.stdout, /--init --forecast\n +Create forecast-worker [\s\S]*never runs the forecast[\s\S]*--stage-job/);
+  assert.match(help.stdout, /work-checked ID --timeout-ms 1200000 < sample\.json/);
+  assert.match(help.stdout, /After a timeout, confirm again/);
   assert.equal(help.stderr, "");
   for (const args of [["--unknown"], [canary], [""], ["--json", "--json"], ["--json", "--help"]]) {
     const result = run(t, args, script);
@@ -419,7 +421,7 @@ test("--init --example previews and queues an editable report in a private proje
     return child.stdout;
   };
   const setup = invoke(cwd, [command, "--init", "--example"]);
-  assert.match(setup, /cd \.\/invoice-worker[\s\S]*preview < sample.json[\s\S]*request demo-1[\s\S]*work-next[\s\S]*result demo-1[\s\S]*route\.mjs[\s\S]*route\.md[\s\S]*node --test route\.test\.mjs/);
+  assert.match(setup, /cd \.\/invoice-worker[\s\S]*preview < sample.json[\s\S]*request demo-1[\s\S]*confirm demo-1[\s\S]*work-checked demo-1[\s\S]*result-checked demo-1[\s\S]*route\.mjs[\s\S]*route\.md[\s\S]*node --test route\.test\.mjs/);
   assert.deepEqual(readdirSync(cwd), ["invoice-worker"]);
   const app = join(cwd, "invoice-worker");
   assert.deepEqual(readdirSync(app).sort(), [
@@ -518,9 +520,10 @@ for (const separate of [false, true]) {
     assert.equal(existsSync(db), false);
 
     const guide = readFileSync(join(app, "first-job", "README.md"), "utf8");
-    const path = /request demo-1 < sample\.json[\s\S]*work-next --id demo-1[\s\S]*--stage-job demo-1 measure review < sample\.json[\s\S]*review all three files before comparing[\s\S]*--compare-job review < sample\.json/;
+    const path = /request demo-1 < sample\.json[\s\S]*(?:work-next --id|work-checked) demo-1[\s\S]*--stage-job demo-1 measure review < sample\.json[\s\S]*review all three files before comparing[\s\S]*--compare-job review < sample\.json/;
     for (const text of [setup, guide]) {
       assert.match(text, path);
+      assert.match(text, /work-checked demo-1(?: --timeout-ms \d+)? < sample\.json[\s\S]*result-checked demo-1 < sample\.json/);
       assert.doesNotMatch(text, /first-worker@/);
       const prepare = text.indexOf("worker.mjs prepare-state");
       assert.equal(prepare !== -1, separate);
@@ -595,15 +598,19 @@ writeFileSync(new URL("./ran", import.meta.url), "");
 
       // The package verifier runs route.test.mjs. Run every other block here.
       const outputs = blocks.filter((block) => !block.includes("--test")).map((block) => sh(`${block} && pwd`));
-      assert.equal(outputs.length, (flag === "--example" ? 3 : 4) + (separate ? 1 : 0));
+      assert.deepEqual([...setup.matchAll(/worker\.mjs (\S+) demo-1 < sample\.json/g)].map(m => m[1]),
+        ["request", "confirm", "work-checked", "result-checked"]);
+      assert.doesNotMatch(setup, /work-next --id demo-1|worker\.mjs result demo-1/);
+      const offset = separate ? 1 : 0;
+      assert.equal(outputs.length, (flag === "--example" ? 4 : 6) + offset);
+      const reply = index => JSON.parse(outputs[offset + index].split("\n")[0]);
+      assert.deepEqual(reply(1), { id: "demo-1", status: "pending" });
+      assert.equal(reply(2).status, "succeeded");
       if (flag === "--example") {
         assert.deepEqual(
           readFileSync(join(cwd, app, "route.d.mts")),
           readFileSync(new URL("./invoice-job/route.d.mts", import.meta.url)),
         );
-        assert.ok(setup.includes("confirm demo-1 < sample.json"));
-        const receipt = JSON.parse(outputs.at(-2).split("\n")[0]);
-        assert.deepEqual(receipt, { id: "demo-1", status: "pending" });
       }
       for (const output of outputs) assert.ok(output.endsWith(cwd + "\n"));
       assert.ok(outputs.at(-1).includes(expected));
@@ -673,7 +680,7 @@ test("--forecast rejects other options and leaves occupied destinations alone", 
     const result = cli("--init", "--forecast");
     assert.equal(result.status, 1);
     assert.equal(result.stdout, "");
-    assert.match(result.stderr, /already exists/);
+    assert.match(result.stderr, /forecast-worker already exists.*separate queue.*confirm.*same ID and input bytes/);
   };
   writeFileSync(path, "existing");
   refuse();

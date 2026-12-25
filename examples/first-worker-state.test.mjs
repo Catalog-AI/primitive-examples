@@ -506,4 +506,100 @@ for (const layout of [[], [flag]]) {
     assert.equal(JSON.parse(ok(run(undefined, "status", "older"))).status, "pending");
     assert.equal(pick(input + "\n").status, 1);
   });
+
+  test("work-checked --timeout-ms runs only the exact saved bytes, " + label, posixOnly, (t) => {
+    const app = tempApp(t);
+    const marker = join(app, "imports");
+    writeFileSync(join(app, "job.mjs"), `import { appendFileSync } from "node:fs";
+appendFileSync(new URL("./imports", import.meta.url), "x");
+export const total = (values) => values[0];
+`);
+    install(app, ...from, ...layout);
+    const path = join(app, "first-job", layout.length ? "state" : "", "requests.sqlite");
+    const run = (stdin, ...args) => node(app, [join("first-job", "worker.mjs"), ...args], stdin);
+    // Stay below the helper's 30 seconds so the supervisor can stop its own child first.
+    const pick = (stdin, id = "today", ms = "20000") => run(stdin, "work-checked", id, "--timeout-ms", ms);
+    const imports = () => existsSync(marker) ? readFileSync(marker, "utf8") : "";
+    const original = ' [50,\t75, 125, "PRIVATE"]\r\n';
+    const compact = '[50,75,125,"PRIVATE"]';
+    const older = '[7,"PRIVATE"]';
+
+    assert.equal(pick(original).status, 1);
+    assert.equal(existsSync(path), false);
+    if (layout.length) prepare(app);
+    ok(run(older, "request", "older"));
+    ok(run(original, "request", "today"));
+    const before = savedRows(path);
+    assert.deepEqual(before.map((row) => row.input), [older, original]);
+
+    const refused = (reply, reason) => {
+      assert.equal(reply.status, 1, reason);
+      assert.equal(reply.stdout, "", reason);
+      assert.doesNotMatch(reply.stderr, /PRIVATE/, reason);
+      assert.equal(imports(), "", reason);
+      assert.deepEqual(savedRows(path), before, reason);
+    };
+    refused(pick(compact), "same JSON, different bytes");
+    refused(pick(original.replace("\r\n", "\n")), "different newline");
+    refused(pick(older), "an earlier request's input");
+    refused(pick(original, "absent"), "unknown ID");
+    for (const ms of ["0", "01", "1.5", "20000ms", "3600001"]) {
+      refused(pick(original, "today", ms), `deadline ${ms}`);
+    }
+    refused(run(original, "work-checked", "today", "--timeout-ms", "1", "extra"), "extra argument");
+
+    // The same arguments succeed with the saved bytes, so the refusals above are not usage errors.
+    const receipt = JSON.parse(ok(pick(original)));
+    assert.equal(receipt.id, "today");
+    assert.equal(receipt.status, "succeeded");
+    assert.deepEqual(JSON.parse(ok(run(undefined, "status", "today"))), receipt);
+    assert.equal(ok(run(original, "result-checked", "today")), "50\n");
+    assert.equal(imports(), "x");
+    const after = savedRows(path);
+    assert.deepEqual(after[0], before[0]);
+    assert.deepEqual({ ...after[1], result: null, sha256: null }, before[1]);
+
+    // A completed match starts no child, so both ends of the range are safe to try.
+    for (const ms of ["1", "20000", "3600000"]) {
+      assert.deepEqual(JSON.parse(ok(pick(original, "today", ms))), receipt);
+    }
+    const late = pick(compact);
+    assert.equal(late.status, 1);
+    assert.equal(late.stdout, "");
+    assert.equal(imports(), "x");
+    assert.deepEqual(savedRows(path), after);
+  });
+
+  test("work-checked --timeout-ms stops a blocked function and leaves it pending, " + label, posixOnly, (t) => {
+    const app = tempApp(t);
+    // Block the whole thread, so only killing a separate process can stop it early.
+    // The block ends before the helper's 30 seconds, so a broken deadline leaves no lasting orphan.
+    writeFileSync(join(app, "job.mjs"), `import { appendFileSync } from "node:fs";
+export const total = () => {
+  appendFileSync(new URL("./started", import.meta.url), process.pid + ";");
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20_000);
+  return 1;
+};
+`);
+    install(app, ...from, ...layout);
+    const path = join(app, "first-job", layout.length ? "state" : "", "requests.sqlite");
+    const run = (stdin, ...args) => node(app, [join("first-job", "worker.mjs"), ...args], stdin);
+    const original = '["PRIVATE"]\n';
+    if (layout.length) prepare(app);
+    ok(run(input, "request", "older"));
+    ok(run(original, "request", "today"));
+    const before = savedRows(path);
+
+    const reply = run(original, "work-checked", "today", "--timeout-ms", "5000");
+    assert.equal(reply.status, 1, reply.stderr);
+    assert.equal(reply.stdout, "");
+    assert.match(reply.stderr, /time limit/);
+    assert.doesNotMatch(reply.stderr, /PRIVATE/);
+    // Exactly one call started, and its process is gone before the command returns.
+    const started = readFileSync(join(app, "started"), "utf8");
+    assert.match(started, /^\d+;$/);
+    assert.throws(() => process.kill(Number.parseInt(started, 10), 0), { code: "ESRCH" });
+    assert.deepEqual(savedRows(path), before);
+    assert.deepEqual(JSON.parse(ok(run(original, "confirm", "today"))), { id: "today", status: "pending" });
+  });
 }

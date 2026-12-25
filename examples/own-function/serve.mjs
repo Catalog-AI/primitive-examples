@@ -15,12 +15,12 @@ export function classify(reply) {
   return match && Number(match[1]) <= 262_144 ? "succeeded" : "malformed";
 }
 
-function workNext(root, directory, timeoutMs, extra = [], read = classify) {
+function runWorker(root, directory, timeoutMs, args = ["work-next"], read = classify, input) {
   return new Promise((resolve) => {
-    const child = spawn(process.execPath, [join(root, directory, "worker.mjs"), "work-next", ...extra], {
+    const child = spawn(process.execPath, [join(root, directory, "worker.mjs"), ...args], {
       cwd: root,
       env: {},
-      stdio: ["ignore", "pipe", "ignore"],
+      stdio: [input === undefined ? "ignore" : "pipe", "pipe", "ignore"],
       // Ctrl-C goes to the foreground loop. Keep the child referenced and
       // wait for close, even on timeout or a failed attempt to stop it.
       detached: true,
@@ -43,6 +43,10 @@ function workNext(root, directory, timeoutMs, extra = [], read = classify) {
         resolve("failed"); // No child started.
       }
     });
+    if (child.stdin) {
+      child.stdin.on("error", () => { failed = true; });
+      child.stdin.end(input);
+    }
     child.stdout?.on("error", () => { failed = true; });
     child.stdout?.setEncoding("utf8").on("data", chunk => {
       // Drain the pipe. Even the largest valid receipt fits in 256 characters.
@@ -142,7 +146,7 @@ Needs macOS or Linux and Node 24.24+ on 24.x or 26.15.1+ on 26.x.`);
   await say(process.stdout, "Ready. Press Ctrl-C to stop.");
   const { outcome, completed } = await poll({
     signal,
-    next: () => workNext(root, directory, timeoutMs),
+    next: () => runWorker(root, directory, timeoutMs),
     wait: ms => sleep(ms, undefined, { signal }).catch(() => {}), // Aborted while idle.
     onCompleted: n => say(process.stdout, `Completed ${n}.`),
   });
@@ -166,7 +170,17 @@ export const serveInstalled = args => main(args, basename(import.meta.dirname));
 
 // Run one chosen ID once, without the loop or any output. Only the installed copy
 // can do this. Anything except "succeeded" might still have saved a result.
-export async function runSelected(id, timeoutMs) {
+export function runSelected(id, timeoutMs) {
+  return runOne(id, timeoutMs);
+}
+
+// A distinct export prevents an older supervisor from silently ignoring the input.
+export async function runSelectedChecked(id, timeoutMs, input) {
+  if (typeof input !== "string" || Buffer.byteLength(input) > 262_144) return { outcome: "failed" };
+  return runOne(id, timeoutMs, input);
+}
+
+async function runOne(id, timeoutMs, input) {
   if (basename(import.meta.filename) !== "_serve.mjs" || !["darwin", "linux"].includes(process.platform) ||
       typeof id !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(id) ||
       !Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 3_600_000) return { outcome: "failed" };
@@ -183,8 +197,9 @@ export async function runSelected(id, timeoutMs) {
   const signals = ["SIGTERM", "SIGINT", "SIGHUP"];
   for (const name of signals) process.on(name, hold);
   try {
-    const outcome = await workNext(dirname(import.meta.dirname), basename(import.meta.dirname),
-      timeoutMs, ["--id", id], read);
+    const args = input === undefined ? ["work-next", "--id", id] : ["work-checked", id];
+    const outcome = await runWorker(dirname(import.meta.dirname), basename(import.meta.dirname),
+      timeoutMs, args, read, input);
     return outcome === "succeeded" ? { outcome, receipt: saved } : { outcome };
   } finally {
     for (const name of signals) process.off(name, hold);

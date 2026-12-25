@@ -40,23 +40,25 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
   --init --from ./src/report.ts#buildReport
           Create first-job for your trusted .ts, .mts or .mjs function.
           Review your code first. check-module imports it without calling
-          the function. preview and work-next run the function.
+          the function. preview, work-checked and work-next run your code.
           Request a job from Node with first-job/client.mjs.
-          On macOS or Linux, keep picking up requests in the foreground
-          with node first-job/worker.mjs serve after reviewing your code.
-          Each call stops at 30 seconds by default, including startup.
-          For a 15-minute job, allow time for startup with --timeout-ms 1200000.
+          After a lost reply, use the original worker, disk and input bytes.
+          confirm ID < sample.json checks the input and job definition
+          without running the job or making another request.
+          Stop on error or conflict, even with exit code 0.
+          A pending job may be running. With no other worker active, use
+          work-checked ID < sample.json for one approved pickup.
+          For a 15-minute job on macOS or Linux, allow 20 minutes including startup.
+          node first-job/worker.mjs work-checked ID --timeout-ms 1200000 < sample.json
+          After a timeout, confirm again. A result may already be saved.
+          For "succeeded", result-checked ID < sample.json reads the saved answer.
+          Both checked commands fail on a mismatch.
+          For continuous pickup on macOS or Linux, review your code first,
+          then run node first-job/worker.mjs serve in the foreground.
+          The default limit is 30 seconds per call, including startup.
           Ctrl-C stops new pickups. An active call keeps its limit.
-          With the loop stopped, set a limit for just one approved job:
-          node first-job/worker.mjs work-next --id ID --timeout-ms 1200000
-          After a timeout check status ID before deciding whether to retry.
           After the first save, node first-job/worker.mjs summary prints counts only.
           Use pending for IDs or status ID for one request.
-          After a lost reply, confirm ID < sample.json checks the original
-          bytes and definition without making a new request.
-          With the original queue, work-checked ID < sample.json
-          runs only a matching pending request. result-checked ID < sample.json
-          prints a matching saved result. Both fail on a mismatch.
           Append --name v2 to create a separate first-job-v2 directory.
           Use 1-32 lowercase letters, digits or hyphens. Start with a letter or digit.
   --separate-state
@@ -204,24 +206,53 @@ function blockNote(app) {
 ${app} in a subshell, so it works in a fresh shell and leaves you here.`;
 }
 
+// Keep confirmation separate. A conflict is a successful read with exit code 0.
+function checkedSteps(directory, app) {
+  const step = (action) => {
+    const command = `node ${directory}/worker.mjs ${action} demo-1 < sample.json`;
+    return app ? `(cd ./${app} && ${command})` : command;
+  };
+  return `Missed the receipt? Don't save again. From this same directory, now or
+in a new terminal, check the original save without running the job.
+Keep the original worker, disk and exact sample.json bytes, including
+line endings. Another copy can match the same ID and input.
+
+  ${step("confirm")}
+
+Stop on error or "conflict", even with exit code 0. A failed check doesn't
+prove the save was lost. For "succeeded", skip to result-checked.
+A "pending" job may be running. Start it only if no worker is processing
+it and you approve running the code with your permissions.${app ? "" : `
+For a 15-minute job on macOS or Linux, allow 20 minutes including startup.
+Replace "work-checked demo-1" with "work-checked demo-1 --timeout-ms 1200000".`}
+
+  ${step("work-checked")}
+
+After a timeout or lost reply, confirm again. A result may already be saved.
+Read the answer only after "succeeded".
+
+  ${step("result-checked")}`;
+}
+
 async function installFunction(spec, directory, separate) {
   const hint = await writeFunction(process.cwd(), spec, directory, functionGuide(directory, separate), separate);
   console.log(`Created ${directory}. Review ${directory}/job.json, your code and its imports first.${hint}
 Keep the app and ${directory} on one private disk that survives restarts.
 A serverless app's disk is disposable and can lose the queue.
 
-Before your first save, run node ${directory}/worker.mjs check-module
-in the worker environment. It runs top-level code with your permissions,
-without calling the function or opening the queue. Stop unless you see
-{"status":"loaded"} and the command succeeds.${separate ? "\n" + stateSetup(directory) : ""}
+Check the module in the worker environment. This runs top-level code with
+your permissions without calling the function or opening the queue.
 
-Use a small, synthetic input. Use a new ID throughout if the input changes.
-Run these commands together from this directory.
+  node ${directory}/worker.mjs check-module
 
-  node ${directory}/worker.mjs request demo-1 < sample.json &&
-  node ${directory}/worker.mjs work-next --id demo-1 &&
-  node ${directory}/worker.mjs status demo-1 &&
-  node ${directory}/worker.mjs result demo-1
+Stop unless you see {"status":"loaded"} and the command succeeds.${separate ? "\n" + stateSetup(directory) : ""}
+
+Use a small synthetic sample.json that your function accepts.
+Save once from this directory. Use a new ID only for new work.
+
+  node ${directory}/worker.mjs request demo-1 < sample.json
+
+${checkedSteps(directory)}
 
 For an optional preview that runs your function without saving, see ${directory}/README.md.
 That guide also shows how to queue and read a result from Node.
@@ -229,14 +260,9 @@ To keep working on macOS or Linux, run node ${directory}/worker.mjs serve
 from this directory. The default time limit is 30 seconds per call.
 For a 15-minute calculation, add --timeout-ms 1200000 for a 20-minute limit.
 Ctrl-C stops new pickups. An active call can finish within its limit.
-For one approved job, stop the loop and add --timeout-ms 1200000 to the
-work-next --id demo-1 command above on macOS or Linux. After a timeout,
-check status demo-1. The result may already be saved.
 
 After saving, use node ${directory}/worker.mjs summary to count pending and
-completed jobs. If you lost the receipt, check the same ID and original bytes
-with node ${directory}/worker.mjs confirm demo-1 < sample.json before retrying.
-Stop on conflict or error. See ${directory}/README.md for recovery steps.
+completed jobs. See ${directory}/README.md for recovery steps.
 
 No persistent host? One optional sample shows managed execution. It needs
 network access and permission, and runs only a fixed synthetic export.
@@ -290,19 +316,7 @@ Preview runs the function with your normal permissions. Expect
     node first-job/worker.mjs preview < sample.json &&
     node first-job/worker.mjs request demo-1 < sample.json)
 
-Open another terminal in this same directory. Even if you missed the receipt,
-check the original input without saving again.
-
-  (cd ./invoice-worker &&
-    node first-job/worker.mjs confirm demo-1 < sample.json)
-
-Read the JSON status. Stop on errors or "conflict", even with exit code 0.
-For "succeeded", run node ./invoice-worker/first-job/worker.mjs result demo-1.
-For "pending", run the next block if no worker is already processing demo-1.
-
-  (cd ./invoice-worker &&
-    node first-job/worker.mjs work-next --id demo-1 &&
-    node first-job/worker.mjs result demo-1)
+${checkedSteps("first-job", root)}
 
 To accept invoices over HTTP, call invoice-worker/route.mjs from your own server
 and keep the worker running separately. After a lost reply, POST the same invoice
@@ -379,16 +393,11 @@ Stop and review forecast-worker/forecast.ts, forecast-worker/sample.json and
 forecast-worker/first-job/job.json before running anything below.
 ${blockNote(root)}
 ${separate ? "\n" + stateSetup("first-job", root) : ""}
-Save the sample as demo-1.
+Save the sample once as demo-1.
 
   (cd ./forecast-worker && node first-job/worker.mjs request demo-1 < sample.json)
 
-Only continue after a successful receipt for demo-1. Finish that same request.
-work-next runs the forecast export with your normal permissions.
-
-  (cd ./forecast-worker &&
-    node first-job/worker.mjs work-next --id demo-1 &&
-    node first-job/worker.mjs result demo-1)
+${checkedSteps("first-job", root)}
 
 ${forecastStaging(separate, true)}
 See forecast-worker/first-job/README.md for previews, lost receipts, time limits
@@ -505,8 +514,8 @@ if (!custom && !example && !forecast && (separate || (!simple && !validTrial && 
     if (forecast) await installForecast(separate);
     else await installStarter(args[2], directory, example, separate);
   } catch (error) {
-    if (error.code === "EEXIST" && example) {
-      console.error("invoice-worker already exists. A new directory starts a separate queue. " +
+    if (error.code === "EEXIST" && (example || forecast)) {
+      console.error(`${example ? "invoice" : "forecast"}-worker already exists. A new directory starts a separate queue. ` +
         "For a lost reply, use confirm on your original trusted worker with the same ID and input bytes.");
     } else if (error.code === "EEXIST") {
       console.error(custom
