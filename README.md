@@ -5,6 +5,7 @@ Save a job, close the terminal and read the result after a separate worker finis
 - **App and worker on one machine with persistent disk?** [Save an invoice job and finish it from a new terminal](#run-your-first-background-job). No account required.
 - **Starting with Python?** [Approve a timesheet and finish it from a second terminal](python/first_worker/README.md#run-a-batch-without-http). The ZIP needs only Python 3.11+ with SQLite.
 - **Using FastAPI?** [Start with a working app](https://github.com/primitivesystemsdev/fastapi-background-worker), [add a worker to your app](python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app) or [keep the Full Stack FastAPI Template’s sign-in](python/first_worker/full-stack-fastapi.md).
+- **Using a coding agent?** [Choose a Node.js, FastAPI or Django skill](https://primitivesystemsdev.github.io/examples/skills/) and preview it before you add it to your project.
 - **Already have a worker?** Keep it if it meets your deadline.
 - **Does the job itself call an API, read a database or run a native binary?** [Compare runtimes](docs/compare.md). A [hosted Primitive job](https://primitivesystems.dev/) has no outbound network access or native binaries.
 - **Using a serverless host?** [Compare your own TypeScript function with a saved result](docs/first-worker.md#take-the-finished-calculation-to-a-serverless-app) or [read a saved forecast in Next.js](examples/bring-a-job/FORECAST.md).
@@ -336,6 +337,8 @@ For a pinned copy, review the [1.0.4 plugin ZIP and SHA-256 checksum](https://gi
 <a name="build-a-first-csv-worker-with-claude-code-or-github-copilot"></a>
 
 ### Install the first Node.js worker skill in your project
+
+[Get the three commands for your coding agent](https://primitivesystemsdev.github.io/examples/skills/#first-node-csv-worker). Preview the guide, install one pinned copy and check the project folder.
 
 In Codex, [try a restart with the First Worker plugin](docs/plugins.md#try-a-first-worker-in-codex). It adds one skill without connecting a server. The sample saves an invoice, exits and reads the total from a fresh process.
 

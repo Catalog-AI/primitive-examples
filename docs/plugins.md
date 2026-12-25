@@ -1,5 +1,7 @@
 # Use Primitive Systems from a coding agent
 
+[Choose a worker skill for your project](https://primitivesystemsdev.github.io/examples/skills/). Get the GitHub CLI commands for Codex, Claude Code, GitHub Copilot, Cursor, OpenCode, Amp or Kiro CLI. You can also [build the page offline](../worker-pilot/skills/README.md#run-the-page-locally).
+
 **Already in a reviewed checkout of this repository?** Copy one worker guide into a trusted project and check it offline. Run this from the checkout root, replacing `../my-app` with your project.
 
 ```sh
