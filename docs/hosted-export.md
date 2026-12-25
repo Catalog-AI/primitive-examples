@@ -8,29 +8,33 @@ The worker saves an export and crashes before it can acknowledge the request. Di
 
 ## Try the export without cloning the repo
 
+If you only need to check the SQLite retry, stop after the first command. The optional hosted check uses synthetic rows and a private download.
+
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, with npm 11, in a new folder.
 
-**Check locally first.** npm downloads [first-worker 0.18.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.18.0) if needed. If you’ve already run this command on this machine, try adding `--offline` right after `npx`. An `ENOTCACHED` error means npm needs a download before the check can run. The check runs in SQLite and never contacts Primitive.
+**Check locally first.** Skip this if you just ran it. npm downloads [first-worker 0.21.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.21.0) if needed. To reuse a cached copy, add `--offline` right after `npx`. An `ENOTCACHED` error means npm needs a download first. The check never contacts Primitive.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.18.0 --json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.21.0 --json
 ```
 
 Expect exit code 0 and `"exercise":"first-worker"`. The `same` case has one record and `changed` has two. This verifies only the local retry.
 
 **Then get the owner's explicit approval.** The next command starts a real job on shared capacity without a confirmation prompt. `--yes` only accepts npm's install prompt. Without approval, stop here and report the local result.
 
-Review [the command](../examples/first-worker.mjs) and [the client](../examples/hosted-export.mjs). Choose one client and run it once. Turn off automatic retries in any script or agent that launches it.
+Review [the command](../examples/first-worker.mjs) and [the client](../examples/hosted-export.mjs). The client opens a trial with `{}` and submits `{"input":{"rows":200}}` under a random request key. It sends that submission twice on purpose to check that both receipts name the same run. The hosted worker creates the CSV. The sample sends no project files, project credentials or local export. The client rejects redirects.
+
+Choose one client and turn off automatic retries. Approval covers one launch.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.18.0 --run-free-sample
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.21.0 --run-free-sample
 ```
 
-Keep the terminal open. The client can pause for up to 100 intervals of five seconds while polling, plus time for network requests. Allow it to finish cleanup. Progress appears only when stderr is a terminal. Read the final JSON from stdout.
+Keep the terminal open and let cleanup finish. The client can pause for up to 100 intervals of five seconds while polling, plus time for network requests. Each request has a 15-second limit. Progress appears only when stderr is a terminal. The final JSON goes to stdout.
 
-Three earlier checks took [about 86](#verify-the-retry-with-the-published-cli), [107](#observed-on-december-18-2026) and [165 seconds](#repeat-check-on-december-19-2026-utc) to verify the file. The most recent hosted check used the [published 0.8.1 package](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.8.1). We checked 0.18.0 locally on both supported Node versions. Its `hosted-export.mjs` matches the file in 0.8.1 byte for byte.
+Three earlier checks took [about 86](#verify-the-retry-with-the-published-cli), [107](#observed-on-december-18-2026) and [165 seconds](#repeat-check-on-december-19-2026-utc) to verify the file. The most recent hosted check used the [published 0.8.1 package](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.8.1). We checked 0.21.0 locally on both supported Node versions and tested it against simulated responses. The hosted client file is identical in the published 0.8.1, 0.18.0 and 0.21.0 packages. The timings above come from the earlier runs.
 
-A completed hosted retry needs exit code 0 and these fields in the JSON.
+A hosted success needs exit code 0 and these fields in the JSON.
 
 ```json
 {
@@ -45,15 +49,23 @@ A completed hosted retry needs exit code 0 and these fields in the JSON.
 }
 ```
 
-`attempts` lists the exit codes. The client sends the same request twice under one key, and `replayMatched` confirms that both receipts point to one run. A revoked token returns 401. Physical deletion happens later.
+On success, the client matched every CSV byte, saw an anonymous download refused and got a 401 with the revoked token. The worker exit codes in `attempts`, the write count and the zero cost are the service's own report. Physical deletion happens later.
 
-Both checks use a fixed sample. For your own function, [compare a saved calculation with a deployable job](../examples/bring-a-job/README.md) on your machine before you upload code.
+The output also includes the file's SHA-256, the anonymous HTTP status and timings. It leaves out the CSV, the token and the trial, run and file IDs.
 
-**If the command stops without a result**, treat the run as unconfirmed. Treat cleanup as unconfirmed too, unless stderr says token revocation was confirmed. Don't start another trial to check. The client keeps the file and token in memory. If the process is killed, it may lose the token before requesting deletion. Access expires within one hour.
+For your own function, [compare a saved calculation with a deployable job](../examples/bring-a-job/README.md) on your machine before you upload code.
+
+**If the command stops without that JSON**, stop too. Report the hosted check as unconfirmed and don't launch it again.
+
+- **HTTP 429** means a request or capacity limit. Follow [the 429 steps](#what-if-the-free-trial-returns-http-429).
+- **A timeout or lost reply** leaves the outcome unknown. The service may have accepted the job. Leave the request alone.
+- **A killed process** may lose the token before requesting deletion. The client keeps the file and token only in memory.
+
+On failure, check stderr. If a trial started and the client could not confirm token revocation, report cleanup as unconfirmed. Unclaimed access expires within one hour.
 
 If you prefer [Python 3.11+](../python/README.md#verify-a-free-hosted-export-from-python), the standard library client can run the same exercise. From a checkout, you can also use `node examples/hosted-export.mjs --run-free-sample`. Each is an alternative to the published command and starts its own trial.
 
-Only the fixed sample and row count go into the request. The client ignores project credentials and rejects redirects. For repeated tests use `node --test examples/hosted-export.test.mjs` or `python3 -B python/test_free_export.py` from the repo root. Both simulate the service offline.
+For repeated tests use `node --test examples/hosted-export.test.mjs` or `python3 -B python/test_free_export.py` from the repo root. Both simulate the service offline.
 
 ## What the client checks
 
