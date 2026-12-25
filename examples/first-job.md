@@ -290,6 +290,21 @@ After the worker prints `Completed 1.`, check `node first-job/worker.mjs result 
 - Ctrl-C or SIGTERM stops new pickups and lets the active call finish within its original limit. The limit includes startup and defaults to 30 seconds. This example allows two minutes. For a trusted 15-minute calculation, try `--timeout-ms 1200000` to allow 20 minutes including startup. The maximum is one hour. At the limit the loop kills its direct child and waits for it to close. Forcibly killing the loop can leave that child running.
 - An error, timeout or unexpected output stops the loop with exit code 1. Check the saved status and pending IDs before restarting. The result might already be saved. If the oldest request keeps failing, restarting blindly will repeat it.
 
+By default, the loop has no job or idle limit. To make it stop by itself, add either or both of these optional flags. They also work with `--timeout-ms` and named workers.
+
+```sh
+node first-job/worker.mjs serve --timeout-ms 120000 --max-jobs 1 --idle-timeout-ms 60000
+```
+
+- `--max-jobs` stops the loop after 1 to 1,000,000 successful pickups. Only pickups from this run count, and empty checks don't. The loop still takes the oldest pending request first. To run one particular request, use `work-checked`.
+- `--idle-timeout-ms` stops the loop after 1 to 3,600,000 milliseconds without work. The time starts at the first empty check and resets after each completed job. The loop shortens the last wait to fit. This limit never interrupts a calculation or caps the total running time. `--timeout-ms` still limits each pickup.
+
+Use each flag once, with digits only and no leading zero. An invalid value exits with status 2 before any pickup. If an older worker rejects these flags, keep its original command for outstanding jobs.
+
+Both limits exit with status 0. The last line is `Job limit reached. Stopped after N completed.` or `Idle limit reached. Stopped after N completed.`, where `N` is the count for this run. Leave both flags out if the worker should keep running on a VPS.
+
+An idle stop tells you nothing about a particular request, which may have arrived after the last check. [Confirm the original ID and bytes](#did-my-request-save) and don't submit it again. If it is `pending`, make sure the earlier worker has stopped before you start another pickup.
+
 ## If the process stops
 
 Use `status` with the original ID first, or `confirm` if you have the exact input file. A crash before saving the result leaves the request pending. So does a pickup that is still running, so make sure it has stopped before starting another. A new worker can repeat that calculation. Competing workers can compute the same request and only the first result is saved. If the entry file changed, restore the reviewed version before retrying.

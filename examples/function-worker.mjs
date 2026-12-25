@@ -373,7 +373,7 @@ async function run(args, original, inputFile) {
     if (resultChecked || workChecked) {
       throw new Problem("Use " + action + " ID < original.json with the saved ID and the exact original input bytes.");
     }
-    throw new Problem("Use check-module (imports your code), preview < sample.json (runs your code), work-next [--id ID [--timeout-ms N]], pending [--after ID], summary, request ID < sample.json, confirm ID < sample.json (read-only match check), work-checked ID [--timeout-ms N] < sample.json, result-checked ID < sample.json, status ID, result ID or serve [--timeout-ms N].");
+    throw new Problem("Use check-module (imports your code), preview < sample.json (runs your code), work-next [--id ID [--timeout-ms N]], pending [--after ID], summary, request ID < sample.json, confirm ID < sample.json (read-only match check), work-checked ID [--timeout-ms N] < sample.json, result-checked ID < sample.json, status ID, result ID or serve [--timeout-ms N] [--max-jobs N] [--idle-timeout-ms MS].");
   }
   let config;
   try {

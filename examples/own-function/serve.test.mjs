@@ -37,6 +37,68 @@ test("idle waits are bounded and reset after a completion", async () => {
   assert.deepEqual(calls, ["succeeded"]);
 });
 
+// Each step is [outcome, ms spent on that pickup]. Only pickups and waits move the clock.
+async function replay(steps, options, overshoot = 0) {
+  let clock = 1_000;
+  const waits = [];
+  const counts = [];
+  const result = await poll({
+    signal: new AbortController().signal,
+    next: () => {
+      const [outcome, ms = 0] = steps.shift();
+      clock += ms;
+      return outcome;
+    },
+    wait: ms => {
+      waits.push(ms);
+      clock += ms + overshoot;
+    },
+    onCompleted: n => counts.push(n),
+    now: () => clock,
+    ...options,
+  });
+  return { result, waits, counts, left: steps.length };
+}
+
+test("the idle limit runs from the first idle reply, caps waits and resets after a completion", async () => {
+  // The slow first reply and the long calculation don't use up the budget.
+  assert.deepEqual(await replay([
+    ["idle", 3_000], ["succeeded", 60_000], ["idle", 400], ["idle", 400], ["succeeded"],
+  ], { idleTimeoutMs: 2_500 }), {
+    result: { outcome: "idle-limit", completed: 1 }, waits: [1000, 1000, 1100], counts: [1], left: 1,
+  });
+  // A late wake must not start another pickup.
+  assert.deepEqual(await replay([["idle"], ["succeeded"]], { idleTimeoutMs: 1_500 }, 5_000), {
+    result: { outcome: "idle-limit", completed: 0 }, waits: [1000], counts: [], left: 1,
+  });
+  // Nor must an idle reply that arrives after the budget expires.
+  const slow = await replay([["idle"], ["idle", 5_000], ["succeeded"]], { idleTimeoutMs: 2_500 });
+  assert.deepEqual(slow.result, { outcome: "idle-limit", completed: 0 });
+  assert.equal(slow.left, 1);
+});
+
+test("the job limit counts only completions and keeps idle, error and signal stops", async () => {
+  for (const limits of [{ maxJobs: 2 }, { maxJobs: 2, idleTimeoutMs: 2_500 }]) {
+    assert.deepEqual(await replay([
+      ["idle"], ["succeeded"], ["idle"], ["succeeded"], ["succeeded"],
+    ], limits), {
+      result: { outcome: "job-limit", completed: 2 }, waits: [1000, 1000], counts: [1, 2], left: 1,
+    });
+  }
+  const idle = await replay([["succeeded"], ["idle"], ["succeeded"]], { maxJobs: 2, idleTimeoutMs: 1_000 });
+  assert.deepEqual(idle.result, { outcome: "idle-limit", completed: 1 });
+  assert.equal(idle.left, 1);
+  const failed = await replay([["succeeded"], ["failed"], ["succeeded"]], { maxJobs: 2, idleTimeoutMs: 1_000 });
+  assert.deepEqual(failed.result, { outcome: "failed", completed: 1 });
+  assert.equal(failed.left, 1);
+  const stop = new AbortController();
+  const stopped = await replay([["idle"], ["succeeded"]], {
+    maxJobs: 1, idleTimeoutMs: 2_500, signal: stop.signal, wait: () => stop.abort(),
+  });
+  assert.deepEqual(stopped.result, { outcome: "stopped", completed: 0 });
+  assert.equal(stopped.left, 1);
+});
+
 test("only a single complete idle or success receipt counts", () => {
   const idle = '{"status":"idle"}\n';
   const reply = changes => JSON.stringify({
@@ -295,11 +357,13 @@ test("a generated worker rejects --name and malformed options without running co
   for (const args of [
     ["--name", "v2"], ["--name=v2"], ["--timeout-ms"], ["--timeout-ms", "0"], ["--timeout-ms", "3600001"],
     ["--timeout-ms", "1", "--timeout-ms", "2"], ["--private-option"], ["../private-positional"],
+    ["--max-jobs", "0"], ["--max-jobs", "1", "--max-jobs", "1"], ["--idle-timeout-ms", "3600001"],
   ]) {
     const loop = app.serve(app.root, "first-job", ...args);
     await loop.exit(2);
     assert.equal(loop.out, "");
-    assert.match(loop.err, /Usage: node first-job\/worker\.mjs serve \[--timeout-ms/);
+    assert.match(loop.err, /Usage: node first-job\/worker\.mjs serve \[--timeout-ms 1-3600000\]/);
+    for (const flag of ["--max-jobs", "--idle-timeout-ms"]) assert.ok(loop.err.includes(flag));
     assert.ok(!loop.err.includes("--name"));
   }
   // Running the private helper directly does nothing.
@@ -307,6 +371,57 @@ test("a generated worker rejects --name and malformed options without running co
   assert.equal(app.trace(), "");
   assert.deepEqual(app.pending(), ["private-1"]);
   assert.deepEqual(named.pending(), ["private-1"]);
+});
+
+test("a generated worker stops at its job limit with later requests still pending", posix, async t => {
+  const app = project(t);
+  rmSync(join(app.root, "serve.mjs"));
+  for (const n of [1, 2, 3, 4]) app.save(n);
+  const loop = app.serve(tmpdir(), "first-job", "--max-jobs", "2");
+  await loop.exit(0);
+  assert.equal(loop.out, "Ready. Press Ctrl-C to stop.\nCompleted 1.\nCompleted 2.\n" +
+    "Job limit reached. Stopped after 2 completed.\n");
+  assert.equal(loop.err, "");
+  assert.equal(app.trace(), "1\n2\n");
+  assert.deepEqual(app.pending(), ["private-3", "private-4"]);
+  // A new run starts its own count.
+  const next = app.serve(tmpdir(), "first-job",
+    "--max-jobs", "1", "--idle-timeout-ms", "3600000", "--timeout-ms", "20000");
+  await next.exit(0);
+  assert.equal(next.out, "Ready. Press Ctrl-C to stop.\nCompleted 1.\n" +
+    "Job limit reached. Stopped after 1 completed.\n");
+  assert.equal(app.trace(), "1\n2\n3\n");
+  assert.deepEqual(app.pending(), ["private-4"]);
+});
+
+test("the standalone loop stops on an empty named queue without touching the default one", posix, async t => {
+  const app = project(t);
+  app.install("--name", "v2");
+  app.save(1);
+  const loop = app.start("--name", "v2", "--idle-timeout-ms", "1", "--max-jobs", "1000000");
+  await loop.exit(0);
+  assert.equal(loop.out, "Ready. Press Ctrl-C to stop.\nIdle limit reached. Stopped after 0 completed.\n");
+  assert.equal(loop.err, "");
+  assert.ok(existsSync(join(app.root, "first-job-v2/requests.sqlite"))); // It did check the queue.
+  assert.equal(app.trace(), "");
+  assert.deepEqual(app.pending(), ["private-1"]);
+});
+
+test("malformed or repeated limits exit before any pickup", posix, async t => {
+  const app = project(t);
+  app.save(1); // Any pickup would run this job.
+  for (const [flag, oversize] of [["--max-jobs", "1000001"], ["--idle-timeout-ms", "3600001"]]) {
+    for (const args of [
+      [flag], [`${flag}=`], [flag, "0"], [flag, "01"], [flag, "1.5"], [flag, oversize], [flag, "1", flag, "1"],
+    ]) {
+      const loop = app.start(...args);
+      await loop.exit(2);
+      assert.equal(loop.out, "");
+      assert.match(loop.err, /^Usage: node serve\.mjs /);
+    }
+  }
+  assert.equal(app.trace(), "");
+  assert.deepEqual(app.pending(), ["private-1"]);
 });
 
 test("one bounded pickup skips older jobs and recovers the saved receipt", posix, t => {
