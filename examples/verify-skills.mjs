@@ -661,7 +661,9 @@ const copy = githubCopies.get(selection);
 if (rawWorker) clients.set("grok", ".grok");
 if (github) {
   clients.set("kiro-cli", ".kiro");
-  for (const client of ["github-copilot", "cursor", "opencode", "amp"]) clients.set(client, ".agents");
+  clients.set("junie", ".junie");
+  clients.set("windsurf", ".windsurf");
+  for (const client of ["github-copilot", "cursor", "opencode", "amp", "cline", "gemini-cli"]) clients.set(client, ".agents");
 }
 if (synced || copilot) {
   // Never infer the expected revision from a project file or the installation.

@@ -9,7 +9,7 @@
 | [Django](https://primitivesystemsdev.github.io/examples/skills/#first-django-worker) | Why does a view still wait after calling `enqueue()`? |
 | [Next.js](https://primitivesystemsdev.github.io/examples/skills/#first-nextjs-export) | How do I check an export after losing the HTTP reply? |
 
-Choose Codex, Claude Code, GitHub Copilot, Cursor, OpenCode, Amp or Kiro CLI. The URL changes with your selection, so you can [share a setup with a teammate](https://primitivesystemsdev.github.io/examples/skills/#first-fastapi-worker/claude-code). The URL includes the guide and agent names. No project path or code goes into it.
+Choose Codex, Claude Code, GitHub Copilot, Cursor, OpenCode, Amp, Kiro CLI, Junie, Devin Local (Windsurf), Cline or Gemini CLI. The URL changes with your selection, so you can [share a setup with a teammate](https://primitivesystemsdev.github.io/examples/skills/#first-fastapi-worker/claude-code). The URL includes the guide and agent names. No project path or code goes into it.
 
 Use a trusted project and a signed-in [GitHub CLI](https://cli.github.com/manual/gh_skill) 2.94.0. Preview and install point to one of these commits.
 
@@ -22,7 +22,7 @@ The first three come from [skills 1.22.0](https://github.com/primitivesystemsdev
 
 If the preview wraps a command, read the pinned source. If the project already contains that skill, compare the files before replacing anything.
 
-An install adds Markdown. With GitHub CLI 2.94.0, Codex, GitHub Copilot, Cursor, OpenCode and Amp share `.agents/skills`. Install once, then list the guides for each agent you use. Claude Code and Kiro CLI use their own directories. Check the [installed copy](../../docs/plugins.md#choose-the-check-for-your-copy) and start a new agent session to see which file it loaded. Review any proposed commands before running them. If you need a Node.js, FastAPI or Django guide without signing in on this machine, [transfer one ZIP](../../docs/offline-skills.md).
+An install adds Markdown. With GitHub CLI 2.94.0, Codex, GitHub Copilot, Cursor, OpenCode, Amp, Cline and Gemini CLI share `.agents/skills`. Install once, then list the guides for each agent you use. Claude Code, Kiro CLI, [Junie and Devin Local](../../docs/plugins.md#find-the-guide-in-your-editor) use separate directories. Check the [installed copy](../../docs/plugins.md#choose-the-check-for-your-copy) and start a new agent session to see which file it loaded. Review any proposed commands before running them. If you need a Node.js, FastAPI or Django guide without signing in on this machine, [transfer one ZIP](../../docs/offline-skills.md).
 
 Working on a Node.js handler that returns 202? [Preview the stock forecast guide with TanStack Intent](../../examples/first-worker-package/README.md#try-the-packaged-guide-with-tanstack-intent) in a fresh directory. It walks through recovering the same job when the client misses the response.
 

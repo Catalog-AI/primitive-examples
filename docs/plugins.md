@@ -1,6 +1,6 @@
 # Use Primitive Systems from a coding agent
 
-[Choose a worker skill for your project](https://primitivesystemsdev.github.io/examples/skills/). Get the GitHub CLI commands for Codex, Claude Code, GitHub Copilot, Cursor, OpenCode, Amp or Kiro CLI. You can also [build the page offline](../worker-pilot/skills/README.md#run-the-page-locally).
+[Choose a worker skill for your project](https://primitivesystemsdev.github.io/examples/skills/). Get the GitHub CLI commands for Codex, Claude Code, GitHub Copilot, Cursor, OpenCode, Amp, Kiro CLI, Junie, Devin Local (Windsurf), Cline or Gemini CLI. You can also [build the page offline](../worker-pilot/skills/README.md#run-the-page-locally).
 
 **Using TanStack Intent?** [Read the packaged forecast skill](https://tanstack.com/intent/registry/%40primitivesystemsdev%2Ffirst-worker/primitive-local-forecast) before installing, then [try it in a new project](../examples/first-worker-package/README.md#try-the-packaged-guide-with-tanstack-intent). Already finished it? [Compare your saved result](../examples/bring-a-job/README.md#compare-a-forecast-saved-through-http) without saving again.
 
@@ -187,6 +187,21 @@ For either GitHub CLI install below, change `client=codex` to `client=amp`. If y
 
 From your project, run `amp skills list` to check discovery. [Amp uses the first matching skill name](https://ampcode.com/docs/customize/skills#skill-sources-and-precedence). A copy under `~/.config/agents/skills/`, `~/.agents/skills/` or `~/.config/amp/skills/` takes priority over `.agents/skills/` in the project. Listing skills in another shell doesn't refresh an open session.
 
+## Find the guide in your editor
+
+GitHub CLI 2.94.0 uses the same folders for the [FastAPI](#try-a-first-fastapi-worker), [Django](#try-a-first-django-worker) and [Node.js](#build-a-first-csv-export-worker) guides. Set `client` in the example you choose.
+
+| Coding agent | Set this value | Where GitHub CLI installs the guide |
+| --- | --- | --- |
+| [JetBrains Junie](https://junie.jetbrains.com/docs/agent-skills.html) | `client=junie` | `.junie/skills/` |
+| [Devin Local](https://docs.devin.ai/desktop/devin-local/customizations) | `client=windsurf` | `.windsurf/skills/` |
+| [Cline](https://github.com/cline/cline/pull/9074) | `client=cline` | `.agents/skills/` |
+| [Gemini CLI](https://geminicli.com/docs/cli/skills/) | `client=gemini-cli` | `.agents/skills/` |
+
+If you already use a shared copy in `.agents/skills/`, check what the editor loads before installing another copy. Junie also reads that directory by default in trusted projects. Devin Local still reads the older Windsurf path. Check `.devin/skills/` too if you use Devin.
+
+After installation, start a fresh session and ask the agent to show the guide’s path before it runs anything. If you see two copies, compare their contents and keep the one you reviewed. The offline `--gh-installed` check verifies the file in the table. It can’t tell you which file the editor chose.
+
 ## Try a first Django worker
 
 If `enqueue()` still blocks your view, check the configured task backend first.
@@ -194,7 +209,7 @@ Django's `ImmediateBackend` runs inline. If the project already has a worker,
 use it. For a new queue on one private machine, [review the Django guide](../skills/first-django-worker/SKILL.md).
 [Follow four requests](../skills/first-django-worker/SKILL.md#if-the-view-still-waits) to see which one returns before the worker finishes. The example uses Django 6.1.4 and synthetic invoices.
 
-In a trusted project, preview the guide with GitHub CLI 2.94.0. Use `client=claude-code` for Claude Code.
+In a trusted project, preview the guide with GitHub CLI 2.94.0. Use `client=claude-code` for Claude Code or [look up your editor](#find-the-guide-in-your-editor).
 
 ```sh
 rev=2051452c2abb4de0364ffe7305ead19b773d03f9
@@ -259,7 +274,7 @@ If your team already uses uv, [share the worker in a dependency group](../python
 
 For an [editable app](../python/first_worker/README.md#create-an-editable-project), choose uvx for a one-off copy or [Copier](../python/first_worker/README.md#keep-local-edits-with-copier) to merge later template changes into a project.
 
-In a trusted project, preview the skill using GitHub CLI 2.94.0. Set `client` to `codex`, `github-copilot`, `cursor`, `opencode`, [`amp`](#check-which-worker-guide-amp-sees), `claude-code` or [`kiro-cli`](#use-a-worker-in-kiro-cli).
+In a trusted project, preview the skill using GitHub CLI 2.94.0. Set `client` to `codex`, `github-copilot`, `cursor`, `opencode`, [`amp`](#check-which-worker-guide-amp-sees), `claude-code`, [`kiro-cli`](#use-a-worker-in-kiro-cli) or the [value for your editor](#find-the-guide-in-your-editor).
 
 ```sh
 rev=2051452c2abb4de0364ffe7305ead19b773d03f9
@@ -268,7 +283,7 @@ client=codex
 gh skill preview primitivesystemsdev/examples "skills/$skill@$rev"
 ```
 
-Review **Finish a FastAPI calculation after the server stops**. If the project has no copy, install the guide once. Claude Code uses `.claude/skills/`, Kiro CLI uses `.kiro/skills/` and the other clients share `.agents/skills/`. The install copies the guide without starting a server or installing Python packages.
+Review **Finish a FastAPI calculation after the server stops**. If the project has no copy, install the guide once. Claude Code uses `.claude/skills/` and Kiro CLI uses `.kiro/skills/`. Check the path for your editor before adding another copy. The install copies the guide without starting a server or installing Python packages.
 
 ```sh
 gh skill install primitivesystemsdev/examples "skills/$skill" --pin "$rev" --scope project --agent "$client"
@@ -351,6 +366,7 @@ From a trusted project, preview the guide with [GitHub CLI](https://cli.github.c
 - [Cursor](https://cursor.com/docs/context/skills) (`cursor`), [OpenCode](https://opencode.ai/docs/skills/) (`opencode`), [Amp](#check-which-worker-guide-amp-sees) (`amp`), Codex (`codex`) and GitHub Copilot (`github-copilot`) share one project copy in `.agents/skills/first-node-csv-worker/`.
 - Claude Code (`claude-code`) uses `.claude/skills/first-node-csv-worker/`.
 - [Kiro CLI](#use-a-worker-in-kiro-cli) (`kiro-cli`) uses `.kiro/skills/first-node-csv-worker/`.
+- [Junie, Devin Local, Cline and Gemini CLI](#find-the-guide-in-your-editor) use the directory shown in the table.
 
 ```sh
 rev=2051452c2abb4de0364ffe7305ead19b773d03f9
