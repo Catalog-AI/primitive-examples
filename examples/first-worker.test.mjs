@@ -426,6 +426,7 @@ test("--init --example previews and queues an editable report in a private proje
     return child.stdout;
   };
   const setup = invoke(cwd, [command, "--init", "--example"]);
+  assert.match(setup, /--stage-job inside invoice-worker with the same ID and sample.json/);
   assert.match(setup, /cd \.\/invoice-worker[\s\S]*preview < sample.json[\s\S]*request demo-1[\s\S]*confirm demo-1[\s\S]*work-checked demo-1[\s\S]*result-checked demo-1[\s\S]*route\.mjs[\s\S]*route\.md[\s\S]*node --test route\.test\.mjs/);
   assert.deepEqual(readdirSync(cwd), ["invoice-worker"]);
   const app = join(cwd, "invoice-worker");
@@ -454,6 +455,13 @@ test("--init --example previews and queues an editable report in a private proje
     { id: "demo-1", status: "pending" });
   assert.equal(JSON.parse(invoke(app, [worker, "work-next"])).id, "demo-1");
   assert.equal(invoke(app, [worker, "result", "demo-1"]), preview);
+
+  const saved = readFileSync(db);
+  const staged = invoke(app, [command, "--stage-job", "demo-1", "measure", "review"], sample);
+  assert.match(staged, /original array for --compare-job/);
+  const compared = invoke(app, [command, "--compare-job", "review"], sample);
+  assert.deepEqual(JSON.parse(compared), { mode: "local", matchesSavedResult: true, job: "measure" });
+  assert.deepEqual(readFileSync(db), saved);
 
   const entry = join(app, "report.mts");
   writeFileSync(entry, "export const buildReport = (amounts: number[]) => amounts.length;\n");

@@ -4,13 +4,19 @@ import { ok } from "node:assert/strict";
 import { hash, randomUUID } from "node:crypto";
 import { isDeepStrictEqual as same } from "node:util";
 import { Jobs } from "@primitivesystemsdev/sdk";
-import { parseJobInput } from "../check-job-input.mjs";
+import { parseJobInput, toStagedInput } from "../check-job-input.mjs";
 
 const sha = data => hash("sha256", data);
 const digest = value => sha(JSON.stringify(value));
 const pending = ["queued", "starting", "running", "retry_wait", "cancel_requested"];
 const terminal = ["succeeded", "failed", "timed_out", "cancelled"];
 const valid = (pattern, value) => typeof value === "string" && pattern.test(value);
+
+function requestInput(originalBytes, inputEnvelope) {
+  const input = toStagedInput(parseJobInput(originalBytes), inputEnvelope);
+  ok(Buffer.byteLength(JSON.stringify({ input })) <= 262144, "The hosted request must fit in 256 KiB.");
+  return input;
+}
 
 async function connect(apiKey, target, submit) {
   const jobs = new Jobs({ baseUrl: target.baseUrl, apiKey, retries: 0 });
@@ -68,6 +74,7 @@ export function stagedRun(store, owner, id, target) {
     const text = await store.get(owner, id);
     const row = JSON.parse(text);
     ok(row.plan.owner === owner && row.plan.id === id && same(row.plan.scope, scope) &&
+      (row.plan.inputEnvelope === undefined || row.plan.inputEnvelope === "items") &&
       row.reviewSha256 === digest(row.plan));
     return { text, row };
   }
@@ -75,12 +82,12 @@ export function stagedRun(store, owner, id, target) {
   // No HTTP. Use the comparison and bundle digest you checked before deployment.
   async function prepare({ comparison, preview, originalBytes, savedResult }) {
     ok(Buffer.isBuffer(originalBytes));
-    const input = parseJobInput(originalBytes);
-    ok(comparison.name === name && sha(originalBytes) === comparison.inputSha256 &&
-      Buffer.byteLength(JSON.stringify({ input })) <= 262144 && savedResult != null);
+    const { inputSha256, resultSha256, inputEnvelope } = comparison;
+    ok(comparison.name === name && sha(originalBytes) === inputSha256 && savedResult != null);
+    requestInput(originalBytes, inputEnvelope);
     const expected = JSON.stringify(savedResult);
     ok(Buffer.byteLength(expected) <= 65536, "The hosted inline JSON result must fit in 64 KiB.");
-    ok(sha(expected) === comparison.resultSha256);
+    ok(sha(expected) === resultSha256);
     ok(!JSON.parse(expected)?.artifactId, "This trial requires inline JSON. The SDK treats artifactId as a file reference.");
     ok(preview.schemaVersion === 1 && preview.backend === "local-process" &&
       preview.operation === "deploy" && preview.mode === "offline" && preview.status === "preview" &&
@@ -98,11 +105,12 @@ export function stagedRun(store, owner, id, target) {
       [name + ".json", comparison.manifestSha256], ["calculation.ts", comparison.sourceSha256]]) {
       ok(valid(/^[a-f0-9]{64}$/, sha256) && preview.files.some(f => f.file === "jobs/" + file && f.digest === sha256));
     }
-    const plan = { owner, id, scope, key: randomUUID(), inputSha256: comparison.inputSha256,
-      resultSha256: comparison.resultSha256 };
+    const reviewed = { inputSha256, resultSha256 };
+    if (inputEnvelope !== undefined) reviewed.inputEnvelope = inputEnvelope;
+    const plan = { owner, id, scope, key: randomUUID(), ...reviewed };
     const reviewSha256 = digest(plan);
     ok(await swap(null, { status: "prepared", plan, reviewSha256 }), "Check the existing request.");
-    return { ...scope, inputSha256: plan.inputSha256, resultSha256: plan.resultSha256, reviewSha256 };
+    return { ...scope, ...reviewed, reviewSha256 };
   }
 
   async function submit(apiKey, approvedSha256, originalBytes) {
@@ -112,7 +120,7 @@ export function stagedRun(store, owner, id, target) {
       if (row.status !== "prepared") return { status: "check" };
       ok(approvedSha256 === row.reviewSha256 && Buffer.isBuffer(originalBytes) &&
         sha(originalBytes) === row.plan.inputSha256);
-      const input = parseJobInput(originalBytes);
+      const input = requestInput(originalBytes, row.plan.inputEnvelope);
       const jobs = await connect(apiKey, scope, true);
       const claimed = { ...row, status: "unknown" };
       if (!await swap(text, claimed)) return { status: "check" };

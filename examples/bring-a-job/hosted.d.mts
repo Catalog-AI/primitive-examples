@@ -27,6 +27,8 @@ export function stagedRun(store: Store, owner: string, id: string, target: Targe
   prepare(sample: Sample): Promise<Target & {
     baseUrl: string; environment: string; backend: string;
     timeoutSeconds: number; maxAttempts: number; reservedSeconds: number;
+    /** Only for a top-level array. The digest still covers the original bytes. */
+    inputEnvelope?: "items";
     inputSha256: string; resultSha256: string; reviewSha256: string;
   }>;
   submit(apiKey: string, approvedSha256: string, originalBytes: Buffer): Promise<

@@ -110,6 +110,15 @@ function compare([stage, validatePath, previewPath, ...extra]) {
   expect(settings?.name === name && settings.timeoutSeconds === timeout && settings.maxAttempts === 1,
     `jobs/${name}.json must set name ${name}, timeoutSeconds ${timeout} and maxAttempts 1. Use the same --timeout-seconds as when staging, or stage the job again.`);
 
+  if (comparison.inputEnvelope !== undefined) {
+    const schema = settings?.inputSchema;
+    expect(comparison.inputEnvelope === "items" && schema?.type === "object" &&
+      schema.additionalProperties === false && Array.isArray(schema.required) &&
+      schema.required.length === 1 && schema.required[0] === "items" &&
+      schema.properties?.items?.type === "array" && Object.keys(schema.properties).length === 1,
+      "The input envelope in comparison.json needs a job with one required items array. Stage the original sample again.");
+  }
+
   const [local, plan] = [["VALIDATE_JSON", validatePath, "validate", "validate"],
     ["PREVIEW_JSON", previewPath, "deploy", "deploy --dry-run"]].map(([label, path, operation, command]) => {
     const record = parse(read(path, label), label);
@@ -131,7 +140,10 @@ function compare([stage, validatePath, previewPath, ...extra]) {
     expect(valid(local[key]) && local[key] === plan[key], `${label} is invalid or differs between previews. Repeat both with the same stage, CLI 0.2.0 and esbuild 0.28.2.`);
   }
   const credit = capped ? checkCredit(local, plan, limit, timeout) : "";
-  return `Both offline previews match the 3 staged files for ${name}.\nThe bundle is ${local.bytes} bytes with SHA-256 ${local.digest}.\nThis compares saved files only. It does not approve or start a deployment.${credit}`;
+  const envelope = comparison.inputEnvelope === "items"
+    ? "\nThe staged job takes an items array. Keep the original array for local comparison."
+    : "";
+  return `Both offline previews match the 3 staged files for ${name}.${envelope}\nThe bundle is ${local.bytes} bytes with SHA-256 ${local.digest}.\nThis compares saved files only. It does not approve or start a deployment.${credit}`;
 }
 
 let result;

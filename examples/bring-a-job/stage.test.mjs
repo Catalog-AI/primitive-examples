@@ -180,6 +180,7 @@ test("reject inconsistent samples and oversized manifests before writing", t => 
     { parcels: [{ grams: 1 }, { grams: 1e10 }] }, { parcels: [{ grams: [1] }] },
     { region: "📦".repeat(51) }, { parcels: [{ label: "one" }, { label: "📦".repeat(51) }] },
     fields(() => [fields(() => 1)]),
+    [], [1, "2"],
   ]) {
     const f = fixture(t, { code, input: JSON.stringify(value) });
     f.finish();
@@ -342,4 +343,90 @@ test("ask for a fresh sample if the worker cannot confirm the result size", t =>
     assert.match(f.make(false), /current worker in a separate app/);
     assert(!existsSync(f.stage));
   }
+});
+
+test("wrap a top-level list of records for the job but keep the original sample", async t => {
+  const row = { label: "café", grams: 350 };
+  const rows = [row, { grams: 205, label: "📦" }];
+  const input = JSON.stringify(rows, null, 2) + "\n";
+  const code = "export function buildReport(rows: { grams: number }[]) { " +
+    "return rows.reduce((total, row) => total + row.grams, 0); }";
+  const f = fixture(t, { separate: true, code, input });
+  const flags = limit("60");
+  f.finish();
+  f.make(true, input, flags);
+
+  const record = join(f.stage, "comparison.json");
+  const proof = JSON.parse(readFileSync(record));
+  assert.equal(proof.inputEnvelope, "items");
+  assert.equal(proof.inputSha256, hash("sha256", input));
+  assert.equal(readFileSync(join(f.stage, "jobs/calculation.ts"), "utf8"), code);
+
+  const manifest = JSON.parse(readFileSync(join(f.stage, "jobs/measure.json")));
+  assert.equal(manifest.timeoutSeconds, 60);
+  assert.deepEqual(manifest.inputSchema, {
+    type: "object", required: ["items"], additionalProperties: false, properties: {
+      items: { type: "array", minItems: 1, maxItems: 1000, items: {
+        type: "object", required: ["label", "grams"], additionalProperties: false, properties: {
+          label: { type: "string", minLength: 1, maxLength: 100 },
+          grams: { type: "number", minimum: -1e9, maximum: 1e9 },
+        },
+      } },
+    },
+  });
+
+  const { default: job } = await import(pathToFileURL(join(f.stage, "jobs/measure.ts")));
+  assert.equal(job.timeoutSeconds, 60);
+  assert.equal(await job.run(job.input.parse({ items: rows })), 555);
+  for (const bad of [rows, {}, { items: rows, extra: true }, { items: [] }, { items: Array(1001).fill(row) },
+    { items: [row, { grams: 1 }] }, { items: [{ ...row, grams: 1e10 }] }]) {
+    assert.throws(() => job.input.parse(bad), /Invalid calculation input/);
+  }
+
+  assert.equal(JSON.parse(f.replay(true, input, flags)).matchesSavedResult, true);
+  f.replay(false, JSON.stringify(rows), flags); // Same value, different bytes.
+  for (const inputEnvelope of [undefined, "other"]) {
+    writeFileSync(record, JSON.stringify({ ...proof, inputEnvelope }));
+    f.replay(false, input, flags);
+  }
+});
+
+test("leave an object with its own items field unwrapped", t => {
+  const input = '{"items":[50,75,125]}';
+  const code = "export function buildReport({ items }: { items: number[] }) { return items.length; }";
+  const f = fixture(t, { code, input });
+  f.finish();
+  f.make();
+  const record = join(f.stage, "comparison.json");
+  const proof = JSON.parse(readFileSync(record));
+  assert(!Object.hasOwn(proof, "inputEnvelope"));
+  const { inputSchema } = JSON.parse(readFileSync(join(f.stage, "jobs/measure.json")));
+  assert.equal(inputSchema.properties.items.items.type, "number");
+  assert(readFileSync(join(f.stage, "jobs/measure.ts"), "utf8").includes("return calculate(input);"));
+  assert.equal(JSON.parse(f.replay()).matchesSavedResult, true);
+
+  writeFileSync(record, JSON.stringify({ ...proof, inputEnvelope: "items" }));
+  f.replay(false);
+});
+
+test("count the items wrapper toward the hosted request size", t => {
+  const code = "export function buildReport(rows: unknown[]) { return rows.length; }";
+  const size = items => Buffer.byteLength(JSON.stringify({ input: { items } }));
+  const rows = Array.from({ length: 1000 }, () => ({ label: "x".repeat(100), note: "x".repeat(100), code: "x" }));
+  let left = 262144 - size(rows);
+  for (const row of rows) {
+    const added = Math.min(left, 99);
+    row.code += "x".repeat(added);
+    left -= added;
+  }
+  const exact = JSON.stringify(rows);
+  const over = exact.replace("x", "é"); // Same character count, one more UTF-8 byte.
+  assert.equal(size(JSON.parse(exact)), 262144);
+  assert.equal(size(JSON.parse(over)), 262145);
+
+  const f = fixture(t, { code, input: exact });
+  f.finish();
+  assert.match(f.make(false, over), /request wrapper exceed the hosted 256 KiB limit/);
+  assert(!existsSync(f.stage));
+  f.make();
 });

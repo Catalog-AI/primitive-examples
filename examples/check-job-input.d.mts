@@ -13,3 +13,6 @@ export function parseJobInput(bytes: Buffer): unknown;
 
 /** Check one bounded stdin sample. Also rejects integers outside the safe range. */
 export function checkStdinSample(): Promise<ReturnType<typeof checkJobInput>>;
+
+/** Map parsed JSON to the reviewed job input without changing the original request. */
+export function toStagedInput(value: unknown, inputEnvelope: unknown): object;

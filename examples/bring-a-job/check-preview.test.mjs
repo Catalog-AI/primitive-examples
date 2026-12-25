@@ -85,6 +85,24 @@ test("matching files and previews pass despite new plan IDs, times and file orde
   }
 });
 
+test("report an array mapping only when the comparison and job agree", t => {
+  const mark = ({ comparison }) => { comparison.inputEnvelope = "items"; };
+  fails(fixture(t).run(mark), /input envelope/);
+  const schema = {
+    type: "object", properties: { items: { type: "array", items: { type: "number" } } },
+    required: ["items"], additionalProperties: false,
+  };
+  const { run } = fixture(t, "my-job", 30, manifestText({ inputSchema: schema }));
+  const mapped = run(mark);
+  assert.equal(mapped.status, 0, mapped.stderr);
+  assert.match(mapped.stdout, /original array for local comparison/);
+  fails(run(({ comparison }) => { comparison.inputEnvelope = secret; }), /input envelope/);
+  // The same schema can describe an ordinary object with an items field.
+  const ordinary = run();
+  assert.equal(ordinary.status, 0, ordinary.stderr);
+  assert.doesNotMatch(ordinary.stdout, /original array/);
+});
+
 test("an optional credit limit checks both estimates without changing the default", t => {
   const { run } = fixture(t);
   const estimates = (edit = () => {}) => ({ validate, preview }) => {

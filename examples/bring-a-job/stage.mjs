@@ -4,6 +4,7 @@ import { hash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { readSample } from "./sample.mjs";
+import { toStagedInput } from "../check-job-input.mjs";
 import { describeJob } from "../function-worker.mjs";
 
 // These are trial limits, not a guess at the application's business rules.
@@ -57,14 +58,15 @@ function field(value, access) {
     `Array.isArray(${access}) && ${access}.length > 0 && ${access}.length <= 1000 && [...${access}].every(${predicate})`];
 }
 
-function adapt(name, fn, sample, timeoutSeconds) {
+function adapt(name, fn, sample, timeoutSeconds, inputEnvelope) {
   const { schema: inputSchema, checks } = shape(sample, "row", field);
   const manifest = { name, timeoutSeconds, maxAttempts: 1, inputSchema };
   const bounds = checks.some(test => test.includes("inRange"))
     ? `const inRange = (n: unknown) => typeof n === "number" && n >= ${number.minimum} && n <= ${number.maximum};\n` : "";
+  const parameter = "Parameters<typeof calculate>[0]";
   const entry = `import { ${fn} as calculate } from "./calculation.ts";
 
-type Input = Parameters<typeof calculate>[0];
+type Input = ${inputEnvelope ? `{ items: ${parameter} }` : parameter};
 ${bounds}
 export default {
   name: "${name}", timeoutSeconds: ${timeoutSeconds}, maxAttempts: 1,
@@ -78,7 +80,7 @@ export default {
       return value as Input;
     },
   },
-  async run(input: Input) { return calculate(input); },
+  async run(input: Input) { return calculate(${inputEnvelope ? "input.items" : "input"}); },
 };
 `;
   return { entry, manifest };
@@ -95,7 +97,10 @@ try {
       !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(id) || output.startsWith("-")) throw new Error();
 
   step = "Use at most 256 KiB of synthetic JSON. Check the original bytes with --check-input.";
-  const { bytes: input, value: sample } = await readSample();
+  const { bytes: input, value } = await readSample();
+  step = "Use a JSON object or a list of numbers or flat records.";
+  const inputEnvelope = Array.isArray(value) ? "items" : undefined;
+  const sample = toStagedInput(value, inputEnvelope);
   // The SDK sends compact JSON, and its input wrapper counts toward the hosted limit.
   step = "The sample and its request wrapper exceed the hosted 256 KiB limit. Try a smaller sample.";
   if (Buffer.byteLength(JSON.stringify({ input: sample })) > 262144) throw new Error();
@@ -120,8 +125,8 @@ try {
   // The staged package is ESM, so .mts source keeps its meaning as calculation.ts.
   if (!/\.m?ts$/.test(file) || sha256 !== binding.sha256 || hash("sha256", code) !== sha256) throw new Error();
 
-  step = "Use an object of numbers, short strings or booleans. Arrays need 1–1,000 numbers or flat records with matching keys and types.";
-  const { entry, manifest } = adapt(name, fn, sample, timeoutSeconds);
+  step = "Use an object of numbers, short strings or booleans, or an array. Arrays need 1–1,000 numbers or flat records with matching keys and types.";
+  const { entry, manifest } = adapt(name, fn, sample, timeoutSeconds, inputEnvelope);
   const settings = JSON.stringify(manifest, null, 2) + "\n";
   step = "Reduce the number or length of field names to keep the manifest within 64 KiB.";
   if (Buffer.byteLength(settings) > 65536) throw new Error();
@@ -135,9 +140,10 @@ try {
   put("jobs/" + name + ".json", settings);
   put("comparison.json", JSON.stringify({
     name, entrySha256: hash("sha256", entry), manifestSha256: hash("sha256", settings),
-    sourceSha256: sha256, inputSha256: hash("sha256", input), resultSha256: receipt.sha256,
+    inputEnvelope, sourceSha256: sha256, inputSha256: hash("sha256", input), resultSha256: receipt.sha256,
   }) + "\n");
   console.log("Staged jobs/" + name + ".ts locally. Inspect all three job files before running them.");
+  if (inputEnvelope) console.log("Keep the original array for --compare-job. The staged job accepts an object with that array in items.");
 } catch {
   console.error(step);
   process.exitCode = 1;

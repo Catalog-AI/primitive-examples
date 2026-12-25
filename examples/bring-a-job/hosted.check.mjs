@@ -17,12 +17,20 @@ const originalBytes = readFileSync(new URL("../own-function/sample.json", import
 const changed = Buffer.concat([originalBytes, Buffer.from("\n")]);
 
 // Use the real local worker and stage. Only the preview and service are fixtures.
-function stage(timeoutSeconds = 30) {
-  const cwd = mkdtempSync(join(tmpdir(), "local-report-"));
+function stage({ timeoutSeconds = 30, invoice = false } = {}) {
+  const root = mkdtempSync(join(tmpdir(), "local-report-"));
   try {
-    const run = (...args) => execFileSync(process.execPath, args, { cwd, input: originalBytes, env: {}, timeout: 15000 });
-    copyFileSync(new URL("../own-function/src/report.ts", import.meta.url), join(cwd, "report.ts"));
-    run(join(import.meta.dirname, "../first-worker.mjs"), "--init", "--from", "./report.ts#buildReport");
+    const cli = join(import.meta.dirname, "../first-worker.mjs");
+    let cwd = root, input = originalBytes;
+    const run = (...args) => execFileSync(process.execPath, args, { cwd, input, env: {}, timeout: 15000 });
+    if (invoice) {
+      run(cli, "--init", "--example");
+      cwd = join(root, "invoice-worker");
+      input = readFileSync(join(cwd, "sample.json"));
+    } else {
+      copyFileSync(new URL("../own-function/src/report.ts", import.meta.url), join(cwd, "report.ts"));
+      run(cli, "--init", "--from", "./report.ts#buildReport");
+    }
     const worker = "first-job/worker.mjs";
     run(worker, "request", "sample-1");
     run(worker, "work-next", "--id", "sample-1");
@@ -40,9 +48,9 @@ function stage(timeoutSeconds = 30) {
     const preview = { schemaVersion: 1, backend: "local-process", name: "measure",
       mode: "offline", operation: "deploy", status: "preview",
       entry: "jobs/measure.ts", digest: target.digest, timeoutSeconds, maxAttempts: 1, files };
-    return { preview, comparison, originalBytes, savedResult };
+    return { preview, comparison, originalBytes: input, savedResult };
   } finally {
-    rmSync(cwd, { recursive: true, force: true });
+    rmSync(root, { recursive: true, force: true });
   }
 }
 const sample = stage();
@@ -120,6 +128,91 @@ function fixture(t, config = target) {
   return { app, current, api, calls, posts, id, store };
 }
 
+test("review the original invoice bytes and send the staged items envelope once", async t => {
+  const { app, api, calls, current, id, posts, store } = fixture(t);
+  const invoice = stage({ invoice: true });
+  const { originalBytes, comparison, savedResult } = invoice;
+  const items = [50, 75, 125];
+  assert.deepEqual(JSON.parse(originalBytes), items);
+  assert.deepEqual(savedResult, { count: 3, total: 250 });
+  assert.equal(comparison.inputEnvelope, "items");
+  const { inputEnvelope, ...unmarked } = comparison;
+  await assert.rejects(app().prepare({ ...invoice, comparison: unmarked }));
+  await assert.rejects(app().prepare({ ...invoice, comparison: { ...comparison, inputEnvelope: "rows" } }));
+  assert.equal(current(), null);
+
+  const review = await app().prepare(invoice);
+  const saved = current();
+  assert.equal(review.inputSha256, hash("sha256", originalBytes));
+  assert.equal(review.inputEnvelope, inputEnvelope);
+  assert.equal(saved.plan.inputEnvelope, inputEnvelope);
+  const submit = bytes => app().submit("fixture", review.reviewSha256, bytes);
+  assert.deepEqual(await submit(Buffer.concat([originalBytes, Buffer.from("\n")])), { status: "blocked" });
+  assert.deepEqual(await submit(Buffer.from(JSON.stringify({ items }))), { status: "blocked" });
+
+  // Even a self-consistent prior approval needs the correct array mapping.
+  const replace = (a, b) => store.swap("shop", "batch-7", JSON.stringify(a), JSON.stringify(b));
+  for (const marker of [undefined, "rows"]) {
+    const prior = current();
+    prior.plan.inputEnvelope = marker;
+    prior.reviewSha256 = hash("sha256", JSON.stringify(prior.plan));
+    assert.notEqual(prior.reviewSha256, review.reviewSha256);
+    assert.ok(replace(saved, prior));
+    assert.deepEqual(await app().submit("fixture", prior.reviewSha256, originalBytes), { status: "blocked" });
+    assert.ok(replace(prior, saved));
+  }
+  assert.deepEqual(calls, []);
+
+  assert.deepEqual(await submit(originalBytes), { status: "accepted", runId: id });
+  assert.deepEqual(await submit(originalBytes), { status: "check" });
+  assert.deepEqual(posts, [{ state: "unknown", key: saved.plan.key, body: { input: { items } } }]);
+  api.detail.output = savedResult;
+  assert.deepEqual(await app().check("fixture", savedResult), { status: "matched" });
+});
+
+test("an object with its own items field keeps the original review format", async t => {
+  const { app, current, calls, posts, id } = fixture(t);
+  const input = { items: [50, 75, 125], tax: 20 };
+  const bytes = Buffer.from(JSON.stringify(input));
+  const comparison = { ...sample.comparison, inputSha256: hash("sha256", bytes) };
+  const record = { ...sample, originalBytes: bytes, comparison };
+  for (const inputEnvelope of ["items", "rows", null]) {
+    await assert.rejects(app().prepare({ ...record, comparison: { ...comparison, inputEnvelope } }));
+  }
+  const review = await app().prepare(record);
+  assert.ok(!Object.hasOwn(review, "inputEnvelope"));
+  const { owner, id: requestId, scope, key, inputSha256, resultSha256 } = current().plan;
+  const legacy = { owner, id: requestId, scope, key, inputSha256, resultSha256 };
+  assert.deepEqual(current().plan, legacy);
+  const approval = hash("sha256", JSON.stringify(legacy));
+  assert.equal(review.reviewSha256, approval);
+  assert.deepEqual(calls, []);
+  assert.deepEqual(await app().submit("fixture", approval, bytes), { status: "accepted", runId: id });
+  assert.deepEqual(posts, [{ state: "unknown", key, body: { input } }]);
+});
+
+test("the items envelope counts toward the compact request limit", async t => {
+  const { app, current, calls } = fixture(t);
+  const prepare = size => {
+    const text = "x".repeat(100);
+    const items = Array.from({ length: 1000 }, () => ({ a: text, b: text, c: "x" }));
+    let remaining = size - Buffer.byteLength(JSON.stringify({ input: { items } }));
+    for (const row of items) {
+      const extra = Math.min(99, remaining);
+      row.c += text.slice(0, extra);
+      remaining -= extra;
+    }
+    assert.equal(remaining, 0);
+    const bytes = Buffer.from(JSON.stringify(items));
+    const comparison = { ...sample.comparison, inputSha256: hash("sha256", bytes), inputEnvelope: "items" };
+    return app().prepare({ ...sample, comparison, originalBytes: bytes });
+  };
+  await assert.rejects(prepare(262145), /256 KiB/);
+  assert.equal(current(), null);
+  await prepare(262144);
+  assert.deepEqual(calls, []);
+});
+
 test("reject invalid timeouts and reopen a default review with an explicit 30 seconds", async t => {
   const { app, store, calls } = fixture(t);
   const reopen = timeoutSeconds => stagedRun(store, "shop", "batch-7", { ...target, timeoutSeconds });
@@ -133,7 +226,7 @@ test("reject invalid timeouts and reopen a default review with an explicit 30 se
 test("a longer run needs matching offline settings, approval, live reservation and version", async t => {
   const config = { ...target, timeoutSeconds: 3600, maxCreditMicroUsd: 366000 };
   const { app, store, calls, current, api, posts, id } = fixture(t, config);
-  const long = stage(3600);
+  const long = stage({ timeoutSeconds: 3600 });
   const plan = { ...long.preview, priceRevision: "usage-usd-1", reservedSeconds: 3660,
     maxCreditMicroUsd: 366000, maxIncrementalMicroUsd: 0 };
   const reviewed = { ...long, preview: plan };
