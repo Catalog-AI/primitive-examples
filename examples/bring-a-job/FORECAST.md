@@ -4,7 +4,10 @@ A run ID alone cannot tell you whether a hosted answer matched the forecast you 
 
 Using Hono on Node.js? [Check the same trial from a read-only Hono route](../hono-forecast/HOSTED.md). The local example below uses Next.js.
 
-[Run a stock forecast locally](../first-worker-package/README.md#forecast-stock-for-a-serverless-app).
+Already finished `route-demo-1` in the package skill or local HTTP example?
+[Compare that result](README.md#compare-a-forecast-saved-through-http) and skip `demo-1`.
+
+If you’re starting from scratch, [run a stock forecast locally](../first-worker-package/README.md#forecast-stock-for-a-serverless-app).
 Keep the completed `demo-1` request. The forecast instructions stage it as
 `measure` and compare it with the saved answer.
 
@@ -13,11 +16,20 @@ Keep the completed `demo-1` request. The forecast instructions stage it as
 After `--compare-job` matches, save [forecast-local.ts](forecast-local.ts) and
 [export-local.mjs](export-local.mjs) beside the `forecast-worker/` folder.
 Review both files. For the unchanged synthetic sample, run this in Bash or Zsh.
-Replace `shop-a` with the ID of your test account.
+Replace `shop-a` with your test account ID. Use just the block for your original request.
+
+**Package skill or local HTTP example**
 
 ```sh
-node forecast-worker/first-job/worker.mjs result demo-1 |
-  FORECAST_DEMO_OWNER=shop-a node export-local.mjs
+answer=$(node forecast-worker/first-job/worker.mjs result-checked route-demo-1 < forecast-worker/sample.json) &&
+  printf '%s' "$answer" | FORECAST_DEMO_OWNER=shop-a node export-local.mjs
+```
+
+**npm CLI forecast**
+
+```sh
+answer=$(node forecast-worker/first-job/worker.mjs result-checked demo-1 < forecast-worker/sample.json) &&
+  printf '%s' "$answer" | FORECAST_DEMO_OWNER=shop-a node export-local.mjs
 ```
 
 This calls the route in memory with a simulated session and 350 units in stock.
@@ -77,7 +89,13 @@ containing `forecast-worker/`. Run only the command for the request you compared
 node forecast-worker/first-job/worker.mjs result-checked bf7385b4635e49938898853697a583d2 < forecast-worker/sample.json
 ```
 
-**[npm forecast](../first-worker-package/README.md#forecast-stock-for-a-serverless-app)**
+**[Package skill or local HTTP example](README.md#compare-a-forecast-saved-through-http)**
+
+```sh
+node forecast-worker/first-job/worker.mjs result-checked route-demo-1 < forecast-worker/sample.json
+```
+
+**[npm CLI forecast](../first-worker-package/README.md#forecast-stock-for-a-serverless-app)**
 
 ```sh
 node forecast-worker/first-job/worker.mjs result-checked demo-1 < forecast-worker/sample.json
