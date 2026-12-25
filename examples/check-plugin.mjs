@@ -79,7 +79,7 @@ assert.ok(guide.includes(quickstart.name + "@" + c.name + "` version `" + quicks
 assert.ok(guide.includes("claude plugin install --scope local " + quickstart.name + "@" + c.name));
 assert.ok(guide.includes("/" + quickstart.name + ":add-background-job"));
 assert.ok(guide.includes("copilot plugin install " + firstCfg.name + "@" + github.name));
-assert.equal(firstCfg.version, "1.0.6");
+assert.equal(firstCfg.version, "1.0.7");
 assert.deepEqual(Object.keys(firstCfg).sort(), [
   "$schema", "author", "description", "extensions", "homepage", "keywords", "name", "repository", "version",
 ]);
@@ -99,6 +99,23 @@ assert.doesNotMatch(skillGuide, /!\x60|\$\d/);
 assert.ok(skillGuide.includes("confirm report-1 < sample.json"));
 assert.ok(skillGuide.includes("POST /invoices/requests/confirm"));
 assert.ok(skillGuide.includes("route.d.mts"));
+const sizing = skillGuide.split("## Will one worker be enough?")[1].split("## Start in VS Code or with gh")[0];
+assert.ok(sizing.includes("gh first-worker size 60000 4 --demo"));
+assert.ok(sizing.includes("gh first-worker size 60000 4 < timings.csv"));
+assert.doesNotMatch(sizing, /--init|--run-free-sample|primitive-save/);
+const editor = skillGuide.split("## Start in VS Code or with gh")[1].split("## Check a saved forecast")[0];
+assert.ok(editor.includes("gh extension install primitivesystemsdev/gh-first-worker --pin v1.3.0"));
+assert.ok(editor.includes("gh first-worker invoice --vscode"));
+for (const task of ["preview", "save", "confirm", "run-saved", "read-saved"]) {
+  assert.ok(editor.includes("primitive-" + task));
+}
+const editorRecovery = editor.split("### Lost the save reply?")[1];
+assert.deepEqual([...editorRecovery.matchAll(/\x60{3}sh\n([\s\S]*?)\n\x60{3}/g)].map(m => m[1]),
+  ["node first-job/worker.mjs confirm editor-demo --input-file sample.json"]);
+assert.doesNotMatch(editor, /\bdemo-1\b|--run-free-sample/);
+assert.ok(skillGuide.includes("gh first-worker check './src/report.mts#buildReport'"));
+assert.ok(skillGuide.includes("gh first-worker init './src/report.mts#buildReport'"));
+assert.deepEqual([...new Set(skillGuide.match(/first-worker@[\d.]+/g))], ["first-worker@0.26.0"]);
 const savedForecast = skillGuide.split("## Check a saved forecast")[1].split("## Start without a persistent disk")[0];
 const commands = Array.from(savedForecast.matchAll(/`{3}sh\n([\s\S]*?)\n`{3}/g), match => match[1]);
 assert.equal(commands.length, 2);
