@@ -15,7 +15,7 @@ from first_worker import local
 from forecast_events import events
 from forecast_routes import forecast_routes
 from forecasts import connect, record_stock, refresh
-from httpx import ASGITransport, AsyncClient
+from httpx2 import ASGITransport, AsyncClient
 
 
 def messages(response):

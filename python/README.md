@@ -205,7 +205,7 @@ python3 -m venv .venv
 
 ### How do I poll after FastAPI returns 202?
 
-For a dashboard with its own result updater, [stream saved changes with EventSource](forecast_events/README.md).
+For one report, start with GET. For a dashboard or a buyer switching between orders, [compare polling, SSE and WebSockets on the same saved forecast](forecast_events/README.md#polling-sse-or-websockets-for-job-progress).
 
 An accepted POST returns `Location` with the same revision path, plus `Retry-After: 5`. Wait five seconds, then GET that path as the same signed-in user. A 200 response can still contain `pending`. Follow its next delay until the state changes or you reach your deadline.
 

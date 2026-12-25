@@ -1,8 +1,16 @@
 # How can FastAPI stream a report that finishes while the tab is closed?
 
-A shop starts a forecast for 300 units. The buyer closes the tab while a worker simulates 100,000 months of sales. When they reopen the order, they should see the saved result without starting another calculation.
+## Polling, SSE or WebSockets for job progress?
 
-For one report, [poll the status URL after HTTP 202](../README.md#how-do-i-poll-after-fastapi-returns-202). That's simpler, especially if your app uses bearer headers. Use this stream for an open dashboard where the worker already saves results and the browser should handle reconnects. Choose one way to wait. Each open stream still reads SQLite every five seconds.
+A shop approves a forecast for 300 units. The buyer closes the tab while a worker simulates 100,000 months of sales. When they reopen the order, the report should still be there. Save the result independently of the browser. Then choose how the buyer checks it.
+
+| What the page needs | Start here | What happens after the tab closes |
+| --- | --- | --- |
+| One report or a client using a bearer header | [Poll the status URL after HTTP 202](../README.md#how-do-i-poll-after-fastapi-returns-202). Follow `Retry-After` and set a deadline. | GET the same saved URL when the order reopens. |
+| An open dashboard that should update as soon as the next check sees a change | [Server-sent events](#mount-the-read-only-route) over the app’s signed-in session. Each open stream reads SQLite every five seconds. | A new `EventSource` reads the latest saved state. The browser can also reconnect an interrupted stream. |
+| Buyers already using a two-way connection to compare orders | [Ask over a WebSocket](#compare-orders-over-a-websocket). Send another revision to change orders. The app sends one reply per check. | Open a fresh connection and send the selected revision again. |
+
+Use one of these in your app. GET can refresh a run. The two live connections only read what the worker or a trusted updater has saved. If you only need to check one report, start with GET.
 
 ## Try it offline
 
@@ -10,11 +18,13 @@ From the repository root, use a separate Python 3.11+ environment with SQLite. O
 
 ```sh
 cd python
-python -m pip install --only-binary=:all: fastapi==0.168.3 sse-starlette==4.0.1 httpx==0.29.0
-python -m unittest -v forecast_events.test_events
+python -m pip install --only-binary=:all: fastapi==0.168.4 sse-starlette==4.0.1 httpx2==2.18.2
+python -m unittest -v forecast_events.test_events forecast_events.test_socket_status
 ```
 
 [The test](test_events.py) approves one synthetic forecast over FastAPI, reads `pending` and closes the client. A separate Python process runs the [local worker](../first_worker/local.py). A new app instance returns 49,415 months with a stockout. No browser, service key or hosted job is involved.
+
+[The comparison test](test_socket_status.py) approves one forecast, reads it three ways and closes the clients. It repeats all three reads after the worker finishes and checks that the one original job is still the only job. The WebSocket tests also switch orders, transfer ownership and sign out mid-connection.
 
 ## Mount the read-only route
 
@@ -78,3 +88,25 @@ Call `watch(revision)` after approval returns 202 or when opening an already app
 [The route](events.py) checks the session on each connection and ownership on each read. A stock edit or transfer invalidates the old revision. After opening, the stream samples up to 12 times before closing. The browser reconnects with `Last-Event-ID` and skips unchanged state. A matching terminal ID returns 204 to stop retries. A fresh tab has no cursor and gets the latest state.
 
 A cursor from another revision returns 409. Check the original order and saved status before reopening the stream without a cursor. Never POST to reconnect.
+
+## Compare orders over a WebSocket
+
+A buyer opens two approved orders with 300 and 120 units. The buyer can check either order over one connection. There’s no background subscription. If the page already has an authenticated socket, reuse its message handling and the owner check in [socket_status.py](socket_status.py). The standalone route shows the whole exchange.
+
+```python
+from forecast_events.socket_status import forecast_socket
+
+app.include_router(
+    forecast_socket(database, origin="https://shop.example", session=lookup_owner)
+)
+```
+
+Pass your own browser origin and an async `lookup_owner(socket)`. Look up the current session in your server’s store each time, using the session cookie from the handshake. Return a positive integer owner ID or `None`. A signed-out or changed account must lose access even when the socket is still open. Keep approval in the existing POST handler.
+
+1. Open `wss://shop.example/forecasts/socket` from the signed-in page. Send the saved 32-character revision as one text message. Leave the owner and credentials out of the URL and messages.
+2. Match each JSON reply to its `revision` before rendering `state`, `stock` or a saved `result`. A reply for the last selected order can arrive after the buyer switches orders.
+3. To compare the other order, send its revision on the same socket. When the buyer signs out, close the socket, discard old replies and clear the view.
+
+The route checks the session and order ownership again for each read. It releases the SQLite connection before sending a reply. It closes after 30 replies or 60 seconds of inactivity. Configure a small message limit and connection limits on your server. Keep the database on the same persistent disk as the worker.
+
+A refused [handshake](https://www.starlette.dev/websockets/#send-denial-response) can look like a connection failure in a browser. After connection, code `1008` means the read was refused, and `1011` means it could not be completed. Stop and check the signed-in order. Never submit another forecast to recover a lost connection.
