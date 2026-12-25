@@ -179,7 +179,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Let an agent check one job without seeing the result | [Give Codex or Claude Code a status-only MCP tool](examples/mcp-tasks/STATUS.md) |
 | Return an MCP task while a worker runs | [Use the TypeScript SDK to start, poll and check a local simulation](examples/mcp-tasks/README.md) |
 | Finish a report after the MCP client closes | [Save a request and read it later with two standard tools](examples/mcp-tasks/README.md#run-without-the-tasks-extension) |
-| Find a worker with shadcn MCP | [Search for a report worker or an AI SDK approval panel in your project](docs/shadcn.md) |
+| Find a worker with shadcn MCP | [Search GitHub for a report worker or an AI SDK approval panel before editing project settings](docs/shadcn.md#search-github-without-changing-the-project) |
 | Close the chat while a tool runs in AI SDK React | [Add an approval panel with shadcn and read the saved result after a restart](examples/ai-sdk-chat/README.md) |
 | Did the job save when the chat closed? | [Try a lost reply across TanStack AI, MCP and the OpenAI Agents SDK](examples/agent-job/README.md#download-the-example) |
 | Check a job after closing a TanStack AI chat | [Approve a forecast, run it separately and read it in a new session](examples/tanstack-ai-forecast/README.md) |

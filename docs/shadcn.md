@@ -4,9 +4,34 @@ If your app already stores the approved input, [serve the report with `report-ro
 
 To try the report outside an app, [download the worker and its sample](../examples/own-function/quick-report.md). The ZIP uses the same file layout. Keep its sample queue separate from your app.
 
-For a single install, [add the report directly from GitHub](../examples/own-function/README.md#install-the-report-in-an-existing-app). To let teammates and the [shadcn MCP server](https://ui.shadcn.com/docs/mcp) find the report worker and the AI SDK approval panel by description later, configure a project alias. The 1.2.0 alias below installs the same 16 report files as the direct install.
+[Search both examples on GitHub](#search-github-without-changing-the-project) before you change project settings. For repeat use, [save a project alias](#let-this-project-search-both-examples). Both routes install the same files.
 
 After a lost POST reply, use only GET with `report-route.mjs`, which checks the input snapshot stored on your server. With `requests.mts`, the browser supplies the input, so [confirm the exact original bytes](../examples/own-function/README.md#lost-the-save-reply). For the installed sample, [run `confirm`](#try-the-report-in-three-processes). You can also use [two worker routes in one app](../examples/own-function/INSTALL.md#add-a-second-job-without-replacing-the-first) and [continuous pickup](../examples/own-function/README.md#keep-a-worker-running-in-a-terminal).
+
+## Search GitHub without changing the project
+
+Already using the [shadcn MCP server](https://ui.shadcn.com/docs/mcp)? Ask it to look in the [GitHub registry](https://ui.shadcn.com/docs/registry/github) directly. This also works before you add a project alias.
+
+> Find “background worker” with `search_items_in_registries`. Set `registries` to `["primitivesystemsdev/examples#5eb15900db0d14980766a952b66b09d19c23de8a"]`. Compare `report-worker` and `ai-sdk-chat`. Tell me what each adds and how many files to expect. Use `view_items_in_registries` with the full names and commit from the search. Stop before installing anything.
+
+For the same search from a terminal, review [shadcn 4.24.1](https://www.npmjs.com/package/shadcn/v/4.24.1) first. From a TypeScript project with shadcn set up, run this with Node 24.24+ on 24.x and npm 11.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 search 'primitivesystemsdev/examples#5eb15900db0d14980766a952b66b09d19c23de8a' -q 'background worker'
+```
+
+| Item | What you get | Try it |
+| --- | --- | --- |
+| `report-worker` | 16 files under `report-worker/`. Save a request, close the terminal and finish the calculation in a second process. | [Install the worker](../examples/own-function/README.md#install-the-report-in-an-existing-app) |
+| `ai-sdk-chat` | 8 files under `inventory-chat/`. Review an AI SDK 7 tool request before starting a stock forecast. | [Add the approval panel](../examples/ai-sdk-chat/README.md) |
+
+The MCP summary gives you the counts. To inspect the file paths, targets and contents before installing the report, run this in the same terminal.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 view 'primitivesystemsdev/examples/report-worker#5eb15900db0d14980766a952b66b09d19c23de8a'
+```
+
+In a fresh project, an MCP search without a registry can miss both items. Pass the repository again for a one-off lookup. To keep it available to the team, use the alias below. `registry add` expects a namespace or a namespace paired with a URL.
 
 ## Let this project search both examples
 
