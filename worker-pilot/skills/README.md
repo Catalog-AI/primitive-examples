@@ -19,10 +19,10 @@ Use a trusted project and a signed-in [GitHub CLI](https://cli.github.com/manual
 
 | Guides | Repository | Commit |
 | --- | --- | --- |
-| Node.js, FastAPI, Django | `primitivesystemsdev/examples` | `2051452c2abb4de0364ffe7305ead19b773d03f9` |
+| Node.js, FastAPI, Django | `primitivesystemsdev/examples` | `a6fbdea1405ff03a424fd40a59d3da83f0041d4f` |
 | Next.js | `primitivesystemsdev/nextjs-background-jobs` | `0b067c9b052f55c4236d2bec45bda9f758e9cc48` |
 
-The first three come from [skills 1.22.0](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.22.0). The [Next.js guide](https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/skills/first-nextjs-export/SKILL.md) lives in the starter alongside its [offline CSV check](https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/README.md#offline-csv-check), which runs `node first-export.mjs` with two workers and checks a 4,107-byte CSV.
+The first three come from [skills 1.23.0](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.23.0). The [Next.js guide](https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/skills/first-nextjs-export/SKILL.md) lives in the starter alongside its [offline CSV check](https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/README.md#offline-csv-check), which runs `node first-export.mjs` with two workers and checks a 4,107-byte CSV.
 
 If the preview wraps a command, read the pinned source. If the project already contains that skill, compare the files before replacing anything.
 
