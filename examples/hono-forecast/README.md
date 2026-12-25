@@ -86,7 +86,7 @@ Only the app’s separate save action sends POST. Never repeat it to recover a r
 
 ## Mount it in your app
 
-[Add the React buttons](REACT.md) once your server has the routes below. The user can close the page and check the same job when they come back.
+Once your server has the routes below, [add the React buttons](REACT.md) to save a forecast and check it later. Already using Redux? [Poll the saved job with RTK Query](REDUX.md). The read-only view checks every five seconds while the job is pending and stops if a read fails.
 
 Keep [routes.mts](routes.mts) beside `forecast-worker/` outside the public web root. Leave `visit.mts` out of the server. Supply three callbacks from your app.
 
