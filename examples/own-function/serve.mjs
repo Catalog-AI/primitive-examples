@@ -60,17 +60,29 @@ function runWorker(root, directory, timeoutMs, args = ["work-next"], read = clas
   }).catch(() => "failed"); // A synchronous spawn error can contain private paths.
 }
 
-export async function poll({ signal, next, wait, onCompleted }) {
+// Both limits are optional. They only apply between calls, never during one,
+// and a requested stop takes precedence.
+export async function poll({
+  signal, next, wait, onCompleted,
+  maxJobs = Infinity, idleTimeoutMs = Infinity, now = () => performance.now(),
+}) {
   let completed = 0;
   let delay = 1_000;
+  let idleDeadline = Infinity; // Set by the first idle reply after a start or success.
   while (!signal.aborted) {
+    if (now() >= idleDeadline) return { outcome: "idle-limit", completed };
     const outcome = await next();
     if (outcome === "idle") {
-      await wait(delay);
+      const time = now();
+      if (idleDeadline === Infinity) idleDeadline = time + idleTimeoutMs;
+      const remaining = idleDeadline - time;
+      if (remaining > 0) await wait(Math.min(delay, remaining));
       delay = Math.min(delay * 2, 10_000);
     } else if (outcome === "succeeded") {
       delay = 1_000;
+      idleDeadline = Infinity;
       await onCompleted(++completed);
+      if (completed >= maxJobs && !signal.aborted) return { outcome: "job-limit", completed };
     } else {
       return { outcome, completed };
     }
@@ -83,6 +95,8 @@ function readOptions(args, installed) {
   const { values } = parseArgs({ args, options: {
     ...(installed ? {} : { name: { type: "string", multiple: true, default: [] } }),
     "timeout-ms": { type: "string", multiple: true, default: [] },
+    "max-jobs": { type: "string", multiple: true, default: [] },
+    "idle-timeout-ms": { type: "string", multiple: true, default: [] },
   } });
   const names = values.name ?? [];
   const limits = values["timeout-ms"];
@@ -91,7 +105,16 @@ function readOptions(args, installed) {
   const ms = limits[0] ?? "30000";
   if (!/^[1-9]\d{0,6}$/.test(ms) || Number(ms) > 3_600_000) return;
   const directory = installed ?? (names.length ? `first-job-${names[0]}` : "first-job");
-  return { directory, timeoutMs: Number(ms) };
+  const options = { directory, timeoutMs: Number(ms) };
+  for (const [flag, key, max] of [
+    ["max-jobs", "maxJobs", 1_000_000], ["idle-timeout-ms", "idleTimeoutMs", 3_600_000],
+  ]) {
+    const given = values[flag];
+    if (!given.length) continue; // Leave it undefined, so poll applies no limit.
+    if (given.length > 1 || !/^[1-9]\d{0,6}$/.test(given[0]) || Number(given[0]) > max) return;
+    options[key] = Number(given[0]);
+  }
+  return options;
 }
 
 // Show the path relative to the app without printing a user-supplied path
@@ -126,14 +149,15 @@ async function main(args, installed) {
   try { options = readOptions(args, installed); } catch { /* Never echo invalid arguments. */ }
   if (!options || !["darwin", "linux"].includes(process.platform) || !supportsNode(process.versions.node)) {
     process.exitCode = 2;
+    const limits = "[--timeout-ms 1-3600000] [--max-jobs 1-1000000] [--idle-timeout-ms 1-3600000]";
     const usage = installed
-      ? `Usage: ${command(installed)} serve [--timeout-ms 1-3600000]`
-      : `Usage: node serve.mjs [--name LABEL] [--timeout-ms 1-3600000]
+      ? `Usage: ${command(installed)} serve ${limits}`
+      : `Usage: node serve.mjs [--name LABEL] ${limits}
 Use the label from --init --from FILE#EXPORT --name LABEL.`;
     return say(process.stderr, `${usage}
 Needs macOS or Linux and Node 24.24+ on 24.x or 26.15.1+ on 26.x.`);
   }
-  const { directory, timeoutMs } = options;
+  const { directory, timeoutMs, maxJobs, idleTimeoutMs } = options;
   const { signal } = stop;
   for (const name of ["SIGTERM", "SIGINT", "SIGHUP"]) {
     process.on(name, () => {
@@ -147,10 +171,18 @@ Needs macOS or Linux and Node 24.24+ on 24.x or 26.15.1+ on 26.x.`);
   const { outcome, completed } = await poll({
     signal,
     next: () => runWorker(root, directory, timeoutMs),
-    wait: ms => sleep(ms, undefined, { signal }).catch(() => {}), // Aborted while idle.
+    // Timers drop fractions, so round up to avoid waking just before the idle limit.
+    wait: ms => sleep(Math.ceil(ms), undefined, { signal }).catch(() => {}), // Aborted while idle.
     onCompleted: n => say(process.stdout, `Completed ${n}.`),
+    maxJobs,
+    idleTimeoutMs,
   });
-  if (outcome === "stopped") return say(process.stdout, `Stopped after ${completed} completed.`);
+  const prefix = {
+    stopped: "",
+    "job-limit": "Job limit reached. ",
+    "idle-limit": "Idle limit reached. ",
+  }[outcome];
+  if (prefix !== undefined) return say(process.stdout, `${prefix}Stopped after ${completed} completed.`);
 
   process.exitCode = 1;
   const reason = {
