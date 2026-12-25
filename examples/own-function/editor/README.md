@@ -26,14 +26,14 @@ own function or add the tasks yourself.
 
 ## Use GitHub CLI
 
-For a new install, [review the extension](https://github.com/primitivesystemsdev/gh-first-worker/tree/2cb12b4683fd4ad8a8a21a97725c290aacfce2d9)
+For a new install, [review the extension](https://github.com/primitivesystemsdev/gh-first-worker/tree/d155df1eab39871637c40c7fc1c470c2c4e9fbb5)
 and run the first command once. Check `gh extension list` first. If you have
-v1.2.0 through v1.5.2, skip the install. [Check short commit IDs](../../../docs/first-worker.md#try-your-function-before-setup)
+v1.2.0 through v1.6.0, skip the install. [Check short commit IDs](../../../docs/first-worker.md#try-your-function-before-setup)
 for the three v1.5 releases. With another version, keep it and
 [use npm](#choose-a-function). Start in a fresh private directory.
 
 ```sh
-gh extension install primitivesystemsdev/gh-first-worker --pin 2cb12b4683fd4ad8a8a21a97725c290aacfce2d9
+gh extension install primitivesystemsdev/gh-first-worker --pin v1.6.0
 ```
 
 ```sh

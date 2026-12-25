@@ -30,7 +30,7 @@ To check the same retry on a hosted worker, [review the free 200-row sample](hos
 
 ### Recover a lost reply with GitHub CLI
 
-If the app loses the reply after saving a job, can a worker still pick it up? With [gh-first-worker v1.4.0 through v1.5.2](https://github.com/primitivesystemsdev/gh-first-worker/blob/73da2fdb157849dfaced47cadcb040d18fdade66/README.md#install) installed on macOS or Linux, run this offline. Use the same Node versions as above and a writable temporary directory outside your project.
+If the app loses the reply after saving a job, can a worker still pick it up? With [gh-first-worker v1.4.0 through v1.6.0](https://github.com/primitivesystemsdev/gh-first-worker/blob/d155df1eab39871637c40c7fc1c470c2c4e9fbb5/README.md#install) installed on macOS or Linux, run this offline. Use the same Node versions as above and a writable temporary directory outside your project.
 
 ```sh
 gh first-worker demo
@@ -215,12 +215,12 @@ For this example, open `examples/own-function` in a fresh checkout. If a request
 
 On macOS or Linux, `gh first-worker try` runs the report without creating `first-job/`. To try it with a coding agent, [preview the TypeScript skill](plugins.md#try-a-typescript-function-with-github-cli).
 
-Check `gh extension list`. GitHub CLI can show a short commit ID instead of the version. For `primitivesystemsdev/gh-first-worker`, keep v1.5.0 (`2cb12b46`), v1.5.1 (`012b0c20`) or v1.5.2 (`73da2fdb`). They run the same code. For a different version or source, leave it in place and [use the npm check](#can-the-function-run-on-its-own).
+Check `gh extension list`. GitHub CLI can show a short commit ID instead of the version. For `primitivesystemsdev/gh-first-worker`, keep v1.5.0 (`2cb12b46`), v1.5.1 (`012b0c20`), v1.5.2 (`73da2fdb`) or v1.6.0 (`d155df1e`). These versions all support the trial. For a different version or source, leave it in place and [use the npm check](#can-the-function-run-on-its-own).
 
-For a new install, [review the pinned version](https://github.com/primitivesystemsdev/gh-first-worker/tree/2cb12b4683fd4ad8a8a21a97725c290aacfce2d9) first. GitHub access is required for the download.
+For a new install, [review v1.6.0](https://github.com/primitivesystemsdev/gh-first-worker/tree/d155df1eab39871637c40c7fc1c470c2c4e9fbb5) first. GitHub access is required for the download.
 
 ```sh
-gh extension install primitivesystemsdev/gh-first-worker --pin 2cb12b4683fd4ad8a8a21a97725c290aacfce2d9
+gh extension install primitivesystemsdev/gh-first-worker --pin v1.6.0
 ```
 
 To check that the export exists without running the file, use `gh first-worker check './src/report.ts#buildReport'`.
@@ -237,13 +237,15 @@ gh first-worker try './src/report.ts#buildReport' < sample.json
 
 The worker runs a private `.mts` copy. The command removes that copy and its temporary queue before printing the result. It never resumes a saved request.
 
-For your own function, use a self-contained `.ts` or `.mts` file and synthetic JSON. Leave out network calls, file access and other side effects. Static runtime imports fail, and the trial has a 30-second limit. [See all limits](https://github.com/primitivesystemsdev/gh-first-worker/blob/2cb12b4683fd4ad8a8a21a97725c290aacfce2d9/README.md#try-your-function-before-setup).
+For your own function, use a self-contained `.ts` or `.mts` file and synthetic JSON. Leave out network calls, file access and other side effects. Static runtime imports fail, and the trial has a 30-second limit. [See all limits](https://github.com/primitivesystemsdev/gh-first-worker/blob/d155df1eab39871637c40c7fc1c470c2c4e9fbb5/README.md#try-your-function-before-setup).
 
 | Command | Runs your code | What it leaves |
 | --- | --- | --- |
 | `gh first-worker try` | Yes | No worker or queue after a clean finish |
 | `gh first-worker check` | No, read-only | Nothing |
 | `gh first-worker init` | No | An editable worker in `first-job/` |
+
+For a serverless host, start from a report saved in `first-job/`. A `try` run leaves no queue to stage from. If `sample-1` has already succeeded there, [stage and compare it with GitHub CLI](#stage-and-compare-with-github-cli).
 
 ### Can the function run on its own?
 
@@ -267,7 +269,7 @@ Otherwise, save the path from `pwd -P`. Choose one setup method below. For a fir
 
 **GitHub CLI on macOS or Linux**
 
-Check `gh extension list`. These setup commands work with v1.2.0 through v1.5.2, so keep any of those. For another installed version, leave it in place and use the npm steps below. If the extension is missing, [review and install v1.5.0](#try-your-function-before-setup). Setup works offline after installation. For an example without npm, [save and check an invoice in VS Code](../examples/own-function/editor/README.md#use-github-cli) or [finish it in a second terminal](https://github.com/primitivesystemsdev/gh-first-worker/blob/04ccee6a3f049e6083cc9d40ee8fc11723d4f501/README.md#try-an-invoice-in-two-terminals).
+Check `gh extension list`. These setup commands work with v1.2.0 through v1.6.0, so keep any of those. For another installed version, leave it in place and use the npm steps below. If the extension is missing, [review and install v1.6.0](#try-your-function-before-setup). Setup works offline after installation. For an example without npm, [save and check an invoice in VS Code](../examples/own-function/editor/README.md#use-github-cli) or [finish it in a second terminal](https://github.com/primitivesystemsdev/gh-first-worker/blob/04ccee6a3f049e6083cc9d40ee8fc11723d4f501/README.md#try-an-invoice-in-two-terminals).
 
 To see whether the calculation stands alone, run the optional check from the app root.
 
@@ -379,6 +381,8 @@ For the 30-second path, stage the job in Bash or Zsh with npm 11. The review cop
 
 The hosted limit of 256 KiB includes the `{"input":…}` wrapper and the `items` field added for a top-level array. Starting in 0.15.1, `--stage-job` checks the serialized request before writing any files. If it is too large, save a smaller sample under a new ID. Keep the original bytes for the original request.
 
+Already have gh-first-worker v1.6.0? [Use its stage and compare commands](#stage-and-compare-with-github-cli) in place of the next two npm blocks.
+
 ```sh
 umask 077
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/bring-job.XXXXXXXX") &&
@@ -395,6 +399,34 @@ npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@
 
 Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. Stop on any error. This comparison stops at 30 seconds. If you hit that limit, skip the preview. [Stage it again with a longer limit](../examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds) in a fresh path. To stay within 30 seconds, finish a smaller synthetic input locally under a new ID, then stage that request.
 
+#### Stage and compare with GitHub CLI
+
+Use this path on macOS or Linux if you have [gh-first-worker v1.6.0](https://github.com/primitivesystemsdev/gh-first-worker/blob/d155df1eab39871637c40c7fc1c470c2c4e9fbb5/README.md#try-a-finished-report-as-a-primitive-job) and `sample-1` has succeeded. Your working directory needs the original `first-job/` and `sample.json` with the exact bytes you saved. The worker must be one you trust and include `confirm`. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, and check the [source and input limits](#take-the-finished-calculation-to-a-serverless-app) first.
+
+```sh
+gh first-worker --help
+```
+
+Look for `stage`, `compare` and `check-preview`. If they're missing, leave your version in place and use the npm commands above. For a new install, [read the setup steps](https://github.com/primitivesystemsdev/gh-first-worker/blob/d155df1eab39871637c40c7fc1c470c2c4e9fbb5/README.md#install).
+
+Staging runs your worker's `confirm` command. Comparing runs the calculation. Both run locally with your permissions, without a sandbox. No Primitive account or npm download is needed for these two steps. Start in Bash or Zsh.
+
+```sh
+umask 077
+scratch=$(mktemp -d "${TMPDIR:-/tmp}/bring-job.XXXXXXXX") &&
+stage="$scratch/review" &&
+gh first-worker stage sample-1 measure "$stage" < sample.json &&
+cat "$stage/package.json" "$stage/comparison.json" "$stage/jobs/"*
+```
+
+**Stop and read every file.** If you trust the code, compare it in the same terminal.
+
+```sh
+gh first-worker compare "$stage" < sample.json
+```
+
+Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. Stop on any error. Keep this terminal open and leave the staged files unchanged for the cost check below. That step still needs the standalone CLI and an npm download for the builder.
+
 ### Check the cost before uploading a job
 
 Stay in the same terminal. Use Node 24.24+ on 24.x, npm 11 and the [verified CLI 0.2.0](https://primitivesystems.dev/docs/install) installed in a separate project. Set `cli` to its absolute path. The npm command downloads the builder and its platform binary. Review those packages before you proceed. Validation and the dry run build locally.
@@ -410,6 +442,12 @@ Stop on any error. Keep the stage and the two JSON files together and private. T
 
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.26.0 --check-preview "$stage" "$scratch/validate.json" "$scratch/preview.json" --max-credit-micro-usd 10000
+```
+
+With gh-first-worker v1.6.0, you can replace that npm command with this one after validation and the dry run succeed. It makes the same checks offline without running the report.
+
+```sh
+gh first-worker check-preview "$stage" "$scratch/validate.json" "$scratch/preview.json" --max-credit-micro-usd 10000
 ```
 
 In our [stock forecast](../examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app) test the preview reserved 9,000 microdollars. A limit of `9000` passed. Changing just the limit to `8999` stopped the check. Use the estimate from your files. A failed check can also mean a changed file, price revision or reservation. Read the message before changing the limit.
