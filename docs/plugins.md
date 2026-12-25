@@ -2,6 +2,8 @@
 
 [Choose a worker skill for your project](https://primitivesystemsdev.github.io/examples/skills/). Get the GitHub CLI commands for Codex, Claude Code, GitHub Copilot, Cursor, OpenCode, Amp or Kiro CLI. You can also [build the page offline](../worker-pilot/skills/README.md#run-the-page-locally).
 
+**Using TanStack Intent?** [Read the packaged forecast skill](https://tanstack.com/intent/registry/%40primitivesystemsdev%2Ffirst-worker/primitive-local-forecast) before installing, then [try it in a new project](../examples/first-worker-package/README.md#try-the-packaged-guide-with-tanstack-intent). Already finished it? [Compare your saved result](../examples/bring-a-job/README.md#compare-a-forecast-saved-through-http) without saving again.
+
 **Already in a reviewed checkout of this repository?** Copy one worker guide into a trusted project and check it offline. Run this from the checkout root, replacing `../my-app` with your project.
 
 ```sh
