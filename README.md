@@ -1,84 +1,106 @@
 # Primitive Systems · TypeScript background jobs for web apps
 
-Save a job, close the terminal and read the result after a separate worker finishes. [Choose where it runs](docs/first-worker.md#where-will-the-worker-run).
+Save an invoice in one terminal, close it and finish the job in another. You'll see the same request go from `pending` to `succeeded` and get back a total of 250 cents. The example runs locally with SQLite. No account or API key required.
 
-- **App and worker on one machine with persistent disk?** [Save an invoice job and finish it from a new terminal](#run-your-first-background-job). No account required.
-- **Moving a function out of a Node.js request?** [Finish a request with your own function](examples/first-worker-package/README.md#run-a-function-from-your-app), then [return 202 from your route](docs/first-worker.md#return-202-from-a-node-route). For Hono, [try the stock forecast](examples/hono-forecast/README.md).
-- **Using GitHub CLI?** [Start a worker before the first request](docs/first-worker.md#start-a-worker-before-the-first-request) or [watch a job finish after the caller exits](docs/first-worker.md#recover-a-lost-reply-with-github-cli). [Try your TypeScript function](docs/first-worker.md#try-your-function-before-setup) with the [project skill](docs/plugins.md#try-a-typescript-function-with-github-cli). To keep the files, [open an invoice in VS Code](examples/own-function/editor/README.md#use-github-cli) or [use two terminals](https://github.com/primitivesystemsdev/gh-first-worker/blob/c5898314fbe5a21f2b78366edaea517e7485e34d/README.md#run-the-waiting-worker-yourself). Before choosing a serverless host, [compare a finished job locally](docs/first-worker.md#stage-and-compare-with-github-cli).
-- **Just Node.js installed?** [Save a report and read it from a new terminal](examples/own-function/quick-report.md) with an 85 KiB ZIP. No package install needed.
-- **Starting with Python?** [Approve a timesheet and finish it from a second terminal](python/first_worker/README.md#run-a-batch-without-http). The ZIP needs only Python 3.11+ with SQLite.
-- **Using FastAPI?** [Check what happens to BackgroundTasks after a 202](worker-pilot/fastapi/README.md#compare-backgroundtasks-with-a-saved-request), [start with a working app](https://github.com/primitivesystemsdev/fastapi-background-worker), [add a worker to your app](python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app) or [keep the Full Stack FastAPI Template’s sign-in](python/first_worker/full-stack-fastapi.md). In the starter, you can [start a worker before the first request](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/2aa8d445c257147364a481c7a9cef789ef5ee0c9/README.md#start-the-worker-before-the-request).
-- **Using a coding agent?** [Preview a Node.js, FastAPI, Django, Next.js, Pydantic AI or Vercel AI SDK skill](https://primitivesystemsdev.github.io/examples/skills/). For a lost HTTP response, [try the forecast guide with TanStack Intent](examples/first-worker-package/README.md#try-the-packaged-guide-with-tanstack-intent).
-- **Already have a worker?** Keep it if it meets your deadline.
-- **Does the job itself call an API, read a database or run a native binary?** [Compare runtimes](docs/compare.md). A [hosted Primitive job](https://primitivesystems.dev/) has no outbound network access or native binaries.
-- **Using a serverless host?** [Compare your TypeScript function with a saved result](docs/first-worker.md#take-the-finished-calculation-to-a-serverless-app) or [read a saved forecast in Next.js](examples/bring-a-job/FORECAST.md). For a 45-second report, [set the timeout before staging](examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds).
+This works when the app and worker share a persistent local disk. On a serverless host, the disk can disappear between requests. [Check whether the calculation can run separately](#compare-the-invoice-for-a-serverless-host) before choosing where to put it.
 
-**Serverless host and no function yet?** Its temporary disk can lose a local queue. Try a self-contained forecast of how often a shop with 350 units runs out of stock over 10,000 simulated months. Start locally in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x with npm 11 and Bash or Zsh. [Ask before downloading or writing files](AGENTS.md).
-
-```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.26.0 --init --forecast &&
-cat forecast-worker/forecast.ts forecast-worker/sample.json forecast-worker/package.json forecast-worker/first-job/job.json
-```
-
-Setup downloads the CLI and prints four files. Stop if it fails. Review the files, then [run the forecast locally](examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app) starting just after setup. Expect 623 months with a stockout. Check that the standalone job gives you the same answer before deciding where to run it.
+[Pick a skill for your coding agent](https://primitivesystemsdev.github.io/examples/skills/) · [Use your own function](examples/first-worker-package/README.md#run-a-function-from-your-app) · [Start with Python](python/first_worker/README.md#run-a-batch-without-http)
 
 ## Run your first background job
 
-[See a worker crash after it saves a CSV](https://primitivesystemsdev.github.io/examples/retry/). Try both retries in your browser and count the saved records. No install or account needed.
+**Already tried to save `demo-1`?** Skip setup and `request`. Return to the original folder and [check the saved job](#finish-the-invoice-from-a-new-terminal). Setup in a new folder creates a different queue.
 
-**Already saved an invoice?** Return to the original folder. Skip setup and `request`, then use the checked pickup below. For HTTP, [recover the reply](docs/first-worker.md#recover-a-lost-http-reply). Setup in a new folder creates a different queue.
-
-Want to use your editor? Choose [VS Code tasks or Neovim with Overseer](examples/own-function/editor/README.md), [Zed in a monorepo](examples/own-function/zed/README.md) or an [IntelliJ IDEA run configuration](examples/own-function/jetbrains/README.md). Each walkthrough includes setup. Keep its folder and request ID.
-
-The invoice example keeps its queue on persistent local disk. For a new trial, start in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. This downloads [first-worker 0.26.0](examples/first-worker-package/README.md) and creates an [editable invoice example](docs/first-worker.md#start-without-a-function). [Coding agents should ask first](AGENTS.md).
+Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. Start in an empty private folder outside your app. This downloads [first-worker 0.28.0](examples/first-worker-package/README.md#run-your-first-typescript-job) from npm and creates `invoice-worker/`.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.26.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.28.0 --init --example &&
 pwd -P
 ```
 
-If setup fails, stop. Leave any existing `invoice-worker/` in place. Save the printed path. Run each invoice command from that folder, even in a fresh shell. In `invoice-worker/`, review `report.mts`, `sample.json` and `first-job/job.json`. The sample is a JSON array of amounts in cents. Then [save one request](docs/first-worker.md#save-an-invoice-request). This doesn't run the report.
+If setup fails, stop and leave any existing `invoice-worker/` in place. Save the printed path. Run every command below from that folder.
+
+Read the function, its input and the job definition before you continue.
 
 ```sh
-node ./invoice-worker/first-job/worker.mjs request demo-1 < ./invoice-worker/sample.json
+cat invoice-worker/report.mts invoice-worker/sample.json invoice-worker/first-job/job.json
 ```
 
-Expect a `pending` receipt. If you missed it, don't submit again. Close the terminal and open a new one.
+The sample has three amounts in cents, `[50, 75, 125]`. Keep the file unchanged, including its final newline.
 
-Return to the saved path and check it with `pwd -P`. Another folder's queue can hold the same ID and input, and the commands below can't tell you it's the wrong queue. With no other worker running, use the original, unchanged `sample.json` to pick up the job. The first command runs `report.mts` with your permissions.
+Save the request once. This writes to the local queue. The report waits for a worker.
 
 ```sh
-node ./invoice-worker/first-job/worker.mjs work-checked demo-1 < ./invoice-worker/sample.json &&
-node ./invoice-worker/first-job/worker.mjs result-checked demo-1 < ./invoice-worker/sample.json
+node invoice-worker/first-job/worker.mjs request demo-1 --input-file invoice-worker/sample.json
 ```
 
-The last line should be `{"count":3,"total":250}`. If the job had already finished, it doesn't run again.
+Expect a `pending` receipt. If you missed it, don't submit again. Close the terminal and check the job in the next step.
 
-Considering a serverless host? Keep `sample.json` unchanged and [compare a standalone copy on your machine](examples/first-worker-package/README.md#compare-the-invoice-before-choosing-a-host). Read the three staged files before the comparison runs the code with your permissions. It checks for the same 23-byte answer and uploads nothing. [Uploading code and spending credit on a run](docs/first-worker.md#decide-whether-to-move-this-calculation) need separate approvals.
+### Finish the invoice from a new terminal
 
-For a [longer calculation](docs/first-worker.md#run-a-15-minute-calculation) on macOS or Linux, a worker created with 0.21.0 or later can limit one pickup. Put `--timeout-ms 60000` after `work-checked demo-1` for one minute, including startup. If it times out, check the save below before trying again. The answer may already be on disk.
-
-Stop on any error. The request may be missing, or its input or job definition may differ. Even an extra newline counts. Check the original folder and file. Workers generated before 0.20.0 lack these commands. Keep the old worker and queue and [check the request there](docs/first-worker.md#did-my-request-save).
-
-To inspect the save without running the report, use `confirm`. It needs a worker generated by 0.11.0 or later.
+Open a new terminal and return to the path you saved. Replace the example path below.
 
 ```sh
-node ./invoice-worker/first-job/worker.mjs confirm demo-1 < ./invoice-worker/sample.json
+cd '/path/printed/by/setup' &&
+pwd -P
 ```
 
-Read the JSON `status`. Only `pending` or `succeeded` confirms a match. Stop on `conflict`, which also exits 0. [Queue counts](examples/first-worker-package/README.md#how-many-jobs-are-left) don't confirm a specific request.
+Make sure the two paths match. Another folder's queue can hold the same ID and input, and the commands below can't tell you it's the wrong queue.
 
-For an API, review `route.mjs` and `route.test.mjs`. Test the handler on a temporary queue without starting a server.
+Check the saved job. `confirm` compares the ID, input and job definition without submitting work or running the report.
 
 ```sh
-node --test ./invoice-worker/route.test.mjs
+node invoice-worker/first-job/worker.mjs confirm demo-1 --input-file invoice-worker/sample.json
 ```
 
-When the tests pass, [connect the handler to your app](docs/first-worker.md#serve-the-invoice-from-your-app). For strict TypeScript, keep [`route.d.mts`](examples/invoice-job/README.md) beside `route.mjs`. If the save reply is lost, [check the original invoice](docs/first-worker.md#recover-a-lost-http-reply) with `POST /invoices/requests/confirm` before fetching a result.
+Check the ID first. If it is missing or differs from `demo-1`, stop. Otherwise read the JSON `status` before you run anything else.
 
-If a worker generated by 0.9.0 or later exits early without a result, [check the original ID](examples/first-worker-package/README.md#if-a-report-keeps-failing) with `status`. If it's pending, return JSON instead of calling `process.exit()` and use [a new queue](docs/first-worker.md#run-an-edited-or-second-function) for the edited function. Upgrading the CLI leaves older workers unchanged.
+| Reply | Next step |
+| --- | --- |
+| `pending` | Run `work-checked` if no other worker is running. |
+| `succeeded` | Skip to `result-checked`. |
+| `conflict` | Stop, even though the exit code is 0. The input or job definition differs. |
+| Any other status or error | Stop and don't submit again. [Check the original folder and file](docs/first-worker.md#did-my-request-save). |
 
-**Stuck on a step?** [Tell us where you stopped](https://github.com/primitivesystemsdev/examples/issues/new?template=worker-example.yml). Use the sample and leave out private data. If the reply went missing, keep the original request. You don’t need to run it again to open an issue.
+For `pending`, finish this one job. The command runs `report.mts` with your permissions.
+
+```sh
+node invoice-worker/first-job/worker.mjs work-checked demo-1 --input-file invoice-worker/sample.json
+```
+
+If it fails or you lose the reply, make sure the worker has stopped and run `confirm` again. The answer may already be on disk. After `succeeded`, read the result.
+
+```sh
+node invoice-worker/first-job/worker.mjs result-checked demo-1 --input-file invoice-worker/sample.json
+```
+
+Expect `{"count":3,"total":250}`. The result stays on disk, so you can run this last command again after a restart. In a real app, keep a sum this small in the request and use a worker for longer calculations.
+
+**Have an older `invoice-worker/`?** Keep its worker and queue together. A newer CLI doesn't update them. Workers generated before 0.26.0 don't accept `--input-file`. On 0.20.0 through 0.25.x, use `< invoice-worker/sample.json` instead of `--input-file invoice-worker/sample.json`. For earlier versions, [check the request with the original worker](docs/first-worker.md#did-my-request-save).
+
+**Stuck on a step?** [Tell us where you stopped](https://github.com/primitivesystemsdev/examples/issues/new?template=worker-example.yml). Use the sample and leave out private data. You don't need to run the request again to open an issue.
+
+### Compare the invoice for a serverless host
+
+This step is optional. After `demo-1` succeeds, keep `sample.json` unchanged and [compare a standalone copy on your machine](examples/first-worker-package/README.md#compare-the-invoice-before-choosing-a-host). Read the three staged files first, because the comparison runs the code with your permissions. It checks for the same 23-byte answer and uploads nothing. [Uploading code and spending credit on a run](docs/first-worker.md#decide-whether-to-move-this-calculation) need separate approvals.
+
+A [hosted Primitive job](https://primitivesystems.dev/) has no outbound network access or native binaries. If your job calls an API, reads a database or runs a native binary, [compare runtimes](docs/compare.md).
+
+For a longer example, [run a stock forecast locally](examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app) and [read a saved forecast in Next.js](examples/bring-a-job/FORECAST.md). You can also [stage your own function](examples/first-worker-package/README.md#take-a-finished-calculation-to-a-serverless-app). If it needs more than 30 seconds, [set the timeout before staging](examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds).
+
+### Pick a different first example
+
+[Find your framework or host](docs/first-worker.md#where-will-the-worker-run). Keep an existing worker if it meets your deadline.
+
+- **Your Node.js function.** [Finish a request with your own code](examples/first-worker-package/README.md#run-a-function-from-your-app), then [return 202 from your route](docs/first-worker.md#return-202-from-a-node-route). You can [set a deadline for one job](examples/first-worker-package/README.md#run-one-approved-job-with-a-deadline) or [check a report that keeps failing](examples/first-worker-package/README.md#if-a-report-keeps-failing). For Hono, [try the stock forecast](examples/hono-forecast/README.md).
+- **The invoice over HTTP.** After reviewing the generated route and its tests, run `node --test invoice-worker/route.test.mjs` in the original folder. [Test the handler and recover a lost reply](docs/first-worker.md#recover-a-lost-http-reply), then [connect it to your app](docs/first-worker.md#serve-the-invoice-from-your-app). For strict TypeScript, keep [`route.d.mts`](examples/invoice-job/README.md) beside `route.mjs`.
+- **Python.** [Approve a timesheet and finish it from a second terminal](python/first_worker/README.md#run-a-batch-without-http) with Python 3.11+ and SQLite.
+- **FastAPI.** [Start a worker before the first request](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/2aa8d445c257147364a481c7a9cef789ef5ee0c9/README.md#start-the-worker-before-the-request) in the [starter](https://github.com/primitivesystemsdev/fastapi-background-worker), [add a worker to yours](python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app) or [keep the Full Stack FastAPI Template's sign-in](python/first_worker/full-stack-fastapi.md). You can also [compare BackgroundTasks with a saved request](worker-pilot/fastapi/README.md#compare-backgroundtasks-with-a-saved-request).
+- **GitHub CLI.** [Start a worker before the first request](docs/first-worker.md#start-a-worker-before-the-first-request), [recover a lost reply](docs/first-worker.md#recover-a-lost-reply-with-github-cli) or [try your TypeScript function](docs/first-worker.md#try-your-function-before-setup) with the [project skill](docs/plugins.md#try-a-typescript-function-with-github-cli).
+- **Longer calculations.** [Set a deadline for one pickup](docs/first-worker.md#run-a-15-minute-calculation).
+- **Your editor.** Use [VS Code or Neovim](examples/own-function/editor/README.md), [Zed](examples/own-function/zed/README.md) or [IntelliJ IDEA](examples/own-function/jetbrains/README.md).
+- **Node.js without npm.** [Save a report from a ZIP](examples/own-function/quick-report.md) and read it from a new terminal.
+- **TanStack Intent.** [Preview the packaged forecast guide](examples/first-worker-package/README.md#try-the-packaged-guide-with-tanstack-intent).
+- **Browser only.** [Crash a worker after it saves a CSV](https://primitivesystemsdev.github.io/examples/retry/) and count the records after each retry.
 
 ## Add a worker to your app
 
