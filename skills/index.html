@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-EtuliqzfDqKXjDugA3/Cxjsk8rP025+qekC2VuYNDHk='; script-src 'sha256-ffxH+lvuT33P/0Wavprx/b3kgQkDVkGQ+OPatYyqQug='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-4Me447ZTckCt13rjuLjpWCdF3P6zDCOtmQa9UTvglzo='; script-src 'sha256-u2aHaVJ6ZGSaFCzLmWAefWvnv6stvEH/jaHVD9plj9E='">
   <title>Install a background worker skill for your coding agent | Primitive Systems</title>
   <meta name="description" content="Preview and install one project skill for a Node.js, FastAPI, Django or Pydantic AI worker or a Next.js export. Get the GitHub CLI commands and the file path for your coding agent.">
   <style>* { box-sizing: border-box }
@@ -58,6 +58,11 @@ code { font: .93em/1.55 ui-monospace, Menlo, Consolas, monospace; overflow-wrap:
 button { cursor: pointer; background: transparent; color: #9df8df; font-family: inherit; font-weight: 650; font-size: .95rem; border-radius: .3rem; border: 1px solid #7faca9; padding: .5rem .9rem; min-height: 2.75rem; min-width: 5.35rem; max-width: 7rem }
 button:hover { background: #254554 }
 button:focus-visible { outline-color: white }
+#fastapi-demo a { display: inline; margin: 0 }
+#fastapi-question { display: flex; gap: .65rem; flex-wrap: wrap; margin: 0 0 1rem }
+#fastapi-question button { max-width: 100%; color: var(--teal); border-color: var(--teal) }
+#fastapi-question button:hover { background: #ddf4ee }
+#fastapi-question button:focus-visible { outline-color: #114ca0 }
 #status { margin-left: 2.3rem; color: var(--teal); font-weight: 650 }
 #status:not(:empty) { margin-top: .8rem }
 .question, aside, #alternatives { margin-top: 2.45rem; max-width: 45rem }
@@ -128,7 +133,12 @@ footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
           <h2 id="name"></h2>
           <p id="summary"></p>
           <a id="source">Read the guide on GitHub</a>
-          <p id="fastapi-demo" class="path" hidden>Try the Python worker first. <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/3760a1cc0f25b96f3b459fc880df4a7f11cd785f/README.md#install">Install the GitHub CLI extension</a> separately, then run <code>gh fastapi-worker demo</code>. The caller saves a job and exits. The worker matches invoices of 50 and 75 cents to a payment of 125 cents. Expect <code>minimumInvoices</code> of 2. The demo uses a fresh temporary SQLite file and no HTTP.</p>
+          <div id="fastapi-demo" class="path" hidden>
+            <p><strong>Keep a short callback</strong> if you can afford to lose it. It runs in the app process, so a stop after 202 can interrupt it. <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/6884c3a3a791dfec690b877f6d0dbb6b59f70b2f/README.md#what-happens-if-the-process-stops-after-fastapi-sends-202">Compare what survives the stop</a>.</p>
+            <p><strong>Save the payment before 202</strong> if the PDF still has to be made after a restart. A worker builds it from the saved payment. <a href="https://github.com/primitivesystemsdev/fastapi-background-worker/tree/b1a64107a73fc765e40ccc5d96467e3bb11a7561/pdf_export">Read the PDF restart test</a>, where the report shows a March payment of 125 cents needs at least two invoices.</p>
+            <p>To try the worker on macOS or Linux, <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/6884c3a3a791dfec690b877f6d0dbb6b59f70b2f/README.md#install">install the GitHub CLI extension</a> separately. <code>gh fastapi-worker demo</code> needs no FastAPI. It matches invoices of 50 and 75 cents to a payment of 125 cents. Expect <code>minimumInvoices</code> of 2. The demo uses a fresh temporary SQLite file and no HTTP.</p>
+            <p><code>gh fastapi-worker compare</code> needs extension v1.1.0 and Python with FastAPI and Pydantic 2. It stops temporary processes after 202. It opens no ports and needs no existing queue.</p>
+          </div>
         </section>
         <div class="steps">
           <p class="system">Start in a project you trust. The commands below use a signed-in <a href="https://cli.github.com/manual/gh_skill">GitHub CLI</a> 2.94.0.</p>
@@ -172,17 +182,18 @@ footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
       <section class="question">
         <h2>Try asking <span id="ask"></span></h2>
         <blockquote id="prompt"></blockquote>
+        <p id="fastapi-question" class="path" hidden><button type="button" data-copy="prompt" aria-label="Copy question">Copy question</button> <button type="button" id="other-question" aria-controls="prompt">Ask about an invoice PDF</button></p>
         <a id="example"></a>
       </section>
     </div>
     <section id="alternatives">
       <h2>Read a guide without installing anything</h2>
       <ul>
-        <li><a href="https://github.com/primitivesystemsdev/examples/blob/ae46968be765a4577c1ed9eb2e9374cc815ded3f/skills/first-node-csv-worker/SKILL.md">Run a Node.js report in VS Code or a terminal</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>ae46968be765a4577c1ed9eb2e9374cc815ded3f</code></p></li>
-        <li><a href="https://github.com/primitivesystemsdev/examples/blob/ae46968be765a4577c1ed9eb2e9374cc815ded3f/skills/first-fastapi-worker/SKILL.md">Pick up a saved FastAPI request</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>ae46968be765a4577c1ed9eb2e9374cc815ded3f</code></p></li>
-        <li><a href="https://github.com/primitivesystemsdev/examples/blob/ae46968be765a4577c1ed9eb2e9374cc815ded3f/skills/first-django-worker/SKILL.md">Run a Django task after commit</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>ae46968be765a4577c1ed9eb2e9374cc815ded3f</code></p></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/d60d3f115d0c3ddbb2736867ce381280052f75ac/skills/first-node-csv-worker/SKILL.md">Run a Node.js report in VS Code or a terminal</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>d60d3f115d0c3ddbb2736867ce381280052f75ac</code></p></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/d60d3f115d0c3ddbb2736867ce381280052f75ac/skills/first-fastapi-worker/SKILL.md">Pick up a saved FastAPI request</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>d60d3f115d0c3ddbb2736867ce381280052f75ac</code></p></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/d60d3f115d0c3ddbb2736867ce381280052f75ac/skills/first-django-worker/SKILL.md">Run a Django task after commit</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>d60d3f115d0c3ddbb2736867ce381280052f75ac</code></p></li>
         <li><a href="https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/skills/first-nextjs-export/SKILL.md">Try a local Next.js export after a lost HTTP reply</a><p class="path">From <code>primitivesystemsdev/nextjs-background-jobs</code> at commit <code>0b067c9b052f55c4236d2bec45bda9f758e9cc48</code></p></li>
-        <li><a href="https://github.com/primitivesystemsdev/examples/blob/ae46968be765a4577c1ed9eb2e9374cc815ded3f/skills/first-pydantic-ai-worker/SKILL.md">Check a saved Pydantic AI job from a fresh chat</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>ae46968be765a4577c1ed9eb2e9374cc815ded3f</code></p></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/d60d3f115d0c3ddbb2736867ce381280052f75ac/skills/first-pydantic-ai-worker/SKILL.md">Check a saved Pydantic AI job from a fresh chat</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>d60d3f115d0c3ddbb2736867ce381280052f75ac</code></p></li>
       </ul>
     </section>
     <details class="packaged">
@@ -216,13 +227,13 @@ footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
     </aside>
   </main>
   <footer>
-    <a href="https://github.com/primitivesystemsdev/examples/tree/ae46968be765a4577c1ed9eb2e9374cc815ded3f/skills">Node.js, FastAPI, Django and Pydantic AI source at <code>ae46968b</code></a>
+    <a href="https://github.com/primitivesystemsdev/examples/tree/d60d3f115d0c3ddbb2736867ce381280052f75ac/skills">Node.js, FastAPI, Django and Pydantic AI source at <code>d60d3f11</code></a>
     <a href="https://github.com/primitivesystemsdev/nextjs-background-jobs/tree/0b067c9b052f55c4236d2bec45bda9f758e9cc48/skills">Next.js source at <code>0b067c9b</code></a>
     <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/offline-skills.md">Transfer a guide offline</a>
   </footer>
   <script type="module">"use strict";
 // Examples commit from docs/plugins.md. Commands target GitHub CLI 2.94.0.
-const revision = "ae46968be765a4577c1ed9eb2e9374cc815ded3f";
+const revision = "d60d3f115d0c3ddbb2736867ce381280052f75ac";
 
 const guides = Object.freeze([
   Object.freeze({ id: "first-node-csv-worker", label: "Node.js" }),
@@ -291,9 +302,9 @@ const byId = id => document.getElementById(id);
 // Published ZIPs and their digests. Update them together, separately from revision.
 const examplesZip = {
   repo: "primitivesystemsdev/examples",
-  commit: "ae46968be765a4577c1ed9eb2e9374cc815ded3f",
-  tag: "skills-v1.27.0",
-  version: "1.27.0",
+  commit: "d60d3f115d0c3ddbb2736867ce381280052f75ac",
+  tag: "skills-v1.28.0",
+  version: "1.28.0",
 };
 const nextZip = {
   repo: "primitivesystemsdev/nextjs-background-jobs",
@@ -303,7 +314,7 @@ const nextZip = {
 };
 const zips = new Map([
   ["first-node-csv-worker", { ...examplesZip, sha: "f0bced0542f291f0625712224c7aaa01bb03dffa0029b85302343002b852b9e7" }],
-  ["first-fastapi-worker", { ...examplesZip, sha: "ed75cac66829872b7878ae91e62d5cddfd227402cbaa2d8dbf3b0c82c94d2ce2" }],
+  ["first-fastapi-worker", { ...examplesZip, sha: "3629e7d0c814ea700d89b84469e7e3e7b80259fda58a62f91cc51d0a1df1eadf" }],
   ["first-django-worker", { ...examplesZip, sha: "adbb6ed9093a3cec5f9608a2e8c6319ad8872909e1262af36ac6392f0b74c603" }],
   ["first-pydantic-ai-worker", { ...examplesZip, sha: "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c" }],
   ["first-nextjs-export", { ...nextZip, sha: "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae" }],
@@ -317,9 +328,14 @@ const examples = {
   },
   "first-fastapi-worker": {
     summary: "Decide whether a FastAPI callback is enough. Save a request to SQLite when another process needs to finish it after a restart.",
-    question: "My report needs to finish after the API restarts. What gets saved before the client sees 202? Check our current setup first.",
+    question: "My FastAPI route returns 202 and finishes the work in BackgroundTasks. What do we lose if the process stops right after the response? Check our current setup and tell me if the callback is enough.",
     text: "Compare two FastAPI apps after a restart",
     link: "https://primitivesystemsdev.github.io/examples/fastapi/",
+    pdf: {
+      question: "I need a PDF showing the fewest invoices that add up to a payment, or that there is no match. How can our FastAPI app save the payment before returning 202, let a worker make the PDF and serve the same file after a restart? Check our current setup and show me a plan before changing anything.",
+      text: "Read the invoice PDF restart test",
+      link: "https://github.com/primitivesystemsdev/fastapi-background-worker/tree/b1a64107a73fc765e40ccc5d96467e3bb11a7561/pdf_export",
+    },
   },
   "first-django-worker": {
     summary: "Check whether enqueue() still does the work inside the view. Use the existing task backend where possible and test what happens after a commit.",
@@ -346,7 +362,7 @@ for (const client of clients) agent.add(new Option(client.label, client.id));
 
 let lastCopy = 0;
 function resetCopy() {
-  for (const button of document.querySelectorAll("[data-copy]")) button.textContent = "Copy";
+  for (const button of document.querySelectorAll("[data-copy]")) button.textContent = button.dataset.copy === "prompt" ? "Copy question" : "Copy";
   byId("status").textContent = "";
   return ++lastCopy;
 }
@@ -358,6 +374,14 @@ function resetCheck() {
   zipPick.value = "";
   zipStatus.textContent = "";
   lastCheck++;
+}
+let askPdf = false;
+function showQuestion(example) {
+  const { question, text, link } = askPdf ? example.pdf : example;
+  byId("prompt").textContent = "“" + question + "”";
+  byId("example").href = link;
+  byId("example").textContent = text;
+  byId("other-question").textContent = askPdf ? "Ask about a short callback" : "Ask about an invoice PDF";
 }
 function render(event) {
   const guide = document.querySelector('input[name="guide"]:checked').value;
@@ -377,7 +401,11 @@ function render(event) {
   byId("shared").hidden = !selected.file.startsWith(".agents/");
   byId("name").textContent = guide;
   byId("summary").textContent = example.summary;
-  byId("fastapi-demo").hidden = guide !== "first-fastapi-worker";
+  const fastapi = guide === "first-fastapi-worker";
+  byId("fastapi-demo").hidden = !fastapi;
+  byId("fastapi-question").hidden = !fastapi;
+  // Keep the PDF question across agents. Start with the callback after another stack.
+  if (!fastapi) askPdf = false;
   for (const id of ["preview", "install", "list", "file"]) byId(id).textContent = selected[id];
   const published = zips.get(guide);
   const zip = published?.commit === commit && published.repo === owner + "/" + name ? published : undefined;
@@ -391,10 +419,8 @@ function render(event) {
   byId("zip-sha").textContent = zip?.sha ?? "";
   byId("zip-file").textContent = zip ? selected.file : "";
   byId("zip-check").textContent = zip ? "printf '%s  %s\\n' " + zip.sha + " " + filename + " | shasum -a 256 -c -" : "";
-  byId("prompt").textContent = "“" + example.question + "”";
   byId("ask").textContent = agent.selectedOptions[0].text;
-  byId("example").href = example.link;
-  byId("example").textContent = example.text;
+  showQuestion(example);
 }
 
 function fromLink() {
@@ -419,23 +445,32 @@ for (const { id, label } of guides) {
 agent.addEventListener("change", render);
 for (const button of document.querySelectorAll("[data-copy]")) {
   const id = button.dataset.copy;
+  const isQuestion = id === "prompt";
+  const label = isQuestion ? "question" : id + " command";
   button.addEventListener("click", async () => {
     const code = byId(id);
     const request = resetCopy();
     try {
-      await navigator.clipboard.writeText(code.textContent);
+      // Leave the display quotes out of the copied question.
+      await navigator.clipboard.writeText(isQuestion ? code.textContent.slice(1, -1) : code.textContent);
       if (request !== lastCopy) return;
       button.textContent = "Copied";
-      byId("status").textContent = "Copied the " + id + " command.";
+      byId("status").textContent = "Copied the " + label + ".";
     } catch {
       if (request !== lastCopy) return;
       button.textContent = "Copy manually";
       const selection = window.getSelection();
       selection?.selectAllChildren(code);
-      byId("status").textContent = "Clipboard access is unavailable. Copy the " + id + " command manually.";
+      byId("status").textContent = "Clipboard access is unavailable. Copy the " + label + " manually.";
     }
   });
 }
+byId("other-question").addEventListener("click", () => {
+  resetCopy();
+  askPdf = !askPdf;
+  showQuestion(examples["first-fastapi-worker"]);
+  byId("status").textContent = askPdf ? "Showing the invoice PDF question." : "Showing the callback question.";
+});
 // Clear before the picker opens so choosing the same file again still fires change.
 zipPick.addEventListener("click", resetCheck);
 zipPick.addEventListener("change", async () => {
