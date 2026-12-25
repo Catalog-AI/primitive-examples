@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-xS3KG/cS6Idt5TjlHLrRV9WdlCnQBDlT1SlG3MxRxwY='; script-src 'sha256-U97OSnR4UNHx25zIbHs8KE6c5dzBM9tH2Nc8xv+5Czk='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-ZKtv+HrrObANWFgxlK66ZFsVb9ApnLQVmFDhNd3UJ44='; script-src 'sha256-EuzkNda73EQhBF3KXiwLJtzLZYsJ+cmOSySTDrlThas='">
   <title>Install a background worker skill for your coding agent | Primitive Systems</title>
-  <meta name="description" content="Preview and install one project skill for a Node.js, FastAPI or Django worker. Get the GitHub CLI commands and the file path for your coding agent.">
+  <meta name="description" content="Preview and install one project skill for a Node.js, FastAPI or Django worker or a Next.js export. Get the GitHub CLI commands and the file path for your coding agent.">
   <style>* { box-sizing: border-box }
 [hidden] { display: none !important }
 :root {
@@ -72,7 +72,8 @@ footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
 @media (max-width: 38rem) {
   header, nav, footer { gap: .8rem }
   .client, fieldset { width: 100% }
-  #framework label { padding-inline: .55rem; font-size: .96rem; flex: auto; justify-content: center }
+  #framework { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  #framework label { padding-inline: .55rem; font-size: .96rem; justify-content: center }
   .summary, .steps { padding: 1rem }
   ol > li { padding-left: 0 }
   ol > li h2 { padding-left: 2rem }
@@ -97,7 +98,7 @@ footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
   </header>
   <main>
     <h1>Add a worker skill to your project</h1>
-    <p class="intro">Pick a stack and a coding agent. Add one Markdown guide that shows how to save a job, close the terminal and pick it up after a restart.</p>
+    <p class="intro">Pick a stack and a coding agent. Add one Markdown guide to pick up a saved job after a restart, or try a local Next.js export after a lost HTTP reply.</p>
     <div id="setup" hidden>
       <div class="pick">
         <fieldset>
@@ -121,6 +122,7 @@ footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
             <li>
               <h2>Preview the guide</h2>
               <p>Review the examples and the files they create. For long commands, use the source on GitHub. The preview may wrap lines.</p>
+              <p class="path">From <code id="repository"></code> at commit <code id="commit"></code></p>
               <div class="terminal"><code id="preview"></code><button type="button" data-copy="preview" aria-label="Copy preview command">Copy</button></div>
             </li>
             <li>
@@ -128,7 +130,7 @@ footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
               <p>Check the path below first. If you already have a copy, stop and compare it with the guide on GitHub.</p>
               <div class="terminal"><code id="install"></code><button type="button" data-copy="install" aria-label="Copy installation command">Copy</button></div>
               <p class="path">Project file <code id="file"></code></p>
-              <p class="path" id="shared">Other agents that read <code>.agents/skills</code> can use this file too.</p>
+              <p class="path" id="shared">Codex, GitHub Copilot, Cursor, OpenCode and Amp share <code>.agents/skills</code>. Install once and check the list before switching agents.</p>
             </li>
             <li>
               <h2>Check the installation</h2>
@@ -148,9 +150,10 @@ footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
     <section id="alternatives">
       <h2>Read a guide without installing anything</h2>
       <ul>
-        <li><a href="https://github.com/primitivesystemsdev/examples/blob/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/skills/first-node-csv-worker/SKILL.md">Finish a Node.js report in another terminal</a></li>
-        <li><a href="https://github.com/primitivesystemsdev/examples/blob/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/skills/first-fastapi-worker/SKILL.md">Pick up a saved FastAPI request</a></li>
-        <li><a href="https://github.com/primitivesystemsdev/examples/blob/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/skills/first-django-worker/SKILL.md">Run a Django task after commit</a></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/skills/first-node-csv-worker/SKILL.md">Finish a Node.js report in another terminal</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>0519b5bfbf3d85bc0c60209a27fa8f81e899cce5</code></p></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/skills/first-fastapi-worker/SKILL.md">Pick up a saved FastAPI request</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>0519b5bfbf3d85bc0c60209a27fa8f81e899cce5</code></p></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/skills/first-django-worker/SKILL.md">Run a Django task after commit</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>0519b5bfbf3d85bc0c60209a27fa8f81e899cce5</code></p></li>
+        <li><a href="https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/skills/first-nextjs-export/SKILL.md">Try a local Next.js export after a lost HTTP reply</a><p class="path">From <code>primitivesystemsdev/nextjs-background-jobs</code> at commit <code>0b067c9b052f55c4236d2bec45bda9f758e9cc48</code></p></li>
       </ul>
     </section>
     <aside>
@@ -160,17 +163,19 @@ footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
     </aside>
   </main>
   <footer>
-    <a href="https://github.com/primitivesystemsdev/examples/tree/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/skills">Pinned source at <code>0519b5bf</code></a>
-    <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/offline-skills.md">Use a ZIP offline</a>
+    <a href="https://github.com/primitivesystemsdev/examples/tree/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/skills">Node.js, FastAPI and Django source at <code>0519b5bf</code></a>
+    <a href="https://github.com/primitivesystemsdev/nextjs-background-jobs/tree/0b067c9b052f55c4236d2bec45bda9f758e9cc48/skills">Next.js source at <code>0b067c9b</code></a>
+    <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/offline-skills.md">Use an examples ZIP offline</a>
   </footer>
   <script type="module">"use strict";
-// Pinned commit from docs/plugins.md. Commands target GitHub CLI 2.94.0.
+// Examples commit from docs/plugins.md. Commands target GitHub CLI 2.94.0.
 const revision = "0519b5bfbf3d85bc0c60209a27fa8f81e899cce5";
 
 const guides = Object.freeze([
   Object.freeze({ id: "first-node-csv-worker", label: "Node.js" }),
   Object.freeze({ id: "first-fastapi-worker", label: "FastAPI" }),
   Object.freeze({ id: "first-django-worker", label: "Django" }),
+  Object.freeze({ id: "first-nextjs-export", label: "Next.js" }),
 ]);
 
 const clients = Object.freeze([
@@ -183,7 +188,17 @@ const clients = Object.freeze([
   Object.freeze({ id: "kiro-cli", label: "Kiro CLI" }),
 ]);
 
-const repository = "primitivesystemsdev/examples";
+const examplesSource = { repository: "primitivesystemsdev/examples", commit: revision };
+const sources = new Map([
+  ["first-node-csv-worker", examplesSource],
+  ["first-fastapi-worker", examplesSource],
+  ["first-django-worker", examplesSource],
+  // This guide has its own repository and is not in the examples release.
+  ["first-nextjs-export", {
+    repository: "primitivesystemsdev/nextjs-background-jobs",
+    commit: "0b067c9b052f55c4236d2bec45bda9f758e9cc48",
+  }],
+]);
 const folders = new Map([
   ["codex", ".agents"],
   ["claude-code", ".claude"],
@@ -195,15 +210,16 @@ const folders = new Map([
 ]);
 
 function choose(guideId, clientId) {
-  if (!guides.some(({ id }) => id === guideId)) throw new TypeError("Unknown guide ID");
+  if (!sources.has(guideId)) throw new TypeError("Unknown guide ID");
   if (!folders.has(clientId)) throw new TypeError("Unknown client ID");
+  const { repository, commit } = sources.get(guideId);
   const skill = `skills/${guideId}`;
   return {
-    preview: `gh skill preview ${repository} ${skill}@${revision}`,
-    install: `gh skill install ${repository} ${skill} --pin ${revision} --scope project --agent ${clientId}`,
+    preview: `gh skill preview ${repository} ${skill}@${commit}`,
+    install: `gh skill install ${repository} ${skill} --pin ${commit} --scope project --agent ${clientId}`,
     list: `gh skill list --scope project --agent ${clientId}`,
     file: `${folders.get(clientId)}/${skill}/SKILL.md`,
-    source: `https://github.com/${repository}/blob/${revision}/${skill}/SKILL.md`,
+    source: `https://github.com/${repository}/blob/${commit}/${skill}/SKILL.md`,
   };
 }
 
@@ -228,6 +244,12 @@ const examples = {
     text: "Follow a Django task through a commit",
     link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/skills/first-django-worker/SKILL.md#if-the-view-still-waits",
   },
+  "first-nextjs-export": {
+    summary: "Check for a saved export after a lost HTTP reply. The starter includes an offline exercise where two workers take turns and leave one 4,107-byte CSV.",
+    question: "The HTTP reply was lost after I requested an export. How can I check for the CSV before trying again? Look at our current setup first.",
+    text: "Run the starter's offline CSV check",
+    link: "https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/README.md#offline-csv-check",
+  },
 };
 
 const agent = byId("agent");
@@ -245,6 +267,9 @@ function render(event) {
   const example = examples[guide];
   resetCopy();
   byId("source").href = selected.source;
+  const [, owner, name, , commit] = new URL(selected.source).pathname.split("/");
+  byId("repository").textContent = owner + "/" + name;
+  byId("commit").textContent = commit;
   // Keep the URL shareable without storing the choice or adding a history entry per click.
   const fragment = "#" + guide + "/" + agent.value;
   if (event?.type === "change" && location.protocol === "https:" && location.hash !== fragment) {
