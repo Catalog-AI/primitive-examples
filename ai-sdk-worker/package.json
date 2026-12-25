@@ -6,11 +6,11 @@
     "node": ">=24.20.0 <25"
   },
   "scripts": {
-    "test": "node --test test.ts verify-target.test.ts prepare-once.test.ts",
+    "test": "node --test test.ts verify-target.test.ts prepare-once.test.ts approval-decision.test.ts",
     "check": "tsc --noEmit"
   },
   "dependencies": {
-    "@primitivesystemsdev/sdk": "0.2.1",
+    "@primitivesystemsdev/sdk": "0.2.3",
     "ai": "7.1.18",
     "zod": "4.6.7"
   },
