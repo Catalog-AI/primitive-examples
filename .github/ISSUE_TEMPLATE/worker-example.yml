@@ -1,0 +1,43 @@
+name: "Get help with a worker example"
+description: "Show us which step failed using made-up data."
+body:
+  - type: "markdown"
+    attributes:
+      value: "This issue is public. Use made-up data. Leave out keys, receipts, IDs, private paths and logs. For anything private, [contact support](https://primitivesystems.dev/support). If the request might have saved, do not repeat it to file an issue."
+  - type: "input"
+    id: "example"
+    attributes:
+      label: "Which example or guide were you following?"
+      description: "Give the guide name and, if known, the version and command name. Leave out arguments."
+    validations:
+      required: true
+  - type: "dropdown"
+    id: "step"
+    attributes:
+      label: "Where did you stop?"
+      description: "Optional. Pick the closest step."
+      options:
+        - "Checking the Node or Python version"
+        - "Setting up or finding a file"
+        - "Saving the first request"
+        - "Checking a save after a lost reply"
+        - "Finishing a pending request"
+        - "Reading the result"
+        - "Not sure"
+    validations:
+      required: false
+  - type: "textarea"
+    id: "outcome"
+    attributes:
+      label: "What did you expect, and what happened instead?"
+      description: "Describe the steps you took using the sample. A couple of sentences are plenty."
+      placeholder: "I saved the sample invoice request and expected a pending receipt. The terminal closed before I saw one. I can't tell if the request was saved or if there's no queue."
+    validations:
+      required: true
+  - type: "input"
+    id: "runtime"
+    attributes:
+      label: "Which system and Node or Python version did you use?"
+      description: "Optional. Leave it blank if you're not sure."
+    validations:
+      required: false
