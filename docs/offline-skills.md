@@ -8,7 +8,9 @@ When signed in, use the pinned GitHub CLI instructions for [Node](plugins.md#bui
 
 ## Choose one guide
 
-On a connected machine, check [the skills-v1.22.0 release](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.22.0). Stop if the tag or selected asset is missing.
+**Next.js App Router** · Download `first-nextjs-export-0b067c9b.zip` and `SHA256SUMS` from [the Next.js starter release](https://github.com/primitivesystemsdev/nextjs-background-jobs/releases/tag/first-nextjs-export-0b067c9b). Check the ZIP against that list and keep its approved digest separately. The [guide](https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/skills/first-nextjs-export/SKILL.md) covers a lost POST response and a private CSV download. To run the [offline CSV check](https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/README.md#offline-csv-check), bring the starter too. [Skip to verification](#verify-before-copying).
+
+For the other guides, check [the skills-v1.22.0 release](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.22.0). Stop if the tag or selected asset is missing.
 
 | Task | ZIP to transfer | Set `skill` to |
 | --- | --- | --- |
@@ -29,7 +31,7 @@ If you already use the [skills-v1.21.0 release](https://github.com/primitivesyst
 
 ## Verify before copying
 
-Place the selected ZIP beside the project folder. From the project root, set the skill and replace the placeholder with the approved 64 lowercase hex digits. For a 1.21.0 copy, set `version=1.21.0` and use the digest approved for that ZIP. Keep this shell open. Stop on any error.
+Place the selected ZIP beside the project folder. From the project root, set the skill and replace the placeholder with the approved 64 lowercase hex digits. For the [Next.js ZIP](https://github.com/primitivesystemsdev/nextjs-background-jobs/releases/tag/first-nextjs-export-0b067c9b), change the first two lines to `version=0b067c9b` and `skill=first-nextjs-export`. For a 1.21.0 copy, set `version=1.21.0` and use the digest approved for that ZIP. Keep this shell open. Stop on any error.
 
 ```sh
 version=1.22.0
