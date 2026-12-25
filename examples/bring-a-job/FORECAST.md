@@ -61,22 +61,40 @@ upload or hosted work. Run `unset FORECAST_LOCAL_RECORD` when done.
 
 ## Continue to a hosted trial
 
-[Check the bundle](README.md#check-the-npm-forecast) and keep the preview
-folder printed by the command. Stop here for a local comparison.
-
-To continue, use a separately approved, unchanged deployment in a development
-project. Follow steps 1 and 2 of [Connect the app](README.md#connect-the-app),
-then use **Save the trial** below for your only submission.
-Use Node 24.24+ on 24.x and install `@primitivesystemsdev/sdk@0.2.3`
-in the server app. Its `runs.snapshot` method checks one run against fresh evidence.
+[Check the bundle and budget](README.md#check-the-npm-forecast) and keep the
+preview folder printed by the command. Stop here for a local comparison.
 
 ## Save the trial
 
 If you already submitted this forecast from the CLI or your app, [check that run](README.md#did-the-deployed-calculation-match) and stop here. Preparing a new trial gives it a separate key. Submitting it can incur a second charge.
 
+Before approving an upload, recover the **original local answer** from the directory
+containing `forecast-worker/`. Run only the command for the request you compared.
+
+**[Hono](../hono-forecast/SERVERLESS.md#reuse-the-finished-request)** (from `examples/hono-forecast/`)
+
+```sh
+node forecast-worker/first-job/worker.mjs result-checked bf7385b4635e49938898853697a583d2 < forecast-worker/sample.json
+```
+
+**[npm forecast](../first-worker-package/README.md#forecast-stock-for-a-serverless-app)**
+
+```sh
+node forecast-worker/first-job/worker.mjs result-checked demo-1 < forecast-worker/sample.json
+```
+
+For the unchanged sample, expect `{"trials":10000,"stockouts":623,"totalShortfall":9774}`.
+Keep the full JSON as `savedResult` in its original key order. The percentage alone won’t work.
+On any error or mismatch, stop and check the original disk, ID and input. Don’t create another request.
+
+Follow steps 1 and 2 of [Connect the app](README.md#connect-the-app) to verify the
+target and cost. Use a separately approved, unchanged development deployment.
+Use Node 24.24+ on 24.x and install `@primitivesystemsdev/sdk@0.2.3`
+in the server app. Its `runs.snapshot` method checks one run against fresh evidence.
+
 1. Copy [forecast-route.ts](forecast-route.ts), [hosted.mjs](hosted.mjs) and [hosted.d.mts](hosted.d.mts) into a server-only folder. Keep [check-job-input.mjs](../check-job-input.mjs) one directory above it.
 2. Apply [forecast.sql](forecast.sql) once to a private PostgreSQL database shared by the app instances. For example, pass `(sql, values) => pool.query(sql, values)` with a PostgreSQL pool. Use one committed statement per call, exact text comparisons and no parameter logging. Do not wrap submission in a larger transaction. The claim must survive a process exit before the network reply. Local serverless disk will not do that.
-3. In a trusted server task, authorize the owner and persist one stable app request ID. Use the same identifiers and reviewed target on every instance. Keep four private inputs. Read `sample.json` as a Buffer for `originalBytes`. Parse `comparison.json`, the offline `preview.json` from the bundle check and the output of `node first-job/worker.mjs result demo-1` as JSON. Preserve key order in `savedResult`.
+3. In a trusted server task, authorize the owner and persist one stable app request ID. Use the same identifiers and reviewed target on every instance. Keep four private inputs. Read `forecast-worker/sample.json` as a Buffer for `originalBytes`. For `savedResult`, `comparison` and `preview`, parse the checked answer above, `comparison.json` from your stage (usually `forecast-worker/review/`) and `preview.json` from the offline bundle check.
 
 ```ts
 import { forecastTrial } from "@/server/bring-a-job/forecast-route"
