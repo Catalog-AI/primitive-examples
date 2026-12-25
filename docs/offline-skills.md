@@ -2,7 +2,7 @@
 
 **Already have a reviewed checkout of this repository on the project machine?** [Copy one guide from it and check the copy](plugins.md). You don't need a ZIP or GitHub login.
 
-When signed in, use the pinned GitHub CLI instructions for [Node](plugins.md#build-a-first-csv-export-worker), [FastAPI](plugins.md#try-a-first-fastapi-worker) or [Django](plugins.md#try-a-first-django-worker). To transfer a guide to a new project without a GitHub login, keep these instructions available offline. You need Bash or Zsh, `shasum`, `unzip` and `cmp`.
+When signed in, use the pinned GitHub CLI instructions for [Node](plugins.md#build-a-first-csv-export-worker), [FastAPI](plugins.md#try-a-first-fastapi-worker), [Django](plugins.md#try-a-first-django-worker) or [Pydantic AI](plugins.md#try-a-first-pydantic-ai-worker). To transfer a guide to a new project without a GitHub login, keep these instructions available offline. You need Bash or Zsh, `shasum`, `unzip` and `cmp`.
 
 [JetBrains Junie and Devin Desktop](#find-the-skill-in-your-editor) both read `.agents/skills/` in a trusted project. To add more than one guide, repeat the steps with each ZIP and its own digest.
 
@@ -10,31 +10,34 @@ When signed in, use the pinned GitHub CLI instructions for [Node](plugins.md#bui
 
 **Next.js App Router** · Download `first-nextjs-export-0b067c9b.zip` and `SHA256SUMS` from [the Next.js starter release](https://github.com/primitivesystemsdev/nextjs-background-jobs/releases/tag/first-nextjs-export-0b067c9b). Check the ZIP against that list and keep its approved digest separately. The [guide](https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/skills/first-nextjs-export/SKILL.md) covers a lost POST response and a private CSV download. To run the [offline CSV check](https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/README.md#offline-csv-check), bring the starter too. [Skip to verification](#verify-before-copying).
 
-For the other guides, check [the skills-v1.24.0 release](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.24.0). Stop if the tag or selected asset is missing.
+For the other guides, check [the skills-v1.25.0 release](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.25.0). Stop if the tag or selected asset is missing.
 
 | Task | ZIP to transfer | Set `skill` to |
 | --- | --- | --- |
-| Finish a TypeScript calculation, compare a saved invoice or recover a lost reply | `first-node-csv-worker-1.24.0.zip` | `first-node-csv-worker` |
-| Wait for one approved FastAPI job or pick up payments after commit | `first-fastapi-worker-1.24.0.zip` | `first-fastapi-worker` |
-| Run a Django task in a separate process after commit | `first-django-worker-1.24.0.zip` | `first-django-worker` |
-| Keep one long job per human approval in a Vercel AI SDK tool | `approved-job-receipt-1.24.0.zip` | `approved-job-receipt` |
+| Finish a TypeScript calculation, compare a saved invoice or recover a lost reply | `first-node-csv-worker-1.25.0.zip` | `first-node-csv-worker` |
+| Wait for one approved FastAPI job or pick up payments after commit | `first-fastapi-worker-1.25.0.zip` | `first-fastapi-worker` |
+| Run a Django task in a separate process after commit | `first-django-worker-1.25.0.zip` | `first-django-worker` |
+| Pick up an approved forecast after a Pydantic AI chat closes | `first-pydantic-ai-worker-1.25.0.zip` | `first-pydantic-ai-worker` |
+| Keep one long job per human approval in a Vercel AI SDK tool | `approved-job-receipt-1.25.0.zip` | `approved-job-receipt` |
 
 Check the repository owner, release and source before trusting the download. Run `shasum -a 256` with the ZIP filename. Compare its digest with its row in `SKILLS-SHA256SUMS`. The separate `SHA256SUMS` covers the plugin. Record the approved digest through a trusted channel independent of the transfer. A digest confirms matching bytes. A checksum traveling with a ZIP cannot establish who published it.
 
-The Node guide uses first-worker 0.22.0 for an existing function, 0.21.0 for invoices, 0.20.0 for a separate data directory and 0.19.3 for the forecast and CSV examples. To return 202 from your app, [connect the generated route](../skills/first-node-csv-worker/SKILL.md#return-202-from-your-own-server). Save the sample invoice, close the terminal and return to the same directory. Confirm the original ID and input. Both `work-checked` and `result-checked` take the same file on stdin and stop if the bytes have changed. Expect 250 cents for three items. On macOS or Linux, 0.21.0 can also set a deadline for that one pickup. Its queue demo compares one to four workers against a deadline. It shows how to check whether Node can load your function before you save work. Its forecast example compares a local result with a separate copy of the job. If an invoice POST times out, check the original ID and ordered amounts before polling. Workers generated by 0.11.0 have command-line `confirm` but lack the HTTP confirmation route. Read the JSON from `confirm` because a conflict also exits 0. Keep earlier workers and their original queues together.
+The Node guide uses first-worker 0.25.0 for every npm example. To return 202 from your app, [connect the generated route](../skills/first-node-csv-worker/SKILL.md#return-202-from-your-own-server). Save the sample invoice, close the terminal and return to the same directory. Confirm the original ID and input. Both `work-checked` and `result-checked` take the same file on stdin and stop if the bytes have changed. Expect 250 cents for three items. On macOS or Linux, you can also set a deadline for that one pickup. Its queue demo compares one to four workers against a deadline. It shows how to check whether Node can load your function before you save work. Its forecast example compares a local result with a separate copy of the job. If an invoice POST times out, check the original ID and ordered amounts before polling. Workers generated by 0.11.0 have command-line `confirm` but lack the HTTP confirmation route. Read the JSON from `confirm` because a conflict also exits 0. Keep earlier workers and their original queues together.
 
 The FastAPI guide shows how to start an editable app or generate a router from the verified 0.0.4 wheel. If the worker says an older release has pending jobs, keep the queue and return to the calculation revision on the receipt. For an app with existing handlers, also bring the approved `handoff.py` from the pinned starter if you need it. Some examples use earlier wheels. For the optional NiceGUI example, bring the [full starter](https://github.com/primitivesystemsdev/fastapi-background-worker/tree/e7f457261dff3d25f323044002b9c7bf89a3338c/nicegui_match) and its dependencies. Each skill ZIP contains only the guide and license.
 
 For Django, bring the [separate invoice project](../python/django_invoice/README.md#start-from-an-empty-folder) and its approved dependencies too. For the four-request test, use the [request project](https://github.com/primitivesystemsdev/examples/releases/tag/django-request-434a48f0) or the full checkout. The smaller invoice project omits that test.
 
-If you already use the [skills-v1.23.0 release](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.23.0), keep its ZIP and approved digest to check that copy. Keep older copies with their own checksums too.
+For Pydantic AI, the guide is enough to review your app with a coding agent. To run the [Python demo](../python/CHAT.md) offline, also bring the [forecast download](https://github.com/primitivesystemsdev/examples/releases/tag/pydantic-chat-3120bf31), its checksum and the approved Python dependencies for your platform. The example uses TestModel with model requests disabled.
+
+Keep older ZIPs with their own approved checksums.
 
 ## Verify before copying
 
 Place the selected ZIP beside the project folder. From the project root, set the skill and replace the placeholder with the approved 64 lowercase hex digits. For the [Next.js ZIP](https://github.com/primitivesystemsdev/nextjs-background-jobs/releases/tag/first-nextjs-export-0b067c9b), change the first two lines to `version=0b067c9b` and `skill=first-nextjs-export`. For a 1.23.0 copy, set `version=1.23.0` and use the digest approved for that ZIP. Keep this shell open. Stop on any error.
 
 ```sh
-version=1.24.0
+version=1.25.0
 skill=first-node-csv-worker
 expected=REPLACE_WITH_APPROVED_ZIP_SHA256
 archive="$PWD/../$skill-$version.zip"
@@ -102,7 +105,7 @@ Run the comparison below and look for `All files match.` before using the guide.
 )
 ```
 
-Use this comparison for ZIP copies. The `--worker-source`, `--fastapi-source`, `--django-source` and `--gh-installed` checks expect a folder with only `SKILL.md`, so they reject the added license.
+Use this comparison for ZIP copies. The `--worker-source`, `--fastapi-source`, `--django-source`, `--pydantic-source` and `--gh-installed` checks expect a folder with only `SKILL.md`, so they reject the added license.
 
 Clients that read `.agents/skills/` can use this project copy. [OpenCode V2](https://opencode.ai/docs/skills/#discovery) looks there too. Remove the matching HTTP source from the project if you intend to use only the local files. In a Git project, GitHub CLI 2.94.0 can show placement with `gh skill list --scope project --agent codex --json skillName,pinned`. Expect the selected name and `pinned: false`. This copy has no GitHub tracking metadata or automatic updates. For a newer version, review its release and compare any local edits before replacing files.
 

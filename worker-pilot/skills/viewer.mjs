@@ -4,9 +4,9 @@ const byId = id => document.getElementById(id);
 // Published ZIPs and their digests. Update them together, separately from revision.
 const examplesZip = {
   repo: "primitivesystemsdev/examples",
-  commit: "1d4ca290eee96e4ee0a0c4acefd8422429becc4a",
-  tag: "skills-v1.24.0",
-  version: "1.24.0",
+  commit: "63222517eca4e6791fbdef9304efe8ff0d26ed83",
+  tag: "skills-v1.25.0",
+  version: "1.25.0",
 };
 const nextZip = {
   repo: "primitivesystemsdev/nextjs-background-jobs",
@@ -18,6 +18,7 @@ const zips = new Map([
   ["first-node-csv-worker", { ...examplesZip, sha: "8877d20b8b227ddd049588c5fccf6404dcb2df0ef33e6c1a9658a14ab59cc877" }],
   ["first-fastapi-worker", { ...examplesZip, sha: "7826ddb33e58b8b2199b1f2313882ff86381834afb93517b1acd9e72f5f2b5d8" }],
   ["first-django-worker", { ...examplesZip, sha: "adbb6ed9093a3cec5f9608a2e8c6319ad8872909e1262af36ac6392f0b74c603" }],
+  ["first-pydantic-ai-worker", { ...examplesZip, sha: "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c" }],
   ["first-nextjs-export", { ...nextZip, sha: "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae" }],
 ]);
 const examples = {
@@ -44,6 +45,12 @@ const examples = {
     question: "The HTTP reply was lost after I requested an export. How can I check for the CSV before trying again? Look at our current setup first.",
     text: "Run the starter's offline CSV check",
     link: "https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/README.md#offline-csv-check",
+  },
+  "first-pydantic-ai-worker": {
+    summary: "Let a local worker finish an approved job after the chat closes. Read its saved status in a fresh chat, or resume a deferred call after approval without repeating a completed read.",
+    question: "I approved a Pydantic AI tool call and closed the chat. How can a new chat check the saved job without running it again? Look at our current setup first.",
+    text: "Review the Pydantic AI worker guide",
+    link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/skills/first-pydantic-ai-worker/SKILL.md",
   },
 };
 
