@@ -10,6 +10,10 @@ as the [one-machine worker](../first_worker/app_jobs/README.md). Use it when
 the API and worker share Postgres instead of a disk. Keep quick work in the
 request. Keep an existing worker if it meets the deadline.
 
+**Using the Full Stack FastAPI Template?** [Keep its UUID accounts and
+Postgres database](full_stack/README.md). The example checks access again
+after the operator revokes a grant and after the owner’s account is disabled.
+
 ## Try it with two workers
 
 Use a checkout of this repository and Python 3.11+. This example imports

@@ -174,7 +174,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Run a marimo notebook calculation after closing the app | [Approve a forecast, stop the server and compare the saved results after a restart](python/marimo_stock/README.md) |
 | Generate a PDF in Node after the request ends | Queue a 50-page statement and return the verified PDF from [Express](examples/statement-pdf/README.md#return-the-pdf-after-the-app-exits) or [Next.js App Router](examples/statement-pdf/next/README.md) |
 | Can FastAPI and the worker run on different machines? | [Save an invoice report in PostgreSQL and let two workers pick up different jobs](python/postgres_reports/README.md#try-it-with-two-workers) |
-| Add a background job to the Full Stack FastAPI Template | [Use CurrentUser and recover an invoice report after the API stops](python/first_worker/full-stack-fastapi.md) |
+| Add a background job to the Full Stack FastAPI Template | Keep CurrentUser and [run on one disk](python/first_worker/full-stack-fastapi.md) or [use the template’s PostgreSQL database](python/postgres_reports/full_stack/README.md) |
 | Generate a PDF in a Python background worker | [Approve a forecast in FastAPI and save the original PDF after the worker exits](python/forecast_pdf/README.md) |
 | Download an invoice PDF after the FastAPI app stops | [Render the file once and check access on every download](python/first_worker/README.md#download-a-saved-invoice-pdf) |
 | Run a forecast after Gradio stops | [Queue one calculation, restart Gradio and change the margin without rerunning it](python/gradio_stock/README.md) |
