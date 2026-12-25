@@ -10,6 +10,9 @@ disk, see the [SQLite version](../../first_worker/full-stack-fastapi.md).
 Choose one router. Both use `/reports/{key}`, but this one takes its
 inputs exclusively from a server-side approval. The POST has no body.
 
+**Tried SQLite already?** [Check existing receipts](#before-switching-from-sqlite)
+before using the sample approval below.
+
 ## Try a restart with the real template
 
 This example targets [the template backend at 7578e890](https://github.com/fastapi/full-stack-fastapi-template/tree/7578e890e346fad139e34ce8900fd6b72ef7ccb1/backend)
@@ -40,6 +43,32 @@ The check mounts the router before loading the app, away from the template’s
 - The worker saves the answer. The owner reads `{"minimumInvoices":2}`.
   Disabling the owner’s account blocks both routes, even with the earlier
   bearer token.
+
+## Before switching from SQLite
+
+Both demos submit the same 125-cent payment to `/api/v1/reports/march`.
+Each database can accept it once. Even identical receipts can represent
+two jobs. A Postgres 404 says nothing about SQLite.
+
+Pause POSTs from the [dashboard](../../first_worker/full-stack-client.md)
+and any retrying clients. Let in-flight requests settle. For each attempted
+job, GET its URL as the original owner from the API still using the
+original `REPORT_DB` file. If both deployments could have accepted the
+job, check each separately. Match `id`, `revision` and `inputSha256` to
+the approval.
+
+| What you find | Next step |
+| --- | --- |
+| First install, no previous attempt | Set up Postgres and approve the new request once. |
+| Receipts in both stores | Preserve both. Reconcile them before running more work. |
+| Any possible POST without a matching receipt | Stop. Verify the original release, store and owner UUID. Never resubmit or reapprove to recover. |
+| One matching `pending` receipt | Finish it where it was saved, with the original [SQLite worker and file](../../first_worker/app_jobs/README.md#recover-work-left-by-an-upgrade) or [Postgres worker](../README.md#submit-once-and-check-the-result). GET the same URL again. |
+| One matching `succeeded` receipt | Use the saved result. |
+
+Keep old links on the authenticated SQLite API while users need them.
+Run old API instances with `REPORT_APPROVED_OWNER` unset to block further
+POSTs there. Use a separate address for new Postgres reports if needed.
+Never copy grants or assign a fresh key to old work.
 
 ## Mount it in a development copy
 
