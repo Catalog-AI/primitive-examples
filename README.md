@@ -426,7 +426,7 @@ To install it for Codex in a trusted project, run the following command. It down
 npx --ignore-scripts skills@1.11.0 add primitivesystemsdev/examples --skill approved-job-receipt --agent codex --copy
 ```
 
-Try asking “Our chatbot runs a forecast. Add approval and a status page. Show me what happens if I close the chat and the worker loses its reply.” The [offline example](ai-sdk-worker/README.md) uses scripted tool calls.
+Try asking “Our chatbot runs a forecast. Add approval and a status page. Show me what happens if I close the chat and the worker loses its reply.” The [four-process demo](ai-sdk-worker/README.md#what-if-the-app-stops-after-approval) saves the approval, exits, then drops the reply. Replay the same chat and count how many requests reach the simulated provider.
 
 ### Standalone skills
 
