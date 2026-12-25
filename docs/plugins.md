@@ -97,7 +97,7 @@ To remove the plugin, use `codex plugin remove first-worker@primitive-tools`. To
 
 ## Add a first worker in OpenCode V2
 
-Use the [standalone guide](https://github.com/primitivesystemsdev/examples/blob/1d4ca290eee96e4ee0a0c4acefd8422429becc4a/examples/first-worker-plugin/skills/add-background-job/SKILL.md) to save a request and finish the job after the caller exits. The [input plugin](check-job-input.md#check-a-sample-in-opencode) is optional and only checks JSON.
+Use the [standalone guide](https://github.com/primitivesystemsdev/examples/blob/ed1e8d3194ae763569da5c9055577fb5903b6cde/examples/first-worker-plugin/skills/add-background-job/SKILL.md) to save a request and finish the job after the caller exits. The [input plugin](check-job-input.md#check-a-sample-in-opencode) is optional and only checks JSON.
 
 Review the guide before installing. In a new trusted project, run this in Bash or Zsh with `curl` and `shasum` before opening OpenCode. It installs one [project skill](https://opencode.ai/docs/skills/#discovery) and stops if `.opencode` exists. Check for [another copy](https://opencode.ai/docs/skills/#precedence) in parent directories or your user settings first.
 
@@ -105,9 +105,9 @@ Review the guide before installing. In a new trusted project, run this in Bash o
 (
   mkdir -m 700 .opencode &&
   cd .opencode &&
-  rev=1d4ca290eee96e4ee0a0c4acefd8422429becc4a &&
+  rev=ed1e8d3194ae763569da5c9055577fb5903b6cde &&
   curl -qfsS "https://raw.githubusercontent.com/primitivesystemsdev/examples/$rev/examples/first-worker-plugin/skills/add-background-job/SKILL.md" -o guide.part &&
-  printf '%s  guide.part\n' 50db79aaf3867cbab800aa32fdcd91a6d65a5846bd855dba857a107df96961df | shasum -a 256 -c - &&
+  printf '%s  guide.part\n' e04468c5b7524f5da39bc475b4bb25107a267512549fa915b92366f7feb72083 | shasum -a 256 -c - &&
   mkdir -p skills/add-background-job &&
   mv guide.part skills/add-background-job/SKILL.md
 )
@@ -123,7 +123,9 @@ Open a new session in that project. Once OpenCode has loaded its skills, type `@
 
 Keep the agent’s [skill permissions](https://opencode.ai/docs/skills/#permissions) in place. Review downloads, writes and code execution before approving them.
 
-The pinned OpenCode download above uses first-worker 0.22.0. A newer checkout may specify another version. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Confirm the original input in a fresh process, then finish just that pending job. Expect `{"count":3,"total":250}` in cents.
+The invoice needs Node 24.24+ on 24.x or 26.15.1+ on 26.x. For the terminal example, the pinned guide uses npm 11 and first-worker 0.26.0. Confirm the original input in a fresh process, then finish just that pending job. Expect `{"count":3,"total":250}` in cents.
+
+For a VS Code project, ask for the five manual invoice tasks instead. If you're still deciding how many workers to run, ask to [replay six report timings](how-many-background-workers.md#run-the-demo) with GitHub CLI and skip the invoice. The replay creates no queue.
 
 To remove the guide, remove only `.opencode/skills/add-background-job/SKILL.md` or the single source entry you added. Keep any saved queue.
 
