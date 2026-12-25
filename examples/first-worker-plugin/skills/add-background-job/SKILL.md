@@ -1,20 +1,20 @@
 ---
 name: add-background-job
-description: Help a developer add a first background worker for a slow report, export or TypeScript calculation. Use GitHub CLI to see a job survive a process exit, start a worker before the first job arrives, replay job timings before choosing capacity or set up an invoice job in VS Code. Finish one synthetic request with an existing function before adding HTTP, connect the invoice handler to a signed-in app, check a saved forecast or lost reply without resubmitting, or choose a local Node, FastAPI or Django approach. Skip migrations from existing workers.
+description: Add a first background worker for a TypeScript calculation, export or report. Choose serverless approval and status routes, a local Node.js worker, FastAPI or Django. Start a worker before the first request, replay timings, try an invoice in VS Code, or check a lost reply without resubmitting. Skip migrations from existing workers.
 ---
 
 # Add a first background worker
 
 **Did you try to save the sample forecast from chat or TanStack Intent?** Skip setup and [read `route-demo-1`](#check-a-saved-forecast).
 
-**Lost the reply?** Stop before setup, submission or pickup. For an existing function’s [generated HTTP route](#connect-the-app), send only GET for that approved revision. For the [invoice handler](#lost-the-http-reply), confirm the original POST. For `editor-demo` in VS Code, [confirm the saved bytes](#lost-the-save-reply). For `wait-1`, [confirm it in its original folder](#start-the-worker-before-the-first-job). For any other CLI job, [check the original request](#did-the-request-save).
+**Lost the reply?** Stop before setup, submission or pickup. For a hosted job, get permission to read its status and use the saved ID only. For an existing function’s [generated HTTP route](#connect-the-app), send only GET for that approved revision. For the [invoice handler](#lost-the-http-reply), confirm the original POST. For `editor-demo` in VS Code, [confirm the saved bytes](#lost-the-save-reply). For `wait-1`, [confirm it in its original folder](#start-the-worker-before-the-first-job). For any other CLI job, [check the original request](#did-the-request-save).
 
 **How many workers?** [Replay timings locally](#will-one-worker-be-enough) before setting one up.
 
 **Adding your first worker?** If there's an app, look for an existing queue or worker first. If there is none, take the first match below. Ask a question only if the answer changes the path.
 
 - For [FastAPI or Django](#fastapi-or-django), start with the framework.
-- For a serverless app with no durable disk, [check where the worker can run](#start-without-a-persistent-disk).
+- For serverless TypeScript, [try approval and status routes or a local forecast](#start-without-a-persistent-disk).
 - To start a TypeScript worker before the first job arrives, [use `demo --wait` or two terminals](#start-the-worker-before-the-first-job).
 - To see a job survive a process exit with no app or files to keep and GitHub CLI available, [run the `gh` demo](#see-a-job-survive-an-exit).
 - With a pure TypeScript function, [finish one synthetic request](#use-a-function-from-the-app) before adding an HTTP route.
@@ -215,7 +215,9 @@ Expect `200 succeeded` with 623 stockouts in 10,000 trials. After a timeout, wai
 
 If `forecast-worker/` exists, keep it. For a known `route-demo-1` save, [check that forecast](#check-a-saved-forecast). Otherwise identify the existing worker and request before running anything.
 
-If a stateless app has no worker or function yet, offer a local stock forecast. Skip the invoice trial. Ask before downloading the CLI or writing files. Start in a new private folder outside the app.
+For a new serverless app with a bounded, network-free calculation, [try the two routes](https://github.com/primitivesystemsdev/typescript-sdk/blob/26b2590c2ea72b37516227078840dec8495040b0/examples/forecast/routes.md#run-it-offline). Ask before downloading the SDK. In a reviewed checkout on macOS or Linux with Node 24.24+ on 24.x, run `sh examples/check-routes.sh`. Two approvals start one simulated job. A lost reply stays unresolved. Use authenticated routes and durable storage in the app. Get separate approval for edits, hosted reads, deployment and paid runs.
+
+For a local comparison before choosing a host, offer a stock forecast. Skip the invoice trial. Ask before downloading the CLI or writing files. Start in a new private folder outside the app.
 
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.28.0 --init --forecast &&

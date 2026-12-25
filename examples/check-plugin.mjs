@@ -79,7 +79,7 @@ assert.ok(guide.includes(quickstart.name + "@" + c.name + "` version `" + quicks
 assert.ok(guide.includes("claude plugin install --scope local " + quickstart.name + "@" + c.name));
 assert.ok(guide.includes("/" + quickstart.name + ":add-background-job"));
 assert.ok(guide.includes("copilot plugin install " + firstCfg.name + "@" + github.name));
-assert.equal(firstCfg.version, "1.0.9");
+assert.equal(firstCfg.version, "1.0.10");
 // Only the Claude marketplace points to the desktop bundle. Keep the other clients independent.
 const plannerRoot = new URL("plugins/worker-planner/", repo);
 const planner = await load(plannerRoot, ".claude-plugin/plugin.json");
@@ -190,6 +190,9 @@ assert.doesNotMatch(commands.join("\n"), /--init|route-demo\.mjs save|work-next|
 assert.ok(guide.includes("Check route-demo-1"));
 const forecast = skillGuide.split("## Start without a persistent disk")[1].split("## Try a restart in Node")[0];
 assert.ok(forecast.includes("--init --forecast"));
+assert.ok(forecast.includes("sh examples/check-routes.sh"));
+assert.ok(forecast.includes("routes.md#run-it-offline"));
+assert.ok(forecast.includes("A lost reply stays unresolved"));
 assert.doesNotMatch(forecast, /--init --example|--run-free-sample/);
 // A fresh shell can start in the parent even if the previous call changed directory.
 const trial = skillGuide.split("## Try a restart in Node")[1].split("## Use a function from the app")[0];
