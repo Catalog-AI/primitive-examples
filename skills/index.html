@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-ngUHvSRoQruS+nBBagCSmUdk4KG/wIU7qSZ4NfwEJpY='; script-src 'sha256-fDL9HUTj2OhYgedKzLh7kM0VZYYWneaCVvu8wJ7Sb1A='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-e7BT+E1KaYZShke9PtEZ4Y6sewAp9P2sBp5PTXrAI78='; script-src 'sha256-krqB/p6T1SK2H0gberzc4XZTbGWsVe/B4h+FcoKqpUY='">
   <title>Install a background worker skill for your coding agent | Primitive Systems</title>
   <meta name="description" content="Preview and install one project skill for a Node.js, FastAPI or Django worker or a Next.js export. Get the GitHub CLI commands and the file path for your coding agent.">
   <style>* { box-sizing: border-box }
@@ -64,6 +64,10 @@ button:focus-visible { outline-color: white }
 blockquote { font-size: clamp(1.18rem, 2.6vw, 1.52rem); line-height: 1.4; letter-spacing: -.015em; margin: .65rem 0 1rem; text-wrap: pretty }
 .packaged { margin-top: 2.45rem; max-width: 45rem; border-block: 1px solid var(--line) }
 .packaged[open] { padding-bottom: 1.4rem }
+#zip { margin: .85rem 0 1.5rem; overflow-wrap: anywhere }
+#zip summary { font-weight: 650 }
+#zip summary:hover { text-decoration: underline; text-underline-offset: .18em }
+#zip > code { display: block; margin-top: .5rem; user-select: all; -webkit-user-select: all }
 .packaged summary { padding-block: .85rem; color: var(--teal); cursor: pointer }
 .packaged summary h2 { display: inline; font-size: 1.1rem }
 .packaged summary:hover h2 { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em }
@@ -125,7 +129,17 @@ footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
           <a id="source">Read the guide on GitHub</a>
         </section>
         <div class="steps">
-          <p class="system">Start in the root of a project you trust. Use a signed-in <a href="https://cli.github.com/manual/gh_skill">GitHub CLI</a> 2.94.0.</p>
+          <p class="system">Start in a project you trust. The commands below use a signed-in <a href="https://cli.github.com/manual/gh_skill">GitHub CLI</a> 2.94.0.</p>
+          <details id="zip" class="packaged path" hidden>
+            <summary>Download the guide without GitHub CLI</summary>
+            <p><a id="zip-url"></a></p>
+            <p>Check the ZIP’s SHA-256 before opening it.</p>
+            <code id="zip-sha"></code>
+            <p>Extract it outside your project. Review <code>SKILL.md</code> and <code>LICENSE</code>, then copy the guide folder into your project so the file lands here.</p>
+            <code id="zip-file"></code>
+            <p>If a copy already exists, compare it first. Keep the license with the guide. Skip the GitHub CLI install below.</p>
+            <p><a href="https://github.com/primitivesystemsdev/examples/blob/599c6093699520e5be9e6b59d931e83067317855/docs/offline-skills.md#verify-before-copying">Verify the ZIP from a terminal</a></p>
+          </details>
           <ol>
             <li>
               <h2>Preview the guide</h2>
@@ -138,7 +152,7 @@ footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
               <p>Check the path below first. If you already have a copy, stop and compare it with the guide on GitHub.</p>
               <div class="terminal"><code id="install"></code><button type="button" data-copy="install" aria-label="Copy installation command">Copy</button></div>
               <p class="path">Project file <code id="file"></code></p>
-              <p class="path" id="shared">Codex, GitHub Copilot, Cursor, OpenCode and Amp share <code>.agents/skills</code>. Install once and check the list before switching agents.</p>
+              <p class="path" id="shared">Codex, GitHub Copilot, Cursor, OpenCode, Amp, Cline and Gemini CLI share <code>.agents/skills</code>. Install once and check the list before switching agents.</p>
             </li>
             <li>
               <h2>Check the installation</h2>
@@ -218,6 +232,10 @@ const clients = Object.freeze([
   Object.freeze({ id: "opencode", label: "OpenCode" }),
   Object.freeze({ id: "amp", label: "Amp" }),
   Object.freeze({ id: "kiro-cli", label: "Kiro CLI" }),
+  Object.freeze({ id: "junie", label: "JetBrains Junie" }),
+  Object.freeze({ id: "windsurf", label: "Devin Local (Windsurf)" }),
+  Object.freeze({ id: "cline", label: "Cline" }),
+  Object.freeze({ id: "gemini-cli", label: "Gemini CLI" }),
 ]);
 
 const examplesSource = { repository: "primitivesystemsdev/examples", commit: revision };
@@ -239,6 +257,10 @@ const folders = new Map([
   ["opencode", ".agents"],
   ["amp", ".agents"],
   ["kiro-cli", ".kiro"],
+  ["junie", ".junie"],
+  ["windsurf", ".windsurf"],
+  ["cline", ".agents"],
+  ["gemini-cli", ".agents"],
 ]);
 
 function choose(guideId, clientId) {
@@ -257,6 +279,13 @@ function choose(guideId, clientId) {
 
 
 const byId = id => document.getElementById(id);
+// Published ZIPs and their digests. Update them together, separately from revision.
+const zipBase = "https://github.com/primitivesystemsdev/examples/releases/download/skills-v1.22.0/";
+const zips = new Map([
+  ["first-node-csv-worker", ["first-node-csv-worker-1.22.0.zip", "e02652696b9ef48cb5337cf962ed504fcb723df28eb4b96b5a83c8c563e13af5"]],
+  ["first-fastapi-worker", ["first-fastapi-worker-1.22.0.zip", "7826ddb33e58b8b2199b1f2313882ff86381834afb93517b1acd9e72f5f2b5d8"]],
+  ["first-django-worker", ["first-django-worker-1.22.0.zip", "adbb6ed9093a3cec5f9608a2e8c6319ad8872909e1262af36ac6392f0b74c603"]],
+]);
 const examples = {
   "first-node-csv-worker": {
     summary: "Run a TypeScript calculation in a separate process. Find a saved request after a timeout and compare the input before another attempt.",
@@ -311,7 +340,15 @@ function render(event) {
   byId("name").textContent = guide;
   byId("summary").textContent = example.summary;
   for (const id of ["preview", "install", "list", "file"]) byId(id).textContent = selected[id];
-  byId("prompt").textContent = "“" + example.question + "”";
+  const zip = revision === "2051452c2abb4de0364ffe7305ead19b773d03f9" ? zips.get(guide) : undefined;
+  const zipLink = byId("zip-url");
+  byId("zip").hidden = !zip;
+  if (zip) zipLink.href = zipBase + zip[0];
+  else zipLink.removeAttribute("href");
+  zipLink.textContent = zip ? zip[0] : "";
+  byId("zip-sha").textContent = zip ? zip[1] : "";
+  byId("zip-file").textContent = zip ? selected.file : "";
+  byId("prompt").textContent ="“" + example.question + "”";
   byId("ask").textContent = agent.selectedOptions[0].text;
   byId("example").href = example.link;
   byId("example").textContent = example.text;
