@@ -428,7 +428,7 @@ async function installStarter(spec, directory, example, separate) {
   if (example) return installExample(separate);
   if (spec !== undefined) return installFunction(spec, directory, separate);
   const files = [
-    "worker.mjs", "worker.test.mjs", "README.md",
+    "worker.mjs", "worker.test.mjs", "save-csv.mjs", "README.md",
     "verify-job.mjs", "check-result.mjs", "check-result-sdk.mjs", "jobs/csv-export.ts", "jobs/csv-export.json",
   ].map((name) =>
     [name, readFileSync(new URL("./first-export/" + name, import.meta.url))],
@@ -436,7 +436,7 @@ async function installStarter(spec, directory, example, separate) {
   const starter = { private: true, type: "module", scripts: { test: "node --test worker.test.mjs" } };
   files.push(["package.json", JSON.stringify(starter, null, 2) + "\n"]);
   files.push(["LICENSE", readFileSync(new URL("../LICENSE", import.meta.url))]);
-  files.push([".gitignore", "first-export.sqlite*\n*.csv\nnode_modules/\n.env*\n.primitivectl/\n"]);
+  files.push([".gitignore", "first-export.sqlite*\n*.csv\n.save-csv-*.tmp\nnode_modules/\n.env*\n.primitivectl/\n"]);
   mkdirSync("first-export", { mode: 0o700 });
   mkdirSync("first-export/jobs", { mode: 0o700 });
   for (const [name, data] of files) {
@@ -448,7 +448,11 @@ async function installStarter(spec, directory, example, separate) {
   node --test worker.test.mjs &&
   node worker.mjs request november 2026-11 &&
   node worker.mjs work november &&
-  node worker.mjs status november`);
+  node worker.mjs status november
+
+After it succeeds, save a verified copy under a new filename on macOS or Linux.
+
+  node save-csv.mjs november 2026-11 november.csv`);
 }
 
 // npm exec can move from a subdirectory to the containing workspace root.

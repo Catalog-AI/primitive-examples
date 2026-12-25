@@ -727,8 +727,8 @@ test("--init installs a standalone worker once, leaving existing files alone", (
   assert.deepEqual(readdirSync(cwd), []);
   const first = install();
   assert.equal(first.status, 0, first.stderr);
-  assert.deepEqual(readdirSync(path).sort(), [".gitignore", "LICENSE", "README.md", "check-result-sdk.mjs", "check-result.mjs", "jobs", "package.json", "verify-job.mjs", "worker.mjs", "worker.test.mjs"]);
-  for (const file of ["README.md", "worker.mjs", "worker.test.mjs", "verify-job.mjs", "check-result.mjs", "check-result-sdk.mjs", "jobs/csv-export.ts", "jobs/csv-export.json"]) {
+  assert.deepEqual(readdirSync(path).sort(), [".gitignore", "LICENSE", "README.md", "check-result-sdk.mjs", "check-result.mjs", "jobs", "package.json", "save-csv.mjs", "verify-job.mjs", "worker.mjs", "worker.test.mjs"]);
+  for (const file of ["README.md", "worker.mjs", "worker.test.mjs", "save-csv.mjs", "verify-job.mjs", "check-result.mjs", "check-result-sdk.mjs", "jobs/csv-export.ts", "jobs/csv-export.json"]) {
     assert.deepEqual(readFileSync(join(path, file)), readFileSync(new URL("./first-export/" + file, import.meta.url)));
   }
   const manifest = JSON.parse(readFileSync(join(path, "package.json"), "utf8"));
@@ -765,7 +765,7 @@ test("offline options never import the hosted client", (t) => {
   // --init only copies these files, so placeholders are enough.
   const dir = dirname(script);
   mkdirSync(join(dir, "first-export/jobs"), { recursive: true });
-  for (const file of ["README.md", "worker.mjs", "worker.test.mjs", "verify-job.mjs", "check-result.mjs", "check-result-sdk.mjs", "jobs/csv-export.ts", "jobs/csv-export.json"]) {
+  for (const file of ["README.md", "worker.mjs", "worker.test.mjs", "save-csv.mjs", "verify-job.mjs", "check-result.mjs", "check-result-sdk.mjs", "jobs/csv-export.ts", "jobs/csv-export.json"]) {
     writeFileSync(join(dir, "first-export", file), "placeholder");
   }
   writeFileSync(join(dir, "../LICENSE"), "placeholder");

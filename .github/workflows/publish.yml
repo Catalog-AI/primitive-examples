@@ -30,8 +30,8 @@ env:
   RELEASE_REPO: primitivesystemsdev/examples
   RELEASE_REPO_ID: '1502382555'
   PACKAGE: '@primitivesystemsdev/first-worker'
-  VERSION: '0.26.0'
-  ARCHIVE: primitivesystemsdev-first-worker-0.26.0.tgz
+  VERSION: '0.27.0'
+  ARCHIVE: primitivesystemsdev-first-worker-0.27.0.tgz
   NODE_VERSION: '24.24.0'
   NPM_VERSION: '11.21.3'
   MODE: ${{ inputs.mode }}
@@ -113,6 +113,7 @@ jobs:
             examples/first-export/README.md
             examples/first-export/worker.mjs
             examples/first-export/worker.test.mjs
+            examples/first-export/save-csv.mjs
             examples/first-export/verify-job.mjs
             examples/first-export/check-result.mjs
             examples/first-export/check-result-sdk.mjs
