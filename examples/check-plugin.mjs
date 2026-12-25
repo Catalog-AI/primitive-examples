@@ -79,7 +79,7 @@ assert.ok(guide.includes(quickstart.name + "@" + c.name + "` version `" + quicks
 assert.ok(guide.includes("claude plugin install --scope local " + quickstart.name + "@" + c.name));
 assert.ok(guide.includes("/" + quickstart.name + ":add-background-job"));
 assert.ok(guide.includes("copilot plugin install " + firstCfg.name + "@" + github.name));
-assert.equal(firstCfg.version, "1.0.8");
+assert.equal(firstCfg.version, "1.0.9");
 // Only the Claude marketplace points to the desktop bundle. Keep the other clients independent.
 const plannerRoot = new URL("plugins/worker-planner/", repo);
 const planner = await load(plannerRoot, ".claude-plugin/plugin.json");
@@ -137,19 +137,39 @@ assert.doesNotMatch(skillGuide, /!\x60|\$\d/);
 assert.ok(skillGuide.includes("confirm report-1 < sample.json"));
 assert.ok(skillGuide.includes("POST /invoices/requests/confirm"));
 assert.ok(skillGuide.includes("route.d.mts"));
-const demo = skillGuide.split("## See a job survive an exit")[1].split("## Will one worker be enough?")[0];
+const waitingTitle = "## Start the worker before the first job";
+const demo = skillGuide.split("## See a job survive an exit")[1].split(waitingTitle)[0];
 assert.deepEqual([...demo.matchAll(/`{3}sh\n([\s\S]*?)\n`{3}/g)].map(m => m[1]), ["gh first-worker demo"]);
 assert.deepEqual(JSON.parse(demo.split("```json")[1].split("```")[0]), {
   id: "demo-1", before: "pending", after: "succeeded",
   result: { count: 3, total: 250 }, queue: { pending: 0, completed: 1 },
 });
 assert.doesNotMatch(demo, /request report-1|--init|--run-free-sample/);
+const waiting = skillGuide.split(waitingTitle)[1].split("## Will one worker be enough?")[0];
+const invoice = "node ./invoice-worker/first-job/worker.mjs ";
+const input = " wait-1 --input-file ./invoice-worker/sample.json";
+assert.deepEqual([...waiting.matchAll(/\x60{3}sh\n([\s\S]*?)\n\x60{3}/g)].map(m => m[1]), [
+  "gh first-worker demo --wait",
+  invoice + "serve --max-jobs 1 --idle-timeout-ms 60000",
+  invoice + "request" + input,
+  invoice + "confirm" + input,
+  invoice + "result-checked" + input + " &&\n" + invoice + "summary",
+  invoice + "work-checked" + input,
+]);
+assert.deepEqual(JSON.parse(waiting.split("```json")[1].split("```")[0]), {
+  id: "wait-1", workerReadyBeforeRequest: true, after: "succeeded",
+  result: { count: 3, total: 250 }, queue: { pending: 0, completed: 1 },
+});
+assert.ok(waiting.includes("Never serve an existing or nonempty queue"));
+assert.ok(waiting.includes("Idle limit reached. Stopped after 0 completed."));
+assert.ok(waiting.includes("never submit again"));
+assert.ok(guide.includes("gh first-worker demo --wait"));
 const sizing = skillGuide.split("## Will one worker be enough?")[1].split("## Start in VS Code or with gh")[0];
 assert.ok(sizing.includes("gh first-worker size 60000 4 --demo"));
 assert.ok(sizing.includes("gh first-worker size 60000 4 < timings.csv"));
 assert.doesNotMatch(sizing, /--init|--run-free-sample|primitive-save/);
 const editor = skillGuide.split("## Start in VS Code or with gh")[1].split("## Check a saved forecast")[0];
-assert.ok(editor.includes("gh extension install primitivesystemsdev/gh-first-worker --pin v1.4.0"));
+assert.ok(editor.includes("gh extension install primitivesystemsdev/gh-first-worker --pin v1.7.0"));
 assert.ok(editor.includes("gh first-worker invoice --vscode"));
 for (const task of ["preview", "save", "confirm", "run-saved", "read-saved"]) {
   assert.ok(editor.includes("primitive-" + task));
@@ -160,7 +180,7 @@ assert.deepEqual([...editorRecovery.matchAll(/\x60{3}sh\n([\s\S]*?)\n\x60{3}/g)]
 assert.doesNotMatch(editor, /\bdemo-1\b|--run-free-sample/);
 assert.ok(skillGuide.includes("gh first-worker check './src/report.mts#buildReport'"));
 assert.ok(skillGuide.includes("gh first-worker init './src/report.mts#buildReport'"));
-assert.deepEqual([...new Set(skillGuide.match(/first-worker@[\d.]+/g))], ["first-worker@0.26.0"]);
+assert.deepEqual([...new Set(skillGuide.match(/first-worker@[\d.]+/g))], ["first-worker@0.28.0"]);
 const savedForecast = skillGuide.split("## Check a saved forecast")[1].split("## Start without a persistent disk")[0];
 const commands = Array.from(savedForecast.matchAll(/`{3}sh\n([\s\S]*?)\n`{3}/g), match => match[1]);
 assert.equal(commands.length, 2);
