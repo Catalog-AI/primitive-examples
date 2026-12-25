@@ -25,10 +25,10 @@ Only the saved request survived the stop. A separate worker finished it.
 
 How few invoices explain a payment of 125 cents when the invoices are 50 and 75 cents? Try the same input through two FastAPI routes with GitHub CLI on macOS or Linux. Neither route opens a port.
 
-Check `gh extension list` first. For `primitivesystemsdev/gh-fastapi-worker` v1.1.0 (`6884c3a3`), skip installation. Leave other versions and sources in place and [use the single-file test](#run-it-without-cloning). For a new install, [review the extension](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/6884c3a3a791dfec690b877f6d0dbb6b59f70b2f/README.md#install).
+Check `gh extension list` first. For `primitivesystemsdev/gh-fastapi-worker` v1.2.0 (`a719222a`) or v1.1.0 (`6884c3a3`), skip installation. v1.0.0 still runs `demo`, `init` and `check`. Leave it and any other version or source in place and [use the single-file test](#run-it-without-cloning). For a new install, [review the extension](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/a719222ab94e42b4eafa2e36e28f0df45882bdf4/README.md#install).
 
 ```sh
-gh extension install primitivesystemsdev/gh-fastapi-worker --pin v1.1.0
+gh extension install primitivesystemsdev/gh-fastapi-worker --pin v1.2.0
 ```
 
 With FastAPI and Pydantic 2 installed for a trusted `python3` on PATH, run the comparison.
@@ -51,11 +51,28 @@ The command calls FastAPI directly through ASGI. After confirming that the app s
 | Process stops after 202, before the callback calculates | `null` |
 | Request is saved before 202, then the process exits | `pending`, then `succeeded` with `minimumInvoices` of 2 |
 
-A different owner who asks for the saved job gets a 404. The extension's README explains [what happens after the 202](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/6884c3a3a791dfec690b877f6d0dbb6b59f70b2f/README.md#what-happens-if-the-process-stops-after-fastapi-sends-202).
+A different owner who asks for the saved job gets a 404. The extension's README explains [what happens after the 202](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/a719222ab94e42b4eafa2e36e28f0df45882bdf4/README.md#what-happens-if-the-process-stops-after-fastapi-sends-202).
 
 For the stock forecast over a real socket, use the Uvicorn tests on this page.
 
-Keep a short callback if losing the work is acceptable. To decide with a coding agent, [preview the BackgroundTasks skill](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/6884c3a3a791dfec690b877f6d0dbb6b59f70b2f/README.md#ask-a-coding-agent-about-backgroundtasks). To keep a job across restarts, [try the FastAPI router with SQLite](../../python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app).
+Keep a short callback if losing the work is acceptable. To decide with a coding agent, [preview the BackgroundTasks skill](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/a719222ab94e42b4eafa2e36e28f0df45882bdf4/README.md#ask-a-coding-agent-about-backgroundtasks). To keep a job across restarts, [try the FastAPI router with SQLite](../../python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app).
+
+## Keep a worker waiting for requests
+
+In v1.2.0 you can copy the worker along with the router. For a new project, run these in an empty private directory before editing the files.
+
+```sh
+gh fastapi-worker init &&
+gh fastapi-worker check &&
+gh fastapi-worker add-runner &&
+gh fastapi-worker check-runner
+```
+
+The last two commands add and verify `run_worker.py`. Setup starts nothing. Stop on any error and leave existing starters as they are.
+
+The operator chooses when to run it. Use one worker per private queue on persistent local disk. It can take approved jobs from every owner in that queue. With `--max-jobs 1` it can wait indefinitely for new work.
+
+[Try it in two terminals](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/a719222ab94e42b4eafa2e36e28f0df45882bdf4/README.md#try-it-in-two-terminals).
 
 ## Run the abrupt-stop test
 
@@ -101,8 +118,8 @@ Keep the old request. Approving again is unnecessary. A new worker starts an int
 
 - If the caller can wait, keep the calculation in the request.
 - For a short task you can afford to lose, use a callback.
-- For a repeatable calculation on one persistent disk, save the request first and arrange for a worker to pick it up. This demo uses a manual command.
-- If you need automatic pickup, retries or multiple machines, check what your existing queue supports.
+- For a repeatable calculation on one persistent disk, save the request first and arrange for a worker to pick it up. The forecast demo uses a manual command. For pickup while a process stays open, [add the foreground worker](#keep-a-worker-waiting-for-requests).
+- If you need automatic retries or multiple machines, check what your existing queue supports.
 
 ## Build the replay offline
 

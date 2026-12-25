@@ -186,7 +186,7 @@ test("links the Next.js next step at the pinned commit", () => {
     `https://github.com/${nextRepo}/blob/${nextPin}/README.md#offline-csv-check`);
 });
 
-const extensionReadme = "https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/6884c3a3a791dfec690b877f6d0dbb6b59f70b2f/README.md";
+const extensionReadme = "https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/a719222ab94e42b4eafa2e36e28f0df45882bdf4/README.md";
 const pdfTest = "https://github.com/primitivesystemsdev/fastapi-background-worker/tree/b1a64107a73fc765e40ccc5d96467e3bb11a7561/pdf_export";
 
 test("shows both FastAPI outcomes and the optional commands only for FastAPI", () => {
@@ -200,15 +200,16 @@ test("shows both FastAPI outcomes and the optional commands only for FastAPI", (
     [`${extensionReadme}#what-happens-if-the-process-stops-after-fastapi-sends-202`],
     [pdfTest],
     [`${extensionReadme}#install`],
-    [],
+    [`${extensionReadme}#try-it-in-two-terminals`],
   ]);
   assert.match(callback, /short callback.*afford to lose it.*app process.*after 202 can interrupt it/);
   assert.match(saved, /Save the payment before 202.*worker builds it.*March payment of 125 cents.*two invoices/);
   assert.match(demo, /macOS or Linux.*<code>gh fastapi-worker demo<\/code> needs no FastAPI/);
   assert(demo.includes("50 and 75 cents to a payment of 125 cents. Expect <code>minimumInvoices</code> of 2"));
   assert.match(demo, /fresh temporary SQLite file and no HTTP/);
-  assert.match(compare, /<code>gh fastapi-worker compare<\/code> needs extension v1\.1\.0 and Python with FastAPI and Pydantic 2/);
+  assert.match(compare, /<code>gh fastapi-worker compare<\/code> needs extension v1\.1\.0 or v1\.2\.0 and Python with FastAPI and Pydantic 2/);
   assert.match(compare, /no ports and needs no existing queue/);
+  assert.match(compare, /With v1\.2\.0.*start the worker before the first request/);
   assert.doesNotMatch(passage, /<button|<input|data-copy/);
 
   const fastapi = "first-fastapi-worker";

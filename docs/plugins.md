@@ -388,7 +388,7 @@ After the check passes, open a new session in your project and ask this.
 
 ## Try a first FastAPI worker
 
-[Install the GitHub CLI extension](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/6884c3a3a791dfec690b877f6d0dbb6b59f70b2f/README.md#install) separately to try the Python worker offline with `gh fastapi-worker demo`. The caller can exit as soon as it saves the job. The worker matches invoices of 50 and 75 cents to a payment of 125 cents. Use the router below when you want to call it over HTTP.
+[Install the GitHub CLI extension](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/a719222ab94e42b4eafa2e36e28f0df45882bdf4/README.md#install) separately to try the Python worker offline with `gh fastapi-worker demo`. The caller can exit as soon as it saves the job. The worker matches invoices of 50 and 75 cents to a payment of 125 cents. With extension v1.2.0, [start the worker before the first request](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/a719222ab94e42b4eafa2e36e28f0df45882bdf4/README.md#try-it-in-two-terminals) and check the saved answer in a second terminal. Use the router below when you want to call it over HTTP.
 
 If you are choosing between `BackgroundTasks` and a worker, [stop the app after 202](../skills/first-fastapi-worker/SKILL.md#compare-backgroundtasks-locally). For a download that has to survive the restart, [build a PDF of the match result](../skills/first-fastapi-worker/SKILL.md#build-an-invoice-pdf).
 
