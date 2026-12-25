@@ -4,9 +4,9 @@ const byId = id => document.getElementById(id);
 // Published ZIPs and their digests. Update them together, separately from revision.
 const examplesZip = {
   repo: "primitivesystemsdev/examples",
-  commit: "63222517eca4e6791fbdef9304efe8ff0d26ed83",
-  tag: "skills-v1.25.0",
-  version: "1.25.0",
+  commit: "fb45144eec3a28daaca860682dd626c4e725a45d",
+  tag: "skills-v1.26.0",
+  version: "1.26.0",
 };
 const nextZip = {
   repo: "primitivesystemsdev/nextjs-background-jobs",
@@ -15,7 +15,7 @@ const nextZip = {
   version: "0b067c9b",
 };
 const zips = new Map([
-  ["first-node-csv-worker", { ...examplesZip, sha: "8877d20b8b227ddd049588c5fccf6404dcb2df0ef33e6c1a9658a14ab59cc877" }],
+  ["first-node-csv-worker", { ...examplesZip, sha: "f0bced0542f291f0625712224c7aaa01bb03dffa0029b85302343002b852b9e7" }],
   ["first-fastapi-worker", { ...examplesZip, sha: "7826ddb33e58b8b2199b1f2313882ff86381834afb93517b1acd9e72f5f2b5d8" }],
   ["first-django-worker", { ...examplesZip, sha: "adbb6ed9093a3cec5f9608a2e8c6319ad8872909e1262af36ac6392f0b74c603" }],
   ["first-pydantic-ai-worker", { ...examplesZip, sha: "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c" }],
@@ -23,10 +23,10 @@ const zips = new Map([
 ]);
 const examples = {
   "first-node-csv-worker": {
-    summary: "Run a TypeScript calculation in a separate process. Find a saved request after a timeout and compare the input before another attempt.",
-    question: "I closed my terminal after saving an invoice. How can I tell whether the job finished without submitting it again?",
-    text: "Try a forecast across two terminals",
-    link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/docs/worker-after-restart.md",
+    summary: "Save an invoice in VS Code, close the editor and let a separate process finish the calculation. You can also start with a TypeScript function from your app.",
+    question: "I closed VS Code after saving an invoice. How can I check the job and get the result without submitting it again?",
+    text: "Try an invoice in VS Code",
+    link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/examples/own-function/editor/README.md#use-github-cli",
   },
   "first-fastapi-worker": {
     summary: "Decide whether a FastAPI callback is enough. Save a request to SQLite when another process needs to finish it after a restart.",
@@ -102,6 +102,7 @@ function render(event) {
   zipLink.textContent = filename;
   byId("zip-sha").textContent = zip?.sha ?? "";
   byId("zip-file").textContent = zip ? selected.file : "";
+  byId("zip-check").textContent = zip ? "printf '%s  %s\\n' " + zip.sha + " " + filename + " | shasum -a 256 -c -" : "";
   byId("prompt").textContent = "“" + example.question + "”";
   byId("ask").textContent = agent.selectedOptions[0].text;
   byId("example").href = example.link;
@@ -161,7 +162,7 @@ zipPick.addEventListener("change", async () => {
   }
   const subtle = globalThis.crypto?.subtle;
   if (!subtle) {
-    zipStatus.textContent = "This browser can’t check SHA-256 here. Use the terminal link below.";
+    zipStatus.textContent = "This browser can’t check SHA-256 here. Use the terminal check below.";
     return;
   }
   try {
@@ -175,7 +176,7 @@ zipPick.addEventListener("change", async () => {
       : "The SHA-256 doesn’t match. Don’t open this file. Choose the ZIP linked above or download it again.";
   } catch {
     if (request !== lastCheck) return;
-    zipStatus.textContent = "This file couldn’t be checked. Download the ZIP again or use the terminal link below.";
+    zipStatus.textContent = "This file couldn’t be checked. Download the ZIP again or use the terminal check below.";
   }
 });
 window.addEventListener("hashchange", fromLink);

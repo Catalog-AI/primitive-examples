@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import { choose, clients, guides, revision } from "./commands.mjs";
 
-const pin = "63222517eca4e6791fbdef9304efe8ff0d26ed83";
+const pin = "fb45144eec3a28daaca860682dd626c4e725a45d";
 const nextPin = "0b067c9b052f55c4236d2bec45bda9f758e9cc48";
 const examplesRepo = "primitivesystemsdev/examples";
 const nextRepo = "primitivesystemsdev/nextjs-background-jobs";
@@ -160,6 +160,8 @@ test("falls back to Node.js for unknown guides in the URL", () => {
   for (const hash of ["", "#", "#main", "#__proto__/codex", "#first-nextjs-export@main/cursor",
     "#First-nextjs-export/cursor", "#<img src=x onerror=alert(1)>/cursor"]) {
     assertPage(hash, guideRows[0], "codex");
+    assert.equal(openPage(hash).get("zip-check").textContent,
+      openPage("#first-node-csv-worker/codex").get("zip-check").textContent);
   }
 });
 
@@ -208,10 +210,10 @@ test("names every stack in the description and Pydantic AI in the source footer"
 });
 
 test("updates the ZIP, checksum and project path when switching guides and editors", () => {
-  const base = "https://github.com/primitivesystemsdev/examples/releases/download/skills-v1.25.0/";
+  const base = "https://github.com/primitivesystemsdev/examples/releases/download/skills-v1.26.0/";
   const digests = {
     "first-nextjs-export": "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae",
-    "first-node-csv-worker": "8877d20b8b227ddd049588c5fccf6404dcb2df0ef33e6c1a9658a14ab59cc877",
+    "first-node-csv-worker": "f0bced0542f291f0625712224c7aaa01bb03dffa0029b85302343002b852b9e7",
     "first-fastapi-worker": "7826ddb33e58b8b2199b1f2313882ff86381834afb93517b1acd9e72f5f2b5d8",
     "first-django-worker": "adbb6ed9093a3cec5f9608a2e8c6319ad8872909e1262af36ac6392f0b74c603",
     "first-pydantic-ai-worker": "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c",
@@ -220,13 +222,14 @@ test("updates the ZIP, checksum and project path when switching guides and edito
   const assertZip = (guide, folder) => {
     const digest = digests[guide];
     const next = guide === "first-nextjs-export";
-    const file = next ? "first-nextjs-export-0b067c9b.zip" : guide + "-1.25.0.zip";
+    const file = next ? "first-nextjs-export-0b067c9b.zip" : guide + "-1.26.0.zip";
     const prefix = next ? `https://github.com/${nextRepo}/releases/download/first-nextjs-export-0b067c9b/` : base;
     assert.equal(get("zip").hidden, false);
     assert.equal(get("zip-url").href, prefix + file);
     assert.equal(get("zip-url").textContent, file);
     assert.equal(get("zip-sha").textContent, digest);
     assert.equal(get("zip-file").textContent, `${folder}/skills/${guide}/SKILL.md`);
+    assert.equal(get("zip-check").textContent, String.raw`printf '%s  %s\n' ${digest} ${file} | shasum -a 256 -c -`);
   };
   assertZip("first-nextjs-export", ".claude");
   for (const [guide] of guideRows) {
@@ -250,7 +253,7 @@ test("hides mismatched releases independently when a source changes", () => {
     pickGuide(stale);
     assert.equal(get("zip").hidden, true);
     assert.equal(get("zip-url").href, undefined);
-    for (const id of ["zip-url", "zip-sha", "zip-file", "zip-status"]) assert.equal(get(id).textContent, "");
+    for (const id of ["zip-url", "zip-sha", "zip-file", "zip-check", "zip-status"]) assert.equal(get(id).textContent, "");
     pickGuide(current);
     assert.equal(get("zip").hidden, false);
   }
@@ -259,7 +262,7 @@ test("hides mismatched releases independently when a source changes", () => {
 // Swap the Node.js digest for a small fixture's so matches use real SHA-256.
 const zipBytes = new TextEncoder().encode("guide zip");
 const otherBytes = zipBytes.map((byte, index) => index ? byte : byte ^ 1);
-const source = script.replace("8877d20b8b227ddd049588c5fccf6404dcb2df0ef33e6c1a9658a14ab59cc877", createHash("sha256").update(zipBytes).digest("hex"));
+const source = script.replace("f0bced0542f291f0625712224c7aaa01bb03dffa0029b85302343002b852b9e7", createHash("sha256").update(zipBytes).digest("hex"));
 const zipHash = "#first-node-csv-worker/codex";
 const matched = /^The SHA-256 matches\./;
 const mismatched = /^The SHA-256 doesn’t match\./;
@@ -271,11 +274,13 @@ function heldFile(bytes) {
 test("checks ZIP bytes against the active guide, not the name or type", async () => {
   const { get, pickGuide, pickZip } = openPage(zipHash, { source });
   const status = get("zip-status");
+  const command = get("zip-check").textContent;
   const good = new File([zipBytes], "renamed.txt", { type: "text/plain" });
   await pickZip(good);
   assert.match(status.textContent, matched);
+  assert.equal(get("zip-check").textContent, command);
   assert.doesNotMatch(status.textContent, /renamed/);
-  await pickZip(new File([otherBytes], "first-node-csv-worker-1.25.0.zip", { type: "application/zip" }));
+  await pickZip(new File([otherBytes], "first-node-csv-worker-1.26.0.zip", { type: "application/zip" }));
   assert.match(status.textContent, mismatched);
   assert.doesNotMatch(status.textContent, /first-node/);
   pickGuide("first-fastapi-worker");
@@ -308,7 +313,9 @@ test("bounds ZIP reads and explains a failed check", async () => {
   assert.match(get("zip-status").textContent, /too large/);
   const old = openPage(zipHash, { crypto: {} });
   await old.pickZip(file(1));
-  assert.match(old.get("zip-status").textContent, /terminal link/);
+  assert.match(old.get("zip-status").textContent, /terminal check below/);
+  assert.match(old.get("zip-check").textContent, /^printf .+ \| shasum -a 256 -c -$/);
+  assert.equal(old.get("zip-check").textContent, get("zip-check").textContent);
   assert.equal(reads, 0);
   await pickZip(file(64 * 1024 - 1));
   assert.equal(reads, 1);
@@ -364,16 +371,16 @@ test("keeps the latest ZIP result when reads overlap", async () => {
   assert.match(status.textContent, matched);
 });
 
-test("keeps the ZIP disclosure closed with one pinned docs link", () => {
+test("keeps the ZIP disclosure closed with a terminal check and no docs link", () => {
   const [, attributes, body] = page.match(/<details id="zip"([^>]*)>([\s\S]*?)<\/details>/);
   assert.equal(attributes.trim(), 'class="packaged path" hidden');
   assert.match(body, /^\s*<summary>[^<]+<\/summary>/);
   assert.match(body, /<label for="zip-pick">[^<]+<\/label><input id="zip-pick" type="file" accept="\.zip">/);
   assert(body.includes('<p id="zip-status" role="status"></p>'));
   assert.doesNotMatch(body, /<button|<script|data-copy|\son\w+=/);
-  assert.deepEqual([...body.matchAll(/href="([^"]*)"/g)].map(match => match[1]), [
-    "https://github.com/primitivesystemsdev/examples/blob/ffe3a92872cdbac772fa41d7168866c80022975e/docs/offline-skills.md#verify-before-copying",
-  ]);
+  assert.doesNotMatch(body, /href=/);
+  // A direct child of the disclosure gets the block and select-all styles.
+  assert.match(body, /<\/p>\s*<code id="zip-check"><\/code>\s*<p>Stop unless [^\n]*<code>OK<\/code>/);
 });
 
 test("builds the same page twice with no tokens left", () => {
