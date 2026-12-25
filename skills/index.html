@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-4Me447ZTckCt13rjuLjpWCdF3P6zDCOtmQa9UTvglzo='; script-src 'sha256-u2aHaVJ6ZGSaFCzLmWAefWvnv6stvEH/jaHVD9plj9E='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-4Me447ZTckCt13rjuLjpWCdF3P6zDCOtmQa9UTvglzo='; script-src 'sha256-C8+TN9FjrFDKimUiQNrLYTWoOTzGdrgR4g3Rz39I3t0='">
   <title>Install a background worker skill for your coding agent | Primitive Systems</title>
-  <meta name="description" content="Preview and install one project skill for a Node.js, FastAPI, Django or Pydantic AI worker or a Next.js export. Get the GitHub CLI commands and the file path for your coding agent.">
+  <meta name="description" content="Preview and install one project skill for a Node.js, FastAPI, Django, Pydantic AI or AI SDK worker, or a Next.js export. Get the GitHub CLI commands and the file path for your coding agent.">
   <style>* { box-sizing: border-box }
 [hidden] { display: none !important }
 :root {
@@ -116,7 +116,7 @@ footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
   </header>
   <main>
     <h1>Add a worker skill to your project</h1>
-    <p class="intro">Pick a stack and a coding agent. Add one Markdown guide to pick up a saved job after a restart, or try a local Next.js export after a lost HTTP reply.</p>
+    <p class="intro">Pick a stack and a coding agent. Add one guide to pick up a saved job after a restart, check on a paid job you approved or try a local Next.js export after a lost HTTP reply.</p>
     <div id="setup" hidden>
       <div class="pick">
         <fieldset>
@@ -139,6 +139,10 @@ footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
             <p>To try the worker on macOS or Linux, <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/a719222ab94e42b4eafa2e36e28f0df45882bdf4/README.md#install">install the GitHub CLI extension</a> separately. <code>gh fastapi-worker demo</code> needs no FastAPI. It matches invoices of 50 and 75 cents to a payment of 125 cents. Expect <code>minimumInvoices</code> of 2. The demo uses a fresh temporary SQLite file and no HTTP.</p>
             <p><code>gh fastapi-worker compare</code> needs extension v1.1.0 or v1.2.0 and Python with FastAPI and Pydantic 2. It stops temporary processes after 202. It opens no ports and needs no existing queue. With v1.2.0, you can also <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/a719222ab94e42b4eafa2e36e28f0df45882bdf4/README.md#try-it-in-two-terminals">start the worker before the first request</a>.</p>
           </div>
+          <div id="approval-files" class="path" hidden>
+            <p>This guide includes <code>references/acceptance.md</code>. When you copy it, keep the <code>references</code> folder beside <code>SKILL.md</code>.</p>
+            <a href="https://github.com/primitivesystemsdev/examples/blob/fceb35aa7c98e2a50b927c4b143e514a0c793ff1/skills/approved-job-receipt/references/acceptance.md">Read the acceptance checks</a>
+          </div>
         </section>
         <div class="steps">
           <p class="system">Start in a project you trust. The commands below use a signed-in <a href="https://cli.github.com/manual/gh_skill">GitHub CLI</a> 2.94.0.</p>
@@ -154,6 +158,7 @@ footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
             <p>Stop unless you see the ZIP filename shown above followed by <code>OK</code>. Then review the files.</p>
             <p>Extract it outside your project. Review <code>SKILL.md</code> and <code>LICENSE</code>, then copy the guide folder into your project so the file lands here.</p>
             <code id="zip-file"></code>
+            <p id="zip-checks-note" hidden>Review <code>references/acceptance.md</code> too. Keep its <code>references</code> folder inside the guide folder so the checks land here. <code id="zip-checks"></code></p>
             <p>If a copy already exists, compare it first. Keep the license with the guide. Skip the GitHub CLI install below.</p>
           </details>
           <ol>
@@ -189,11 +194,12 @@ footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
     <section id="alternatives">
       <h2>Read a guide without installing anything</h2>
       <ul>
-        <li><a href="https://github.com/primitivesystemsdev/examples/blob/d60d3f115d0c3ddbb2736867ce381280052f75ac/skills/first-node-csv-worker/SKILL.md">Run a Node.js report in VS Code or a terminal</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>d60d3f115d0c3ddbb2736867ce381280052f75ac</code></p></li>
-        <li><a href="https://github.com/primitivesystemsdev/examples/blob/d60d3f115d0c3ddbb2736867ce381280052f75ac/skills/first-fastapi-worker/SKILL.md">Pick up a saved FastAPI request</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>d60d3f115d0c3ddbb2736867ce381280052f75ac</code></p></li>
-        <li><a href="https://github.com/primitivesystemsdev/examples/blob/d60d3f115d0c3ddbb2736867ce381280052f75ac/skills/first-django-worker/SKILL.md">Run a Django task after commit</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>d60d3f115d0c3ddbb2736867ce381280052f75ac</code></p></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/fceb35aa7c98e2a50b927c4b143e514a0c793ff1/skills/first-node-csv-worker/SKILL.md">Run a Node.js report in VS Code or a terminal</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>fceb35aa7c98e2a50b927c4b143e514a0c793ff1</code></p></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/fceb35aa7c98e2a50b927c4b143e514a0c793ff1/skills/first-fastapi-worker/SKILL.md">Pick up a saved FastAPI request</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>fceb35aa7c98e2a50b927c4b143e514a0c793ff1</code></p></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/fceb35aa7c98e2a50b927c4b143e514a0c793ff1/skills/first-django-worker/SKILL.md">Run a Django task after commit</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>fceb35aa7c98e2a50b927c4b143e514a0c793ff1</code></p></li>
         <li><a href="https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/skills/first-nextjs-export/SKILL.md">Try a local Next.js export after a lost HTTP reply</a><p class="path">From <code>primitivesystemsdev/nextjs-background-jobs</code> at commit <code>0b067c9b052f55c4236d2bec45bda9f758e9cc48</code></p></li>
-        <li><a href="https://github.com/primitivesystemsdev/examples/blob/d60d3f115d0c3ddbb2736867ce381280052f75ac/skills/first-pydantic-ai-worker/SKILL.md">Check a saved Pydantic AI job from a fresh chat</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>d60d3f115d0c3ddbb2736867ce381280052f75ac</code></p></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/fceb35aa7c98e2a50b927c4b143e514a0c793ff1/skills/first-pydantic-ai-worker/SKILL.md">Check a saved Pydantic AI job from a fresh chat</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>fceb35aa7c98e2a50b927c4b143e514a0c793ff1</code></p></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/fceb35aa7c98e2a50b927c4b143e514a0c793ff1/skills/approved-job-receipt/SKILL.md">Check an approved AI SDK job after the chat closes</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>fceb35aa7c98e2a50b927c4b143e514a0c793ff1</code></p><p class="path">Includes <a href="https://github.com/primitivesystemsdev/examples/blob/fceb35aa7c98e2a50b927c4b143e514a0c793ff1/skills/approved-job-receipt/references/acceptance.md">references/acceptance.md</a>. Keep the <code>references</code> folder beside <code>SKILL.md</code> when you copy the guide.</p></li>
       </ul>
     </section>
     <details class="packaged">
@@ -227,13 +233,13 @@ footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
     </aside>
   </main>
   <footer>
-    <a href="https://github.com/primitivesystemsdev/examples/tree/d60d3f115d0c3ddbb2736867ce381280052f75ac/skills">Node.js, FastAPI, Django and Pydantic AI source at <code>d60d3f11</code></a>
+    <a href="https://github.com/primitivesystemsdev/examples/tree/fceb35aa7c98e2a50b927c4b143e514a0c793ff1/skills">Node.js, FastAPI, Django, Pydantic AI and AI SDK source at <code>fceb35aa</code></a>
     <a href="https://github.com/primitivesystemsdev/nextjs-background-jobs/tree/0b067c9b052f55c4236d2bec45bda9f758e9cc48/skills">Next.js source at <code>0b067c9b</code></a>
     <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/offline-skills.md">Transfer a guide offline</a>
   </footer>
   <script type="module">"use strict";
 // Examples commit from docs/plugins.md. Commands target GitHub CLI 2.94.0.
-const revision = "d60d3f115d0c3ddbb2736867ce381280052f75ac";
+const revision = "fceb35aa7c98e2a50b927c4b143e514a0c793ff1";
 
 const guides = Object.freeze([
   Object.freeze({ id: "first-node-csv-worker", label: "Node.js" }),
@@ -241,6 +247,7 @@ const guides = Object.freeze([
   Object.freeze({ id: "first-django-worker", label: "Django" }),
   Object.freeze({ id: "first-nextjs-export", label: "Next.js" }),
   Object.freeze({ id: "first-pydantic-ai-worker", label: "Pydantic AI" }),
+  Object.freeze({ id: "approved-job-receipt", label: "AI SDK" }),
 ]);
 
 const clients = Object.freeze([
@@ -263,6 +270,7 @@ const sources = new Map([
   ["first-fastapi-worker", examplesSource],
   ["first-django-worker", examplesSource],
   ["first-pydantic-ai-worker", examplesSource],
+  ["approved-job-receipt", examplesSource],
   // This guide has its own repository and is not in the examples release.
   ["first-nextjs-export", {
     repository: "primitivesystemsdev/nextjs-background-jobs",
@@ -302,9 +310,9 @@ const byId = id => document.getElementById(id);
 // Published ZIPs and their digests. Update them together, separately from revision.
 const examplesZip = {
   repo: "primitivesystemsdev/examples",
-  commit: "d60d3f115d0c3ddbb2736867ce381280052f75ac",
-  tag: "skills-v1.28.0",
-  version: "1.28.0",
+  commit: "fceb35aa7c98e2a50b927c4b143e514a0c793ff1",
+  tag: "skills-v1.29.0",
+  version: "1.29.0",
 };
 const nextZip = {
   repo: "primitivesystemsdev/nextjs-background-jobs",
@@ -317,6 +325,7 @@ const zips = new Map([
   ["first-fastapi-worker", { ...examplesZip, sha: "3629e7d0c814ea700d89b84469e7e3e7b80259fda58a62f91cc51d0a1df1eadf" }],
   ["first-django-worker", { ...examplesZip, sha: "adbb6ed9093a3cec5f9608a2e8c6319ad8872909e1262af36ac6392f0b74c603" }],
   ["first-pydantic-ai-worker", { ...examplesZip, sha: "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c" }],
+  ["approved-job-receipt", { ...examplesZip, sha: "35d39a0e574239c05e914faa0e166b5779685cde42bfc29cd31807a397e54f1f" }],
   ["first-nextjs-export", { ...nextZip, sha: "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae" }],
 ]);
 const examples = {
@@ -354,6 +363,12 @@ const examples = {
     question: "I approved a Pydantic AI tool call and closed the chat. How can a new chat check the saved job without running it again? Look at our current setup first.",
     text: "Review the Pydantic AI worker guide",
     link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/skills/first-pydantic-ai-worker/SKILL.md",
+  },
+  "approved-job-receipt": {
+    summary: "Come back to a paid calculation you approved before the chat closed. Check the saved decision and attempt, then look up the original run. If the reply was lost, report the outcome as unknown and hold off on sending again.",
+    question: "I said yes to a paid calculation in our Vercel AI SDK chat, then closed the tab before any reply came back. Can you check the saved approval, submission attempt and run ID to tell me whether the job started? Show me what you find and do not send a second paid job.",
+    text: "See the lost reply demo steps",
+    link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/skills/approved-job-receipt/references/acceptance.md#optional-example-check",
   },
 };
 
@@ -404,6 +419,9 @@ function render(event) {
   const fastapi = guide === "first-fastapi-worker";
   byId("fastapi-demo").hidden = !fastapi;
   byId("fastapi-question").hidden = !fastapi;
+  const approval = guide === "approved-job-receipt";
+  byId("approval-files").hidden = !approval;
+  byId("zip-checks-note").hidden = !approval;
   // Keep the PDF question across agents. Start with the callback after another stack.
   if (!fastapi) askPdf = false;
   for (const id of ["preview", "install", "list", "file"]) byId(id).textContent = selected[id];
@@ -418,6 +436,7 @@ function render(event) {
   zipLink.textContent = filename;
   byId("zip-sha").textContent = zip?.sha ?? "";
   byId("zip-file").textContent = zip ? selected.file : "";
+  byId("zip-checks").textContent = zip && approval ? selected.file.replace("SKILL.md", "references/acceptance.md") : "";
   byId("zip-check").textContent = zip ? "printf '%s  %s\\n' " + zip.sha + " " + filename + " | shasum -a 256 -c -" : "";
   byId("ask").textContent = agent.selectedOptions[0].text;
   showQuestion(example);
