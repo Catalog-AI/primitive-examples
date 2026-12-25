@@ -1,0 +1,83 @@
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+:root {
+  color-scheme: light;
+  --ink: #172b3d;
+  --quiet: #486077;
+  --paper: #f3f8fb;
+  --teal: #006e66;
+  --rust: #a53b20;
+  --line: #c2d2dc;
+  font: 100%/1.5 "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: var(--paper);
+}
+body { margin: auto; max-width: 65rem; padding: 0 clamp(1rem, 4vw, 3rem); overflow-wrap: anywhere }
+header, .source, nav, footer, .decision { display: flex; flex-wrap: wrap; align-items: center; gap: 1.3rem }
+header, footer { justify-content: space-between; padding-block: 1.5rem }
+a { color: var(--teal); text-underline-offset: .18em; text-decoration-thickness: 1px }
+a:hover { text-decoration-thickness: 2px }
+.source { gap: .55rem; font-weight: 700; font-size: 1.13rem; color: var(--ink); text-decoration: none; letter-spacing: -.035em }
+h1, h2, h3, p { margin: 0 }
+h1 { font-size: clamp(2.35rem, 5.8vw, 4.25rem); line-height: 1.04; letter-spacing: -.055em; max-width: 19ch; text-wrap: balance; margin-top: clamp(.8rem, 3vw, 2rem) }
+.intro { max-width: 65ch; font-size: clamp(1.06rem, 2vw, 1.25rem); margin-block: 1rem 1.7rem }
+#replay { background: white; padding: clamp(1rem, 3.5vw, 2rem); border-top: .3rem solid var(--ink) }
+fieldset { border: none; margin: 0; padding: 0; min-inline-size: 0 }
+legend { font-size: 1.17rem; font-weight: 700; padding: 0 }
+.choices { display: flex; flex-wrap: wrap; gap: .4rem 1.35rem; margin: .3rem 0 .95rem }
+label { display: flex; align-items: center; gap: .48rem; cursor: pointer; min-height: 2.8rem }
+input { accent-color: var(--teal); width: 1.2rem; height: 1.2rem; margin: 0; flex: none }
+label:has(:checked) { color: var(--teal); text-decoration: underline; text-underline-offset: .25em }
+:focus-visible { outline: 3px solid #125eb2; outline-offset: 4px }
+.diagram { position: relative; padding: 1.7rem 0 .4rem; border-block: 1px solid var(--line); --stop: 50% }
+.diagram[data-point="accepted"] { --stop: 12% }
+.diagram[data-point="saved"] { --stop: 88% }
+.trace { display: grid; grid-template-columns: 28% 42% 30%; align-items: center; min-height: 6.2rem }
+.trace h2, .trace h3 { font-size: clamp(1rem, 2.2vw, 1.25rem); letter-spacing: -.025em; line-height: 1.25 }
+.trace p { margin-top: .2rem; color: var(--quiet); font-size: .94rem }
+.start { padding-right: .8rem }
+.end { padding-left: 1.6rem }
+[data-tone="done"] { color: var(--teal) }
+[data-tone="lost"] { color: var(--rust) }
+.rail { height: .85rem; position: relative; background: repeating-linear-gradient(90deg, var(--line) 0 .45rem, transparent .45rem .8rem) left center / 100% 2px no-repeat }
+.rail span { display: block; width: calc(var(--stop) - .28rem); height: 100%; background: var(--ink); border-radius: .2rem 0 0 .2rem }
+.trace:nth-child(2) .rail span { background: var(--teal) }
+.rail::after { content: ""; position: absolute; top: 0; bottom: 0; left: calc(var(--stop) + .28rem); right: 0 }
+[data-point="saved"] .rail::after, [data-finished="true"] .trace:nth-child(2) .rail::after {
+  background: var(--teal); border-radius: 0 .2rem .2rem 0;
+}
+[data-finished="true"] .trace:nth-child(2) .rail::after {
+  background: repeating-linear-gradient(120deg, #c5e9e3 0 .25rem, var(--teal) .25rem .56rem);
+}
+.split { position: absolute; top: .6rem; bottom: .9rem; left: 28%; width: 42%; pointer-events: none }
+.split::after { content: ""; position: absolute; left: var(--stop); top: 1.6rem; bottom: 0; transform: translateX(-50%); border-left: 2px dashed var(--rust) }
+.split span { position: absolute; left: var(--stop); transform: translateX(-50%); color: var(--rust); font-weight: 700; white-space: nowrap; font-size: .94rem }
+.decision { margin-block: 1.4rem; gap: .9rem 1.65rem }
+.decision p { flex: 1 1 19rem; max-width: 58ch; font-weight: 600 }
+button { cursor: pointer; font: inherit; font-weight: 700; color: white; background: var(--teal); padding: .8rem 1.2rem; border: 0; border-radius: .34rem; min-height: 3rem; white-space: normal }
+button:hover { background: #00524d }
+.caption { color: var(--quiet); max-width: 78ch; font-size: .95rem }
+.proof { max-width: 65ch; margin-top: 2.5rem; font-size: 1.08rem }
+.proof h2 { line-height: 1.18; letter-spacing: -.035em; margin-bottom: .9rem }
+.proof p { margin-bottom: .9rem }
+.example { font-weight: 700 }
+footer { margin-top: 2.5rem; border-top: 1px solid var(--line); gap: .6rem }
+@media (max-width: 46rem) {
+  header { gap: .7rem }
+  .diagram { padding: 0 }
+  .choices { flex-direction: column; gap: 0 }
+  .trace { grid-template-columns: minmax(0, 53fr) minmax(0, 47fr); padding: 1rem 0; gap: 0; align-items: start }
+  .trace + .trace { border-top: 1px solid var(--line) }
+  .start, .end { padding: 0 }
+  .end { text-align: right; padding-left: .4rem }
+  .rail { grid-column: 1 / -1; grid-row: 2; margin: 1rem 0 .25rem }
+  .rail::before { content: ""; position: absolute; left: var(--stop); top: -.38rem; bottom: -.38rem; transform: translateX(-50%); border-left: 2px dashed var(--rust) }
+  .split { display: none }
+  .decision { margin-block: 1.1rem }
+  .decision button { width: 100% }
+}
+@media (forced-colors: active) {
+  .rail span, [data-point="saved"] .rail::after, [data-finished="true"] .trace:nth-child(2) .rail::after { border-block: 2px solid CanvasText }
+  button { border: 2px solid ButtonText }
+}

@@ -545,6 +545,8 @@ HTTP status.
 
 ## Can FastAPI BackgroundTasks pick up the job?
 
+[Choose when to stop the app](https://primitivesystemsdev.github.io/examples/fastapi/) or [run the comparison with Uvicorn](../../worker-pilot/fastapi/README.md). See what a separate worker can recover after the callback stops.
+
 For a small, repeatable calculation, try this **instead of** the server
 command in terminal 1. Start with a fresh demo and use the same approval
 command in terminal 2.

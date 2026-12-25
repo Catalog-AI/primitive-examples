@@ -22,7 +22,7 @@ header, nav, .source, .settings, .headline, .key, .key span, .deadline, .stepper
 }
 header { justify-content: space-between; padding: 1.4rem 0 }
 .source { gap: .6rem; text-decoration: none; font-size: 1.13rem; font-weight: 700; letter-spacing: -.04em; color: var(--ink) }
-nav { gap: clamp(.8rem,3vw,1.75rem); font-size: .94rem }
+nav { flex-wrap: wrap; gap: clamp(.8rem,3vw,1.75rem); font-size: .94rem }
 h1 { margin: 1.35rem 0 .75rem; font-size: clamp(2.1rem, 5.6vw, 3.6rem); line-height: 1.08; letter-spacing: -.055em; text-wrap: balance }
 p { margin: .8em 0; max-width: 67ch }
 .intro { font-size: clamp(1.04rem, 2.2vw, 1.18rem); color: var(--muted); max-width: 65ch }
