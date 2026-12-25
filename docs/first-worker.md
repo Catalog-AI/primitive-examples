@@ -6,6 +6,8 @@ Keep quick work in the request. If a calculation blocks the event loop but can s
 
 **Already sent a request?** Skip setup. [Check the saved ID and original file](#did-my-request-save) or [confirm the invoice POST](#recover-a-lost-http-reply) without submitting again.
 
+**Have a `first-export/` folder from an older example?** [Save its CSV](#save-a-csv-from-an-older-starter) without running setup again.
+
 **Already have a function?** Try it in [TypeScript or JavaScript](../examples/first-worker-package/README.md#run-a-function-from-your-app) or [Python with FastAPI](../python/first_worker/README.md#run-your-own-function).
 
 **Starting from scratch?** [Generate a TypeScript worker](#start-without-a-function) or [save one stock forecast, close the terminal and pick up that exact job](worker-after-restart.md). Both run locally with Node.js and SQLite.
@@ -604,16 +606,16 @@ The first pickup saves 100,000 rows. The second prints `{"status":"idle"}` on a 
 - For a Node HTTP handler and a background job, [install the report worker](../examples/own-function/README.md#install-the-report-in-an-existing-app). Run the sample from your app root and check the 64-byte download. If your app already has a reports endpoint, [bind the next calculation to a separate path](../examples/own-function/INSTALL.md#add-a-second-job-without-replacing-the-first).
 - For a CSV export and a 100,000-row retry check, follow the steps below.
 
-Review the [registry item](https://github.com/primitivesystemsdev/node-background-worker/blob/2359c1d48204250d4141705fb67a5c6d4002a7b4/registry.json), [demo](https://github.com/primitivesystemsdev/node-background-worker/blob/2359c1d48204250d4141705fb67a5c6d4002a7b4/first-export/demo.mjs) and [app helper](https://github.com/primitivesystemsdev/node-background-worker/blob/2359c1d48204250d4141705fb67a5c6d4002a7b4/first-export/app.mjs). From an npm app root with `tsconfig.json` or `jsconfig.json`, use Bash or Zsh with Node 24.24+ on 24.x and npm 11.
+Review the [registry item](https://github.com/primitivesystemsdev/node-background-worker/blob/7c1dfe0bd1a574bd14fbef3de7f2b1f5f21678d4/registry.json), [demo](https://github.com/primitivesystemsdev/node-background-worker/blob/7c1dfe0bd1a574bd14fbef3de7f2b1f5f21678d4/first-export/demo.mjs) and [app helper](https://github.com/primitivesystemsdev/node-background-worker/blob/7c1dfe0bd1a574bd14fbef3de7f2b1f5f21678d4/first-export/app.mjs). From an npm app root with `tsconfig.json` or `jsconfig.json`, use Bash or Zsh with Node 24.24+ on 24.x and npm 11.
 
 ```sh
 test ! -e first-export.sqlite &&
 mkdir -m 700 first-export &&
-npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add primitivesystemsdev/node-background-worker/first-export#2359c1d48204250d4141705fb67a5c6d4002a7b4 --yes &&
+npx --workspaces=false --ignore-scripts --yes shadcn@4.24.1 add primitivesystemsdev/node-background-worker/first-export#7c1dfe0bd1a574bd14fbef3de7f2b1f5f21678d4 --yes &&
 node first-export/demo.mjs
 ```
 
-Keep both checks. If the app already has a database or a directory with those names, stop and inspect it. Shadcn copies six files without adding dependencies, app scripts or a nested package. The demo checks a 100,000-row CSV offline. Keep `first-export/first-export.sqlite` private.
+Keep both checks. If the app already has a database or a directory with those names, stop and inspect it. Shadcn copies seven files without adding dependencies, app scripts or a nested package. The demo checks a 100,000-row CSV offline. Keep `first-export/first-export.sqlite` private.
 
 For a restart, replace the last line with `node first-export/demo.mjs --request-only`. After `pending`, run `node first-export/demo.mjs --finish` from a new terminal in the app root. Expect `succeeded` and 2,377,880 bytes. A retry returns the same receipt.
 
@@ -621,12 +623,22 @@ To queue your own export, run these commands from the app root. Use a fresh ID f
 
 ```sh
 node first-export/app.mjs request weekly 2026-11 &&
-node first-export/app.mjs status weekly
+node first-export/app.mjs status weekly 2026-11
 ```
 
-Run `node first-export/app.mjs work weekly` in a second terminal. Repeat the first two commands. Both now return the same completed receipt with the CSV hash. If the status looks wrong, check for a second database. Running `worker.mjs` directly from the app root can create an unignored `first-export.sqlite` there. The helper stops if it sees that file.
+After you see `pending`, return to the same app root in a second terminal. On macOS or Linux with local hard link support, finish the export and save it.
 
-In a trusted local Node.js or Next.js app, import `requestCsv` and `csvStatus` from [the helper](https://github.com/primitivesystemsdev/node-background-worker/blob/2359c1d48204250d4141705fb67a5c6d4002a7b4/first-export/app.mjs). Return HTTP 202 for a pending receipt. Keep the worker in a separate process on the same persistent disk. For multiple users, [check who owns the request before serving it](https://github.com/primitivesystemsdev/nextjs-background-jobs).
+```sh
+node first-export/app.mjs status weekly 2026-11 &&
+node first-export/app.mjs work weekly &&
+node first-export/app.mjs save weekly 2026-11 weekly.csv
+```
+
+Look for `first-export/weekly.csv`. If you lose the reply, check for that file first. The save command only writes to a new name.
+
+If the status looks wrong, check for a second database. Running `worker.mjs` directly from the app root can create an unignored `first-export.sqlite` there. The helper stops if it sees that file.
+
+In a trusted local Node.js or Next.js app, import `requestCsv` and `csvStatus` from [the helper](https://github.com/primitivesystemsdev/node-background-worker/blob/7c1dfe0bd1a574bd14fbef3de7f2b1f5f21678d4/first-export/app.mjs). Return HTTP 202 for a pending receipt. Keep the worker in a separate process on the same persistent disk. For multiple users, [check who owns the request before serving it](https://github.com/primitivesystemsdev/nextjs-background-jobs).
 
 ## What if the request is a file upload or a webhook?
 
@@ -678,23 +690,63 @@ Using Pi? [Load the extension for one session](../examples/pi-first-export/READM
 For the local starter use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Start in a private working directory that has no `first-export` entry. Read the [worker](../examples/first-export/worker.mjs) and [tests](../examples/first-export/worker.test.mjs) before running it.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.26.0 --init &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.27.0 --init &&
 cd first-export &&
+pwd -P &&
 node --test worker.test.mjs &&
-node worker.mjs request november 2026-11 &&
-node worker.mjs work-next &&
-node worker.mjs status november
+node worker.mjs request november 2026-11
 ```
+
+After `pending`, close the terminal. Open a new one in the printed directory. Check the ID and month with `node worker.mjs status november`. If they match, finish that request and save its CSV on macOS or Linux with local hard link support.
+
+```sh
+node worker.mjs work november &&
+node worker.mjs status november &&
+node save-csv.mjs november 2026-11 november.csv
+```
+
+Expect `"status":"saved"` with 100,000 rows and 2,377,880 bytes. If `november.csv` already exists, the command leaves it alone. Choose a fresh name.
 
 The `--workspaces=false` flag keeps npm in the directory you chose. If your app uses npm or pnpm workspaces, choose a destination outside their package patterns. A matching `first-export/package.json` can make the starter a workspace member on the next install. Run the Node commands directly to leave the parent lockfile alone.
 
-Plain `--init` creates a new `first-export` directory with the worker, tests, optional TypeScript job, private package manifest, README, license and Git ignore file. It refuses an existing destination. The SQLite worker uses Node alone. The optional [TypeScript version](../examples/first-export/README.md#try-the-same-export-as-a-typescript-job) uses the public SDK. If you already ran that job, [compare its selected file with the local export](../examples/first-export/README.md#verify-a-saved-run-against-the-local-csv).
+Plain `--init` creates a new `first-export` directory with the worker, CSV saver, tests, optional TypeScript job, private package manifest, README, license and Git ignore file. It refuses an existing destination. The SQLite worker uses Node alone. The optional [TypeScript version](../examples/first-export/README.md#try-the-same-export-as-a-typescript-job) uses the public SDK. If you already ran that job, [compare its selected file with the local export](../examples/first-export/README.md#verify-a-saved-run-against-the-local-csv).
 
-Each command runs in a separate process. The worker [finds the first pending request](../examples/first-export/README.md#find-a-request-after-the-app-stops) without getting an ID from the app. Another `work-next` reports `idle`. Running `node worker.mjs work november` returns the same saved export with 100,000 rows. [Save a copy and adapt the calculation](../examples/first-export/README.md) before wiring it into your app.
+Each command runs in a separate process. `work november` runs only that request. Repeating it returns the same saved export. `node worker.mjs work-next` [finds the first pending request](../examples/first-export/README.md#find-a-request-after-the-app-stops) without getting an ID from the app, so it may pick up a different one. With nothing pending, it reports `idle`. [Save a copy and adapt the calculation](../examples/first-export/README.md) before wiring it into your app.
 
-If you save the CSV from a shell, a second `>` can truncate a good file before the job lookup fails. [Check the receipt and save without overwriting](verify-a-job-output.md).
+If you save the CSV with a shell redirect, a second `>` can truncate a good file before the job lookup fails. Use `save-csv.mjs` instead. To check a saved file again later, [compare it with its receipt using Python](verify-a-job-output.md).
 
-Prefer GitHub? With Git installed, use `npm exec --workspaces=false --ignore-scripts --yes --package=github:primitivesystemsdev/examples#de4078e1823e2624322a10f493e94342027293ef -- primitive-first-worker --init` for the same starter from source.
+Prefer GitHub? With Git installed, use `npm exec --workspaces=false --ignore-scripts --yes --package=github:primitivesystemsdev/examples#ac934b0f76a28ca259d6515a854e907b6d9fcb95 -- primitive-first-worker --init` for the same starter from source.
+
+### Save a CSV from an older starter
+
+Keep the original `first-export/` directory. The CSV and receipt live in its `first-export.sqlite`. You can use the new helper without replacing the worker or running setup again. We checked databases from 0.1.1 on Node 24.24 and from 0.26.0 on Node 24.24 and 26.15.1.
+
+Use Node 24.24+ on 24.x or 26.15.1+ on 26.x on macOS or Linux. Keep the directory private on a local disk that supports hard links. From that directory, check your request.
+
+```sh
+node worker.mjs status november
+```
+
+Use your original ID and month throughout. For this example, check for `november` and `2026-11`.
+
+- **Succeeded.** The report is ready to save.
+- **Pending.** If you want to finish it and no worker is running, run `node worker.mjs work november`. Check the status again.
+- **Error or a different month.** Stop and check the directory and original request.
+
+Review [the helper at the pinned commit](https://github.com/primitivesystemsdev/examples/blob/ac934b0f76a28ca259d6515a854e907b6d9fcb95/examples/first-export/save-csv.mjs). Save the raw file outside the project. Set `SAVE_CSV` to its absolute path in Bash or Zsh. On Linux you can use `sha256sum` if `shasum` is unavailable.
+
+```sh
+SAVE_CSV="$HOME/Downloads/save-csv.mjs"
+shasum -a 256 "$SAVE_CSV"
+```
+
+Continue only if the SHA-256 is `f19d7228887bc7f0c3e4beb95cd882861f73a5bd1f3577ca461049618421f249`. From the same directory as the database, choose a new filename.
+
+```sh
+node "$SAVE_CSV" november 2026-11 november.csv
+```
+
+Expect `"status":"saved"`. The command checks the saved month, file size and SHA-256 before writing. If an earlier redirect left an empty `november.csv`, choose a fresh name such as `november-2.csv`. If you lose the reply, look for the file before trying again.
 
 ## Would a worker thread be enough?
 
