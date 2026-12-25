@@ -163,7 +163,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Start a Telegram bot and worker together | [Simulate a lunch rush and collect the CSV after a restart](examples/telegram-worker/README.md) |
 | Start a worker from a Slack command | [Compare two stock levels with Bolt for Python and read the private result after restart](python/slack_stock/README.md) |
 | Can PraisonAI check my job after the original caller exits? | [Install a read-only tool and recover a saved invoice in a second process](python/praisonai_worker/README.md) |
-| A Pydantic AI chat needs a long calculation | [Defer for owner approval and check the saved forecast from a second chat](python/README.md#how-can-a-pydantic-ai-tool-request-a-forecast-and-check-it-in-another-chat) |
+| A Pydantic AI chat needs a long calculation | [Run a deferred tool in a separate Python worker](python/CHAT.md) or [resume a paused chat after approval](python/CHAT.md#resume-the-same-chat-after-approval) |
 | Start a worker from a SvelteKit form action | [Add a local worker to a fresh app](examples/own-function/sv/README.md) or [recover a saved reorder plan after restart](sveltekit/README.md) |
 | Generate a TanStack Start app with a first worker | [Finish a local CSV after restart and check its status page](examples/tanstack-worker/README.md) |
 | Start a job from a TanStack Start server function | [Recover a dropped reply and reload the forecast in the same session](tanstack-start/README.md) |
