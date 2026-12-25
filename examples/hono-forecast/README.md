@@ -86,6 +86,8 @@ Only the app’s separate save action sends POST. Never repeat it to recover a r
 
 ## Mount it in your app
 
+Building a client? [Generate TypeScript types from the OpenAPI contract](OPENAPI.md) to see which fields you can read after a 202 or a 200. The [contract](openapi.json) also shows how to check the same forecast after a save.
+
 Once your server has the routes below, [add the React buttons](REACT.md) to save a forecast and check it later. Already using Redux? [Poll the saved job with RTK Query](REDUX.md). The read-only view checks every five seconds while the job is pending and stops if a read fails.
 
 Keep [routes.mts](routes.mts) beside `forecast-worker/` outside the public web root. Leave `visit.mts` out of the server. Supply three callbacks from your app.

@@ -1,0 +1,230 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Forecast routes",
+    "version": "0.1.0",
+    "description": "Contract template for the Hono routes in routes.mts, mounted at /forecasts. The local fixture uses synthetic sessions, reads no cookies and opens no port. Do not expose it. Your app supplies authentication, CSRF checks and approvals."
+  },
+  "servers": [
+    { "url": "/", "description": "The app's own origin. Replace if your app mounts the routes under a prefix." }
+  ],
+  "paths": {
+    "/forecasts/{revision}": {
+      "parameters": [
+        {
+          "name": "revision",
+          "in": "path",
+          "required": true,
+          "description": "Names an approved revision. The app looks up its immutable key and input for the current session's user. Callers never send either one.",
+          "schema": { "type": "string", "minLength": 1 },
+          "example": "november"
+        }
+      ],
+      "get": {
+        "operationId": "getForecast",
+        "summary": "Check an approved forecast",
+        "description": "Requires read access to this revision. Never submits a job or starts the worker.",
+        "security": [{ "exampleAppSession": [] }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Succeeded" },
+          "202": {
+            "description": "The request is saved and has no result yet.",
+            "headers": {
+              "Cache-Control": { "$ref": "#/components/headers/NoStore" }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Pending" },
+                "example": { "status": "pending" }
+              }
+            }
+          },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "503": { "$ref": "#/components/responses/Unknown" }
+        }
+      },
+      "post": {
+        "operationId": "saveApprovedForecast",
+        "summary": "Save an approved forecast request",
+        "description": "Requires save access to this revision and a valid CSRF check. Returning a finished result also requires read access. Send no body. If the reply is lost, use getForecast instead of sending another POST.",
+        "security": [{ "exampleAppSession": [], "exampleAppCsrf": [] }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Succeeded" },
+          "202": {
+            "description": "The request is saved and has no result yet. A worker must run separately.",
+            "headers": {
+              "Cache-Control": { "$ref": "#/components/headers/NoStore" }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Pending" },
+                "example": { "status": "pending" }
+              }
+            },
+            "links": {
+              "checkForecast": {
+                "operationId": "getForecast",
+                "parameters": { "revision": "$request.path.revision" },
+                "description": "Check the same revision. This is contract metadata. The response has no Link or Location header."
+              }
+            }
+          },
+          "400": {
+            "description": "The POST contained a body. Nothing was saved by this request.",
+            "headers": {
+              "Cache-Control": { "$ref": "#/components/headers/NoStore" }
+            },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/BodyNotAllowed" },
+                "example": { "status": "body_not_allowed" }
+              }
+            }
+          },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "503": { "$ref": "#/components/responses/Unknown" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "exampleAppSession": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "example_app_session",
+        "description": "Application-defined example. Replace it with the same-origin session your getSession callback authenticates. The local fixture does not read this cookie."
+      },
+      "exampleAppCsrf": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-CSRF-Token",
+        "description": "Application-defined example. Replace it with the check your validCsrf callback makes against the current session. The header name matches ForecastAction.tsx. The local fixture does not check it."
+      }
+    },
+    "headers": {
+      "NoStore": {
+        "description": "Sent with every response in this contract.",
+        "required": true,
+        "schema": { "type": "string", "const": "private, no-store" },
+        "example": "private, no-store"
+      }
+    },
+    "responses": {
+      "Succeeded": {
+        "description": "The forecast finished. The app checked read access again before replying.",
+        "headers": {
+          "Cache-Control": { "$ref": "#/components/headers/NoStore" }
+        },
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Succeeded" },
+            "example": { "status": "succeeded", "result": { "stockoutPercent": 6.23 } }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Unavailable to this session. Covers a missing session, a missing or withdrawn approval and, for POST, a failed CSRF check.",
+        "headers": {
+          "Cache-Control": { "$ref": "#/components/headers/NoStore" }
+        },
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/NotFound" },
+            "example": { "status": "not_found" }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "The saved request conflicts with the current input or worker. Check the original approval. Do not resubmit.",
+        "headers": {
+          "Cache-Control": { "$ref": "#/components/headers/NoStore" }
+        },
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Conflict" },
+            "example": { "status": "conflict" }
+          }
+        }
+      },
+      "Unknown": {
+        "description": "The server could not confirm the outcome. After a POST, the request may already be saved. Check the original approval and queue. Do not resubmit.",
+        "headers": {
+          "Cache-Control": { "$ref": "#/components/headers/NoStore" }
+        },
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Unknown" },
+            "example": { "status": "unknown" }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Succeeded": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "result"],
+        "properties": {
+          "status": { "type": "string", "const": "succeeded" },
+          "result": {
+            "type": "object",
+            "description": "The only result data the route returns.",
+            "additionalProperties": false,
+            "required": ["stockoutPercent"],
+            "properties": {
+              "stockoutPercent": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100,
+                "description": "Estimated stockout risk as a percentage, rounded to two decimal places."
+              }
+            }
+          }
+        }
+      },
+      "Pending": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status"],
+        "properties": {
+          "status": { "type": "string", "const": "pending" }
+        }
+      },
+      "BodyNotAllowed": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status"],
+        "properties": {
+          "status": { "type": "string", "const": "body_not_allowed" }
+        }
+      },
+      "NotFound": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status"],
+        "properties": {
+          "status": { "type": "string", "const": "not_found" }
+        }
+      },
+      "Conflict": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status"],
+        "properties": {
+          "status": { "type": "string", "const": "conflict" }
+        }
+      },
+      "Unknown": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status"],
+        "properties": {
+          "status": { "type": "string", "const": "unknown" }
+        }
+      }
+    }
+  }
+}
