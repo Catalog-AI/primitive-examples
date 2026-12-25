@@ -1,0 +1,43 @@
+name: Publish Worker Planner 1.0.0
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: publish-worker-planner
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: >-
+      github.repository == 'primitivesystemsdev/examples' &&
+      github.repository_id == '1502382555' &&
+      github.ref == 'refs/heads/main' &&
+      github.actor_id == '34851861' &&
+      github.triggering_actor == 'h-gunasekara' &&
+      github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+    steps:
+      # No checkout or project code runs with registry publishing privileges.
+      - name: Verify one public bundle and the exact registry record
+        run: |
+          set -euo pipefail
+          download_public_file() {
+            curl -qfsSL --proto '=https' --proto-redir '=https' --connect-timeout 8 --max-time 45 --max-filesize 9000000 "$1" -o "$2"
+          }
+          download_public_file "https://raw.githubusercontent.com/primitivesystemsdev/examples/$GITHUB_SHA/examples/worker-planner/server.json" server.json
+          echo "31ed3eccdfce61cffdd4a58c2e50fea6ab5ab724c1bc9a387580fcbdd3e0bd99  server.json" | sha256sum -c -
+          jq -e '.name == "io.github.primitivesystemsdev/worker-planner" and .version == "1.0.0" and (.packages | length) == 1 and .packages[0].registryType == "mcpb"' server.json
+          download_public_file "$(jq -r '.packages[0].identifier' server.json)" planner.mcpb
+          echo "$(jq -r '.packages[0].fileSha256' server.json)  planner.mcpb" | sha256sum -c -
+
+          download_public_file https://github.com/modelcontextprotocol/registry/releases/download/v1.8.42/mcp-publisher_linux_amd64.tar.gz publisher.tar.gz
+          echo "f4d61a0bff64fb829bb9be5baaa09e9d1fa3f63ada3f25d2017ce3a4109ba694  publisher.tar.gz" | sha256sum -c -
+          tar -xzf publisher.tar.gz mcp-publisher
+          ./mcp-publisher validate server.json
+      - name: Publish using the official MCP Registry and GitHub OIDC
+        run: |
+          set -euo pipefail
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish server.json
