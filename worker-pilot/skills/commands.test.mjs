@@ -23,6 +23,10 @@ const clientRows = [
   ["opencode", "OpenCode", ".agents"],
   ["amp", "Amp", ".agents"],
   ["kiro-cli", "Kiro CLI", ".kiro"],
+  ["junie", "JetBrains Junie", ".junie"],
+  ["windsurf", "Devin Local (Windsurf)", ".windsurf"],
+  ["cline", "Cline", ".agents"],
+  ["gemini-cli", "Gemini CLI", ".agents"],
 ];
 
 const build = () => execFileSync(process.execPath, [fileURLToPath(new URL("build.mjs", import.meta.url))], { encoding: "utf8" });

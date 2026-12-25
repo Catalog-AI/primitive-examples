@@ -140,17 +140,24 @@ function checkTagCopy(file, run, name, pinned, tagged, guide, ref = tagRef) {
   assert.match(run(selector).stderr, /differs from/);
 }
 
-function checkKiroCopy(project, run, name, selected) {
+function checkClientCopies(project, run, name, selected) {
   const shared = join(project, ".agents", "skills", name, "SKILL.md");
-  const file = join(project, ".kiro", "skills", name, "SKILL.md");
-  cpSync(shared, file);
-  const result = run(selected, ["kiro-cli"]);
-  assert.equal(result.status, 0, result.stderr);
-  assert.ok(result.stdout.includes("kiro-cli " + name + " matches"));
-  // A valid shared copy must not mask an edit in Kiro's own directory.
-  writeFileSync(file, readFileSync(file, "utf8").replace("github-pinned:", "github-edited:"));
-  assert.match(run(selected, ["kiro-cli"]).stderr, /differs from/);
-  assert.match(run(undefined, ["kiro-cli"]).stderr, /Use --offline/);
+  for (const client of ["cline", "gemini-cli"]) {
+    const result = run(selected, [client]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.ok(result.stdout.includes(client + " " + name + " matches"));
+  }
+  for (const [client, dir] of [["kiro-cli", ".kiro"], ["junie", ".junie"], ["windsurf", ".windsurf"]]) {
+    const file = join(project, dir, "skills", name, "SKILL.md");
+    cpSync(shared, file);
+    const result = run(selected, [client]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.ok(result.stdout.includes(client + " " + name + " matches"));
+    // A valid shared copy must not mask an edit in the client's own directory.
+    writeFileSync(file, readFileSync(file, "utf8").replace("github-pinned:", "github-edited:"));
+    assert.match(run(selected, [client]).stderr, /differs from/);
+    assert.match(run(undefined, [client]).stderr, /Use --offline/);
+  }
 }
 
 test("Grok checks its native project skill even with a matching shared copy", t => {
@@ -578,7 +585,7 @@ test("verify only the requested worker revision including GitHub CLI metadata", 
   writeFileSync(file, current);
   writeFileSync(native, readFileSync(native, "utf8").replace("first-worker@0.9.0", "first-worker@0.8.1"));
   assert.match(listed(native).stderr, /different worker guide/);
-  checkKiroCopy(project, run, name, selected);
+  checkClientCopies(project, run, name, selected);
   for (const client of ["cursor", "opencode"]) {
     const result = run(selected, [client]);
     assert.equal(result.status, 0, result.stderr);
@@ -690,7 +697,7 @@ test("verify the FastAPI guide and its pinned GitHub metadata", (t) => {
   checkTagCopy(file, run, name, selected, tagged, guide);
   checkTagCopy(file, run, name, selected, priorTagged, guide, oldTag);
   writeFileSync(file, installed);
-  checkKiroCopy(project, run, name, selected);
+  checkClientCopies(project, run, name, selected);
   assert.notEqual(run(name).status, 0);
   writeFileSync(file, installed.replace("github-pinned:", "github-edited:"));
   assert.match(run(selected).stderr, /differs from/);
@@ -800,7 +807,7 @@ for (const [name, rev, tree, previous] of githubGuides) {
       assert.notEqual(copilotList(project, [item], rev).status, 0);
       writeFileSync(file, pinned);
     }
-    checkKiroCopy(project, run, name, selected);
+    checkClientCopies(project, run, name, selected);
     checkTagCopy(file, run, name, selected, tagged, guide, tag);
     for (const [selector, text] of [[selected, pinned], [name + "@skills-v" + version, tagged]]) {
       writeFileSync(file, text.replace("\n# ", "\n! "));

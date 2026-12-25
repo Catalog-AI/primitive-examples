@@ -16,6 +16,10 @@ export const clients = Object.freeze([
   Object.freeze({ id: "opencode", label: "OpenCode" }),
   Object.freeze({ id: "amp", label: "Amp" }),
   Object.freeze({ id: "kiro-cli", label: "Kiro CLI" }),
+  Object.freeze({ id: "junie", label: "JetBrains Junie" }),
+  Object.freeze({ id: "windsurf", label: "Devin Local (Windsurf)" }),
+  Object.freeze({ id: "cline", label: "Cline" }),
+  Object.freeze({ id: "gemini-cli", label: "Gemini CLI" }),
 ]);
 
 const examplesSource = { repository: "primitivesystemsdev/examples", commit: revision };
@@ -37,6 +41,10 @@ const folders = new Map([
   ["opencode", ".agents"],
   ["amp", ".agents"],
   ["kiro-cli", ".kiro"],
+  ["junie", ".junie"],
+  ["windsurf", ".windsurf"],
+  ["cline", ".agents"],
+  ["gemini-cli", ".agents"],
 ]);
 
 export function choose(guideId, clientId) {
