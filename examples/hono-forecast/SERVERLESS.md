@@ -37,4 +37,4 @@ Keep a quick calculation in the request. If the work needs database access, secr
 
 A hosted trial is a new job. The local queue key cannot retrieve it. Approve the upload first and any spend separately. [Save the approved trial](../bring-a-job/FORECAST.md#save-the-trial) in a shared database before submitting it. Keep the owner, target, exact input and idempotency key with the approval. Record the hosted run ID for later checks. If submission is uncertain, reconcile the original request before doing anything else.
 
-The [local Hono route](routes.mts) reads SQLite. The [hosted comparison](../bring-a-job/FORECAST.md#mount-a-read-only-route) uses a server-side read key and compares the saved run with the local answer.
+The [local Hono route](routes.mts) reads SQLite. Use a separate [read-only Hono route](HOSTED.md) to compare that saved run with the local answer. You can try the route with a simulated service before deploying anything.

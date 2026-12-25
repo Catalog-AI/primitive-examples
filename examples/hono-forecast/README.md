@@ -2,7 +2,7 @@
 
 A shop approves a stock forecast for November. The app saves the request, then exits without reading the reply. A fresh Hono process can check the same approval with GET before anyone runs the calculation.
 
-[Poll after a 202](#poll-an-asynchronous-api-after-a-202) or [compare the finished calculation for a serverless app](SERVERLESS.md).
+[Poll after a 202](#poll-an-asynchronous-api-after-a-202) or [compare the finished calculation for a serverless app](SERVERLESS.md). For a run you already submitted, [check the hosted result from Hono](HOSTED.md#check-a-saved-run-in-your-app).
 
 ## Try it on one private disk
 

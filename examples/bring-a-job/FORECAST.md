@@ -2,6 +2,8 @@
 
 A run ID alone cannot tell you whether a hosted answer matched the forecast you approved. Keep the original local answer beside the receipt so a new Next.js instance can check it. The hosted route returns only the three forecast counts after the SDK verifies the exact run.
 
+Using Hono on Node.js? [Check the same trial from a read-only Hono route](../hono-forecast/HOSTED.md). The local example below uses Next.js.
+
 [Run a stock forecast locally](../first-worker-package/README.md#forecast-stock-for-a-serverless-app).
 Keep the completed `demo-1` request. The forecast instructions stage it as
 `measure` and compare it with the saved answer.
