@@ -459,6 +459,89 @@ test("request rejects bad input and IDs without saving a job", (t) => {
   printed(job(app, ["work-next"]), { status: "idle" });
 });
 
+test("--input-file finishes a first job after a restart using the exact file bytes", t => {
+  const { root, app, marker } = makeApp(t);
+  passed(init(app));
+  const folder = join(root, "my inputs");
+  const file = join(folder, "first job.json");
+  const input = '{ "note": "é", "values": [2,3] }\n';
+  const output = '{"label":"Résumé ✓","total":5}\n';
+  mkdirSync(folder);
+  writeFileSync(file, input);
+  // The caller is outside the app. Its different, valid stdin must be ignored.
+  const call = (args, path = "first job.json") =>
+    run(folder, [join(app, worker), ...args, "--input-file", path], { input: '{"values":[9]}' });
+
+  assert.equal(passed(call(["preview"])).stdout, output);
+  assert.equal(existsSync(join(app, "first-job", "requests.sqlite")), false);
+  printed(call(["request", "demo-1"]), { id: "demo-1", status: "pending" });
+  printed(call(["confirm", "demo-1"], file), { id: "demo-1", status: "pending" });
+  printed(job(app, ["confirm", "demo-1"], input), { status: "pending" });
+  printed(job(app, ["confirm", "demo-1"], input.trimEnd()), { status: "conflict" });
+
+  writeFileSync(file, input.trimEnd());
+  printed(call(["confirm", "demo-1"]), { status: "conflict" });
+  const changed = call(["work-checked", "demo-1"]);
+  failed(changed);
+  assert.equal(changed.stdout, "");
+  assert.equal(readFileSync(marker, "utf8"), "imported\n"); // preview only
+
+  writeFileSync(file, input);
+  printed(call(["work-checked", "demo-1"]), { id: "demo-1", status: "succeeded" });
+  assert.equal(passed(call(["result-checked", "demo-1"], file)).stdout, output);
+  assert.equal(passed(job(app, ["result-checked", "demo-1"], input)).stdout, output);
+  assert.equal(readFileSync(marker, "utf8"), "imported\nimported\n");
+});
+
+test("--input-file rejects bad input, shapes and commands before import or queue writes", t => {
+  const { app, marker } = makeApp(t);
+  passed(init(app));
+  const database = join(app, "first-job", "requests.sqlite");
+  const input = '{"values":[2,3]}';
+  const option = ["--input-file", "sample.json"];
+  writeFileSync(join(app, "sample.json"), input);
+  // Stdin is always valid here, so a silent fallback to it would be caught.
+  const rejects = (...args) => {
+    const label = JSON.stringify(args);
+    const result = job(app, args, input);
+    failed(result, label);
+    assert.equal(result.stdout, "", label);
+    assert.equal(existsSync(marker), false, label);
+  };
+  const bad = ["missing.json", "src"];
+  for (const bytes of ["", `{"${canary}":1,}`, `{"${canary}":1,"${canary}":2}`,
+    '{"values":[9007199254740993]}', Buffer.from([0x22, 0xff, 0x22])]) {
+    const name = `bad-${bad.length}.json`;
+    writeFileSync(join(app, name), bytes);
+    bad.push(name);
+  }
+  for (const path of bad) {
+    for (const args of [["preview"], ["request", "new"]]) rejects(...args, "--input-file", path);
+  }
+  assert.equal(existsSync(database), false);
+
+  for (const id of ["done", "waiting"]) passed(job(app, ["request", id], input));
+  passed(job(app, ["work-next", "--id", "done"]));
+  rmSync(marker);
+  const saved = readFileSync(database);
+  for (const path of bad) {
+    for (const args of [["request", "new"], ["confirm", "waiting"], ["work-checked", "waiting"],
+      ["result-checked", "done"]]) rejects(...args, "--input-file", path);
+  }
+  for (const args of [
+    ["preview", "--input-file"], ["preview", "--input-file", ""], ["preview", "--input-file=sample.json"],
+    ["preview", "sample.json"], ["preview", ...option, "extra"], ["preview", ...option, ...option],
+    ["request", ...option], ["request", ...option, "new"], ["request", "../escape", ...option],
+    ["work-checked", "waiting", ...option, "--timeout-ms", "10000"],
+    // These commands do not support the option.
+    ["request-checked", "new", ...option], ["check-module", ...option], ["status", "done", ...option],
+    ["result", "done", ...option], ["work-next", ...option], ["work-next", "--id", "waiting", ...option],
+    ["pending", ...option], ["summary", ...option], ["serve", ...option],
+  ]) rejects(...args);
+  assert.ok(readFileSync(database).equals(saved));
+  printed(job(app, ["confirm", "waiting", ...option]), { id: "waiting", status: "pending" });
+});
+
 test("work-next fails when a helper exits cleanly instead of returning a result", (t) => {
   const { app, entry } = makeApp(t);
   writeFileSync(entry, "export function buildReport(rows: number[]) { if (!rows.length) process.exit(0); return rows.length; }");

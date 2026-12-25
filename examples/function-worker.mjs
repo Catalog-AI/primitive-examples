@@ -1,7 +1,9 @@
 // Copied beside job.json by --init --from. Only check-module, preview and work commands import your code.
 // Use one trusted local project and a pure function. See the generated README.
 import { hash } from "node:crypto";
-import { lstatSync, readFileSync, statSync, writeFileSync, writeSync } from "node:fs";
+import {
+  closeSync, constants, fstatSync, lstatSync, openSync, readFileSync, readSync, statSync, writeFileSync, writeSync,
+} from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
@@ -116,7 +118,36 @@ function queuePath(separate) {
 const otherJob = "The queue in state/ is unrecognized or belongs to another job definition. " +
   "Use the worker that created it, or give this worker its own state folder.";
 
-async function readInput(action) {
+const inputFileActions = new Set(["preview", "request", "confirm", "work-checked", "result-checked"]);
+
+// Read one descriptor. Use no-follow and nonblocking opens where available,
+// then check the opened file before reading.
+function readInputFile(path) {
+  const { O_RDONLY, O_NOFOLLOW = 0, O_NONBLOCK = 0 } = constants;
+  const bytes = Buffer.alloc(262145); // One extra byte detects an oversized file.
+  let size = 0;
+  try {
+    if (!lstatSync(path).isFile()) throw new Error("Not a regular file");
+    const fd = openSync(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
+    try {
+      if (!fstatSync(fd).isFile()) throw new Error("Not a regular file");
+      while (size < bytes.length) {
+        const count = readSync(fd, bytes, size, bytes.length - size, null);
+        if (count === 0) break;
+        size += count;
+      }
+    } finally {
+      closeSync(fd);
+    }
+  } catch {
+    // Raw file system errors include the path.
+    throw new Problem("Could not read the input. Choose a regular file and avoid symbolic links.");
+  }
+  if (size === bytes.length) throw new Problem("Keep the input within 256 KiB.");
+  return bytes.subarray(0, size);
+}
+
+async function readStdin(action) {
   if (process.stdin.isTTY) throw new Problem(`Pipe one JSON input into ${action}.`);
   const chunks = [];
   let size = 0;
@@ -125,7 +156,11 @@ async function readInput(action) {
     if (size > 262144) throw new Problem("Keep the input within 256 KiB.");
     chunks.push(chunk);
   }
-  const bytes = Buffer.concat(chunks);
+  return Buffer.concat(chunks);
+}
+
+async function readInput(action, inputFile) {
+  const bytes = inputFile === undefined ? await readStdin(action) : readInputFile(inputFile);
   const checked = checkJobInput(bytes);
   if (!checked.ok) {
     const { message, line, column } = checked.error;
@@ -199,9 +234,9 @@ async function calculate(config, input) {
 
 // Both explicit checks import the pinned module without opening the queue.
 // Only preview takes input and calls the function.
-async function preview(action) {
+async function preview(action, inputFile) {
   const check = action === "check-module";
-  const input = check ? null : await readInput("preview");
+  const input = check ? null : await readInput("preview", inputFile);
   const label = check ? "Module check" : "Preview";
   const report = (reason) => writeSync(2, `${reason}\n${label} saved no request.\n`);
   const stop = (reason) => {
@@ -316,7 +351,7 @@ function checkSaved(db, id, binding, separate) {
   return { row: saved, proof: receipt(saved) };
 }
 
-async function run(args, original) {
+async function run(args, original, inputFile) {
   const action = args[0];
   const next = action === "work-next";
   const pending = action === "pending";
@@ -350,7 +385,7 @@ async function run(args, original) {
   }
   const separate = config?.state === "separate";
   const binding = JSON.stringify(config);
-  const input = original?.input ?? (request || compare ? await readInput(action) : null);
+  const input = original?.input ?? (request || compare ? await readInput(action, inputFile) : null);
   const readOnly = confirm || resultChecked || action === "status" || action === "result" || pending || summary;
   const path = queuePath(separate);
   if (prepare) {
@@ -473,7 +508,7 @@ async function run(args, original) {
 
 // The supervisor runs only the selected job. Check the database before
 // starting a child, then compare the child's reply with a fresh read.
-async function runWithLimit(args) {
+async function runWithLimit(args, inputFile) {
   const checked = args[0] === "work-checked";
   const [id, limit, ms] = args.slice(checked ? 1 : 2);
   const valid = checked ? args.length === 4 : args.length === 5 && args[1] === "--id";
@@ -487,7 +522,9 @@ async function runWithLimit(args) {
 
   // Keep the validated bytes for both read-only checks. The child also checks
   // its own saved row against these bytes and its job.json before importing.
-  const original = checked ? { binding: JSON.stringify(readConfig()), input: await readInput("work-checked") } : null;
+  const original = checked
+    ? { binding: JSON.stringify(readConfig()), input: await readInput("work-checked", inputFile) }
+    : null;
   const lookup = () => run([checked ? "confirm" : "status", id], original);
   const current = await lookup();
   if (current.status === "succeeded") return current;
@@ -514,19 +551,23 @@ if (import.meta.main) {
     const runtimeError = workerRuntimeError();
     if (runtimeError) throw new Problem(runtimeError);
     const args = process.argv.slice(2);
+    // Remove only a trailing pair. The existing checks below then validate the rest before any read.
+    const inputFile = inputFileActions.has(args[0]) && args.at(-2) === "--input-file"
+      ? args.splice(-2)[1]
+      : undefined;
     if (args[0] === "preview" || args[0] === "check-module") {
       if (args.length !== 1) throw new Problem(args[0] === "preview"
         ? "Use preview < sample.json without other arguments."
         : "Use check-module without other arguments.");
-      await preview(args[0]);
+      await preview(args[0], inputFile);
     } else if ((args[0] === "work-next" || args[0] === "work-checked") && args.includes("--timeout-ms")) {
-      console.log(JSON.stringify(await runWithLimit(args)));
+      console.log(JSON.stringify(await runWithLimit(args, inputFile)));
     } else if (args[0] === "serve") {
       // The loop starts this file again with work-next, one child at a time.
       const { serveInstalled } = await import("./_serve.mjs");
       await serveInstalled(args.slice(1));
     } else {
-      console.log(JSON.stringify(await run(args)));
+      console.log(JSON.stringify(await run(args, null, inputFile)));
     }
   } catch (error) {
     console.error(error instanceof Problem ? error.message :
