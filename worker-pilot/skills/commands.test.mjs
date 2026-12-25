@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import { choose, clients, guides, revision } from "./commands.mjs";
 
-const pin = "a6fbdea1405ff03a424fd40a59d3da83f0041d4f";
+const pin = "1d4ca290eee96e4ee0a0c4acefd8422429becc4a";
 const nextPin = "0b067c9b052f55c4236d2bec45bda9f758e9cc48";
 const examplesRepo = "primitivesystemsdev/examples";
 const nextRepo = "primitivesystemsdev/nextjs-background-jobs";
@@ -175,10 +175,10 @@ test("links the Next.js next step at the pinned commit", () => {
 });
 
 test("updates the ZIP, checksum and project path when switching guides and editors", () => {
-  const base = "https://github.com/primitivesystemsdev/examples/releases/download/skills-v1.23.0/";
+  const base = "https://github.com/primitivesystemsdev/examples/releases/download/skills-v1.24.0/";
   const digests = {
     "first-nextjs-export": "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae",
-    "first-node-csv-worker": "ec981580eacdcabf0401d4f46989688ba2b25cc2a4e60ab92299a91ee0dcda3d",
+    "first-node-csv-worker": "8877d20b8b227ddd049588c5fccf6404dcb2df0ef33e6c1a9658a14ab59cc877",
     "first-fastapi-worker": "7826ddb33e58b8b2199b1f2313882ff86381834afb93517b1acd9e72f5f2b5d8",
     "first-django-worker": "adbb6ed9093a3cec5f9608a2e8c6319ad8872909e1262af36ac6392f0b74c603",
   };
@@ -186,7 +186,7 @@ test("updates the ZIP, checksum and project path when switching guides and edito
   const assertZip = (guide, folder) => {
     const digest = digests[guide];
     const next = guide === "first-nextjs-export";
-    const file = next ? "first-nextjs-export-0b067c9b.zip" : guide + "-1.23.0.zip";
+    const file = next ? "first-nextjs-export-0b067c9b.zip" : guide + "-1.24.0.zip";
     const prefix = next ? `https://github.com/${nextRepo}/releases/download/first-nextjs-export-0b067c9b/` : base;
     assert.equal(get("zip").hidden, false);
     assert.equal(get("zip-url").href, prefix + file);
@@ -224,7 +224,7 @@ test("hides mismatched releases independently when a source changes", () => {
 // Swap the Node.js digest for a small fixture's so matches use real SHA-256.
 const zipBytes = new TextEncoder().encode("guide zip");
 const otherBytes = zipBytes.map((byte, index) => index ? byte : byte ^ 1);
-const source = script.replace("ec981580eacdcabf0401d4f46989688ba2b25cc2a4e60ab92299a91ee0dcda3d", createHash("sha256").update(zipBytes).digest("hex"));
+const source = script.replace("8877d20b8b227ddd049588c5fccf6404dcb2df0ef33e6c1a9658a14ab59cc877", createHash("sha256").update(zipBytes).digest("hex"));
 const zipHash = "#first-node-csv-worker/codex";
 const matched = /^The SHA-256 matches\./;
 const mismatched = /^The SHA-256 doesn’t match\./;
@@ -240,7 +240,7 @@ test("checks ZIP bytes against the active guide, not the name or type", async ()
   await pickZip(good);
   assert.match(status.textContent, matched);
   assert.doesNotMatch(status.textContent, /renamed/);
-  await pickZip(new File([otherBytes], "first-node-csv-worker-1.23.0.zip", { type: "application/zip" }));
+  await pickZip(new File([otherBytes], "first-node-csv-worker-1.24.0.zip", { type: "application/zip" }));
   assert.match(status.textContent, mismatched);
   assert.doesNotMatch(status.textContent, /first-node/);
   pickGuide("first-fastapi-worker");

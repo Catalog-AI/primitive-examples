@@ -16,7 +16,7 @@ Save a job, close the terminal and read the result after a separate worker finis
 **Serverless host and no function yet?** Its temporary disk can lose a local queue. Try a self-contained forecast of how often a shop with 350 units runs out of stock over 10,000 simulated months. Start locally in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x with npm 11 and Bash or Zsh. [Ask before downloading or writing files](AGENTS.md).
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.24.0 --init --forecast &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.25.0 --init --forecast &&
 cat forecast-worker/forecast.ts forecast-worker/sample.json forecast-worker/package.json forecast-worker/first-job/job.json
 ```
 
@@ -28,14 +28,14 @@ Setup downloads the CLI and prints four files. Stop if it fails. Review the file
 
 **Already saved an invoice?** Return to the original folder. Skip setup and `request`, then use the checked pickup below. For HTTP, [recover the reply](docs/first-worker.md#recover-a-lost-http-reply). Setup in a new folder creates a different queue.
 
-The invoice example uses persistent local disk. Choose the stock forecast above if you want to try `--stage-job`. For a new trial, start in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. This downloads [first-worker 0.24.0](examples/first-worker-package/README.md) and creates an [editable invoice example](docs/first-worker.md#start-without-a-function). [Coding agents should ask first](AGENTS.md).
+The invoice example keeps its queue on persistent local disk. For a new trial, start in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. This downloads [first-worker 0.25.0](examples/first-worker-package/README.md) and creates an [editable invoice example](docs/first-worker.md#start-without-a-function). [Coding agents should ask first](AGENTS.md).
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.24.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.25.0 --init --example &&
 pwd -P
 ```
 
-If setup fails, stop. Leave any existing `invoice-worker/` in place. Save the printed path. Run each invoice command from that folder, even in a fresh shell. In `invoice-worker/`, review `report.mts` and `first-job/job.json`. Then [save one request](docs/first-worker.md#save-an-invoice-request). This doesn't run the report.
+If setup fails, stop. Leave any existing `invoice-worker/` in place. Save the printed path. Run each invoice command from that folder, even in a fresh shell. In `invoice-worker/`, review `report.mts`, `sample.json` and `first-job/job.json`. The sample is a JSON array of amounts in cents. Then [save one request](docs/first-worker.md#save-an-invoice-request). This doesn't run the report.
 
 ```sh
 node ./invoice-worker/first-job/worker.mjs request demo-1 < ./invoice-worker/sample.json
@@ -51,6 +51,8 @@ node ./invoice-worker/first-job/worker.mjs result-checked demo-1 < ./invoice-wor
 ```
 
 The last line should be `{"count":3,"total":250}`. If the job had already finished, it doesn't run again.
+
+Considering a serverless host? Keep `sample.json` unchanged and [compare a standalone copy on your machine](examples/first-worker-package/README.md#compare-the-invoice-before-choosing-a-host). Read the three staged files before the comparison runs the code with your permissions. It checks for the same 23-byte answer and uploads nothing. [Uploading code and spending credit on a run](docs/first-worker.md#decide-whether-to-move-this-calculation) need separate approvals.
 
 For a [longer calculation](docs/first-worker.md#run-a-15-minute-calculation) on macOS or Linux, a worker created with 0.21.0 or later can limit one pickup. Put `--timeout-ms 60000` after `work-checked demo-1` for one minute, including startup. If it times out, check the save below before trying again. The answer may already be on disk.
 
@@ -367,20 +369,20 @@ Using Factory Droid or sharing a skill across checkouts? [Pin the worker guide i
 | Keep your sign-in and run a report after FastAPI stops | [`first-fastapi-worker`](skills/first-fastapi-worker/SKILL.md) |
 | Check why Django’s `enqueue()` still blocks a view | [`first-django-worker`](skills/first-django-worker/SKILL.md) |
 
-Start in an empty private folder. You need Git, npm 11 and Node 24.24+ on 24.x. Read the [pinned guides](https://github.com/primitivesystemsdev/examples/tree/a6fbdea1405ff03a424fd40a59d3da83f0041d4f/skills) first. The table links point to the latest guides. Check what the pinned copy asks your agent to do before giving it access to tools.
+Start in an empty private folder. You need Git, npm 11 and Node 24.24+ on 24.x. Read the [pinned guides](https://github.com/primitivesystemsdev/examples/tree/1d4ca290eee96e4ee0a0c4acefd8422429becc4a/skills) first. The table links point to the latest guides. Check what the pinned copy asks your agent to do before giving it access to tools.
 
 To see all six guides without installing one, run the command below. It downloads the CLI and repository. Both commands disable CLI usage telemetry. The installer can still send a security audit request.
 
 ```sh
 npx --workspaces=false --ignore-scripts skills@1.12.2 \
-  add primitivesystemsdev/examples@a6fbdea1405ff03a424fd40a59d3da83f0041d4f --list --no-telemetry
+  add primitivesystemsdev/examples@1d4ca290eee96e4ee0a0c4acefd8422429becc4a --list --no-telemetry
 ```
 
 Look under **First Worker** for `first-node-csv-worker`, `first-fastapi-worker` or `first-django-worker`. To install one, set `skill` below to its exact name.
 
 ```sh
 skill=first-node-csv-worker
-rev=a6fbdea1405ff03a424fd40a59d3da83f0041d4f
+rev=1d4ca290eee96e4ee0a0c4acefd8422429becc4a
 npx --workspaces=false --ignore-scripts skills@1.12.2 add "primitivesystemsdev/examples@$rev" \
   --skill "$skill" --agent codex --copy --no-telemetry
 ```
