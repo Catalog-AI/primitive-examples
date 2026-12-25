@@ -19,7 +19,13 @@ try {
   copy(new URL("./manifest.json", import.meta.url), "package.json");
   copy(new URL("./README.md", import.meta.url), "README.md");
   copy(new URL("LICENSE", source), "LICENSE");
-  for (const path of manifest.files) copy(new URL(path, source), path);
+  for (const path of manifest.files) {
+    // Keep the npm guide out of the repository's independently released skills.
+    const url = path === "skills/primitive-local-forecast/SKILL.md"
+      ? new URL("./forecast-skill.md", import.meta.url)
+      : new URL(path, source);
+    copy(url, path);
+  }
 
   execFileSync("npm", ["pack", "--offline", "--ignore-scripts", "--pack-destination", process.cwd()], {
     cwd: stage,

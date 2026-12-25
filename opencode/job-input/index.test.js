@@ -51,11 +51,13 @@ test("the Git package exposes the same tool and includes its shared checker", ()
   ]);
 });
 
-test("the Git package includes the worker command and its npm payload", () => {
+test("the Git and npm packages ship the same worker runtime", () => {
   assert.equal(manifest.bin["primitive-first-worker"], worker.bin["primitive-first-worker"]);
-  for (const file of worker.files) {
-    assert.ok(manifest.files.includes(file), `The Git package omits ${file}`);
-  }
+  // The Git install adds the OpenCode plugin and the type for its input checker.
+  // Only the npm package advertises a guide to tools that discover installed skills.
+  const gitOnly = ["opencode/job-input/index.js", "examples/check-job-input.d.mts"];
+  const runtime = manifest.files.filter(file => !gitOnly.includes(file));
+  assert.deepEqual(worker.files.toSorted(), [...runtime, "skills/primitive-local-forecast/SKILL.md"].toSorted());
 });
 
 test("the installed server can use the checked value without reopening the sample", () => {
