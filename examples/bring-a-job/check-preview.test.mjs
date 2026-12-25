@@ -9,7 +9,17 @@ import test from "node:test";
 
 const script = join(import.meta.dirname, "check-preview.mjs");
 const secret = "UNTRUSTED_TEXT";
+const flag = "--max-credit-micro-usd";
+const timeFlag = "--timeout-seconds";
 const sha = data => hash("sha256", data);
+const manifestText = (edit = {}) => JSON.stringify({
+  name: "my-job", timeoutSeconds: 30, maxAttempts: 1,
+  inputSchema: {
+    type: "object", properties: { rate: { type: "number", description: `${secret} \u00e9` } },
+    required: ["rate"], additionalProperties: false,
+  },
+  ...edit,
+}, null, 2) + "\n";
 
 function command(...args) {
   const child = spawnSync(process.execPath, [script, ...args], { env: {}, encoding: "utf8", timeout: 5000 });
@@ -24,14 +34,14 @@ function fails(child, ...patterns) {
   for (const pattern of patterns) assert.match(child.stderr, pattern);
 }
 
-function fixture(t, name = "my-job") {
+function fixture(t, name = "my-job", timeout = 30, manifest = manifestText({ name, timeoutSeconds: timeout })) {
   const root = mkdtempSync(join(tmpdir(), "preview check "));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const stage = join(root, "stage");
   mkdirSync(join(stage, "jobs"), { recursive: true });
   const contents = {
     [`jobs/${name}.ts`]: `throw Error("${secret} entry");\n`,
-    [`jobs/${name}.json`]: `{"note":"${secret} \u00e9"}\n`,
+    [`jobs/${name}.json`]: manifest,
     "jobs/calculation.ts": `throw Error("${secret} source");\n`,
   };
   const files = Object.entries(contents).map(([file, text]) => {
@@ -40,7 +50,7 @@ function fixture(t, name = "my-job") {
   });
   const build = {
     schemaVersion: 1, status: "preview", mode: "offline", backend: "local-process", name, entry: `jobs/${name}.ts`,
-    timeoutSeconds: 30, maxAttempts: 1, bytes: 986, digest: "a".repeat(64), bodyHash: "b".repeat(64), note: secret,
+    timeoutSeconds: timeout, maxAttempts: 1, bytes: 986, digest: "a".repeat(64), bodyHash: "b".repeat(64), note: secret,
     target: { baseUrl: null, projectId: null, environment: null },
   };
   const original = {
@@ -77,7 +87,6 @@ test("matching files and previews pass despite new plan IDs, times and file orde
 
 test("an optional credit limit checks both estimates without changing the default", t => {
   const { run } = fixture(t);
-  const flag = "--max-credit-micro-usd";
   const estimates = (edit = () => {}) => ({ validate, preview }) => {
     for (const record of [validate, preview]) {
       Object.assign(record, { priceRevision: secret, reservedSeconds: 90, maxCreditMicroUsd: 1234, maxIncrementalMicroUsd: 0 });
@@ -123,6 +132,106 @@ test("an optional credit limit checks both estimates without changing the defaul
   for (const extra of [[flag], [flag, "2000", secret], ["--other", "2000"]]) {
     fails(run(estimates(), ...extra), /Use node check-preview\.mjs/);
   }
+});
+
+// Estimates for a 900-second job. Pass other values for other limits.
+const priced = (edit = () => {}, reservedSeconds = 960, maxCreditMicroUsd = 96000) => ({ validate, preview }) => {
+  for (const record of [validate, preview]) {
+    Object.assign(record, { priceRevision: "usage-usd-1", reservedSeconds, maxCreditMicroUsd, maxIncrementalMicroUsd: 0 });
+  }
+  edit(validate, preview);
+};
+
+test("a longer time limit passes only within its credit limit", t => {
+  for (const [timeout, reserved, credit] of [[31, 91, 9100], [900, 960, 96000], [3600, 3660, 366000]]) {
+    const { run } = fixture(t, "my-job", timeout);
+    const estimates = priced(undefined, reserved, credit);
+    const child = run(estimates, timeFlag, `${timeout}`, flag, `${credit}`);
+    assert.equal(child.status, 0, child.stderr);
+    assert.equal(child.stderr, "");
+    for (const text of [
+      `show ${timeout} seconds and 1 attempt`, "Current pricing was not checked",
+      `reserves ${reserved} seconds and up to ${credit} micro-USD`, "or approve a run",
+    ]) assert.ok(child.stdout.includes(text), text);
+    fails(run(estimates, timeFlag, `${timeout}`, flag, `${credit - 1}`), /exceeds --max-credit/);
+  }
+});
+
+test("an explicit 30-second limit prints the default output", t => {
+  const { run } = fixture(t);
+  const estimates = priced(undefined, 90, 9000);
+  for (const extra of [[], [flag, "9000"]]) {
+    const expected = run(estimates, ...extra);
+    const child = run(estimates, timeFlag, "30", ...extra);
+    assert.equal(child.status, 0, child.stderr);
+    assert.equal(child.stdout, expected.stdout);
+  }
+});
+
+test("invalid time limits, a missing credit limit and misplaced flags fail", t => {
+  const { run } = fixture(t, "my-job", 900);
+  for (const value of ["", "0", "29", "3601", "10000", "0900", "+900", "-900", "900.0", "9e2", "0x384", " 900", "900 ", "900\n", "900s", secret]) {
+    const child = run(priced(), timeFlag, value, flag, "96000");
+    assert.equal(child.status, 2, child.stderr);
+    assert.equal(child.stdout, "");
+    assert.match(child.stderr, /whole number from 30 to 3600/);
+  }
+  const uncapped = run(priced(), timeFlag, "900");
+  assert.equal(uncapped.status, 2, uncapped.stderr);
+  assert.equal(uncapped.stdout, "");
+  assert.match(uncapped.stderr, /requires --max-credit-micro-usd/);
+  for (const extra of [
+    [timeFlag], [timeFlag, "900", flag], [flag, "96000", timeFlag, "900"], [timeFlag, "900", timeFlag, "900"],
+    [timeFlag, "900", flag, "96000", secret], [timeFlag, "900", "--other", "96000"], [`${timeFlag}=900`, flag, "96000"],
+  ]) fails(run(priced(), ...extra), /Use node check-preview\.mjs/);
+});
+
+test("the time limit must match the manifest and both previews", t => {
+  const extra = [timeFlag, "900", flag, "1000000"];
+  const { run } = fixture(t, "my-job", 900);
+  const mismatch = [/my-job\.json must set/, /VALIDATE_JSON must show/, /PREVIEW_JSON must show/];
+  fails(run(priced()), ...mismatch);
+  fails(run(priced(), timeFlag, "901", flag, "1000000"), ...mismatch);
+  for (const [index, label] of ["VALIDATE_JSON", "PREVIEW_JSON"].entries()) {
+    for (const [key, value] of [["timeoutSeconds", 30], ["timeoutSeconds", "900"], ["maxAttempts", 2]]) {
+      const child = run(priced((...both) => { both[index][key] = value; }), ...extra);
+      fails(child, new RegExp(`${label} must show 900 seconds and 1 attempt`));
+      assert.doesNotMatch(child.stderr, /must set/);
+    }
+  }
+
+  // These manifests match every saved hash, so only their settings are wrong.
+  const settings = { timeoutSeconds: 900 };
+  for (const manifest of [
+    ...[{ timeoutSeconds: 30 }, { timeoutSeconds: "900" }, { timeoutSeconds: undefined }, { maxAttempts: 2 },
+      { maxAttempts: undefined }, { name: secret }].map(edit => manifestText({ ...settings, ...edit })),
+    "null", "[]", "{" + secret,
+  ]) {
+    const child = fixture(t, "my-job", 900, manifest).run(priced(), ...extra);
+    fails(child, /my-job\.json must set name my-job, timeoutSeconds 900 and maxAttempts 1/);
+    assert.doesNotMatch(child.stderr, /_JSON|comparison\.json/);
+  }
+  fails(fixture(t, "my-job", 30, manifestText(settings)).run(), /my-job\.json must set name my-job, timeoutSeconds 30/);
+});
+
+test("a longer time limit needs matching estimates at the published price", t => {
+  const { run } = fixture(t, "my-job", 900);
+  const extra = [timeFlag, "900", flag, "1000000"];
+  const wrong = [
+    ["priceRevision", "usage-usd-2", /needs priceRevision usage-usd-1/],
+    ["maxCreditMicroUsd", 95999, /maxCreditMicroUsd of 96000/],
+    ["maxCreditMicroUsd", 96001, /maxCreditMicroUsd of 96000/],
+    ["reservedSeconds", 90, /reservedSeconds of 960/],
+    ["maxIncrementalMicroUsd", 1, /maxIncrementalMicroUsd of 0/],
+  ];
+  for (const [key, value, message] of wrong) {
+    fails(run(priced((...both) => { for (const record of both) record[key] = value; }), ...extra), message);
+    for (const index of [0, 1]) {
+      const child = run(priced((...both) => { both[index][key] = value; }), ...extra);
+      fails(child, /differs between previews|needs an estimate/);
+    }
+  }
+  fails(run(undefined, ...extra), /VALIDATE_JSON needs an estimate/, /PREVIEW_JSON needs an estimate/);
 });
 
 test("changed or invalid record fields fail with a specific correction", t => {

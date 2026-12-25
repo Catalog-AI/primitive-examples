@@ -8,7 +8,6 @@ import { parseJobInput } from "../check-job-input.mjs";
 
 const sha = data => hash("sha256", data);
 const digest = value => sha(JSON.stringify(value));
-const limits = { timeoutSeconds: 30, maxAttempts: 1 };
 const pending = ["queued", "starting", "running", "retry_wait", "cancel_requested"];
 const terminal = ["succeeded", "failed", "timed_out", "cancelled"];
 const valid = (pattern, value) => typeof value === "string" && pattern.test(value);
@@ -22,7 +21,8 @@ async function connect(apiKey, target, submit) {
   ok(same(me.scopes.toSorted(), ["read", "run"]) || (!submit && same(me.scopes, ["read"])));
   if (!submit) return jobs;
 
-  const quote = await jobs.estimate(limits);
+  const { timeoutSeconds, maxAttempts } = target;
+  const quote = await jobs.estimate({ timeoutSeconds, maxAttempts });
   const usage = await jobs.usage();
   ok(quote.reservedSeconds === target.reservedSeconds && Number.isSafeInteger(quote.maxCreditMicroUsd) &&
     quote.maxCreditMicroUsd >= 0 && quote.maxCreditMicroUsd <= target.maxCreditMicroUsd &&
@@ -33,7 +33,7 @@ async function connect(apiKey, target, submit) {
   const active = matches[0].versions.filter(v => v.active === true);
   const [v] = active;
   ok(active.length === 1 && v.name === target.name && v.id === target.versionId &&
-    v.digest === target.digest && v.timeoutSeconds === limits.timeoutSeconds && v.maxAttempts === limits.maxAttempts);
+    v.digest === target.digest && v.timeoutSeconds === timeoutSeconds && v.maxAttempts === maxAttempts);
   return jobs;
 }
 
@@ -53,9 +53,14 @@ export function stagedRun(store, owner, id, target) {
     valid(/^ver_[a-f0-9]{32}$/, versionId) && valid(/^[a-f0-9]{64}$/, bundle) &&
     valid(/^[a-z][a-z0-9-]{0,30}$/, name) && name !== "calculation" &&
     Number.isSafeInteger(maxCreditMicroUsd) && maxCreditMicroUsd > 0);
+  const { timeoutSeconds = 30 } = target;
+  ok(Number.isSafeInteger(timeoutSeconds) && timeoutSeconds >= 30 && timeoutSeconds <= 3600,
+    "Use a whole number of seconds from 30 to 3600.");
+  const reservedSeconds = timeoutSeconds + 60;
   const scope = {
     baseUrl: "https://primitivesystems.dev", environment: "development", backend: "aws",
-    workspaceId, projectId, versionId, digest: bundle, name, ...limits, reservedSeconds: 90, maxCreditMicroUsd,
+    workspaceId, projectId, versionId, digest: bundle, name,
+    timeoutSeconds, maxAttempts: 1, reservedSeconds, maxCreditMicroUsd,
   };
   const swap = async (before, after) => (await store.swap(owner, id, before, JSON.stringify(after))) === true;
 
@@ -80,8 +85,15 @@ export function stagedRun(store, owner, id, target) {
     ok(preview.schemaVersion === 1 && preview.backend === "local-process" &&
       preview.operation === "deploy" && preview.mode === "offline" && preview.status === "preview" &&
       preview.name === name && preview.digest === bundle && preview.entry === "jobs/" + name + ".ts" &&
-      preview.timeoutSeconds === limits.timeoutSeconds && preview.maxAttempts === limits.maxAttempts &&
+      preview.timeoutSeconds === timeoutSeconds && preview.maxAttempts === scope.maxAttempts &&
       preview.files.length === 3);
+    // Longer runs require the saved CLI 0.2.0 estimate as well as the live quote.
+    if (timeoutSeconds > 30) {
+      ok(preview.priceRevision === "usage-usd-1" && preview.reservedSeconds === reservedSeconds &&
+        preview.maxCreditMicroUsd === reservedSeconds * 100 && preview.maxIncrementalMicroUsd === 0 &&
+        preview.maxCreditMicroUsd <= maxCreditMicroUsd,
+        "Check the offline estimate and credit limit for this timeout.");
+    }
     for (const [file, sha256] of [[name + ".ts", comparison.entrySha256],
       [name + ".json", comparison.manifestSha256], ["calculation.ts", comparison.sourceSha256]]) {
       ok(valid(/^[a-f0-9]{64}$/, sha256) && preview.files.some(f => f.file === "jobs/" + file && f.digest === sha256));

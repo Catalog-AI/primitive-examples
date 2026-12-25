@@ -17,7 +17,7 @@ node forecast-worker/first-job/worker.mjs result-checked route-demo-1 < forecast
 
 Expect `{"trials":10000,"stockouts":623,"totalShortfall":9774}`. On any error or a different answer, stop and keep the files. Don't save the request again.
 
-For the package skill, check that `node -p 'require("./node_modules/@primitivesystemsdev/first-worker/package.json").version'` prints `0.23.0`. For the HTTP example without a local install, replace the path ending in `primitive-first-worker` in each of the next two commands with `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.23.0`. Use npm 11 and get permission first. It may download and run the CLI.
+For the package skill, check that `node -p 'require("./node_modules/@primitivesystemsdev/first-worker/package.json").version'` prints `0.24.0`, or `0.23.0` if you installed it from an earlier guide. For the HTTP example without a local install, replace the path ending in `primitive-first-worker` in each of the next two commands with `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.23.0`. Use npm 11 and get permission first. It may download and run the CLI.
 
 ```sh
 (cd ./forecast-worker &&
@@ -157,9 +157,42 @@ To check whether one run fits your budget, set a limit in microdollars. This exa
 node "$bring/check-preview.mjs" "$stage" "$scratch/validate.json" "$scratch/preview.json" --max-credit-micro-usd 10000
 ```
 
+### Check a job that takes over 30 seconds
+
+This example allows 120 seconds and one attempt for a development project job, never the free trial. Everything here stays offline apart from the approved npm download. No checkout? Use the [npm steps](../first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds) with first-worker 0.24.0.
+
+`--timeout-seconds` takes a whole number from 30 to 3600, in digits with no leading zero. Above 30, pass the same value to all three commands. Leave the flag out for existing 30-second stages. To change a limit, stage again in a fresh path.
+
+From the app root, use `$bring` from [Try it locally](#try-it-locally) and replace `sample-1` with your completed ID.
+
+```sh
+umask 077
+scratch=$(mktemp -d "${TMPDIR:-/tmp}/bring-job.XXXXXXXX") &&
+stage="$scratch/review" &&
+node "$bring/../first-worker.mjs" --stage-job sample-1 measure "$stage" --timeout-seconds 120 < sample.json &&
+cat "$stage/jobs/"*
+```
+
+Stop and review all three files. The comparison runs the calculation again with your permissions.
+
+```sh
+node "$bring/../first-worker.mjs" --compare-job "$stage" --timeout-seconds 120 < sample.json
+```
+
+After a match, set `cli` as in [Check your own stage](#check-your-own-stage). Get permission for the esbuild download, then build and check both previews.
+
+```sh
+npm install --prefix "$stage" --workspaces=false --ignore-scripts --include=optional --no-save --package-lock=false esbuild@0.28.2 &&
+(cd "$stage" && "$cli" validate jobs/measure.ts --json > "$scratch/validate.json") &&
+(cd "$stage" && "$cli" deploy --dry-run jobs/measure.ts --json > "$scratch/preview.json") &&
+node "$bring/../first-worker.mjs" --check-preview "$stage" "$scratch/validate.json" "$scratch/preview.json" --timeout-seconds 120 --max-credit-micro-usd 18000
+```
+
+Above 30 seconds, `--check-preview` requires both flags in this order. At price revision `usage-usd-1`, the offline estimate for one run is 180 reserved seconds and 18,000 micro-USD. A lower limit fails the check. Passing sets no spending cap, approves no deployment or run and does not show that a hosted run will finish in time.
+
 ### Check the input and result
 
-The trial allows 30 seconds and one attempt. Local replay allows 256 KiB each way. Staging counts the UTF-8 bytes in the serialized JSON request, including its `input` wrapper. A sample can fit locally and exceed the hosted limit of 256 KiB. In that case, run a smaller sample with a new ID.
+By default, a staged job allows 30 seconds and one attempt. Local replay allows 256 KiB each way. Staging counts the UTF-8 bytes in the serialized JSON request, including its `input` wrapper. A sample can fit locally and exceed the hosted limit of 256 KiB. In that case, run a smaller sample with a new ID.
 
 The inline JSON result must fit in 64 KiB. Staging checks the size recorded on the receipt. If the worker omits it, use a current worker for a fresh sample in a separate app.
 
@@ -177,7 +210,7 @@ Running your own calculation needs workspace credit. Check [pricing](https://pri
 
 For the npm forecast, the staged folder is `forecast-worker/review/` under your starting directory. The earlier blocks set `stage` only inside a subshell. Use the actual folder path when working in a new shell.
 
-1. Use a [server key with read scope](https://primitivesystems.dev/docs/v1) for the development project. [Check the target and estimate](../../docs/nextjs.md#check-cost-before-deployment) using your staged settings. For the unchanged forecast, send `{"timeoutSeconds":30,"maxAttempts":1}`. The linked report example has different limits. Project readers can see run details. Use synthetic data.
+1. Use a [server key with read scope](https://primitivesystems.dev/docs/v1) for the development project. [Check the target and estimate](../../docs/nextjs.md#check-cost-before-deployment) using your staged settings. For the unchanged forecast, send `{"timeoutSeconds":30,"maxAttempts":1}`. For the 120-second example, send `{"timeoutSeconds":120,"maxAttempts":1}`. The linked report example has different limits. Project readers can see run details. Use synthetic data.
 2. With permission to deploy, follow the [CLI guide](https://primitivesystems.dev/docs/cli) from the staged folder using `jobs/measure.ts`. Review the fresh deployment preview, target, files, settings and cost. Applying uploads code and sets the active version. Stop if the name is taken. Keep the deployed version ID and bundle digest. Wait to start a run.
 3. **Choose one way to submit.** Each path saves its own key. Sending the same input through a second path can start another billable run.
 
@@ -192,7 +225,7 @@ For the npm forecast, the staged folder is `forecast-worker/review/` under your 
 For a Next.js app, [save a forecast and check it after a restart](FORECAST.md).
 The route uses a shared database and returns the original counts only after a match.
 
-Use [the server helper](hosted.mjs) for one already reviewed, deployed synthetic trial with **unchanged** staged files, 30 seconds, one attempt and a non-null inline JSON answer. If you edited the job or limits, stop here. This comparison only covers the version you reviewed against the saved files.
+Use [the server helper](hosted.mjs) for one already reviewed, deployed synthetic trial with **unchanged** staged files, one attempt and a non-null inline JSON answer. The limit is 30 seconds unless you set `timeoutSeconds` as shown below. If you edited the job or limits, stop here. This comparison only covers the version you reviewed against the saved files.
 
 Use `buildId` or `sourceId` for an external reference. The SDK treats a nonempty top-level `artifactId` as a file to check, and this helper only compares inline results. For a saved file, [select the returned artifact](https://github.com/primitivesystemsdev/typescript-sdk#which-file-is-the-report).
 
@@ -215,9 +248,11 @@ const trial = stagedRun(store, ownerId, requestId, {
 const review = await trial.prepare({ comparison, preview, originalBytes, savedResult })
 ```
 
+For the 120-second example, add `timeoutSeconds: 120` to the target and set `maxCreditMicroUsd: 18000`. The helper checks both against the saved offline preview. Omit `timeoutSeconds` for existing 30-second jobs. The Next.js forecast stays at 30 seconds.
+
 Use the deployed bundle digest and your approved credit limit in microdollars. Preparation saves a unique key and hashes without sending anything. Only after explicit spending approval for `review.reviewSha256`, call `await trial.submit(runKey, approvedSha256, originalBytes)` with the original bytes and a server key scoped to `read` and `run`. Version and price can change after preflight. This cannot enforce a spending cap or pin a version at submission.
 
-After a restart, recreate `trial` with the original identifiers and credit limit. Pass the saved local answer to `await trial.check(readKey, savedResult)` with read access. Check again later for `pending`. This helper commits an `unknown` state before sending. If it stays there, reconcile manually. Never submit again to recover a missing receipt. Only `matched` confirms the verified JSON value. Hosted object key order can differ.
+After a restart, recreate `trial` with the original identifiers, credit limit and any `timeoutSeconds` you set. Pass the saved local answer to `await trial.check(readKey, savedResult)` with read access. Check again later for `pending`. This helper commits an `unknown` state before sending. If it stays there, reconcile manually. Never submit again to recover a missing receipt. Only `matched` confirms the verified JSON value. Hosted object key order can differ.
 
 SDK 0.2.3 reads the run once. The helper checks the receipt, fetches evidence for that snapshot and checks the deadline again. For `unverified`, check the project, read access, saved result and expiry. Retry only the read. An expired result can no longer produce a match.
 

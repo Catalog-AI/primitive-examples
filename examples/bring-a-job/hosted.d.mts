@@ -7,6 +7,8 @@ export type Target = {
   name: string;
   digest: string;
   maxCreditMicroUsd: number;
+  /** Whole seconds, 30–3600. Defaults to 30. Reuse the reviewed value after a restart. */
+  timeoutSeconds?: number;
 };
 
 type MaybePromise<T> = T | Promise<T>;
