@@ -13,6 +13,90 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/cbfc8e6ac344a2d7390a95a7870f1699601bbb3d",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/cbfc8e6ac344a2d7390a95a7870f1699601bbb3d/worker-pilot/retry/README.md",
+      "title": "What happens if I retry a CSV write with a new request ID?",
+      "content_text": "Download one Python file and run it offline. The script reopens SQLite after the first write, then counts the saved copies for each retry. Both copies can have the same checksum.",
+      "date_published": "2026-12-25T06:40:08Z",
+      "tags": [
+        "python",
+        "sqlite",
+        "retries"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/2051452c2abb4de0364ffe7305ead19b773d03f9",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/2051452c2abb4de0364ffe7305ead19b773d03f9/skills/first-fastapi-worker/SKILL.md",
+      "title": "Will a FastAPI background task survive a restart?",
+      "content_text": "Give a coding agent the steps to compare a callback with a saved request. Approve an invoice match after commit, stop FastAPI and let a separate worker finish it.",
+      "date_published": "2026-12-25T06:16:04Z",
+      "tags": [
+        "fastapi",
+        "python",
+        "agent-skills"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/a9f74891b678b3fef2d5238c74130ab7887b603f",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/a9f74891b678b3fef2d5238c74130ab7887b603f/examples/express-export/bruno/README.md",
+      "title": "Did Express save my export before the connection closed?",
+      "content_text": "Run a GET-only Bruno collection after restarting the server. It checks the saved receipt and tells you when to download the CSV without submitting another request.",
+      "date_published": "2026-12-25T05:56:01Z",
+      "tags": [
+        "express",
+        "bruno",
+        "csv"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/be65707661d7c6dfd69d9ee15e4ed168e3a4d79a",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/be65707661d7c6dfd69d9ee15e4ed168e3a4d79a/examples/agent-job/editor/README.md",
+      "title": "Check a saved forecast from VS Code after the chat closes",
+      "content_text": "From the original project folder, use a VS Code task or install one project skill with GitHub CLI. Both start a local MCP client for a single status check and exit.",
+      "date_published": "2026-12-25T05:50:33Z",
+      "tags": [
+        "vscode",
+        "agent-skills",
+        "mcp"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/33c9f92954ddf38c8aab7db165ce0be2640d04c0",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/33c9f92954ddf38c8aab7db165ce0be2640d04c0/examples/agent-job/README.md",
+      "title": "Can a new agent find a forecast after the first agent loses the reply?",
+      "content_text": "Start with a ZIP. Save one synthetic request, drop the reply and open a new client to check the job. The example works without a model key.",
+      "date_published": "2026-12-25T05:32:54Z",
+      "tags": [
+        "mcp",
+        "background-jobs",
+        "typescript"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/3b75555a6719d24ebb3eba906eeee6df1910fe4c",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/3b75555a6719d24ebb3eba906eeee6df1910fe4c/examples/mcp-tasks/STATUS.md",
+      "title": "Give an MCP client one saved job to check",
+      "content_text": "Try a server that exposes one read tool for a single forecast. The caller can see whether the job finished without being able to schedule work.",
+      "date_published": "2026-12-25T05:14:56Z",
+      "tags": [
+        "mcp",
+        "typescript",
+        "background-jobs"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/df36367f83c28ce8f1c4cdc2b3791991210d23c8",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/df36367f83c28ce8f1c4cdc2b3791991210d23c8/docs/plugins.md",
+      "title": "Check a saved chat job with the First Worker plugin",
+      "content_text": "Use First Worker 1.0.6 in a fresh session to find an existing forecast. Keep the original project folder and check the saved request before deciding whether to do anything else.",
+      "date_published": "2026-12-25T05:07:09Z",
+      "tags": [
+        "github-copilot",
+        "claude-code",
+        "agent-skills"
+      ]
+    },
+    {
       "id": "https://github.com/primitivesystemsdev/examples/commit/0253e2cce277f2431bbb886bd6905b6e18d46b34",
       "url": "https://github.com/primitivesystemsdev/examples/blob/0253e2cce277f2431bbb886bd6905b6e18d46b34/examples/openai-agents-forecast/README.md",
       "title": "Can a new OpenAI agent read a job after the first run ends?",

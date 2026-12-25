@@ -244,6 +244,8 @@ The docs MCP is read-only. For a 600-second timeout and two possible attempts, t
 
 [Replay both attempts offline](worker-pilot/retry/README.md) and download the CSV. A second copy has the same hash as the first.
 
+**Using Python?** [Download one file](https://primitivesystemsdev.github.io/examples/retry/#python) or [run it from this checkout](python/README.md#compare-two-csv-retries-with-python). The script drops the reply after SQLite saves 200 rows. Try both request IDs and count the copies. You need Python 3.11+ with SQLite and no account.
+
 Use Node 24. Review [the simulation](examples/worker-crash.mjs), then run this from the root. No credentials, package downloads or hosted calls are needed.
 
 ```sh
