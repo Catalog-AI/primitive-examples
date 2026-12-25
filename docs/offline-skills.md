@@ -10,15 +10,15 @@ When signed in, use the pinned GitHub CLI instructions for [Node](plugins.md#bui
 
 **Next.js App Router** · Download `first-nextjs-export-0b067c9b.zip` and `SHA256SUMS` from [the Next.js starter release](https://github.com/primitivesystemsdev/nextjs-background-jobs/releases/tag/first-nextjs-export-0b067c9b). Check the ZIP against that list and keep its approved digest separately. The [guide](https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/skills/first-nextjs-export/SKILL.md) covers a lost POST response and a private CSV download. To run the [offline CSV check](https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/README.md#offline-csv-check), bring the starter too. [Skip to verification](#verify-before-copying).
 
-For the other guides, check [the skills-v1.29.0 release](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.29.0). Stop if the tag or selected asset is missing.
+For the other guides, check [the skills-v1.30.0 release](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.30.0). Stop if the tag or selected asset is missing.
 
 | Task | ZIP to transfer | Set `skill` to |
 | --- | --- | --- |
-| Finish a TypeScript calculation, compare a saved invoice or recover a lost reply | `first-node-csv-worker-1.29.0.zip` | `first-node-csv-worker` |
-| Compare FastAPI callbacks with saved jobs or build an invoice PDF | `first-fastapi-worker-1.29.0.zip` | `first-fastapi-worker` |
-| Run a Django task in a separate process after commit | `first-django-worker-1.29.0.zip` | `first-django-worker` |
-| Pick up an approved forecast after a Pydantic AI chat closes | `first-pydantic-ai-worker-1.29.0.zip` | `first-pydantic-ai-worker` |
-| Check a saved Vercel AI SDK approval after the app quits | `approved-job-receipt-1.29.0.zip` | `approved-job-receipt` |
+| Check a serverless forecast later, run an invoice or recover a lost reply | `first-node-csv-worker-1.30.0.zip` | `first-node-csv-worker` |
+| Compare FastAPI callbacks with saved jobs or build an invoice PDF | `first-fastapi-worker-1.30.0.zip` | `first-fastapi-worker` |
+| Run a Django task in a separate process after commit | `first-django-worker-1.30.0.zip` | `first-django-worker` |
+| Pick up an approved forecast after a Pydantic AI chat closes | `first-pydantic-ai-worker-1.30.0.zip` | `first-pydantic-ai-worker` |
+| Check a saved Vercel AI SDK approval after the app quits | `approved-job-receipt-1.30.0.zip` | `approved-job-receipt` |
 
 Check the repository owner, release and source before trusting the download. Run `shasum -a 256` with the ZIP filename. Compare its digest with its row in `SKILLS-SHA256SUMS`. The separate `SHA256SUMS` covers the plugin. Record the approved digest through a trusted channel independent of the transfer. A digest confirms matching bytes. A checksum traveling with a ZIP cannot establish who published it.
 
@@ -41,7 +41,7 @@ Keep older ZIPs with their own approved checksums.
 Place the selected ZIP beside the project folder. From the project root, set the skill and replace the placeholder with the approved 64 lowercase hex digits. For the [Next.js ZIP](https://github.com/primitivesystemsdev/nextjs-background-jobs/releases/tag/first-nextjs-export-0b067c9b), change the first two lines to `version=0b067c9b` and `skill=first-nextjs-export`. For a 1.23.0 copy, set `version=1.23.0` and use the digest approved for that ZIP. Keep this shell open. Stop on any error.
 
 ```sh
-version=1.29.0
+version=1.30.0
 skill=first-node-csv-worker
 expected=REPLACE_WITH_APPROVED_ZIP_SHA256
 archive="$PWD/../$skill-$version.zip"

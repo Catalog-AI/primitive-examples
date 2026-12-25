@@ -4,9 +4,9 @@ const byId = id => document.getElementById(id);
 // Published ZIPs and their digests. Update them together, separately from revision.
 const examplesZip = {
   repo: "primitivesystemsdev/examples",
-  commit: "fceb35aa7c98e2a50b927c4b143e514a0c793ff1",
-  tag: "skills-v1.29.0",
-  version: "1.29.0",
+  commit: "fb180ff9bdf385f9ad094418c2cef8fc50155b56",
+  tag: "skills-v1.30.0",
+  version: "1.30.0",
 };
 const nextZip = {
   repo: "primitivesystemsdev/nextjs-background-jobs",
@@ -15,7 +15,7 @@ const nextZip = {
   version: "0b067c9b",
 };
 const zips = new Map([
-  ["first-node-csv-worker", { ...examplesZip, sha: "f0bced0542f291f0625712224c7aaa01bb03dffa0029b85302343002b852b9e7" }],
+  ["first-node-csv-worker", { ...examplesZip, sha: "fe99291e53c8a351ca1dd941fb14ad0795e092a44d0ac73188b21f37b45bc5b4" }],
   ["first-fastapi-worker", { ...examplesZip, sha: "3629e7d0c814ea700d89b84469e7e3e7b80259fda58a62f91cc51d0a1df1eadf" }],
   ["first-django-worker", { ...examplesZip, sha: "adbb6ed9093a3cec5f9608a2e8c6319ad8872909e1262af36ac6392f0b74c603" }],
   ["first-pydantic-ai-worker", { ...examplesZip, sha: "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c" }],
@@ -24,20 +24,33 @@ const zips = new Map([
 ]);
 const examples = {
   "first-node-csv-worker": {
-    summary: "Save an invoice in VS Code, close the editor and let a separate process finish the calculation. You can also start with a TypeScript function from your app.",
+    summary: "Save an invoice in VS Code, close the editor and let a separate process finish the calculation. You can also start with a TypeScript function from your app. If your app is serverless, choose “Ask about a serverless app” below the sample question.",
     question: "I closed VS Code after saving an invoice. How can I check the job and get the result without submitting it again?",
     text: "Try an invoice in VS Code",
     link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/examples/own-function/editor/README.md#use-github-cli",
+    ask: "Ask about a VS Code invoice",
+    topic: "VS Code",
+    other: {
+      question: "I need a result after closing this tab. How can our serverless Node.js app start a forecast when I approve it and show me that job’s result later? Approving twice must not start a second job. Check our current setup and show me a plan before changing anything.",
+      text: "Try the App Router recipe in an SDK checkout",
+      link: "https://github.com/primitivesystemsdev/typescript-sdk/blob/6f0586ea77de197dab23d154daca8577f0243c3f/examples/forecast/next.md",
+      ask: "Ask about a serverless app",
+      topic: "serverless",
+    },
   },
   "first-fastapi-worker": {
     summary: "Decide whether a FastAPI callback is enough. Save a request to SQLite when another process needs to finish it after a restart.",
     question: "My FastAPI route returns 202 and finishes the work in BackgroundTasks. What do we lose if the process stops right after the response? Check our current setup and tell me if the callback is enough.",
     text: "Compare two FastAPI apps after a restart",
     link: "https://primitivesystemsdev.github.io/examples/fastapi/",
-    pdf: {
+    ask: "Ask about a short callback",
+    topic: "callback",
+    other: {
       question: "I need a PDF showing the fewest invoices that add up to a payment, or that there is no match. How can our FastAPI app save the payment before returning 202, let a worker make the PDF and serve the same file after a restart? Check our current setup and show me a plan before changing anything.",
       text: "Read the invoice PDF restart test",
       link: "https://github.com/primitivesystemsdev/fastapi-background-worker/tree/b1a64107a73fc765e40ccc5d96467e3bb11a7561/pdf_export",
+      ask: "Ask about an invoice PDF",
+      topic: "invoice PDF",
     },
   },
   "first-django-worker": {
@@ -84,13 +97,14 @@ function resetCheck() {
   zipStatus.textContent = "";
   lastCheck++;
 }
-let askPdf = false;
+let shownGuide;
+let askOther = false;
 function showQuestion(example) {
-  const { question, text, link } = askPdf ? example.pdf : example;
+  const { question, text, link } = askOther ? example.other : example;
   byId("prompt").textContent = "“" + question + "”";
   byId("example").href = link;
   byId("example").textContent = text;
-  byId("other-question").textContent = askPdf ? "Ask about a short callback" : "Ask about an invoice PDF";
+  byId("other-question").textContent = (askOther ? example.ask : example.other?.ask) ?? "";
 }
 function render(event) {
   const guide = document.querySelector('input[name="guide"]:checked').value;
@@ -112,12 +126,14 @@ function render(event) {
   byId("summary").textContent = example.summary;
   const fastapi = guide === "first-fastapi-worker";
   byId("fastapi-demo").hidden = !fastapi;
-  byId("fastapi-question").hidden = !fastapi;
+  // Node.js and FastAPI share these controls.
+  byId("fastapi-question").hidden = !example.other;
   const approval = guide === "approved-job-receipt";
   byId("approval-files").hidden = !approval;
   byId("zip-checks-note").hidden = !approval;
-  // Keep the PDF question across agents. Start with the callback after another stack.
-  if (!fastapi) askPdf = false;
+  // Keep the chosen question across agents. Start with the first one after another stack.
+  if (guide !== shownGuide) askOther = false;
+  shownGuide = guide;
   for (const id of ["preview", "install", "list", "file"]) byId(id).textContent = selected[id];
   const published = zips.get(guide);
   const zip = published?.commit === commit && published.repo === owner + "/" + name ? published : undefined;
@@ -180,9 +196,10 @@ for (const button of document.querySelectorAll("[data-copy]")) {
 }
 byId("other-question").addEventListener("click", () => {
   resetCopy();
-  askPdf = !askPdf;
-  showQuestion(examples["first-fastapi-worker"]);
-  byId("status").textContent = askPdf ? "Showing the invoice PDF question." : "Showing the callback question.";
+  askOther = !askOther;
+  const example = examples[shownGuide];
+  showQuestion(example);
+  byId("status").textContent = "Showing the " + (askOther ? example.other : example).topic + " question.";
 });
 // Clear before the picker opens so choosing the same file again still fires change.
 zipPick.addEventListener("click", resetCheck);
