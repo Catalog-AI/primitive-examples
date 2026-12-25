@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import { choose, clients, guides, revision } from "./commands.mjs";
 
-const pin = "ae46968be765a4577c1ed9eb2e9374cc815ded3f";
+const pin = "d60d3f115d0c3ddbb2736867ce381280052f75ac";
 const nextPin = "0b067c9b052f55c4236d2bec45bda9f758e9cc48";
 const examplesRepo = "primitivesystemsdev/examples";
 const nextRepo = "primitivesystemsdev/nextjs-background-jobs";
@@ -36,10 +36,11 @@ const page = build();
 const script = page.match(/<script type="module">([\s\S]*)<\/script>/)[1];
 
 // Run the built script with only the DOM features used on load and change.
-function openPage(hash, { source = script, crypto = globalThis.crypto } = {}) {
+function openPage(hash, { source = script, crypto = globalThis.crypto, writeText = async () => {} } = {}) {
   const elements = new Map();
   const inputs = [];
   const options = [];
+  const selections = [];
   const element = () => ({
     textContent: "",
     addEventListener(type, listener) { this[`on${type}`] = listener; },
@@ -58,10 +59,16 @@ function openPage(hash, { source = script, crypto = globalThis.crypto } = {}) {
     return elements.get(id);
   };
   const location = { hash, protocol: "https:" };
-  const window = element();
+  const window = {
+    ...element(),
+    getSelection: () => ({ selectAllChildren: node => selections.push(node) }),
+  };
+  const copyButtons = [...page.matchAll(/<button\b[^>]*\bdata-copy="([^"]+)"/g)]
+    .map(([, copy]) => ({ ...element(), dataset: { copy } }));
   runInNewContext(source, {
     URL,
     crypto,
+    navigator: { clipboard: { writeText } },
     Option: class { constructor(text, value) { Object.assign(this, { text, value }); } },
     location,
     window,
@@ -73,11 +80,13 @@ function openPage(hash, { source = script, crypto = globalThis.crypto } = {}) {
         return created;
       },
       querySelector: () => inputs.find(({ checked }) => checked),
-      querySelectorAll: selector => selector === "[data-copy]" ? [] : inputs,
+      querySelectorAll: selector => selector === "[data-copy]" ? copyButtons : inputs,
     },
   });
   return {
     get: getElementById,
+    selections,
+    copyButton: id => copyButtons.find(({ dataset }) => dataset.copy === id),
     checked: inputs.filter(({ checked }) => checked).map(({ value }) => value),
     pickGuide(guide) {
       for (const input of inputs) input.checked = input.value === guide;
@@ -177,21 +186,36 @@ test("links the Next.js next step at the pinned commit", () => {
     `https://github.com/${nextRepo}/blob/${nextPin}/README.md#offline-csv-check`);
 });
 
-test("shows the optional GitHub CLI demo only for FastAPI", () => {
+const extensionReadme = "https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/6884c3a3a791dfec690b877f6d0dbb6b59f70b2f/README.md";
+const pdfTest = "https://github.com/primitivesystemsdev/fastapi-background-worker/tree/b1a64107a73fc765e40ccc5d96467e3bb11a7561/pdf_export";
+
+test("shows both FastAPI outcomes and the optional commands only for FastAPI", () => {
   const [, summary] = page.match(/<section class="summary"[^>]*>([\s\S]*?)<\/section>/);
-  const [, passage] = summary.match(/<p id="fastapi-demo" class="path" hidden>([\s\S]*?)<\/p>/);
-  assert.deepEqual([...passage.matchAll(/href="([^"]*)"/g)].map(match => match[1]), [
-    "https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/3760a1cc0f25b96f3b459fc880df4a7f11cd785f/README.md#install",
+  const [, passage] = summary.match(/<div id="fastapi-demo" class="path" hidden>([\s\S]*?)<\/div>/);
+  const paragraphs = [...passage.matchAll(/<p>([\s\S]*?)<\/p>/g)].map(match => match[1]);
+  assert.equal(paragraphs.length, 4);
+  const [callback, saved, demo, compare] = paragraphs;
+  const links = text => [...text.matchAll(/href="([^"]*)"/g)].map(match => match[1]);
+  assert.deepEqual(paragraphs.map(links), [
+    [`${extensionReadme}#what-happens-if-the-process-stops-after-fastapi-sends-202`],
+    [pdfTest],
+    [`${extensionReadme}#install`],
+    [],
   ]);
-  assert(passage.includes("<code>gh fastapi-worker demo</code>"));
-  assert(passage.includes("50 and 75 cents to a payment of 125 cents. Expect <code>minimumInvoices</code> of 2"));
-  assert.match(passage, /fresh temporary SQLite file and no HTTP/);
+  assert.match(callback, /short callback.*afford to lose it.*app process.*after 202 can interrupt it/);
+  assert.match(saved, /Save the payment before 202.*worker builds it.*March payment of 125 cents.*two invoices/);
+  assert.match(demo, /macOS or Linux.*<code>gh fastapi-worker demo<\/code> needs no FastAPI/);
+  assert(demo.includes("50 and 75 cents to a payment of 125 cents. Expect <code>minimumInvoices</code> of 2"));
+  assert.match(demo, /fresh temporary SQLite file and no HTTP/);
+  assert.match(compare, /<code>gh fastapi-worker compare<\/code> needs extension v1\.1\.0 and Python with FastAPI and Pydantic 2/);
+  assert.match(compare, /no ports and needs no existing queue/);
   assert.doesNotMatch(passage, /<button|<input|data-copy/);
 
   const fastapi = "first-fastapi-worker";
   const assertDemo = ({ get }, guide) => {
     assert.equal(get("name").textContent, guide);
     assert.equal(get("fastapi-demo").hidden, guide !== fastapi, guide);
+    assert.equal(get("fastapi-question").hidden, guide !== fastapi, guide);
     if (guide === fastapi) {
       assert.equal(get("example").href, "https://primitivesystemsdev.github.io/examples/fastapi/");
     }
@@ -210,6 +234,113 @@ test("shows the optional GitHub CLI demo only for FastAPI", () => {
       change(fastapi);
       assertDemo(opened, fastapi);
     }
+  }
+});
+
+test("keeps the FastAPI question controls hidden and named in the markup", () => {
+  const [, section] = page.match(/<section class="question">([\s\S]*?)<\/section>/);
+  const [, controls] = section.match(/<p id="fastapi-question" class="path" hidden>([\s\S]*?)<\/p>/);
+  const buttons = controls.match(/<button\b[^>]*>[^<]+<\/button>/g);
+  assert.equal(buttons.length, 2);
+  for (const button of buttons) assert(button.includes('type="button"'));
+  assert(buttons[0].includes('data-copy="prompt" aria-label="Copy question"'));
+  assert(buttons[1].includes('id="other-question" aria-controls="prompt"'));
+  assert.equal(section.match(/<button/g).length, 2);
+});
+
+test("switches FastAPI questions, keeps the choice across agents and resets after another stack", () => {
+  const opened = openPage("#first-fastapi-worker/codex");
+  const { get, pickClient, pickGuide, pickLink } = opened;
+  const ids = ["prompt", "example", "other-question"];
+  const read = () => [...ids.map(id => get(id).textContent), get("example").href];
+  const commands = () => ["preview", "install", "list", "file", "zip-sha"].map(id => get(id).textContent);
+  const callback = read();
+  const setup = commands();
+  assert.match(callback[0], /^“[^“”]*202[^“”]*BackgroundTasks[^“”]*\?[^“”]*”$/);
+  assert.equal(callback[2], "Ask about an invoice PDF");
+
+  get("other-question").onclick();
+  const pdf = read();
+  assert.match(pdf[0], /^“[^“”]*save the payment before returning 202[^“”]*worker make the PDF[^“”]*\?[^“”]*”$/);
+  assert.match(pdf[0], /fewest invoices.*no match/);
+  assert.equal(pdf[2], "Ask about a short callback");
+  assert.equal(pdf[3], pdfTest);
+  assert.equal(get("status").textContent, "Showing the invoice PDF question.");
+  assert.deepEqual(commands(), setup);
+
+  pickClient("cursor");
+  assert.deepEqual(read(), pdf);
+  assert.equal(get("ask").textContent, "Cursor");
+  assert.equal(get("status").textContent, "");
+
+  get("other-question").onclick();
+  assert.deepEqual(read(), callback);
+  assert.equal(get("status").textContent, "Showing the callback question.");
+
+  for (const [other] of guideRows.filter(([guide]) => guide !== "first-fastapi-worker")) {
+    const fresh = openPage(`#${other}/cursor`);
+    for (const change of [pickGuide, guide => pickLink(`#${guide}/cursor`)]) {
+      get("other-question").onclick();
+      assert.deepEqual(read(), pdf);
+      change(other);
+      assert.equal(get("prompt").textContent, fresh.get("prompt").textContent);
+      assert.equal(get("example").href, fresh.get("example").href);
+      change("first-fastapi-worker");
+      assert.deepEqual(read(), callback);
+    }
+  }
+});
+
+test("copies each FastAPI question without its display quotes", async () => {
+  const copied = [];
+  const { get, copyButton } = openPage("#first-fastapi-worker/codex", {
+    writeText: async text => { copied.push(text); },
+  });
+  const button = copyButton("prompt");
+  for (let turn = 0; turn < 2; turn++) {
+    await button.onclick();
+    assert.equal(`“${copied.at(-1)}”`, get("prompt").textContent);
+    assert.equal(button.textContent, "Copied");
+    assert.equal(get("status").textContent, "Copied the question.");
+    get("other-question").onclick();
+    assert.equal(button.textContent, "Copy question");
+  }
+  assert.notEqual(copied[0], copied[1]);
+
+  for (const id of ["preview", "install", "list"]) {
+    await copyButton(id).onclick();
+    assert.equal(copied.at(-1), get(id).textContent);
+    assert.equal(copyButton(id).textContent, "Copied");
+    assert.equal(button.textContent, "Copy question");
+    assert.equal(get("status").textContent, `Copied the ${id} command.`);
+  }
+});
+
+test("selects the text when the clipboard is unavailable", async () => {
+  const { get, copyButton, selections } = openPage("#first-fastapi-worker/codex", {
+    writeText: async () => { throw new Error("denied"); },
+  });
+  for (const [id, label] of [["prompt", "question"], ["install", "install command"]]) {
+    await copyButton(id).onclick();
+    assert.equal(copyButton(id).textContent, "Copy manually");
+    assert.equal(selections.at(-1), get(id));
+    assert.equal(get("status").textContent, `Clipboard access is unavailable. Copy the ${label} manually.`);
+  }
+});
+
+test("ignores a pending question copy after the question changes", async () => {
+  for (const settle of ["resolve", "reject"]) {
+    const pending = Promise.withResolvers();
+    const { get, copyButton, selections } = openPage("#first-fastapi-worker/codex", {
+      writeText: () => pending.promise,
+    });
+    const copy = copyButton("prompt").onclick();
+    get("other-question").onclick();
+    pending[settle]();
+    await copy;
+    assert.equal(copyButton("prompt").textContent, "Copy question");
+    assert.equal(get("status").textContent, "Showing the invoice PDF question.");
+    assert.equal(selections.length, 0);
   }
 });
 
@@ -246,11 +377,11 @@ test("names every stack in the description and Pydantic AI in the source footer"
 });
 
 test("updates the ZIP, checksum and project path when switching guides and editors", () => {
-  const base = "https://github.com/primitivesystemsdev/examples/releases/download/skills-v1.27.0/";
+  const base = "https://github.com/primitivesystemsdev/examples/releases/download/skills-v1.28.0/";
   const digests = {
     "first-nextjs-export": "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae",
     "first-node-csv-worker": "f0bced0542f291f0625712224c7aaa01bb03dffa0029b85302343002b852b9e7",
-    "first-fastapi-worker": "ed75cac66829872b7878ae91e62d5cddfd227402cbaa2d8dbf3b0c82c94d2ce2",
+    "first-fastapi-worker": "3629e7d0c814ea700d89b84469e7e3e7b80259fda58a62f91cc51d0a1df1eadf",
     "first-django-worker": "adbb6ed9093a3cec5f9608a2e8c6319ad8872909e1262af36ac6392f0b74c603",
     "first-pydantic-ai-worker": "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c",
   };
@@ -258,7 +389,7 @@ test("updates the ZIP, checksum and project path when switching guides and edito
   const assertZip = (guide, folder) => {
     const digest = digests[guide];
     const next = guide === "first-nextjs-export";
-    const file = next ? "first-nextjs-export-0b067c9b.zip" : guide + "-1.27.0.zip";
+    const file = next ? "first-nextjs-export-0b067c9b.zip" : guide + "-1.28.0.zip";
     const prefix = next ? `https://github.com/${nextRepo}/releases/download/first-nextjs-export-0b067c9b/` : base;
     assert.equal(get("zip").hidden, false);
     assert.equal(get("zip-url").href, prefix + file);
@@ -316,7 +447,7 @@ test("checks ZIP bytes against the active guide, not the name or type", async ()
   assert.match(status.textContent, matched);
   assert.equal(get("zip-check").textContent, command);
   assert.doesNotMatch(status.textContent, /renamed/);
-  await pickZip(new File([otherBytes], "first-node-csv-worker-1.27.0.zip", { type: "application/zip" }));
+  await pickZip(new File([otherBytes], "first-node-csv-worker-1.28.0.zip", { type: "application/zip" }));
   assert.match(status.textContent, mismatched);
   assert.doesNotMatch(status.textContent, /first-node/);
   pickGuide("first-fastapi-worker");

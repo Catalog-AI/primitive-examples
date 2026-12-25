@@ -41,7 +41,12 @@
           <h2 id="name"></h2>
           <p id="summary"></p>
           <a id="source">Read the guide on GitHub</a>
-          <p id="fastapi-demo" class="path" hidden>Try the Python worker first. <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/3760a1cc0f25b96f3b459fc880df4a7f11cd785f/README.md#install">Install the GitHub CLI extension</a> separately, then run <code>gh fastapi-worker demo</code>. The caller saves a job and exits. The worker matches invoices of 50 and 75 cents to a payment of 125 cents. Expect <code>minimumInvoices</code> of 2. The demo uses a fresh temporary SQLite file and no HTTP.</p>
+          <div id="fastapi-demo" class="path" hidden>
+            <p><strong>Keep a short callback</strong> if you can afford to lose it. It runs in the app process, so a stop after 202 can interrupt it. <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/6884c3a3a791dfec690b877f6d0dbb6b59f70b2f/README.md#what-happens-if-the-process-stops-after-fastapi-sends-202">Compare what survives the stop</a>.</p>
+            <p><strong>Save the payment before 202</strong> if the PDF still has to be made after a restart. A worker builds it from the saved payment. <a href="https://github.com/primitivesystemsdev/fastapi-background-worker/tree/b1a64107a73fc765e40ccc5d96467e3bb11a7561/pdf_export">Read the PDF restart test</a>, where the report shows a March payment of 125 cents needs at least two invoices.</p>
+            <p>To try the worker on macOS or Linux, <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/6884c3a3a791dfec690b877f6d0dbb6b59f70b2f/README.md#install">install the GitHub CLI extension</a> separately. <code>gh fastapi-worker demo</code> needs no FastAPI. It matches invoices of 50 and 75 cents to a payment of 125 cents. Expect <code>minimumInvoices</code> of 2. The demo uses a fresh temporary SQLite file and no HTTP.</p>
+            <p><code>gh fastapi-worker compare</code> needs extension v1.1.0 and Python with FastAPI and Pydantic 2. It stops temporary processes after 202. It opens no ports and needs no existing queue.</p>
+          </div>
         </section>
         <div class="steps">
           <p class="system">Start in a project you trust. The commands below use a signed-in <a href="https://cli.github.com/manual/gh_skill">GitHub CLI</a> 2.94.0.</p>
@@ -85,6 +90,7 @@
       <section class="question">
         <h2>Try asking <span id="ask"></span></h2>
         <blockquote id="prompt"></blockquote>
+        <p id="fastapi-question" class="path" hidden><button type="button" data-copy="prompt" aria-label="Copy question">Copy question</button> <button type="button" id="other-question" aria-controls="prompt">Ask about an invoice PDF</button></p>
         <a id="example"></a>
       </section>
     </div>

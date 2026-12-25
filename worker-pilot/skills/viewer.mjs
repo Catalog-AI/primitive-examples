@@ -4,9 +4,9 @@ const byId = id => document.getElementById(id);
 // Published ZIPs and their digests. Update them together, separately from revision.
 const examplesZip = {
   repo: "primitivesystemsdev/examples",
-  commit: "ae46968be765a4577c1ed9eb2e9374cc815ded3f",
-  tag: "skills-v1.27.0",
-  version: "1.27.0",
+  commit: "d60d3f115d0c3ddbb2736867ce381280052f75ac",
+  tag: "skills-v1.28.0",
+  version: "1.28.0",
 };
 const nextZip = {
   repo: "primitivesystemsdev/nextjs-background-jobs",
@@ -16,7 +16,7 @@ const nextZip = {
 };
 const zips = new Map([
   ["first-node-csv-worker", { ...examplesZip, sha: "f0bced0542f291f0625712224c7aaa01bb03dffa0029b85302343002b852b9e7" }],
-  ["first-fastapi-worker", { ...examplesZip, sha: "ed75cac66829872b7878ae91e62d5cddfd227402cbaa2d8dbf3b0c82c94d2ce2" }],
+  ["first-fastapi-worker", { ...examplesZip, sha: "3629e7d0c814ea700d89b84469e7e3e7b80259fda58a62f91cc51d0a1df1eadf" }],
   ["first-django-worker", { ...examplesZip, sha: "adbb6ed9093a3cec5f9608a2e8c6319ad8872909e1262af36ac6392f0b74c603" }],
   ["first-pydantic-ai-worker", { ...examplesZip, sha: "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c" }],
   ["first-nextjs-export", { ...nextZip, sha: "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae" }],
@@ -30,9 +30,14 @@ const examples = {
   },
   "first-fastapi-worker": {
     summary: "Decide whether a FastAPI callback is enough. Save a request to SQLite when another process needs to finish it after a restart.",
-    question: "My report needs to finish after the API restarts. What gets saved before the client sees 202? Check our current setup first.",
+    question: "My FastAPI route returns 202 and finishes the work in BackgroundTasks. What do we lose if the process stops right after the response? Check our current setup and tell me if the callback is enough.",
     text: "Compare two FastAPI apps after a restart",
     link: "https://primitivesystemsdev.github.io/examples/fastapi/",
+    pdf: {
+      question: "I need a PDF showing the fewest invoices that add up to a payment, or that there is no match. How can our FastAPI app save the payment before returning 202, let a worker make the PDF and serve the same file after a restart? Check our current setup and show me a plan before changing anything.",
+      text: "Read the invoice PDF restart test",
+      link: "https://github.com/primitivesystemsdev/fastapi-background-worker/tree/b1a64107a73fc765e40ccc5d96467e3bb11a7561/pdf_export",
+    },
   },
   "first-django-worker": {
     summary: "Check whether enqueue() still does the work inside the view. Use the existing task backend where possible and test what happens after a commit.",
@@ -59,7 +64,7 @@ for (const client of clients) agent.add(new Option(client.label, client.id));
 
 let lastCopy = 0;
 function resetCopy() {
-  for (const button of document.querySelectorAll("[data-copy]")) button.textContent = "Copy";
+  for (const button of document.querySelectorAll("[data-copy]")) button.textContent = button.dataset.copy === "prompt" ? "Copy question" : "Copy";
   byId("status").textContent = "";
   return ++lastCopy;
 }
@@ -71,6 +76,14 @@ function resetCheck() {
   zipPick.value = "";
   zipStatus.textContent = "";
   lastCheck++;
+}
+let askPdf = false;
+function showQuestion(example) {
+  const { question, text, link } = askPdf ? example.pdf : example;
+  byId("prompt").textContent = "“" + question + "”";
+  byId("example").href = link;
+  byId("example").textContent = text;
+  byId("other-question").textContent = askPdf ? "Ask about a short callback" : "Ask about an invoice PDF";
 }
 function render(event) {
   const guide = document.querySelector('input[name="guide"]:checked').value;
@@ -90,7 +103,11 @@ function render(event) {
   byId("shared").hidden = !selected.file.startsWith(".agents/");
   byId("name").textContent = guide;
   byId("summary").textContent = example.summary;
-  byId("fastapi-demo").hidden = guide !== "first-fastapi-worker";
+  const fastapi = guide === "first-fastapi-worker";
+  byId("fastapi-demo").hidden = !fastapi;
+  byId("fastapi-question").hidden = !fastapi;
+  // Keep the PDF question across agents. Start with the callback after another stack.
+  if (!fastapi) askPdf = false;
   for (const id of ["preview", "install", "list", "file"]) byId(id).textContent = selected[id];
   const published = zips.get(guide);
   const zip = published?.commit === commit && published.repo === owner + "/" + name ? published : undefined;
@@ -104,10 +121,8 @@ function render(event) {
   byId("zip-sha").textContent = zip?.sha ?? "";
   byId("zip-file").textContent = zip ? selected.file : "";
   byId("zip-check").textContent = zip ? "printf '%s  %s\\n' " + zip.sha + " " + filename + " | shasum -a 256 -c -" : "";
-  byId("prompt").textContent = "“" + example.question + "”";
   byId("ask").textContent = agent.selectedOptions[0].text;
-  byId("example").href = example.link;
-  byId("example").textContent = example.text;
+  showQuestion(example);
 }
 
 function fromLink() {
@@ -132,23 +147,32 @@ for (const { id, label } of guides) {
 agent.addEventListener("change", render);
 for (const button of document.querySelectorAll("[data-copy]")) {
   const id = button.dataset.copy;
+  const isQuestion = id === "prompt";
+  const label = isQuestion ? "question" : id + " command";
   button.addEventListener("click", async () => {
     const code = byId(id);
     const request = resetCopy();
     try {
-      await navigator.clipboard.writeText(code.textContent);
+      // Leave the display quotes out of the copied question.
+      await navigator.clipboard.writeText(isQuestion ? code.textContent.slice(1, -1) : code.textContent);
       if (request !== lastCopy) return;
       button.textContent = "Copied";
-      byId("status").textContent = "Copied the " + id + " command.";
+      byId("status").textContent = "Copied the " + label + ".";
     } catch {
       if (request !== lastCopy) return;
       button.textContent = "Copy manually";
       const selection = window.getSelection();
       selection?.selectAllChildren(code);
-      byId("status").textContent = "Clipboard access is unavailable. Copy the " + id + " command manually.";
+      byId("status").textContent = "Clipboard access is unavailable. Copy the " + label + " manually.";
     }
   });
 }
+byId("other-question").addEventListener("click", () => {
+  resetCopy();
+  askPdf = !askPdf;
+  showQuestion(examples["first-fastapi-worker"]);
+  byId("status").textContent = askPdf ? "Showing the invoice PDF question." : "Showing the callback question.";
+});
 // Clear before the picker opens so choosing the same file again still fires change.
 zipPick.addEventListener("click", resetCheck);
 zipPick.addEventListener("change", async () => {
