@@ -27,6 +27,12 @@ If your app already saved the job, [expose just its status to a coding
 assistant](invoice/README.md). That ordinary MCP tool can check one invoice
 across restarts. It has no tool for submitting or running jobs.
 
+## How do I let a Mastra agent wait for a report?
+
+[Run the two Mastra clients](mastra/README.md) to choose what the agent sees.
+One waits for a worker to finish and returns the forecast. The other checks
+only the status. In both cases your app owns the single submission.
+
 ## Follow one task
 
 1. The [client](demo.ts) negotiates MCP 2026-07-28 and checks for

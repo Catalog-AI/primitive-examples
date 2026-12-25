@@ -56,6 +56,38 @@ claude mcp get primitive_docs
 
 Check for a connected HTTP server and the expected URL. Start a new session and check `/mcp`. To disconnect, run `claude mcp remove --scope local primitive_docs` from the same directory. [Claude Code MCP scopes](https://code.claude.com/docs/en/mcp)
 
+### Mastra Code
+
+To check whether a report can run on a hosted worker, add this public
+documentation server to [`.mastracode/mcp.json`](https://code.mastra.ai/configuration)
+in a trusted project. If the file exists, merge only the `primitive` entry
+into `mcpServers`. Keep other settings and skip setup if the name or URL
+is already in use.
+
+```json
+{
+  "mcpServers": {
+    "primitive": {
+      "url": "https://primitivesystems.dev/mcp"
+    }
+  }
+}
+```
+
+Start a new session and check `/mcp`. Try this with synthetic numbers.
+
+> Ask `primitive_job_limits` if the worker can query a database over the internet.
+> Use `primitive_estimate_job` with `{"timeoutSeconds":120,"maxAttempts":2,"attemptSeconds":[1]}`.
+> What would the maximum hold be, and what if the first attempt finishes in a second?
+
+Keep database access in your app. Compare the two figures with the
+[Mastra client example](../examples/mcp-tasks/mastra/README.md#would-a-hosted-worker-fit).
+It runs without a model. To disconnect, remove the entry you added and
+start a new session.
+
+To check an approved local job instead, use the [status-only server](../examples/mcp-tasks/STATUS.md#mastra-code).
+It keeps the result out of the tool response.
+
 ### Cursor and Grok Build
 
 In a trusted project, save this as `.cursor/mcp.json` at the root. If the file exists, merge only `primitiveDocs` into `mcpServers`. Skip this if the name or URL is already configured. Review the change before sharing it.

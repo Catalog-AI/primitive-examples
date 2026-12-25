@@ -14,6 +14,7 @@ export async function fixture(fault?: "failed" | "wrong-id") {
   let key: string | undefined;
   let stock: number | undefined;
   let posts = 0;
+  const observed = Promise.withResolvers<void>();
   let held = true;
   function start() {
     if (held || !key || worker) return;
@@ -35,8 +36,10 @@ export async function fixture(fault?: "failed" | "wrong-id") {
       res.end(JSON.stringify(body));
     };
     if (req.headers.authorization !== "Bearer " + apiKey) return send(401, {});
-    if (req.method === "GET" && req.url === "/v1/runs/" + id && key)
+    if (req.method === "GET" && req.url === "/v1/runs/" + id && key) {
+      observed.resolve();
       return send(200, fault === "wrong-id" ? { ...run, id: "run_" + "0".repeat(32) } : run);
+    }
     if (req.method !== "POST" || req.url !== "/v1/jobs/stock-risk/runs") return send(404, {});
     posts++;
     const requestKey = req.headers["idempotency-key"];
@@ -66,6 +69,7 @@ export async function fixture(fault?: "failed" | "wrong-id") {
     jobs,
     id,
     fixtureKey: apiKey, // Random loopback-only value for the stdio child.
+    firstRead: observed.promise,
     get posts() {
       return posts;
     },
