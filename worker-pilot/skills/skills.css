@@ -63,7 +63,8 @@ footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
 @media (max-width: 38rem) {
   header, nav, footer { gap: .8rem }
   .client, fieldset { width: 100% }
-  #framework label { padding-inline: .55rem; font-size: .96rem; flex: auto; justify-content: center }
+  #framework { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  #framework label { padding-inline: .55rem; font-size: .96rem; justify-content: center }
   .summary, .steps { padding: 1rem }
   ol > li { padding-left: 0 }
   ol > li h2 { padding-left: 2rem }
