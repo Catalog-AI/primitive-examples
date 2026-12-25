@@ -1,12 +1,40 @@
 # How do I add a first background worker to a web app?
 
-A customer clicks **Export**, closes the tab and returns after a deploy. They should find their file. Start by saving the request and its owner before returning HTTP 202. Keep the request ID stable across retries.
+A customer clicks **Export**, closes the tab and returns after a deploy. Their file should be there. Save the request and its owner before returning HTTP 202. Keep the same request ID on every retry.
 
-Keep quick work in the request. If a calculation blocks the event loop and can stop with the app, consider a [Node worker thread](#would-a-worker-thread-be-enough). If a job runner you already operate can meet the deadline, start there.
+Keep quick work in the request. If a calculation blocks the event loop but can stop with the app, consider a [Node worker thread](#would-a-worker-thread-be-enough). If you already operate a job runner that meets the deadline, start there.
 
 **Already sent a request?** Skip setup. [Check the saved ID and original file](#did-my-request-save) or [confirm the invoice POST](#recover-a-lost-http-reply) without submitting again.
 
-No framework yet? [Save one stock forecast, close the terminal and pick up that exact job](worker-after-restart.md). This runs locally with Node.js and SQLite.
+**Already have a function?** Try it in [TypeScript or JavaScript](../examples/first-worker-package/README.md#run-a-function-from-your-app) or [Python with FastAPI](../python/first_worker/README.md#run-your-own-function).
+
+**Starting from scratch?** [Generate a TypeScript worker](#start-without-a-function) or [save one stock forecast, close the terminal and pick up that exact job](worker-after-restart.md). Both run locally with Node.js and SQLite.
+
+## Try a worker without cloning this repository
+
+A worker saves a CSV and stops before acknowledging the job. Should the retry use the same request ID? This command tries both cases. Reuse the ID and you get one saved record. Change it and you get two records with identical CSVs.
+
+Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Review the [command](../examples/first-worker.mjs) and [worker](../examples/worker-crash.mjs) first.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.26.0
+```
+
+npm downloads the package on first use. The worker runs offline with temporary SQLite files and needs no account or API key. On a restricted runner, set `TMPDIR` (`TEMP` on Windows) to a writable local directory before starting npm. The exercise never submits a job or changes the app.
+
+For a script, append `--json`. Check for a zero exit code, `schemaVersion` 1 and two cases. Each should show the first attempt exiting with 42 and its retry exiting with 0. The two record counts should be 1 and 2. Treat a failed check as inconclusive.
+
+To check the same retry on a hosted worker, [review the free 200-row sample](hosted-export.md#try-the-export-without-cloning-the-repo). Get permission before using shared capacity.
+
+### Recover a lost reply with GitHub CLI
+
+If the app loses the reply after saving a job, can a worker still pick it up? With [gh-first-worker v1.4.0](https://github.com/primitivesystemsdev/gh-first-worker/blob/04ccee6a3f049e6083cc9d40ee8fc11723d4f501/README.md#install) installed on macOS or Linux, run this offline. Use the same Node versions as above and a writable temporary directory outside your project.
+
+```sh
+gh first-worker demo
+```
+
+The app saves an invoice and drops the reply. The same ID goes from `pending` to `succeeded`. Look for 250 cents and one completed job. The demo removes its temporary files. To keep the invoice and run each step yourself, [start with an editable worker](#start-without-a-function).
 
 ## Where will the worker run?
 
@@ -157,6 +185,8 @@ If you already created `invoice-worker/`, keep that directory and skip the gener
 
 Without a checkout, [download a Python worker](../python/first_worker/README.md#run-a-batch-without-http) and save one timesheet in SQLite. Approve it in one shell and finish it in another. You can replace the calculation in a fresh copy.
 
+Using FastAPI BackgroundTasks? [Compare it with a saved request in your browser](https://primitivesystemsdev.github.io/examples/fastapi/) or [run the single-file test without cloning](../worker-pilot/fastapi/README.md#run-it-without-cloning). The test needs uv on macOS or Linux and deliberately stops its own local apps.
+
 How often does a shop with 300 units run out of stock? This [test](../python/test_async_stock.py) approves one synthetic forecast in a temporary directory. It runs offline without Node.js, a server, an account or an API key.
 
 Run it from the root of this checkout in Bash or Zsh with Python 3.11+ and SQLite.
@@ -200,10 +230,10 @@ Otherwise, save the path from `pwd -P`. Choose one setup method below. For a fir
 
 **GitHub CLI on macOS or Linux**
 
-[Review the extension](https://github.com/primitivesystemsdev/gh-first-worker/blob/v1.3.0/README.md#install) before installing it. Check `gh extension list` and skip the install if you already have v1.2.0 or v1.3.0. For another installed version, leave it in place and use the npm steps below. Setup works offline after installation. For an example without npm, [save and check an invoice in VS Code](../examples/own-function/editor/README.md#use-github-cli) or [finish it in a second terminal](https://github.com/primitivesystemsdev/gh-first-worker/blob/v1.3.0/README.md#try-an-invoice-in-two-terminals).
+[Review the extension](https://github.com/primitivesystemsdev/gh-first-worker/blob/04ccee6a3f049e6083cc9d40ee8fc11723d4f501/README.md#install) before installing it. Check `gh extension list` and skip the install if you already have v1.2.0, v1.3.0 or v1.4.0 for these setup commands. Only v1.4.0 includes the [one-command demo](#recover-a-lost-reply-with-github-cli). For another installed version, leave it in place and use the npm steps below. Setup works offline after installation. For an example without npm, [save and check an invoice in VS Code](../examples/own-function/editor/README.md#use-github-cli) or [finish it in a second terminal](https://github.com/primitivesystemsdev/gh-first-worker/blob/04ccee6a3f049e6083cc9d40ee8fc11723d4f501/README.md#try-an-invoice-in-two-terminals).
 
 ```sh
-gh extension install primitivesystemsdev/gh-first-worker --pin v1.3.0
+gh extension install primitivesystemsdev/gh-first-worker --pin v1.4.0
 ```
 
 To see whether the calculation stands alone, run the optional check from the app root.
@@ -545,20 +575,6 @@ For new requests, change your server's import to `./first-job-v2/client.mjs`. Ea
 If you edited the entry while `first-job` had pending requests, set the edit aside and restore the exact earlier file and dependencies. Run `node first-job/worker.mjs work-next` for each pending request. Stop and inspect any failure. Once the old queue is idle, put the edit back before using `first-job-v2` again.
 
 After an edit, a `first-job` created with 0.4.0 or later rejects new IDs with `No new request saved`. Its `requestJob` returns `unknown`. With 0.11.0 or later, use `confirm` with the original ID and bytes to look for a saved request. It compares the recorded job definition in `job.json`. It can still match after an entry file edit. Restore the original code before pickup. A worker older than 0.4.0 may save the request and fail at `work-next`.
-
-## Try a worker without cloning this repository
-
-Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Review the [command](../examples/first-worker.mjs) and [worker](../examples/worker-crash.mjs) first.
-
-```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.26.0
-```
-
-npm downloads the package on first use. The worker runs offline with temporary SQLite files and needs no account or API key. On a restricted runner, set `TMPDIR` (`TEMP` on Windows) to a writable local directory before starting npm. The exercise never submits a job or changes the app.
-
-For a script, append `--json`. Check for a zero exit code, `schemaVersion` 1 and two cases. Each should show the first attempt exiting with 42 and its retry exiting with 0. The two record counts should be 1 and 2. Treat a failed check as inconclusive.
-
-To check the same retry on a hosted worker, [review the free 200-row sample](hosted-export.md#try-the-export-without-cloning-the-repo). Get permission before using shared capacity.
 
 ## Start a new Node.js project on GitHub
 
