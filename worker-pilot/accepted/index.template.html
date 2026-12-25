@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-STYLE_HASH'; script-src 'sha256-SCRIPT_HASH'">
+  <title>HTTP 202 Accepted and API polling with a background job | Primitive Systems</title>
+  <meta name="description" content="Try a lost POST response, a slow worker and a late GET. See when an asynchronous API can return 200, then run the same polling client in Node.js and Hono.">
+  <style>/* STYLES */</style>
+</head>
+<body>
+  <header>
+    <a class="source" href="https://github.com/primitivesystemsdev/examples">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+        <path fill="currentColor" d="M2 4h26v6H2zm0 9h17v6H2zm0 9h8v6H2z"/>
+        <path fill="#00746a" d="M22 13h8v6h-8zM13 22h8v6h-8z"/>
+      </svg>Primitive Systems
+    </a>
+    <nav aria-label="More examples">
+      <a href="https://primitivesystemsdev.github.io/examples/fastapi/">Restart FastAPI</a>
+      <a href="https://primitivesystemsdev.github.io/examples/skills/#first-node-csv-worker">Install a skill</a>
+    </nav>
+  </header>
+  <main>
+    <p class="eyebrow">Asynchronous APIs</p>
+    <h1>What does HTTP&nbsp;202 Accepted mean?</h1>
+    <p class="intro">The server accepted the request. It might still fail. To find out how the job ended, the client needs a way to check on it.</p>
+    <p>Here a shop asks for a stock forecast. The server saves one job. Close the tab before the reply arrives and you can still check the same forecast when you come back.</p>
+
+    <section class="demo" id="demo" aria-labelledby="try" hidden>
+      <div class="controls">
+        <h2 id="try">Change the timing</h2>
+        <div class="presets" role="group" aria-label="Example scenarios">
+          <button type="button" id="lost">Lost reply</button>
+          <button type="button" id="slow">Slow worker</button>
+          <button type="button" id="late">Reopen later</button>
+        </div>
+        <div class="slider">
+          <label for="finish">Result ready at</label>
+          <output id="finishLabel" for="finish">7 s</output>
+          <input type="range" id="finish" min="1" max="45" value="7">
+        </div>
+        <div class="slider">
+          <label for="reopen">Reopen tab at</label>
+          <output id="reopenLabel" for="reopen">1 s</output>
+          <input type="range" id="reopen" min="0" max="45" value="1">
+        </div>
+        <label class="drop"><input type="checkbox" id="drop" checked> Lose the POST reply</label>
+        <p class="quiet">Simulation in seconds, starting at the save. Requests take no time here. The controls run locally and send no requests.</p>
+      </div>
+      <div class="terminal">
+        <p class="route"><span>ONE SAVED JOB</span> <code>/forecasts/november</code></p>
+        <table>
+          <caption>Requests for this forecast</caption>
+          <thead><tr><th scope="col">Time</th><th scope="col">Method</th><th scope="col">Client sees</th></tr></thead>
+          <tbody id="trace"></tbody>
+        </table>
+        <div role="status" aria-atomic="true">
+          <h3 id="answer"></h3>
+          <p id="detail"></p>
+        </div>
+      </div>
+    </section>
+    <noscript><p>In this example the result is ready at 7 seconds. Reopen at 1 second and GET returns 202 at 1, 2 and 4 seconds, then 200 at 8 seconds. The app sends only one POST.</p></noscript>
+
+    <div class="reading">
+      <section>
+        <h2>How long should the client poll?</h2>
+        <p>Try a GET when the page opens. This client waits 1, 2, 4 and then 8 seconds between pending replies. After five reads it stops. The worker can still finish.</p>
+        <p>In <strong>Slow worker</strong>, the client stops at 17 seconds. The worker finishes at 23 seconds. Open the page later to see the answer. For a long wait, offer a <strong>Check result</strong> button.</p>
+      </section>
+      <section>
+        <h2>What if the save failed?</h2>
+        <p>The simulation assumes the save succeeded. In a real app, store an approval with a stable owner and revision first. Give the client a URL for that revision before it sends POST.</p>
+        <p>On a lost reply, GET that URL as the same user. A missing record or a timeout leaves the outcome uncertain. Check access and the original queue before submitting anything else.</p>
+      </section>
+    </div>
+    <section class="run">
+      <h2>Try it with a real worker</h2>
+      <p>Use Node.js and Hono on one persistent disk. Save the job, close the shell and poll from a new one. Start the worker separately. With the sample input, 623 of 10,000 simulated months run out of stock.</p>
+      <div class="actions">
+        <a class="action" href="https://github.com/primitivesystemsdev/examples/tree/main/examples/hono-forecast">Run the Hono example <span aria-hidden="true">↗</span></a>
+        <a href="https://github.com/primitivesystemsdev/examples/blob/main/examples/hono-forecast/watch.mjs">Read the polling code</a>
+      </div>
+      <p class="quiet">Serverless app? Keep the queue off temporary storage. <a href="https://github.com/primitivesystemsdev/examples/blob/main/examples/hono-forecast/SERVERLESS.md">Compare this calculation locally</a> before choosing a host.</p>
+    </section>
+  </main>
+  <footer>
+    <a href="https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.3">HTTP 202 in RFC 9110</a>
+    <a href="https://github.com/primitivesystemsdev/examples/tree/main/worker-pilot/accepted">Source and tests</a>
+  </footer>
+  <script type="module">/* SCRIPT */</script>
+</body>
+</html>
