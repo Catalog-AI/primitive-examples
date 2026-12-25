@@ -3,7 +3,8 @@
 Save a job, close the terminal and read the result after a separate worker finishes. [Choose where it runs](docs/first-worker.md#where-will-the-worker-run).
 
 - **App and worker on one machine with persistent disk?** [Save an invoice job and finish it from a new terminal](#run-your-first-background-job). No account required.
-- **Moving a function out of a Node.js request?** [Return 202 and check the same job with GET](examples/first-worker-package/README.md#return-202-for-your-own-function). [Try it in Hono](examples/hono-forecast/README.md) with a stock forecast.
+- **Moving a function out of a Node.js request?** [Finish a request with your own function](examples/first-worker-package/README.md#run-a-function-from-your-app), then [return 202 from your route](docs/first-worker.md#return-202-from-a-node-route). For Hono, [try the stock forecast](examples/hono-forecast/README.md).
+- **Using GitHub CLI?** [Create a worker with `gh first-worker`](https://github.com/primitivesystemsdev/gh-first-worker#install). After installation, setup works offline without npm.
 - **Just Node.js installed?** [Save a report and read it from a new terminal](examples/own-function/quick-report.md) with an 85 KiB ZIP. No package install needed.
 - **Starting with Python?** [Approve a timesheet and finish it from a second terminal](python/first_worker/README.md#run-a-batch-without-http). The ZIP needs only Python 3.11+ with SQLite.
 - **Using FastAPI?** [Start with a working app](https://github.com/primitivesystemsdev/fastapi-background-worker), [add a worker to your app](python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app) or [keep the Full Stack FastAPI Template’s sign-in](python/first_worker/full-stack-fastapi.md). In the starter, you can [start a worker before the first request](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/2aa8d445c257147364a481c7a9cef789ef5ee0c9/README.md#start-the-worker-before-the-request).
@@ -15,7 +16,7 @@ Save a job, close the terminal and read the result after a separate worker finis
 **Serverless host and no function yet?** Its temporary disk can lose a local queue. Try a self-contained forecast of how often a shop with 350 units runs out of stock over 10,000 simulated months. Start locally in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x with npm 11 and Bash or Zsh. [Ask before downloading or writing files](AGENTS.md).
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.22.0 --init --forecast &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.23.0 --init --forecast &&
 cat forecast-worker/forecast.ts forecast-worker/sample.json forecast-worker/package.json forecast-worker/first-job/job.json
 ```
 
@@ -27,10 +28,10 @@ Setup downloads the CLI and prints four files. Stop if it fails. Review the file
 
 **Already saved an invoice?** Return to the original folder. Skip setup and `request`, then use the checked pickup below. For HTTP, [recover the reply](docs/first-worker.md#recover-a-lost-http-reply). Setup in a new folder creates a different queue.
 
-The invoice example uses persistent local disk. Choose the stock forecast above if you want to try `--stage-job`. For a new trial, start in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. This downloads [first-worker 0.22.0](examples/first-worker-package/README.md) and creates an [editable invoice example](docs/first-worker.md#start-without-a-function). [Coding agents should ask first](AGENTS.md).
+The invoice example uses persistent local disk. Choose the stock forecast above if you want to try `--stage-job`. For a new trial, start in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. This downloads [first-worker 0.23.0](examples/first-worker-package/README.md) and creates an [editable invoice example](docs/first-worker.md#start-without-a-function). [Coding agents should ask first](AGENTS.md).
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.22.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.23.0 --init --example &&
 pwd -P
 ```
 
