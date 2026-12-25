@@ -1,17 +1,17 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { copyFile, mkdtemp, readFile, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import test, { type TestContext } from "node:test";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 
 const id = "route-demo-1";
 
-async function setup(t: TestContext) {
+async function setup(t: TestContext, prefix = ".status-") {
   // Stay below this package so the copied status.ts can resolve its dependencies.
-  const root = await mkdtemp(join(import.meta.dirname, ".status-"));
+  const root = await mkdtemp(join(import.meta.dirname, prefix));
   t.after(() => rm(root, { recursive: true, force: true }));
   const elsewhere = await mkdtemp(join(tmpdir(), "status-cwd-"));
   t.after(() => rm(elsewhere, { recursive: true, force: true }));
@@ -118,6 +118,49 @@ test("follow one job from another directory without changing the queue", async (
   await s.launch("succeeded");
   assert.deepEqual(await readFile(database), finished);
   assert.deepEqual(JSON.parse(s.run(["first-job/worker.mjs", "pending"])), { ids: [], more: false });
+});
+
+test("the VS Code task checks one job and never changes the queue", async (t) => {
+  const s = await setup(t, ".status-task with spaces ");
+  const root = dirname(s.worker);
+  const database = join(s.worker, "first-job", "requests.sqlite");
+  await copyFile(join(import.meta.dirname, "check-status.ts"), join(root, "check-status.ts"));
+  const config = JSON.parse(await readFile(
+    new URL("../agent-job/editor/tasks.json", import.meta.url), "utf8",
+  ));
+  const folder = "${workspaceFolder}";
+  assert.deepEqual(config, {
+    version: "2.0.0",
+    tasks: [{
+      label: "Check saved forecast", type: "process", command: "node",
+      args: [folder + "/check-status.ts"], options: { cwd: folder }, problemMatcher: [],
+    }],
+  });
+
+  const [task] = config.tasks;
+  const expand = (value: string) => value.replaceAll(folder, () => root);
+  async function check(status: string, code: number) {
+    const before = await readFile(database);
+    const result = spawnSync(task.command, task.args.map(expand), {
+      cwd: expand(task.options.cwd), env: { PATH: dirname(process.execPath) },
+      encoding: "utf8", timeout: 30_000,
+    });
+    assert.ifError(result.error);
+    assert.equal(result.stderr, "");
+    assert.equal(result.status, code);
+    assert.equal(result.stdout, JSON.stringify({ status }) + "\n");
+    assert.deepEqual(await readFile(database), before);
+  }
+
+  s.run(["route-demo.mjs", "save"]);
+  await check("pending", 0);
+  await writeFile(s.inputFile, Buffer.concat([s.sample, Buffer.from(" ")]));
+  await check("conflict", 1);
+  await s.approve();
+  s.run(["first-job/worker.mjs", "work-checked", id, "--timeout-ms", "60000"], s.sample);
+  await check("succeeded", 0);
+  await rm(s.idFile);
+  await check("unknown", 1);
 });
 
 test("answer unknown without a valid, unchanged approval", async (t) => {
