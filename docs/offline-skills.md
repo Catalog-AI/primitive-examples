@@ -8,14 +8,14 @@ When signed in, use the pinned GitHub CLI instructions for [Node](plugins.md#bui
 
 ## Choose one guide
 
-On a connected machine, check [the skills-v1.21.0 release](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.21.0). Stop if the tag or selected asset is missing.
+On a connected machine, check [the skills-v1.22.0 release](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.22.0). Stop if the tag or selected asset is missing.
 
 | Task | ZIP to transfer | Set `skill` to |
 | --- | --- | --- |
-| Compare a forecast locally, recover an HTTP reply or retry a CSV export | `first-node-csv-worker-1.21.0.zip` | `first-node-csv-worker` |
-| Approve a Python batch, start a FastAPI app or queue invoices after commit | `first-fastapi-worker-1.21.0.zip` | `first-fastapi-worker` |
-| Run a Django task in a separate process after commit | `first-django-worker-1.21.0.zip` | `first-django-worker` |
-| Keep one long job per human approval in a Vercel AI SDK tool | `approved-job-receipt-1.21.0.zip` | `approved-job-receipt` |
+| Recover a lost reply in the app, in Bruno or from a closed chat | `first-node-csv-worker-1.22.0.zip` | `first-node-csv-worker` |
+| Wait for one approved FastAPI job or pick up payments after commit | `first-fastapi-worker-1.22.0.zip` | `first-fastapi-worker` |
+| Run a Django task in a separate process after commit | `first-django-worker-1.22.0.zip` | `first-django-worker` |
+| Keep one long job per human approval in a Vercel AI SDK tool | `approved-job-receipt-1.22.0.zip` | `approved-job-receipt` |
 
 Check the repository owner, release and source before trusting the download. Run `shasum -a 256` with the ZIP filename. Compare its digest with its row in `SKILLS-SHA256SUMS`. The separate `SHA256SUMS` covers the plugin. Record the approved digest through a trusted channel independent of the transfer. A digest confirms matching bytes. A checksum traveling with a ZIP cannot establish who published it.
 
@@ -25,14 +25,14 @@ The FastAPI guide shows how to start an editable app or generate a router from t
 
 For Django, bring the [separate invoice project](../python/django_invoice/README.md#start-from-an-empty-folder) and its approved dependencies too. For the four-request test, use the [request project](https://github.com/primitivesystemsdev/examples/releases/tag/django-request-434a48f0) or the full checkout. The smaller invoice project omits that test.
 
-If you already use the [skills-v1.20.0 release](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.20.0), keep its ZIP and approved digest to check that copy. Keep older copies with their own checksums too.
+If you already use the [skills-v1.21.0 release](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.21.0), keep its ZIP and approved digest to check that copy. Keep older copies with their own checksums too.
 
 ## Verify before copying
 
-Place the selected ZIP beside the project folder. From the project root, set the skill and replace the placeholder with the approved 64 lowercase hex digits. For a 1.20.0 copy, set `version=1.20.0` and use the digest approved for that ZIP. Keep this shell open. Stop on any error.
+Place the selected ZIP beside the project folder. From the project root, set the skill and replace the placeholder with the approved 64 lowercase hex digits. For a 1.21.0 copy, set `version=1.21.0` and use the digest approved for that ZIP. Keep this shell open. Stop on any error.
 
 ```sh
-version=1.21.0
+version=1.22.0
 skill=first-node-csv-worker
 expected=REPLACE_WITH_APPROVED_ZIP_SHA256
 archive="$PWD/../$skill-$version.zip"
