@@ -1,10 +1,11 @@
-// Pinned commit from docs/plugins.md. Commands target GitHub CLI 2.94.0.
+// Examples commit from docs/plugins.md. Commands target GitHub CLI 2.94.0.
 export const revision = "0519b5bfbf3d85bc0c60209a27fa8f81e899cce5";
 
 export const guides = Object.freeze([
   Object.freeze({ id: "first-node-csv-worker", label: "Node.js" }),
   Object.freeze({ id: "first-fastapi-worker", label: "FastAPI" }),
   Object.freeze({ id: "first-django-worker", label: "Django" }),
+  Object.freeze({ id: "first-nextjs-export", label: "Next.js" }),
 ]);
 
 export const clients = Object.freeze([
@@ -17,7 +18,17 @@ export const clients = Object.freeze([
   Object.freeze({ id: "kiro-cli", label: "Kiro CLI" }),
 ]);
 
-const repository = "primitivesystemsdev/examples";
+const examplesSource = { repository: "primitivesystemsdev/examples", commit: revision };
+const sources = new Map([
+  ["first-node-csv-worker", examplesSource],
+  ["first-fastapi-worker", examplesSource],
+  ["first-django-worker", examplesSource],
+  // This guide has its own repository and is not in the examples release.
+  ["first-nextjs-export", {
+    repository: "primitivesystemsdev/nextjs-background-jobs",
+    commit: "0b067c9b052f55c4236d2bec45bda9f758e9cc48",
+  }],
+]);
 const folders = new Map([
   ["codex", ".agents"],
   ["claude-code", ".claude"],
@@ -29,14 +40,15 @@ const folders = new Map([
 ]);
 
 export function choose(guideId, clientId) {
-  if (!guides.some(({ id }) => id === guideId)) throw new TypeError("Unknown guide ID");
+  if (!sources.has(guideId)) throw new TypeError("Unknown guide ID");
   if (!folders.has(clientId)) throw new TypeError("Unknown client ID");
+  const { repository, commit } = sources.get(guideId);
   const skill = `skills/${guideId}`;
   return {
-    preview: `gh skill preview ${repository} ${skill}@${revision}`,
-    install: `gh skill install ${repository} ${skill} --pin ${revision} --scope project --agent ${clientId}`,
+    preview: `gh skill preview ${repository} ${skill}@${commit}`,
+    install: `gh skill install ${repository} ${skill} --pin ${commit} --scope project --agent ${clientId}`,
     list: `gh skill list --scope project --agent ${clientId}`,
     file: `${folders.get(clientId)}/${skill}/SKILL.md`,
-    source: `https://github.com/${repository}/blob/${revision}/${skill}/SKILL.md`,
+    source: `https://github.com/${repository}/blob/${commit}/${skill}/SKILL.md`,
   };
 }

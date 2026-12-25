@@ -4,6 +4,8 @@ Use a small, non-sensitive input to generate a private file. Keep the owner chec
 
 ## Choose where to start
 
+Working with a coding agent? [Preview the Next.js export guide](https://primitivesystemsdev.github.io/examples/skills/#first-nextjs-export) and pick the command for your project. It walks through saving the request and checking who can download the result.
+
 - **New to workers?** [Run the offline exercise](#try-a-first-worker-without-npm). It needs no account and deploys nothing.
 - **App and worker share a private disk that survives restarts?** Keep a [server-local worker](../examples/first-worker-package/README.md#leave-the-worker-running). A laptop or VPS can work.
 - **Host discards local files?** [Try the private CSV app locally](#try-the-private-csv-app-locally), then [check the cost](#check-cost-before-deployment) before using the [hosted submission pattern](#submit-and-recover).

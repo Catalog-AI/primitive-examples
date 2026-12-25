@@ -6,7 +6,7 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-STYLE_HASH'; script-src 'sha256-SCRIPT_HASH'">
   <title>Install a background worker skill for your coding agent | Primitive Systems</title>
-  <meta name="description" content="Preview and install one project skill for a Node.js, FastAPI or Django worker. Get the GitHub CLI commands and the file path for your coding agent.">
+  <meta name="description" content="Preview and install one project skill for a Node.js, FastAPI or Django worker or a Next.js export. Get the GitHub CLI commands and the file path for your coding agent.">
   <style>/* STYLES */</style>
 </head>
 <body>
@@ -24,7 +24,7 @@
   </header>
   <main>
     <h1>Add a worker skill to your project</h1>
-    <p class="intro">Pick a stack and a coding agent. Add one Markdown guide that shows how to save a job, close the terminal and pick it up after a restart.</p>
+    <p class="intro">Pick a stack and a coding agent. Add one Markdown guide to pick up a saved job after a restart, or try a local Next.js export after a lost HTTP reply.</p>
     <div id="setup" hidden>
       <div class="pick">
         <fieldset>
@@ -48,6 +48,7 @@
             <li>
               <h2>Preview the guide</h2>
               <p>Review the examples and the files they create. For long commands, use the source on GitHub. The preview may wrap lines.</p>
+              <p class="path">From <code id="repository"></code> at commit <code id="commit"></code></p>
               <div class="terminal"><code id="preview"></code><button type="button" data-copy="preview" aria-label="Copy preview command">Copy</button></div>
             </li>
             <li>
@@ -55,7 +56,7 @@
               <p>Check the path below first. If you already have a copy, stop and compare it with the guide on GitHub.</p>
               <div class="terminal"><code id="install"></code><button type="button" data-copy="install" aria-label="Copy installation command">Copy</button></div>
               <p class="path">Project file <code id="file"></code></p>
-              <p class="path" id="shared">Other agents that read <code>.agents/skills</code> can use this file too.</p>
+              <p class="path" id="shared">Codex, GitHub Copilot, Cursor, OpenCode and Amp share <code>.agents/skills</code>. Install once and check the list before switching agents.</p>
             </li>
             <li>
               <h2>Check the installation</h2>
@@ -75,9 +76,10 @@
     <section id="alternatives">
       <h2>Read a guide without installing anything</h2>
       <ul>
-        <li><a href="https://github.com/primitivesystemsdev/examples/blob/RELEASE_REV/skills/first-node-csv-worker/SKILL.md">Finish a Node.js report in another terminal</a></li>
-        <li><a href="https://github.com/primitivesystemsdev/examples/blob/RELEASE_REV/skills/first-fastapi-worker/SKILL.md">Pick up a saved FastAPI request</a></li>
-        <li><a href="https://github.com/primitivesystemsdev/examples/blob/RELEASE_REV/skills/first-django-worker/SKILL.md">Run a Django task after commit</a></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/RELEASE_REV/skills/first-node-csv-worker/SKILL.md">Finish a Node.js report in another terminal</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>RELEASE_REV</code></p></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/RELEASE_REV/skills/first-fastapi-worker/SKILL.md">Pick up a saved FastAPI request</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>RELEASE_REV</code></p></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/RELEASE_REV/skills/first-django-worker/SKILL.md">Run a Django task after commit</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>RELEASE_REV</code></p></li>
+        <li><a href="https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/skills/first-nextjs-export/SKILL.md">Try a local Next.js export after a lost HTTP reply</a><p class="path">From <code>primitivesystemsdev/nextjs-background-jobs</code> at commit <code>0b067c9b052f55c4236d2bec45bda9f758e9cc48</code></p></li>
       </ul>
     </section>
     <aside>
@@ -87,8 +89,9 @@
     </aside>
   </main>
   <footer>
-    <a href="https://github.com/primitivesystemsdev/examples/tree/RELEASE_REV/skills">Pinned source at <code>SHORT_REV</code></a>
-    <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/offline-skills.md">Use a ZIP offline</a>
+    <a href="https://github.com/primitivesystemsdev/examples/tree/RELEASE_REV/skills">Node.js, FastAPI and Django source at <code>SHORT_REV</code></a>
+    <a href="https://github.com/primitivesystemsdev/nextjs-background-jobs/tree/0b067c9b052f55c4236d2bec45bda9f758e9cc48/skills">Next.js source at <code>0b067c9b</code></a>
+    <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/offline-skills.md">Use an examples ZIP offline</a>
   </footer>
   <script type="module">/* SCRIPT */</script>
 </body>

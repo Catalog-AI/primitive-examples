@@ -20,6 +20,12 @@ const examples = {
     text: "Follow a Django task through a commit",
     link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/skills/first-django-worker/SKILL.md#if-the-view-still-waits",
   },
+  "first-nextjs-export": {
+    summary: "Check for a saved export after a lost HTTP reply. The starter includes an offline exercise where two workers take turns and leave one 4,107-byte CSV.",
+    question: "The HTTP reply was lost after I requested an export. How can I check for the CSV before trying again? Look at our current setup first.",
+    text: "Run the starter's offline CSV check",
+    link: "https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/README.md#offline-csv-check",
+  },
 };
 
 const agent = byId("agent");
@@ -37,6 +43,9 @@ function render(event) {
   const example = examples[guide];
   resetCopy();
   byId("source").href = selected.source;
+  const [, owner, name, , commit] = new URL(selected.source).pathname.split("/");
+  byId("repository").textContent = owner + "/" + name;
+  byId("commit").textContent = commit;
   // Keep the URL shareable without storing the choice or adding a history entry per click.
   const fragment = "#" + guide + "/" + agent.value;
   if (event?.type === "change" && location.protocol === "https:" && location.hash !== fragment) {
