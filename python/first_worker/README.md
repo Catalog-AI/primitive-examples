@@ -45,7 +45,28 @@ Choose one setup. Use CPython 3.11+ with SQLite and Bash or Zsh.
 Use the same interpreter for setup, `init` and `work`. These examples
 call it `python3`.
 
-**Without a checkout**, review the [source](https://github.com/primitivesystemsdev/examples/tree/7a792edfdb6cb46215153c2c6254fbc4ffa602a6/python)
+**With GitHub CLI**, use macOS or Linux with `env -S` and Python 3.11 to
+3.14. [Review the extension and install v1.0.0](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/3760a1cc0f25b96f3b459fc880df4a7f11cd785f/README.md#install).
+The demo uses the Python standard library. It saves a synthetic request,
+closes the submitting process and reads the same job after a worker runs.
+
+```sh
+gh fastapi-worker demo
+```
+
+Expect `march` to go from `pending` to `succeeded` with `minimumInvoices` of 2.
+To try the FastAPI routes, create the project in an empty private directory.
+
+```sh
+gh fastapi-worker init &&
+gh fastapi-worker check
+```
+
+This creates the same eight files as the wheel and checks them against
+the installed example. Extra files are ignored. Skip the other setup methods
+and [test the generated router](#test-the-generated-router).
+
+**With the wheel**, review the [source](https://github.com/primitivesystemsdev/examples/tree/7a792edfdb6cb46215153c2c6254fbc4ffa602a6/python)
 and download [the 0.0.4 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-7a792edf/primitive_fastapi_forecast_demo-0.0.4-py3-none-any.whl)
 into an empty private directory outside your app. Check the digest against
 a trusted copy. In that directory, verify the wheel with `shasum` and
@@ -68,7 +89,9 @@ demo=$(mktemp -d "$HOME/report-demo.XXXXXX") &&
   cd "$demo"
 ```
 
-**Test the generated router** only after setup succeeds. Stay in the parent
+### Test the generated router
+
+Continue only after setup succeeds. Stay in the parent
 of `report_jobs/`. If your Python environment already has FastAPI, Pydantic 2
 and HTTPX, run these synthetic tests offline.
 
