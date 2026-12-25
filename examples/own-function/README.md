@@ -31,7 +31,7 @@ For a first run, [try the three-invoice example](../../docs/first-worker.md#star
 | Move your own calculation off a serverless route | [Build a job from a completed request](../bring-a-job/README.md) and check it locally before uploading code. |
 | Finish a report while your server is offline | [Review and run one hosted job](#run-the-same-report-on-primitive) from a saved local request. |
 | Save a report and stop the dev server | [Svelte CLI add-on](sv/README.md) adds a page to a new SvelteKit app so you can check the result after restarting. |
-| Finish the request you saved before closing the editor | [VS Code tasks or Neovim with Overseer](editor/README.md) run one ID at a time. |
+| Check what got saved when the editor closed | [VS Code tasks or Neovim with Overseer](editor/README.md) compare the file on disk with one saved ID before running it. |
 | Choose between apps with the same request ID | [Zed tasks](zed/README.md) select the invoice project by its open report file. |
 | Check a retry after the report code is gone | [IntelliJ IDEA or a connected coding agent](jetbrains/README.md) runs the invoice in a temporary queue. |
 | Stop before printing an old result if submission fails | [Process Compose](process-compose/README.md) waits for each step to exit successfully. |
