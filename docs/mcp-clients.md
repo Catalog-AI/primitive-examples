@@ -10,7 +10,7 @@ Review the [connection and data policy](documentation-privacy.md) first. Use syn
 
 The [local Worker Planner](../examples/worker-planner/README.md) is a separate stdio server. It replays six sample jobs or up to 128 arrival times and durations. Ask for the example with a 60-second deadline and up to four workers. Two workers miss one deadline by two seconds. Three finish all six on time.
 
-The tool returns text and a chart for hosts that support MCP Apps. Use only timings you can share with the host. For private inputs, [use the terminal](how-many-background-workers.md#use-your-own-timings).
+[Print a configuration for Codex, Claude Code or Copilot](../examples/worker-planner/README.md#connect-a-coding-agent) from the unsigned bundle. The tool returns text and a chart for hosts that support MCP Apps. Use only timings you can share with the host. For private inputs, [use the terminal](how-many-background-workers.md#use-your-own-timings).
 
 ## Test a first Node.js worker without MCP
 
