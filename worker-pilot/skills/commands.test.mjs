@@ -1,5 +1,6 @@
 import { strict as assert } from "node:assert";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
@@ -34,7 +35,7 @@ const page = build();
 const script = page.match(/<script type="module">([\s\S]*)<\/script>/)[1];
 
 // Run the built script with only the DOM features used on load and change.
-function openPage(hash) {
+function openPage(hash, { source = script, crypto = globalThis.crypto } = {}) {
   const elements = new Map();
   const inputs = [];
   const options = [];
@@ -55,11 +56,14 @@ function openPage(hash) {
     if (!elements.has(id)) elements.set(id, element());
     return elements.get(id);
   };
-  runInNewContext(script, {
+  const location = { hash, protocol: "https:" };
+  const window = element();
+  runInNewContext(source, {
     URL,
+    crypto,
     Option: class { constructor(text, value) { Object.assign(this, { text, value }); } },
-    location: { hash, protocol: "https:" },
-    window: { addEventListener() {} },
+    location,
+    window,
     document: {
       getElementById,
       createElement(tag) {
@@ -82,6 +86,15 @@ function openPage(hash) {
       const agent = getElementById("agent");
       agent.value = client;
       agent.onchange({ type: "change" });
+    },
+    pickLink(next) {
+      location.hash = next;
+      window.onhashchange();
+    },
+    pickZip(file) {
+      const input = getElementById("zip-pick");
+      Object.assign(input, { value: "chosen", files: [file] });
+      return input.onchange();
     },
   };
 }
@@ -161,9 +174,10 @@ test("links the Next.js next step at the pinned commit", () => {
     `https://github.com/${nextRepo}/blob/${nextPin}/README.md#offline-csv-check`);
 });
 
-test("updates the ZIP on change and clears it for Next.js", () => {
+test("updates the ZIP, checksum and project path when switching guides and editors", () => {
   const base = "https://github.com/primitivesystemsdev/examples/releases/download/skills-v1.22.0/";
   const digests = {
+    "first-nextjs-export": "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae",
     "first-node-csv-worker": "e02652696b9ef48cb5337cf962ed504fcb723df28eb4b96b5a83c8c563e13af5",
     "first-fastapi-worker": "7826ddb33e58b8b2199b1f2313882ff86381834afb93517b1acd9e72f5f2b5d8",
     "first-django-worker": "adbb6ed9093a3cec5f9608a2e8c6319ad8872909e1262af36ac6392f0b74c603",
@@ -171,40 +185,141 @@ test("updates the ZIP on change and clears it for Next.js", () => {
   const { get, pickGuide, pickClient } = openPage("#first-nextjs-export/claude-code");
   const assertZip = (guide, folder) => {
     const digest = digests[guide];
-    const url = digest && `${base}${guide}-1.22.0.zip`;
-    assert.equal(get("zip").hidden, !digest);
-    assert.equal(get("zip-url").href, url);
-    assert.equal(get("zip-url").textContent, digest ? guide + "-1.22.0.zip" : "");
-    assert.equal(get("zip-sha").textContent, digest ?? "");
-    assert.equal(get("zip-file").textContent, digest ? `${folder}/skills/${guide}/SKILL.md` : "");
+    const next = guide === "first-nextjs-export";
+    const file = next ? "first-nextjs-export-0b067c9b.zip" : guide + "-1.22.0.zip";
+    const prefix = next ? `https://github.com/${nextRepo}/releases/download/first-nextjs-export-0b067c9b/` : base;
+    assert.equal(get("zip").hidden, false);
+    assert.equal(get("zip-url").href, prefix + file);
+    assert.equal(get("zip-url").textContent, file);
+    assert.equal(get("zip-sha").textContent, digest);
+    assert.equal(get("zip-file").textContent, `${folder}/skills/${guide}/SKILL.md`);
   };
-  const next = "first-nextjs-export";
-  assertZip(next);
-  for (const guide of Object.keys(digests)) {
+  assertZip("first-nextjs-export", ".claude");
+  for (const [guide] of guideRows) {
     pickGuide(guide);
-    assertZip(guide, ".claude");
     for (const [client, , folder] of clientRows) {
       pickClient(client);
       assertZip(guide, folder);
     }
-    pickGuide(next);
-    assertZip(next);
-    pickClient("claude-code");
-    assertZip(next);
   }
-  pickGuide("first-node-csv-worker");
-  assertZip("first-node-csv-worker", ".claude");
-  pickGuide("first-django-worker");
-  assertZip("first-django-worker", ".claude");
+});
+
+test("hides mismatched releases independently when a source changes", () => {
+  for (const [old, stale, current] of [
+    [pin, "first-node-csv-worker", "first-nextjs-export"],
+    [nextPin, "first-nextjs-export", "first-fastapi-worker"],
+  ]) {
+    const source = script.replace(old, "0".repeat(40));
+    const { get, pickGuide } = openPage("#" + current, { source });
+    assert.equal(get("zip").hidden, false);
+    pickGuide(stale);
+    assert.equal(get("zip").hidden, true);
+    assert.equal(get("zip-url").href, undefined);
+    for (const id of ["zip-url", "zip-sha", "zip-file", "zip-status"]) assert.equal(get(id).textContent, "");
+    pickGuide(current);
+    assert.equal(get("zip").hidden, false);
+  }
+});
+
+// Swap the Node.js digest for a small fixture's so matches use real SHA-256.
+const zipBytes = new TextEncoder().encode("guide zip");
+const otherBytes = zipBytes.map((byte, index) => index ? byte : byte ^ 1);
+const source = script.replace("e02652696b9ef48cb5337cf962ed504fcb723df28eb4b96b5a83c8c563e13af5", createHash("sha256").update(zipBytes).digest("hex"));
+const zipHash = "#first-node-csv-worker/codex";
+const matched = /^The SHA-256 matches\./;
+const mismatched = /^The SHA-256 doesn’t match\./;
+function heldFile(bytes) {
+  const { promise, resolve } = Promise.withResolvers();
+  return { size: bytes.length, arrayBuffer: () => promise, finish: () => resolve(bytes) };
+}
+
+test("checks ZIP bytes against the active guide, not the name or type", async () => {
+  const { get, pickGuide, pickZip } = openPage(zipHash, { source });
+  const status = get("zip-status");
+  const good = new File([zipBytes], "renamed.txt", { type: "text/plain" });
+  await pickZip(good);
+  assert.match(status.textContent, matched);
+  assert.doesNotMatch(status.textContent, /renamed/);
+  await pickZip(new File([otherBytes], "first-node-csv-worker-1.22.0.zip", { type: "application/zip" }));
+  assert.match(status.textContent, mismatched);
+  assert.doesNotMatch(status.textContent, /first-node/);
+  pickGuide("first-fastapi-worker");
+  await pickZip(good);
+  assert.match(status.textContent, mismatched);
+});
+
+test("bounds ZIP reads and explains a failed check", async () => {
+  let reads = 0;
+  const file = size => ({ size, async arrayBuffer() { reads++; throw new Error("/private/guide.zip"); } });
+  const { get, pickZip } = openPage(zipHash);
+  await pickZip(file(64 * 1024));
+  assert.match(get("zip-status").textContent, /too large/);
+  const old = openPage(zipHash, { crypto: {} });
+  await old.pickZip(file(1));
+  assert.match(old.get("zip-status").textContent, /terminal link/);
+  assert.equal(reads, 0);
+  await pickZip(file(64 * 1024 - 1));
+  assert.equal(reads, 1);
+  assert.match(get("zip-status").textContent, /^This file couldn’t be checked\./);
+  assert.doesNotMatch(get("zip-status").textContent, /private/);
+});
+
+test("clears finished and pending ZIP checks on every switch", async () => {
+  for (const change of [
+    page => page.pickGuide("first-django-worker"),
+    page => page.pickGuide("first-nextjs-export"),
+    page => page.pickClient("cursor"),
+    page => page.pickLink("#first-node-csv-worker/cursor"),
+    page => page.get("zip-pick").onclick(),
+  ]) {
+    for (const finished of [true, false]) {
+      const opened = openPage(zipHash, { source });
+      const status = opened.get("zip-status");
+      const file = heldFile(zipBytes);
+      const check = opened.pickZip(file);
+      if (finished) {
+        file.finish();
+        await check;
+        assert.match(status.textContent, matched);
+      }
+      change(opened);
+      assert.equal(opened.get("zip-pick").value, "");
+      assert.equal(status.textContent, "");
+      file.finish();
+      await check;
+      assert.equal(status.textContent, "");
+    }
+  }
+});
+
+test("keeps the latest ZIP result when reads overlap", async () => {
+  const { get, pickZip } = openPage(zipHash, { source });
+  const status = get("zip-status");
+  const [first, second] = [heldFile(zipBytes), heldFile(otherBytes)];
+  const checks = [pickZip(first), pickZip(second)];
+  second.finish();
+  await checks[1];
+  assert.match(status.textContent, mismatched);
+  first.finish();
+  await checks[0];
+  assert.match(status.textContent, mismatched);
+  const third = heldFile(zipBytes);
+  const check = pickZip(third);
+  assert.equal(status.textContent, "");
+  third.finish();
+  await check;
+  assert.match(status.textContent, matched);
 });
 
 test("keeps the ZIP disclosure closed with one pinned docs link", () => {
   const [, attributes, body] = page.match(/<details id="zip"([^>]*)>([\s\S]*?)<\/details>/);
   assert.equal(attributes.trim(), 'class="packaged path" hidden');
   assert.match(body, /^\s*<summary>[^<]+<\/summary>/);
+  assert.match(body, /<label for="zip-pick">[^<]+<\/label><input id="zip-pick" type="file" accept="\.zip">/);
+  assert(body.includes('<p id="zip-status" role="status"></p>'));
   assert.doesNotMatch(body, /<button|<script|data-copy|\son\w+=/);
   assert.deepEqual([...body.matchAll(/href="([^"]*)"/g)].map(match => match[1]), [
-    "https://github.com/primitivesystemsdev/examples/blob/599c6093699520e5be9e6b59d931e83067317855/docs/offline-skills.md#verify-before-copying",
+    "https://github.com/primitivesystemsdev/examples/blob/ffe3a92872cdbac772fa41d7168866c80022975e/docs/offline-skills.md#verify-before-copying",
   ]);
 });
 
