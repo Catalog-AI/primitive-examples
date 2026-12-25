@@ -13,6 +13,90 @@
   "language": "en",
   "items": [
     {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/0253e2cce277f2431bbb886bd6905b6e18d46b34",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/0253e2cce277f2431bbb886bd6905b6e18d46b34/examples/openai-agents-forecast/README.md",
+      "title": "Can a new OpenAI agent read a job after the first run ends?",
+      "content_text": "Restore a pending approval and save a forecast. In a new terminal, give an agent only the read tool. It can check the result without the original conversation or a provider key.",
+      "date_published": "2026-12-25T04:58:35Z",
+      "tags": [
+        "openai-agents",
+        "typescript",
+        "background-jobs"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/4496ac6afcaac0492cdd5c9a0e4115ab3b450e5f",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/4496ac6afcaac0492cdd5c9a0e4115ab3b450e5f/examples/tanstack-ai-forecast/README.md",
+      "title": "What happens to a forecast when I close TanStack AI chat?",
+      "content_text": "Try a denied save, then approve one in the app. Run the worker separately and ask for the stockout percentage from a new chat. The SDK’s test adapter scripts the model replies.",
+      "date_published": "2026-12-25T04:54:05Z",
+      "tags": [
+        "tanstack-ai",
+        "typescript",
+        "tool-approval"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/7b5f42edc6beb046ea25e86243e807cb237aa890",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/7b5f42edc6beb046ea25e86243e807cb237aa890/examples/bring-a-job/README.md",
+      "title": "Can I check a hosted run against my budget before uploading anything?",
+      "content_text": "Start with the forecast you already saved over HTTP. Compare its answer with the staged calculation and check a local estimate against your limit before deciding whether to deploy.",
+      "date_published": "2026-12-25T04:47:18Z",
+      "tags": [
+        "serverless",
+        "typescript",
+        "cost"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/821b970e91e96b5f46a87451aaf3109381ac26d2",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/821b970e91e96b5f46a87451aaf3109381ac26d2/examples/tanstack-worker/README.md",
+      "title": "Can I finish one CSV without draining the whole queue?",
+      "content_text": "Create a TanStack Start app with a local SQLite worker. Queue October first, finish November in another terminal and check which file the app offers to download.",
+      "date_published": "2026-12-25T04:41:04Z",
+      "tags": [
+        "tanstack-start",
+        "sqlite",
+        "csv"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/9dd74c1370302ec849226abb77a0454de81ed1c0",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/9dd74c1370302ec849226abb77a0454de81ed1c0/examples/hono-forecast/OPENAPI.md",
+      "title": "How do I type the pending and finished responses from a job API?",
+      "content_text": "Generate TypeScript types from a Hono forecast contract. Narrow the response by HTTP status so your code only reads a stockout percentage after a 200.",
+      "date_published": "2026-12-25T04:30:45Z",
+      "tags": [
+        "openapi",
+        "hono",
+        "typescript"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/ea19487a93ff49d1274226fb2b259f86128733c7",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/ea19487a93ff49d1274226fb2b259f86128733c7/examples/first-worker-package/forecast-skill.md",
+      "title": "How can I try a worker guide with TanStack Intent?",
+      "content_text": "Use the guide shipped with First Worker to save a sample forecast, check for a lost reply with GET and finish that request from a new shell.",
+      "date_published": "2026-12-25T04:05:11Z",
+      "tags": [
+        "tanstack-intent",
+        "nodejs",
+        "agent-skills"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/d6b2509bd1c03539c45e970062894aad3e2faf7a",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/d6b2509bd1c03539c45e970062894aad3e2faf7a/worker-pilot/accepted/README.md",
+      "title": "When should a tab check again after a 202?",
+      "content_text": "Move the worker finish time and reopen the tab in the interactive example. Follow each GET and see when the status first shows a finished result.",
+      "date_published": "2026-12-25T03:29:17Z",
+      "tags": [
+        "http",
+        "polling",
+        "background-jobs"
+      ]
+    },
+    {
       "id": "https://github.com/primitivesystemsdev/examples/commit/4e164e83998948962394abbd6cc33561c92792ef",
       "url": "https://github.com/primitivesystemsdev/examples/blob/4e164e83998948962394abbd6cc33561c92792ef/examples/own-function/INSTALL.md",
       "title": "How can I tell if a report was saved after the tab closed?",

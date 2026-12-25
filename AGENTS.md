@@ -4,6 +4,7 @@ Start with the app you have. Quick work can stay in the request. Keep an existin
 
 - For Node.js with the app and worker on the same durable local disk, offer the [editable invoice worker](README.md#run-your-first-background-job) or [queue a function you already have](docs/first-worker.md#move-a-typescript-function-out-of-the-request).
 - For a Node route on that machine, [mount a generated handler](docs/first-worker.md#return-202-from-a-node-route). Check the current user and approved revision on the server. If a POST response goes missing, send only GET for that revision. Keep the original directory and input.
+- If a chat closed after a tool asked to save a job, check whether the app recorded the request before taking any action. Use the authenticated status tool with the original revision. For the sample forecast, see [TanStack AI](examples/tanstack-ai-forecast/README.md#check-a-save) or [the OpenAI Agents SDK](examples/openai-agents-forecast/README.md#check-the-original-job).
 - For a stateless serverless host with no function chosen, offer the stock forecast. The invoice example needs persistent disk and its array input is incompatible with `--stage-job`. Ask before downloading or creating files, then run this in an empty private folder outside the app.
 
   ```sh
