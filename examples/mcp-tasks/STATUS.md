@@ -15,6 +15,9 @@ start a worker, list other jobs or download a result.
 On `conflict` or `unknown`, stop and investigate. Never submit a job to check
 whether it was saved.
 
+For a fresh job, [download the example](../agent-job/README.md#download-the-example).
+It includes the worker and a local MCP client that calls `check_job`.
+
 ## Try it without a model
 
 Use Bash or Zsh, npm 11 and Node 24.24+ on 24.x. The example keeps the app

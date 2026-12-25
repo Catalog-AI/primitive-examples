@@ -178,6 +178,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Finish a report after the MCP client closes | [Save a request and read it later with two standard tools](examples/mcp-tasks/README.md#run-without-the-tasks-extension) |
 | Find a worker with shadcn MCP | [Search for a report worker or an AI SDK approval panel in your project](docs/shadcn.md) |
 | Close the chat while a tool runs in AI SDK React | [Add an approval panel with shadcn and read the saved result after a restart](examples/ai-sdk-chat/README.md) |
+| Did the job save when the chat closed? | [Try a lost reply across TanStack AI, MCP and the OpenAI Agents SDK](examples/agent-job/README.md#download-the-example) |
 | Check a job after closing a TanStack AI chat | [Approve a forecast, run it separately and read it in a new session](examples/tanstack-ai-forecast/README.md) |
 | Check a job after an OpenAI Agents SDK run ends | [Restore an approval and read the forecast from a new agent](examples/openai-agents-forecast/README.md) |
 | Resume an AgentOS tool in a new session | [Save an approved stock forecast and retrieve it after the call ID changes](examples/agentos-forecast/README.md) |

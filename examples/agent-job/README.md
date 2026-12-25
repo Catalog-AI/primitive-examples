@@ -9,6 +9,37 @@ The [walkthrough](WALKTHROUGH.md) uses a private folder with a fresh worker
 and a lockfile. No account is needed. Use synthetic data. The app and worker
 need to share one persistent local disk.
 
+## Download the example
+
+You can try the [127 KiB ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/agent-forecast-723c8efe) without cloning this repository.
+It includes the worker, source files and a lockfile. It has no saved jobs.
+If you already tried it, stay in the original directory and
+[check what saved](WALKTHROUGH.md#recover).
+
+Use Bash or Zsh with Node 24.24+ on 24.x, npm 11, curl, shasum and unzip.
+Start outside your app. This downloads and checks the archive in a new private
+folder. Your shell stays where it is.
+
+```sh
+(
+  set -eu
+  umask 077
+  output=$(mktemp -d "$HOME/agent-example.XXXXXXXX")
+  cd "$output"
+  curl -qfsSL --proto '=https' --proto-redir '=https' \
+    'https://github.com/primitivesystemsdev/examples/releases/download/agent-forecast-723c8efe/agent-forecast.zip' \
+    -o agent-forecast.zip
+  printf '%s  agent-forecast.zip\n' fd5926b6d53fcd3ddfe8767530197695f40ae4d34136aa52cce96a05140f77ca | shasum -a 256 -c -
+  unzip -qn agent-forecast.zip
+  cd agent-forecast
+  pwd -P
+)
+```
+
+Expect `agent-forecast.zip: OK` and a path. Stop on any error. Open the printed
+directory and review the files before following its README. Only the dependency
+install needs the network after this step.
+
 ## Build the ZIP from a checkout
 
 Use Bash or Zsh, Python 3.11+, Node 24.24+ on 24.x and npm 11.
