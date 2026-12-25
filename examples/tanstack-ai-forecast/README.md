@@ -120,7 +120,8 @@ and `zod` are installed at the versions above, then run only the status command.
 ```
 
 This demo uses the same key and bytes as the guide's `route-demo.mjs`, so either
-one can check the other's save.
+one can check the other's save. You can also [check the same job with
+the OpenAI Agents SDK](../openai-agents-forecast/README.md#already-using-another-example).
 
 ## Wire up your app
 
