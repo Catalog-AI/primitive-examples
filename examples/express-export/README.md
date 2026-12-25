@@ -4,6 +4,8 @@ An Express 5 route saves a month in SQLite before returning HTTP 202. Stop Expre
 
 Building a client? [Import the OpenAPI 3.1 contract](CONTRACT.md) to try the three routes. If the API stops before you get a reply, check the saved key before sending another request. In React, [poll a saved export with TanStack Query v5](REACT-QUERY.md).
 
+**Already requested November?** Keep the original folder and database. [Check the saved export with Bruno](bruno/README.md) or [read its status with curl](#read-the-saved-export). Both work after a restart.
+
 ## Watch the worker finish after Express exits
 
 Use npm 11 with Node 24.24+ on 24.x or 26.15.1+ on 26.x. From the repository root run
@@ -22,7 +24,7 @@ Run `npm test` in the same folder. Only installation needs internet access. The 
 
 ## Keep the worker
 
-Stay in `examples/express-export` for both commands on a private machine. The local server treats every caller as one demo user. Use synthetic data only.
+For a new queue, start in `examples/express-export` on a private machine. If you skipped the demo, run `npm ci --ignore-scripts` first. The local server treats every caller as one demo user. Use synthetic data only.
 
 ```sh
 npm run starter &&
@@ -70,10 +72,17 @@ node server.mjs
 
 With one fresh request, the read-only counts change from `{"pending":1,"completed":0}` to `{"pending":0,"completed":1}`. These totals cover the whole queue. Only the account-scoped GET checks your request.
 
-Paste the new `export URL=...` line in the second terminal because the port can change. Read the saved request without another PUT.
+### Read the saved export
+
+Start `node server.mjs` in the original folder if the API is stopped. Paste the current `export URL=...` line in the second terminal because the port can change. Read the saved request without another PUT. If you use Bruno, [check the same key from the collection](bruno/README.md).
 
 ```sh
 curl -fsS "$URL"
+```
+
+Only download a completed November export. Check that the response says `succeeded` and `2026-11`. For anything else, use the [recovery table](CONTRACT.md#recover-after-a-lost-reply).
+
+```sh
 curl -fsS "$URL/file" | wc -c
 ```
 
