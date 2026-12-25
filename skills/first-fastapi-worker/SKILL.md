@@ -16,13 +16,13 @@ Choose one path before downloading anything.
 - **New app** — [edit a starter](#start-an-editable-app) and test a lost reply without opening a port.
 - **NiceGUI** — [reopen an invoice match](https://github.com/primitivesystemsdev/fastapi-background-worker/tree/e7f457261dff3d25f323044002b9c7bf89a3338c/nicegui_match) after the UI exits. The test uses NiceGUI 4.2.0, simulated sessions and two owners with the same payment key. Use the linked starter checkout. The wheel and Copier project omit the panel.
 - **Full Stack FastAPI Template** — [keep its sign-in and test two users](#use-the-full-stack-fastapi-template).
-- **Other authenticated app** — [mount a router](#add-a-worker-to-an-existing-fastapi-app) for different inputs on each request.
+- **Other authenticated app** — [mount a router](#add-a-worker-to-an-existing-fastapi-app) for different inputs on each request, with an optional GitHub CLI setup.
 - **Stored invoices** — [queue a batch after commit](#add-a-worker-to-an-existing-fastapi-app) from your existing handlers.
 - **One batch without HTTP** — [use Python and SQLite](#try-one-batch-without-http) without uv, a checkout or package installs.
 - **One fixed batch over HTTP** — [run your own function](#run-your-own-function) returning named integer totals.
 - **Forecast, PDF, standalone run or callback trial** — [run the stock sample](#run-the-stock-forecast), optionally [testing BackgroundTasks](#test-backgroundtasks).
 
-Use Python 3.11+ with SQLite. The FastAPI paths also use uv. The wheel commands assume macOS or Linux, `shasum` and Bash or Zsh. Stay within the developer’s authorization for downloads, installs and edits. Use a fresh private directory outside any uv workspace for standalone trials. Stop if verification or setup fails.
+Use Python 3.11+ with SQLite. Some steps use uv for dependencies. The wheel commands assume macOS or Linux, `shasum` and Bash or Zsh. Stay within the developer’s authorization for downloads, installs and edits. Use a fresh private directory outside any uv workspace for standalone trials. Stop if verification or setup fails.
 
 ### Start an editable app
 
@@ -56,7 +56,23 @@ Expect the approved user to recover `pending`, then `succeeded` with `minimumInv
 
 ### Add a worker to an existing FastAPI app
 
-Review the [source](https://github.com/primitivesystemsdev/examples/tree/7a792edfdb6cb46215153c2c6254fbc4ffa602a6/python) and download the [0.0.4 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-7a792edf/primitive_fastapi_forecast_demo-0.0.4-py3-none-any.whl) into an empty private directory outside the app. Compare the digest with a trusted copy. With CPython 3.11+ and SQLite you can generate the router from the verified wheel without an install. Use the same interpreter for setup, `init` and `work`. These commands call it `python3`. Use `--help` in place of `report_jobs --app-jobs` to inspect the options first.
+Choose GitHub CLI or the wheel for setup. If `report_jobs/` already exists, keep it with its original queue and skip setup.
+
+**Already use GitHub CLI?** On macOS or Linux with `env -S` and `python3` 3.11 to 3.14 with SQLite, review the [v1.0.0 extension](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/3760a1cc0f25b96f3b459fc880df4a7f11cd785f/README.md). Run `gh extension list`. For `primitivesystemsdev/gh-fastapi-worker` at `3760a1cc` (v1.0.0), skip installation. Keep other versions or sources and use the wheel instead. If missing, install with permission.
+
+```sh
+gh extension install primitivesystemsdev/gh-fastapi-worker --pin v1.0.0
+```
+
+Optionally run `gh fastapi-worker demo` offline. It uses a fresh temporary SQLite file and no web request. Expect `march` to go from `pending` to `succeeded` with `minimumInvoices` of 2. With permission to write, run this in an empty private directory outside the app.
+
+```sh
+gh fastapi-worker init && gh fastapi-worker check
+```
+
+This creates the same eight `report_jobs/` files as the 0.0.4 wheel, then compares them with the installed version. It ignores extra local files, installs no packages and creates no database. Skip the wheel commands and run the router tests below.
+
+**Using the wheel?** Review the [source](https://github.com/primitivesystemsdev/examples/tree/7a792edfdb6cb46215153c2c6254fbc4ffa602a6/python) and download the [0.0.4 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-7a792edf/primitive_fastapi_forecast_demo-0.0.4-py3-none-any.whl) into an empty private directory outside the app. Compare the digest with a trusted copy. With CPython 3.11+ and SQLite you can generate the router from the verified wheel without an install. Use the same interpreter for setup, `init` and `work`. These commands call it `python3`. Use `--help` in place of `report_jobs --app-jobs` to inspect the options first.
 
 ```sh
 wheel=primitive_fastapi_forecast_demo-0.0.4-py3-none-any.whl
