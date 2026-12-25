@@ -1,0 +1,21 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "primitive-first-worker",
+  "displayName": "Primitive First Worker",
+  "version": "1.0.0",
+  "description": "Save a Node.js job, close the terminal and finish it in a new process. Catch a switch to a different folder after a conversation fork.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "/try-first-worker Can this report stay in the request? Check how my app runs before changing anything.",
+    "/try-first-worker Save the sample invoice and stop. I want to close this terminal before it runs.",
+    "/try-first-worker I forked the conversation. Check the original invoice without saving or running it again."
+  ],
+  "author": {
+    "name": "Primitive Systems",
+    "url": "https://primitivesystems.dev"
+  },
+  "homepage": "https://github.com/primitivesystemsdev/examples/tree/main/examples/antigravity/primitive-first-worker",
+  "repository": "https://github.com/primitivesystemsdev/examples",
+  "license": "MIT",
+  "keywords": ["background-jobs", "nodejs", "typescript", "sqlite", "worktrees"]
+}

@@ -41,6 +41,12 @@ With First Worker 1.0.6 installed, open the project that contains `forecast-work
 
 Reading the status never starts the calculation. A finished sample returns 623 stockouts in 10,000 trials. If the agent can't confirm the status, keep the original files and investigate before doing anything else.
 
+## Try a first worker in Antigravity
+
+[Try the ZIP](../examples/antigravity/README.md) or [open the workspace plugin](../examples/antigravity/primitive-first-worker/README.md) in a reviewed checkout. Save the sample invoice with `/try-first-worker` and stop before running it. Close the terminal. In a fresh conversation, use the original folder code to check the save. If you forked into a new worktree, the check stops even if the report, input and request ID look identical.
+
+[Review the folder check](../examples/antigravity/primitive-first-worker/skills/try-first-worker/scripts/check-folder.mjs) or run `node --test examples/antigravity/trial.test.mjs` from the checkout root on macOS or Linux. The test runs the guide in two local folders without installing anything. To reproduce the ZIP from a reviewed checkout with Python 3.11+ and Node, run `python3 -ISB examples/antigravity/bundle.py first-worker-trial-1.0.0.zip`. This runs the local invoice generator in a temporary directory.
+
 ## Try a first worker in Codex
 
 To see whether a report can finish after the web process exits, [read the short guide](../examples/first-worker-plugin/skills/add-background-job/SKILL.md). The First Worker plugin adds that one skill, with no servers, hooks or credentials. Installing it leaves your app alone. The Node example downloads first-worker 0.22.0 and creates a local worker.
