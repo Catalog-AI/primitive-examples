@@ -28,6 +28,13 @@
         "SKILL.md",
         "references/acceptance.md"
       ]
+    },
+    {
+      "name": "first-pydantic-ai-worker",
+      "version": "9cef8a64ba92397d486b36c6b7347f58641c9338e3767586bfc26abce68747fc",
+      "files": [
+        "SKILL.md"
+      ]
     }
   ]
 }
