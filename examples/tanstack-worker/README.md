@@ -1,18 +1,18 @@
 # Start a TanStack app with a SQLite worker
 
-Generate a blank TanStack Start app, request a CSV and close your terminal. A new process can finish the export without knowing the request ID. The generated app also includes a read-only page for the November sample.
+Generate a blank TanStack Start app, request a CSV and close your terminal. Finish that export from a new terminal, even if someone queued another one first. The app can check the saved CSV without sending its contents to the browser.
 
 ## Create the app
 
-Use Node 24.20+ on 24.x and npm 11 in a private directory outside existing projects. Choose an unused `csv-app` path. [Review the add-on](https://github.com/primitivesystemsdev/examples/blob/1a168f951850acfc4d636fe986e74ee38e345a72/examples/tanstack-worker/add-on.json) before running the command. TanStack CLI can process templates and add scripts.
+Use Node 24.24+ on 24.x and npm 11 in a private directory outside existing projects. Choose an unused `csv-app` path. [Review the add-on](https://github.com/primitivesystemsdev/examples/blob/7e5cdcd0dfbfd1b48890565cb811804f413f9030/examples/tanstack-worker/add-on.json) before running the command. TanStack CLI can process templates and add scripts.
 
 ```sh
 TANSTACK_CLI_TELEMETRY_DISABLED=1 npx --workspaces=false --ignore-scripts --yes @tanstack/cli@0.73.4 \
   create csv-app --blank --package-manager npm --no-install --no-git --no-intent -y \
-  --add-ons https://raw.githubusercontent.com/primitivesystemsdev/examples/1a168f951850acfc4d636fe986e74ee38e345a72/examples/tanstack-worker/add-on.json
+  --add-ons https://raw.githubusercontent.com/primitivesystemsdev/examples/7e5cdcd0dfbfd1b48890565cb811804f413f9030/examples/tanstack-worker/add-on.json
 ```
 
-This downloads the CLI and the pinned add-on. The generator can also look up framework versions. It skips the app install and Git initialization. Stop if creation fails. Keep existing files intact by choosing a new directory. For an existing app, [create just the worker](../../docs/first-worker.md#keep-a-worker-you-can-edit) in a separate directory.
+This downloads the CLI and the pinned add-on. The generator can also look up framework versions. It skips the app install and Git initialization. The `--no-intent` flag skips agent skill setup. You can run the worker on its own. Stop if creation fails. Keep existing files intact by choosing a new directory. For an existing app, [create just the worker](../../docs/first-worker.md#keep-a-worker-you-can-edit) in a separate directory.
 
 ## Finish the export after a restart
 
@@ -27,19 +27,22 @@ node --run worker -- request november 2026-11
 Wait for `pending`, then close that terminal. From the same `csv-app` directory in a new terminal, run
 
 ```sh
-node --run worker -- work-next &&
 node --run worker -- status november &&
 node --run worker -- work november &&
-node --run worker -- work-next
+node --run worker -- status november
 ```
 
-The first three commands show the same saved 100,000 rows and 2,377,880 bytes. With no other requests the final pickup prints `{"status":"idle"}`. The local worker uses `first-export/first-export.sqlite`. It runs once per command.
+The first check shows `pending`. The next two commands return the same receipt for 100,000 rows and 2,377,880 bytes. If you lost the reply, check `status november` again from the same app root. The local database is `first-export/first-export.sqlite`.
+
+The worker runs once per command. To [pick up the oldest request without knowing its ID](worker.md#pick-up-work-without-an-id), try `work-next` in a separate project where you control every request.
 
 ## Check the page
 
-For the optional web view, follow [the generated worker guide](worker.md). After your normal app install, run `LOCAL_EXPORT_DEMO=1 npm run dev -- --host 127.0.0.1` from the app root in a POSIX shell. Open `/first-export` on the printed local URL. Reloading checks only the stage of this synthetic request. It never starts work or returns the CSV.
+For the optional web view, follow [the generated worker guide](worker.md). After your normal app install, run `LOCAL_EXPORT_DEMO=1 npm run dev -- --host 127.0.0.1` from the app root in a POSIX shell. Open `/first-export` on the printed local URL. The server checks the November CSV against its expected size and digest. Reloading the page starts no work and returns no CSV. If the saved bytes changed, the page can flag that even when the receipt says `succeeded`.
 
 Keep this example local. Remove the demo route before deploying. For a server function that associates a background request with a session, see [recover a lost forecast receipt](../../tanstack-start/README.md).
+
+Using an agent with TanStack Intent? [Read the stock forecast guide](https://tanstack.com/intent/registry/%40primitivesystemsdev%2Ffirst-worker/primitive-local-forecast) for a separate example that recovers a lost HTTP response.
 
 ## Update the add-on
 
