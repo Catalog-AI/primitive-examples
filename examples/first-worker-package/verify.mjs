@@ -17,10 +17,11 @@ const starter = [
   "check-result-sdk.mjs", "jobs/csv-export.ts", "jobs/csv-export.json",
 ];
 const route = ["route.mjs", "route.d.mts", "route.test.mjs.template", "route.md"];
-const bring = ["forecast.ts", "forecast-sample.json", "sample.mjs", "stage.mjs", "replay.mjs", "check-entry.mjs", "check-preview.mjs"];
+const bring = ["forecast.ts", "forecast-http.mjs.template", "forecast-sample.json", "sample.mjs", "stage.mjs", "replay.mjs", "check-entry.mjs", "check-preview.mjs"];
 const files = [
   cli, "examples/function-worker.mjs", "examples/own-function/serve.mjs", "examples/first-job.md",
   "examples/function-client.mjs", "examples/function-client.d.mts",
+  "examples/function-route.mjs.template", "examples/function-route.d.mts",
   "examples/check-job-input.mjs", "examples/worker-crash.mjs", "examples/hosted-export.mjs",
   "worker-pilot/size.mjs", "worker-pilot/replay.mjs", "worker-pilot/scenarios.mjs",
   ...starter.map(name => "examples/first-export/" + name),
@@ -136,6 +137,9 @@ try {
     assert(readFileSync(join(dir, "first-job/client." + ext)).equals(
       readFileSync(new URL("examples/function-client." + ext, root))
     ));
+  }
+  for (const [name, source] of [["route.mjs", "function-route.mjs.template"], ["route.d.mts", "function-route.d.mts"]]) {
+    assert(readFileSync(join(dir, "first-job", name)).equals(readFileSync(new URL("examples/" + source, root))));
   }
   const invoke = (expression) => JSON.parse(run(process.execPath, "--input-type=module", "-e",
     `import { requestJob, readJobStatus, readJobStatusChecked, readJobResult } from "./first-job/client.mjs";
@@ -347,6 +351,13 @@ try {
     mode: "local", matchesSavedResult: true, job: "measure",
   });
   assert.deepEqual(summary(project, job), { pending: 0, completed: 1 });
+  const demo = mode => forecastRun(process.execPath, "route-demo.mjs", mode).toString().trim();
+  assert.equal(demo("save"), '202 {"status":"pending"}');
+  assert.equal(demo("read"), '202 {"status":"pending"}');
+  forecastRun(process.execPath, job, "work-checked", "route-demo-1");
+  assert.equal(demo("read"),
+    '200 {"status":"succeeded","result":{"trials":10000,"stockouts":623,"totalShortfall":9774}}');
+  assert.deepEqual(summary(project, job), { pending: 0, completed: 2 });
   console.log(pkg.name, pkg.version, digest, "offline checks passed");
 } finally {
   rmSync(dir, { recursive: true, force: true });

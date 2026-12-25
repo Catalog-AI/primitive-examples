@@ -1,0 +1,52 @@
+// Inside a new forecast-worker, review forecast.ts and sample.json first.
+// These calls use a synthetic account, open no port and never start the worker.
+//
+//   node route-demo.mjs save
+//   node route-demo.mjs read
+//   node first-job/worker.mjs work-checked route-demo-1 < sample.json
+//   node route-demo.mjs read
+//
+// After a lost reply, skip save. Check read in the original directory.
+// Work only if it says pending and no other worker is active.
+import { readFileSync } from "node:fs";
+import { createJobHandler } from "./first-job/route.mjs";
+
+const mode = process.argv[2];
+const input = Buffer.from('{ "seed": 2026, "stock": 350, "trials": 10000 }\n');
+
+async function main() {
+  if (process.argv.length !== 3 || !["save", "read"].includes(mode)) {
+    throw new Error("Use node route-demo.mjs save or node route-demo.mjs read.");
+  }
+  if (process.cwd() !== import.meta.dirname || !readFileSync("./sample.json").equals(input)) {
+    throw new Error("Run inside the original forecast-worker with the unchanged sample.json.");
+  }
+
+  const handle = createJobHandler({
+    // Demo only. No untrusted users here. Your server must check the session,
+    // owner and revision on every call, plus approval and CSRF before a save.
+    lookup(_request, action) {
+      if (action === "save" && mode !== "save") return null;
+      return { key: "route-demo-1", input };
+    },
+    selectResult(value) {
+      // This fixed synthetic forecast has a known answer.
+      const { trials, stockouts, totalShortfall } = value ?? {};
+      if (trials !== 10000 || stockouts !== 623 || totalShortfall !== 9774) {
+        throw new Error("Unexpected forecast");
+      }
+      return { trials, stockouts, totalShortfall };
+    },
+  });
+  const request = new Request("https://demo.invalid/forecast", { method: mode === "save" ? "POST" : "GET" });
+  const response = await handle(request);
+  console.log(response.status, await response.text());
+  if (!response.ok) {
+    throw new Error("Stop. Keep the original folder and input. Check with read before taking any further action.");
+  }
+}
+
+main().catch(error => {
+  console.error(error.message);
+  process.exitCode = 1;
+});

@@ -501,14 +501,14 @@ for (const separate of [false, true]) {
     };
     const setup = invoke(cwd, [command, "--init", "--forecast", ...(separate ? ["--separate-state"] : [])]);
     assert.deepEqual(readdirSync(cwd), ["forecast-worker"]);
-    assert.deepEqual(readdirSync(app).sort(), ["first-job", "forecast.ts", "package.json", "sample.json"]);
-    for (const [name, asset] of [["forecast.ts", "forecast.ts"], ["sample.json", "forecast-sample.json"]]) {
+    assert.deepEqual(readdirSync(app).sort(), ["first-job", "forecast.ts", "package.json", "route-demo.mjs", "sample.json"]);
+    for (const [name, asset] of [["forecast.ts", "forecast.ts"], ["sample.json", "forecast-sample.json"], ["route-demo.mjs", "forecast-http.mjs.template"]]) {
       assert.deepEqual(readFileSync(join(app, name)), readFileSync(new URL("./bring-a-job/" + asset, import.meta.url)));
     }
     assert.deepEqual(JSON.parse(readFileSync(join(app, "package.json"), "utf8")), { private: true, type: "module" });
     if (process.platform !== "win32") {
       assert.equal(statSync(app).mode & 0o777, 0o700);
-      for (const name of ["forecast.ts", "package.json", "sample.json"]) {
+      for (const name of ["forecast.ts", "package.json", "route-demo.mjs", "sample.json"]) {
         assert.equal(statSync(join(app, name)).mode & 0o777, 0o600);
       }
     }
@@ -620,7 +620,7 @@ writeFileSync(new URL("./ran", import.meta.url), "");
   }
 }
 
-test("--init --forecast never runs code during setup and needs both assets before writing", (t) => {
+test("--init --forecast never runs code during setup and needs all three assets before writing", (t) => {
   const { script, log, marker } = withHostedMock(t);
   const dir = dirname(script);
   const loaded = join(dir, "loaded");
@@ -630,10 +630,12 @@ test("--init --forecast never runs code during setup and needs both assets befor
   mkdirSync(join(dir, "own-function"));
   mkdirSync(join(dir, "bring-a-job"));
   // Setup only copies these files, so placeholders are enough.
-  for (const file of ["own-function/serve.mjs", "function-client.mjs", "function-client.d.mts", "../LICENSE"]) {
+  for (const file of ["own-function/serve.mjs", "function-client.mjs", "function-client.d.mts",
+    "function-route.mjs.template", "function-route.d.mts", "../LICENSE"]) {
     writeFileSync(join(dir, file), "placeholder");
   }
   const assets = {
+    "forecast-http.mjs.template": 'throw new Error("must not load demo")',
     "forecast.ts": `import { writeFileSync } from "node:fs";
 writeFileSync(${JSON.stringify(loaded)}, "");
 export const forecast = (row: { seed: number }) => row.seed;

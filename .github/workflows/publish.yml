@@ -30,8 +30,8 @@ env:
   RELEASE_REPO: primitivesystemsdev/examples
   RELEASE_REPO_ID: '1502382555'
   PACKAGE: '@primitivesystemsdev/first-worker'
-  VERSION: '0.21.0'
-  ARCHIVE: primitivesystemsdev-first-worker-0.21.0.tgz
+  VERSION: '0.22.0'
+  ARCHIVE: primitivesystemsdev-first-worker-0.22.0.tgz
   NODE_VERSION: '24.24.0'
   NPM_VERSION: '11.21.3'
   MODE: ${{ inputs.mode }}
@@ -89,6 +89,8 @@ jobs:
             examples/own-function/serve.mjs
             examples/function-client.mjs
             examples/function-client.d.mts
+            examples/function-route.mjs.template
+            examples/function-route.d.mts
             examples/first-job.md
             examples/invoice-job/route.mjs
             examples/invoice-job/route.d.mts
@@ -106,6 +108,7 @@ jobs:
             examples/bring-a-job/check-entry.mjs
             examples/bring-a-job/check-preview.mjs
             examples/bring-a-job/forecast.ts
+            examples/bring-a-job/forecast-http.mjs.template
             examples/bring-a-job/forecast-sample.json
             examples/first-export/README.md
             examples/first-export/worker.mjs
@@ -125,6 +128,7 @@ jobs:
             examples/own-function.test.mjs
             examples/own-function/serve.test.mjs
             examples/function-client.test.mjs
+            examples/function-route.test.mjs
             examples/check-job-input.test.mjs
           )
           for file in LICENSE "${payload[@]}" "${tooling[@]}"; do
@@ -148,7 +152,7 @@ jobs:
           printf 'package/%s\n' LICENSE README.md package.json "${payload[@]}" | LC_ALL=C sort > "$out/allowed.txt"
           tar -tzf "$tarball" | LC_ALL=C sort > "$out/files.txt"
           diff -u "$out/allowed.txt" "$out/files.txt"
-          "${clean[@]}" node --test --test-concurrency=1 examples/first-worker.test.mjs examples/own-function.test.mjs examples/own-function/serve.test.mjs examples/function-client.test.mjs examples/check-job-input.test.mjs
+          "${clean[@]}" node --test --test-concurrency=1 examples/first-worker.test.mjs examples/own-function.test.mjs examples/own-function/serve.test.mjs examples/function-client.test.mjs examples/function-route.test.mjs examples/check-job-input.test.mjs
           "${clean[@]}" node examples/first-worker-package/verify.mjs --tarball "$tarball"
           actual="sha512-$(openssl dgst -sha512 -binary "$tarball" | openssl base64 -A)"
           [[ "$actual" == "$EXPECTED_INTEGRITY" ]]
