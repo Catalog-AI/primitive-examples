@@ -24,6 +24,8 @@ If the preview wraps a command, read the pinned source. If the project already c
 
 An install adds Markdown. With GitHub CLI 2.94.0, Codex, GitHub Copilot, Cursor, OpenCode and Amp share `.agents/skills`. Install once, then list the guides for each agent you use. Claude Code and Kiro CLI use their own directories. Check the [installed copy](../../docs/plugins.md#choose-the-check-for-your-copy) and start a new agent session to see which file it loaded. Review any proposed commands before running them. If you need a Node.js, FastAPI or Django guide without signing in on this machine, [transfer one ZIP](../../docs/offline-skills.md).
 
+Working on a Node.js handler that returns 202? [Preview the stock forecast guide with TanStack Intent](../../examples/first-worker-package/README.md#try-the-packaged-guide-with-tanstack-intent) in a fresh directory. It walks through recovering the same job when the client misses the response.
+
 ## Run the page locally
 
 From the repository root with Node 24.24 or 26.15.1, choose a fresh output filename.

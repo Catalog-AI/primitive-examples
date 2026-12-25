@@ -155,3 +155,27 @@ test("shows every source and full commit without scripts", () => {
     assert(items[index].includes(`From <code>${repository}</code> at commit <code>${commit}</code>`));
   }
 });
+
+test("offers the packaged guide in a closed disclosure without scripts", () => {
+  const blocks = [...page.matchAll(/<details\b([^>]*)>([\s\S]*?)<\/details>/g)];
+  assert.equal(blocks.length, 1);
+  const [{ index, 1: attributes, 2: body }] = blocks;
+  assert.equal(attributes.trim(), 'class="packaged"');
+  // It follows the no-script section, outside the hidden setup.
+  assert(index > page.indexOf('<section id="alternatives">'));
+  assert.match(body, /^\s*<summary><h2>[^<]+<\/h2><\/summary>/);
+  assert.doesNotMatch(body, /<button|<script|data-copy|\son\w+=/);
+
+  const skill = "@primitivesystemsdev/first-worker#primitive-local-forecast";
+  const intent = "npx --workspaces=false --ignore-scripts --yes @tanstack/intent@0.5.7";
+  const commands = [...body.matchAll(/<div class="terminal"><code>([^<]*)<\/code><\/div>/g)].map(match => match[1]);
+  assert.deepEqual(commands, [
+    JSON.stringify({ intent: { skills: [skill] } }),
+    `${intent} list --json`,
+    `${intent} load '${skill}'`,
+  ]);
+  assert(body.includes("<code>@primitivesystemsdev/first-worker@0.23.0</code>"));
+  assert.deepEqual([...body.matchAll(/href="([^"]*)"/g)].map(match => match[1]), [
+    "https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#try-the-packaged-guide-with-tanstack-intent",
+  ]);
+});

@@ -7,7 +7,7 @@ Save a job, close the terminal and read the result after a separate worker finis
 - **Just Node.js installed?** [Save a report and read it from a new terminal](examples/own-function/quick-report.md) with an 85 KiB ZIP. No package install needed.
 - **Starting with Python?** [Approve a timesheet and finish it from a second terminal](python/first_worker/README.md#run-a-batch-without-http). The ZIP needs only Python 3.11+ with SQLite.
 - **Using FastAPI?** [Start with a working app](https://github.com/primitivesystemsdev/fastapi-background-worker), [add a worker to your app](python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app) or [keep the Full Stack FastAPI Template’s sign-in](python/first_worker/full-stack-fastapi.md).
-- **Using a coding agent?** [Choose a Node.js, FastAPI, Django or Next.js skill](https://primitivesystemsdev.github.io/examples/skills/) and preview it before you add it to your project.
+- **Using a coding agent?** [Preview a Node.js, FastAPI, Django or Next.js skill](https://primitivesystemsdev.github.io/examples/skills/). For a lost HTTP response, [try the forecast guide with TanStack Intent](examples/first-worker-package/README.md#try-the-packaged-guide-with-tanstack-intent).
 - **Already have a worker?** Keep it if it meets your deadline.
 - **Does the job itself call an API, read a database or run a native binary?** [Compare runtimes](docs/compare.md). A [hosted Primitive job](https://primitivesystems.dev/) has no outbound network access or native binaries.
 - **Using a serverless host?** [Compare your own TypeScript function with a saved result](docs/first-worker.md#take-the-finished-calculation-to-a-serverless-app) or [read a saved forecast in Next.js](examples/bring-a-job/FORECAST.md).
