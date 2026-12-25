@@ -4,6 +4,7 @@ The worker saves an export and crashes before it can acknowledge the request. Di
 
 - **[Try both retries in your browser](https://primitivesystemsdev.github.io/examples/retry/).** The page models two ways to retry a write in memory. Download a synthetic CSV or rewind to the crash.
 - **Check locally.** [Try the same crash with two different retry policies](first-worker.md#try-a-worker-without-cloning-this-repository). With a stable request ID the retry leaves one record. A new ID leaves two. The exercise runs offline after npm downloads the package.
+- **[Replay a CSV write in Python](../python/README.md#compare-two-csv-retries-with-python).** Use the same 200-row CSV as the hosted sample. Each attempt opens a new SQLite connection. Use Python 3.11+ with SQLite. The check runs offline.
 - **Check on [Primitive Systems](https://primitivesystems.dev/try).** One free job uses 200 synthetic rows. The client checks the write count and the private download, then requests deletion of the trial. No signup, wallet or project key is required.
 
 ## Try the export without cloning the repo
@@ -63,7 +64,7 @@ For your own function, [compare a saved calculation with a deployable job](../ex
 
 On failure, check stderr. If a trial started and the client could not confirm token revocation, report cleanup as unconfirmed. Unclaimed access expires within one hour.
 
-If you prefer [Python 3.11+](../python/README.md#verify-a-free-hosted-export-from-python), the standard library client can run the same exercise. From a checkout, you can also use `node examples/hosted-export.mjs --run-free-sample`. Each is an alternative to the published command and starts its own trial.
+If you prefer [Python 3.11+](../python/README.md#verify-a-free-hosted-export-from-python), the standard library client can run the same hosted exercise. With `--check-local` it checks only the SQLite writes on your machine. From a checkout, you can also use `node examples/hosted-export.mjs --run-free-sample`. Each is an alternative to the published command and starts its own trial.
 
 For repeated tests use `node --test examples/hosted-export.test.mjs` or `python3 -B python/test_free_export.py` from the repo root. Both simulate the service offline.
 

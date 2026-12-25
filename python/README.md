@@ -8,7 +8,7 @@ Use this pattern when a Python server calls an existing TypeScript calculation. 
 
 First background job in Python? [Run one batch from a ZIP](first_worker/README.md#run-a-batch-without-http) using just Python and SQLite. Close the terminal after approval and finish the batch in another.
 
-Checking the first export? [Compare delivery time with a deadline in Jupyter](#did-my-first-export-meet-its-deadline).
+Checking the first export? [Retry a CSV write after losing the reply](#compare-two-csv-retries-with-python) or [compare delivery time with a deadline in Jupyter](#did-my-first-export-meet-its-deadline).
 
 Already have sign-in? [Add a local worker to your FastAPI app](first_worker/README.md#add-a-worker-to-an-existing-fastapi-app). Try the same request ID with two different owners and recover both reports after a restart.
 
@@ -439,20 +439,41 @@ Test both inputs offline with `python -B test_first_run.py`. One run cannot
 establish a latency percentile. [Compare repeated runs](../docs/compare.md)
 before setting a deadline.
 
+## Compare two CSV retries with Python
+
+You sent the export. SQLite committed it. Then the caller lost the reply. What happens if it tries again with a different request ID?
+
+Use Python 3.11+ with SQLite. From the repository root, run this [single file](free_export.py). It needs no packages, account or network access.
+
+```sh
+python3 -ISB python/free_export.py --check-local
+```
+
+Each case starts with its own empty database. The script saves a 200-row CSV, ignores the reply and opens a new connection for the retry. It reads the exports back and checks every byte before removing the temporary files.
+
+| Retry | Saved copies | JSON field |
+| --- | ---: | --- |
+| Keep the original request ID | 1 | `sameIdWrites` |
+| Choose a new request ID | 2 | `changedIdWrites` |
+
+Both cases use the same 1,593-byte file. The output says `"exercise": "local-retry"`. The unique request ID protects writes to this table. Sending an email or writing to another service needs its own protection.
+
+To see how the same CSV fares when a real worker exits after writing it, [review the hosted sample](#verify-a-free-hosted-export-from-python). You can stop here if you only wanted to check the retry.
+
 ## Verify a free hosted export from Python
 
 [This client](free_export.py) runs the built-in `worker-crash` job with 200 synthetic rows. It leaves your FastAPI app and inventory data local. You only need Python 3.11 or later. No package install, account, project key or payment method is required.
 
-From the repository root, check the simulated responses offline first.
+The [local check](#compare-two-csv-retries-with-python) compares two retry strategies. To test how the client handles simulated service responses, run this offline from the repository root.
 
 ```sh
 python3 -B python/test_free_export.py
 ```
 
-Only with permission, start one hosted job. The client repeats the submission with the same key to check that it gets the same receipt. Without the flag it just prints help.
+Only with permission to use shared capacity, start one hosted job. The client repeats the submission with the same key to check that it gets the same receipt. It requests deletion at the end. Leave the process running until it finishes. With no arguments, the client just prints help.
 
 ```sh
-python3 -B python/free_export.py --run-free-sample
+python3 -ISB python/free_export.py --run-free-sample
 ```
 
 Allow a few minutes. Progress appears on stderr in a terminal. Read the final JSON from stdout.

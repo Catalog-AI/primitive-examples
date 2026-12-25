@@ -1,11 +1,14 @@
 """Python 3.11+ standard library only. The CLI sends requests only with --run-free-sample."""
 
+import contextlib
 import hashlib
 import http.client
 import json
+import os
 import re
 import ssl
 import sys
+import tempfile
 import time
 import uuid
 
@@ -15,8 +18,9 @@ ACTIVE = ("queued", "starting", "running", "retry_wait", "cancel_requested")
 TIMEOUT, POLLS, PAUSE, JSON_CAP, FILE_CAP = 15, 100, 5, 65536, 1048576
 EXPECTED_CSV = ("id,total\n" + "".join(f"{i},{i * 10}\n" for i in range(1, 201))).encode()
 OFFLINE_NOTE = (
-    "Offline by default. Review this file, then run python3 python/free_export.py "
-    "--run-free-sample to send one 200-row synthetic job, verify the download and request trial deletion."
+    "Offline by default. Use --check-local to retry a synthetic CSV write in temporary SQLite files. "
+    "With permission, --run-free-sample sends one 200-row synthetic job to Primitive, verifies "
+    "the download and requests trial deletion."
 )
 
 
@@ -249,8 +253,53 @@ def run_free_sample(send=None, wait=None, clock=time.monotonic, show=None):
     return {**result, "deletionRequested": True, "tokenRevoked": True}
 
 
+def open_export_db(path):
+    import sqlite3  # Loaded here so hosted runs never depend on it.
+    return contextlib.closing(sqlite3.connect(path))
+
+
+def save_export(path, request_id, csv):
+    """Commit one CSV per request ID. Reject a known ID that arrives with a different CSV."""
+    with open_export_db(path) as db, db:  # The second "db" commits, or rolls back on error.
+        db.execute("CREATE TABLE IF NOT EXISTS exports (request_id TEXT PRIMARY KEY NOT NULL, csv BLOB NOT NULL)")
+        added = db.execute(
+            "INSERT INTO exports VALUES (?, ?) ON CONFLICT(request_id) DO NOTHING",
+            (request_id, csv),
+        ).rowcount
+        saved = db.execute("SELECT csv FROM exports WHERE request_id = ?", (request_id,)).fetchone()
+        check(saved == (csv,), "Request ID was reused with different input")
+    return "saved" if added else "already saved"
+
+
+def run_local_check():
+    """Compare two ways to retry a write that was committed but never acknowledged."""
+    def write_twice(path, first_id, retry_id):
+        save_export(path, first_id, EXPECTED_CSV)  # Committed, but we ignore the reply as if it were lost.
+        save_export(path, retry_id, EXPECTED_CSV)  # The caller cannot tell, so it tries again.
+        with open_export_db(path) as db:
+            return [csv for (csv,) in db.execute("SELECT csv FROM exports")]
+
+    with tempfile.TemporaryDirectory(prefix="export-retry-") as folder:
+        same = write_twice(os.path.join(folder, "same.db"), "export-1", "export-1")
+        changed = write_twice(os.path.join(folder, "changed.db"), "export-1", "export-2")
+    check((len(same), len(changed)) == (1, 2), "Unexpected number of saved exports")
+    check(all(csv == EXPECTED_CSV for csv in same + changed), "Unexpected saved bytes")
+    return {
+        "exercise": "local-retry", "rows": same[0].count(b"\n") - 1, "bytes": len(same[0]),
+        "sha256": hashlib.sha256(same[0]).hexdigest(),
+        "sameIdWrites": len(same), "changedIdWrites": len(changed),
+    }
+
+
 def main(argv=None):
     args = sys.argv[1:] if argv is None else argv
+    if args == ["--check-local"]:
+        try:
+            print(json.dumps(run_local_check()))
+            return 0
+        except (Exception, KeyboardInterrupt):
+            print("Local check incomplete. Nothing was sent. Temporary files may remain.", file=sys.stderr)
+            return 1
     if args != ["--run-free-sample"]:
         print(OFFLINE_NOTE)
         return 0 if args in ([], ["-h"], ["--help"]) else 2

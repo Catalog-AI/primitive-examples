@@ -8,6 +8,7 @@ import json
 import os
 import ssl
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -325,6 +326,52 @@ class FreeExportTest(unittest.TestCase):
         connection.return_value.request.assert_called_once_with("GET", "/v1/x", body=None, headers={"A": "b"})
         self.assertEqual(response.read1.call_args_list[0], mock.call(11))
         connection.return_value.close.assert_called_once()
+
+    def check_local(self, save):
+        out, err = io.StringIO(), io.StringIO()
+        with tempfile.TemporaryDirectory() as parent, mock.patch.object(tempfile, "tempdir", parent), \
+                mock.patch("socket.socket") as network, mock.patch.object(fe, "save_export", side_effect=save) as saves, \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = fe.main(["--check-local"])
+            self.assertEqual(os.listdir(parent), [])
+        network.assert_not_called()
+        self.assertTrue(all(call.args[0].startswith(parent) for call in saves.call_args_list))
+        self.assertNotIn(parent, out.getvalue() + err.getvalue())
+        return code, out.getvalue(), err.getvalue(), saves.call_count
+
+    def test_local_check_compares_request_ids(self):
+        code, out, err, saves = self.check_local(fe.save_export)
+        self.assertEqual((code, err, saves, out.count("\n")), (0, "", 4, 1))
+        self.assertEqual(json.loads(out), {"exercise": "local-retry", "rows": 200, "bytes": 1593,
+                                           "sha256": DIGEST, "sameIdWrites": 1, "changedIdWrites": 2})
+
+    def test_local_failure_cleans_up_and_hides_details(self):
+        save = fe.save_export
+        for error in (OSError, KeyboardInterrupt):
+            def broken(path, *rest):
+                save(path, *rest)
+                raise error(SECRET + path)
+            code, out, err, saves = self.check_local(broken)
+            self.assertEqual((code, out, saves), (1, "", 1))
+            self.assertEqual(err, "Local check incomplete. Nothing was sent. Temporary files may remain.\n")
+
+    def test_same_id_rejects_changed_input(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "test.db")
+            self.assertEqual([fe.save_export(path, "a", CSV) for _ in range(2)], ["saved", "already saved"])
+            with self.assertRaisesRegex(fe.TrialError, "different input"):
+                fe.save_export(path, "a", CSV.replace(*SWAPS["total"]))
+            with fe.open_export_db(path) as db:
+                self.assertEqual(db.execute("SELECT csv FROM exports").fetchall(), [(CSV,)])
+
+    def test_modes_stay_separate(self):
+        local, hosted = "--check-local", "--run-free-sample"
+        for argv in ([], ["--help"], [local, hosted], [hosted, local], [local, local], [local + "=1"], [local, "x"]):
+            with self.subTest(argv), mock.patch.object(fe, "run_local_check") as check, \
+                    mock.patch.object(fe, "https_send") as send, contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(fe.main(argv), 0 if argv in ([], ["--help"]) else 2)
+                check.assert_not_called()
+                send.assert_not_called()
 
 
 if __name__ == "__main__":
