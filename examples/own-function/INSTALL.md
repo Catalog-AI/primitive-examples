@@ -5,20 +5,23 @@ and return the result to its owner. Try the sample,
 [connect your existing function](#connect-your-app) or
 [serve a report already approved on the server](#serve-an-approved-report).
 
-Use Node 24.24+ on 24.x. From the app root, review the installed code and
-`report-worker/first-job/job.json` before running anything. The worker and
-client are included. The example runs on one machine, offline, with
-synthetic input. No server or account is required.
+Use Node 24.24+ on 24.x or 26.15.1+ on 26.x. The sample runs offline with
+synthetic data. No package install, server or account is needed.
+
+Run the commands from the private folder **containing** `report-worker/`.
+That's the app root below. If your terminal is inside `report-worker/` next
+to `report-demo.mjs`, run `cd ..` once. Review the code and
+`report-worker/first-job/job.json` before running the sample.
 
 ## Try the sample
 
-Save the request.
+Save the request once. If you lost the reply, [confirm the save](#if-a-step-fails).
 
 ```sh
 node report-worker/report-demo.mjs request
 ```
 
-Run that report.
+You can close the terminal now. Run the report from the same app root.
 
 ```sh
 node report-worker/report-demo.mjs work
