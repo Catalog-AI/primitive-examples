@@ -154,6 +154,18 @@ Open Neovim there and run `:MCPHub`. When prompted, review the whole file before
 
 To disconnect, run `:MCPHubForgetWorkspace` in this project, remove the file you created and restart the hub.
 
+## Lovable
+
+A shop owner closes the tab while a stock forecast runs. When they come back, should the app start another calculation? [Test the report panel](../examples/edge-inventory/README.md#check-a-saved-report-in-lovable) with a fake response first. It checks the original export ID after a lost reply. You can run the tests without a connector.
+
+For a separate check of what fits in the worker, use a [personal chat connector](https://docs.lovable.dev/integrations/custom-mcp). If your workspace allows personal connections, open **Connectors** in Lovable and add a custom MCP server. Name it `Primitive Systems`, use `https://primitivesystems.dev/mcp` and choose **No authentication** and **Only me**. Keep **Direct connection** if shown, then select **Add server**.
+
+Lovable can run read-only tools without asking. Chat can use Lovable credits. Try a synthetic question in a fresh chat.
+
+> Use Primitive Systems to check `job_limits`. Then call `estimate_job` with `{"timeoutSeconds":120,"maxAttempts":2,"attemptSeconds":[1]}`. Can a stock forecast read Supabase directly? How much credit would this run reserve and use?
+
+Expect a **$0.036 hold** and **$0.006 usage** before credits and tax. The one-second attempt bills for 60 seconds. Jobs have no general internet access. Keep store names and permissions in your app and pass only the stock, seed and trial count for each position. This public documentation server can’t read your database or submit a run. Adding it to chat leaves your published app unchanged. Select **Disconnect** on the connector when finished.
+
 ## Replit Agent
 
 **Save a CSV request, close Shell, then finish it from a new Shell.** This development exercise needs no MCP connection. You can [ask Agent for a plan](https://docs.replit.com/features/agent/plan-mode) first.

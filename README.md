@@ -165,6 +165,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Generate a TanStack Start app with a first worker | [Finish a local CSV after restart and check its status page](examples/tanstack-worker/README.md) |
 | Start a job from a TanStack Start server function | [Recover a dropped reply and reload the forecast in the same session](tanstack-start/README.md) |
 | A Cloudflare Queues consumer runs out of CPU | [Resume a report from a D1 checkpoint and test a failed continuation](examples/cloudflare-queues/README.md) |
+| How do I let a Lovable user reopen a report without starting it twice? | [Try a React download button that forgets the file on sign-out](examples/edge-inventory/README.md#check-a-saved-report-in-lovable) |
 | Can a Supabase Edge Function collect a report after a tab closes? | [Stage a read-only function and recover the owner’s CSV](examples/edge-inventory/README.md) |
 | Where does a Supabase Queues worker put the result? | [Save a report in Postgres and recover a missed acknowledgement](examples/supabase-queues/README.md) |
 | Vercel Queues delivered a report ticket twice | [Check a saved CSV and commit one summary](examples/vercel-queues/README.md) |

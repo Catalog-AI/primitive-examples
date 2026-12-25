@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { createReportReader } from "./report-reader.ts";
 import { createInventoryHandler } from "./report.mjs";
 import spec from "../../jobs/inventory-batch.json" with { type: "json" };
 
@@ -249,4 +250,76 @@ test("stage a standalone function without enabling submissions or replacing file
   assert.equal(csv.status, 200);
   assert.match(await csv.text(), /1,300,100000,49423,1324626/);
   assert.equal(service.posts.length, 1);
+});
+
+test("the report panel checks the original export after either lost reply", async () => {
+  for (const lostBeforeSave of [false, true]) {
+    const { invoke, service, finish } = fixture();
+    service.loseReply = lostBeforeSave;
+    await invoke("POST"); // No reply reaches the panel.
+    const states = [];
+    const panel = createReportReader((exportId, init) => {
+      assert.equal(exportId, id);
+      assert.equal(init.method, "GET");
+      assert.equal(init.cache, "no-store");
+      assert.equal(init.redirect, "error");
+      return invoke(init.method);
+    }, state => states.push(state));
+    await panel.check(id);
+    if (lostBeforeSave) {
+      assert.deepEqual(states.map(s => s.kind), ["checking", "review"]);
+    } else {
+      finish();
+      await panel.check(id);
+      assert.deepEqual(states.map(s => s.kind), ["checking", "pending", "checking", "ready"]);
+      assert.match(await states.at(-1).csv.text(), /1,300,100000,49423,1324626/);
+      panel.reset();
+      assert.deepEqual(states.at(-1), { kind: "idle" });
+    }
+    assert.equal(service.posts.length, 1);
+  }
+});
+
+test("the panel discards late CSVs after a newer check or sign-out", async () => {
+  for (const signOut of [false, true]) {
+    const late = Promise.withResolvers();
+    const reading = Promise.withResolvers();
+    const states = [];
+    const reply = new Response("private", { headers: { "content-type": "text/csv" } });
+    // Model a transport that already returned headers and ignores cancellation.
+    reply.blob = () => { reading.resolve(); return late.promise; };
+    const panel = createReportReader(async exportId => {
+      return exportId === id ? reply : new Response(null, { status: 404 });
+    }, state => states.push(state));
+    const earlier = panel.check(id);
+    await reading.promise;
+    if (signOut) panel.reset();
+    else await panel.check(next);
+    late.resolve(new Blob(["private"]));
+    await earlier;
+    assert.deepEqual(states.at(-1), { kind: signOut ? "idle" : "unavailable" });
+    assert.ok(states.every(state => !("csv" in state)));
+  }
+});
+
+test("the panel only offers a nonempty CSV and never turns an error into a retry", async () => {
+  for (const [reply, kind] of [
+    [new Response(null, { status: 401 }), "sign-in"],
+    [new Response(null, { status: 410 }), "expired"],
+    [new Response(null, { status: 503 }), "unconfirmed"],
+    [new Response("login", { headers: { "content-type": "text/html" } }), "unconfirmed"],
+    [new Response("", { headers: { "content-type": "text/csv" } }), "unconfirmed"],
+    [null, "unconfirmed"],
+  ]) {
+    let count = 0;
+    const states = [];
+    const panel = createReportReader(async () => {
+      count++;
+      if (!reply) throw Error("Disconnected");
+      return reply;
+    }, state => states.push(state));
+    await panel.check(id);
+    assert.equal(count, 1);
+    assert.deepEqual(states, [{ kind: "checking" }, { kind }]);
+  }
 });
