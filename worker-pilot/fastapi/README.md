@@ -21,6 +21,42 @@ The first app returns 404 after the stop. The second still has a pending request
 Only the saved request survived the stop. A separate worker finished it.
 ```
 
+## Compare BackgroundTasks with a saved request
+
+How few invoices explain a payment of 125 cents when the invoices are 50 and 75 cents? Try the same input through two FastAPI routes with GitHub CLI on macOS or Linux. Neither route opens a port.
+
+Check `gh extension list` first. For `primitivesystemsdev/gh-fastapi-worker` v1.1.0 (`6884c3a3`), skip installation. Leave other versions and sources in place and [use the single-file test](#run-it-without-cloning). For a new install, [review the extension](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/6884c3a3a791dfec690b877f6d0dbb6b59f70b2f/README.md#install).
+
+```sh
+gh extension install primitivesystemsdev/gh-fastapi-worker --pin v1.1.0
+```
+
+With FastAPI and Pydantic 2 installed for a trusted `python3` on PATH, run the comparison.
+
+```sh
+gh fastapi-worker compare
+```
+
+Use Python 3.11 through 3.14 with SQLite. If you need the packages, uv can supply an isolated environment for one run. Setup may download Python and dependencies.
+
+```sh
+uv run --isolated --no-project --python 3.13 --with fastapi==0.168.3 -- gh fastapi-worker compare
+```
+
+The command calls FastAPI directly through ASGI. After confirming that the app sent a complete 202 response, it deliberately stops its own temporary processes in the two interrupted cases. It uses a fresh queue and synthetic data.
+
+| Case | What a separate process finds |
+|---|---|
+| Callback runs normally | `2` invoices |
+| Process stops after 202, before the callback calculates | `null` |
+| Request is saved before 202, then the process exits | `pending`, then `succeeded` with `minimumInvoices` of 2 |
+
+A different owner who asks for the saved job gets a 404. The extension's README explains [what happens after the 202](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/6884c3a3a791dfec690b877f6d0dbb6b59f70b2f/README.md#what-happens-if-the-process-stops-after-fastapi-sends-202).
+
+For the stock forecast over a real socket, use the Uvicorn tests on this page.
+
+Keep a short callback if losing the work is acceptable. To decide with a coding agent, [preview the BackgroundTasks skill](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/6884c3a3a791dfec690b877f6d0dbb6b59f70b2f/README.md#ask-a-coding-agent-about-backgroundtasks). To keep a job across restarts, [try the FastAPI router with SQLite](../../python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app).
+
 ## Run the abrupt-stop test
 
 From a checkout of this repository on macOS or Linux, use uv and CPython 3.14. Setup downloads packages to a new environment. The [test](../../python/background_stop.py) uses temporary directories and private Unix sockets. It starts its own Uvicorn processes and deliberately kills one child per case. No account, API key or hosted worker is involved.
