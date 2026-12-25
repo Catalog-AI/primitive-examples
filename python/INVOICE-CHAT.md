@@ -4,7 +4,10 @@ Which invoices add up to a payment of 125 cents? Approve the search and close th
 
 ## Try it
 
-Start in `python/` in a fresh, trusted checkout with no `.venv`. Use Bash or Zsh on macOS or Linux, with uv and Python 3.11 to 3.14. This example selects 3.13. Setup may download Python and packages. Stop on any error.
+Use Bash or Zsh on macOS or Linux, with uv and Python 3.11 to 3.14. This example selects 3.13. Setup may download Python and packages. Stop on any error.
+
+- **Without a checkout**, [download the ZIP and verify its SHA-256](https://github.com/primitivesystemsdev/examples/releases/tag/invoice-chat-a6cc7652). Follow the README inside `pydantic-fastapi-worker/`.
+- **With a checkout**, start in a fresh, trusted `python/` folder with no `.venv` and follow the steps below.
 
 ```sh
 uv venv --python 3.13 .venv &&
