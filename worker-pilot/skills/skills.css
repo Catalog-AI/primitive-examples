@@ -49,6 +49,11 @@ code { font: .93em/1.55 ui-monospace, Menlo, Consolas, monospace; overflow-wrap:
 button { cursor: pointer; background: transparent; color: #9df8df; font-family: inherit; font-weight: 650; font-size: .95rem; border-radius: .3rem; border: 1px solid #7faca9; padding: .5rem .9rem; min-height: 2.75rem; min-width: 5.35rem; max-width: 7rem }
 button:hover { background: #254554 }
 button:focus-visible { outline-color: white }
+#fastapi-demo a { display: inline; margin: 0 }
+#fastapi-question { display: flex; gap: .65rem; flex-wrap: wrap; margin: 0 0 1rem }
+#fastapi-question button { max-width: 100%; color: var(--teal); border-color: var(--teal) }
+#fastapi-question button:hover { background: #ddf4ee }
+#fastapi-question button:focus-visible { outline-color: #114ca0 }
 #status { margin-left: 2.3rem; color: var(--teal); font-weight: 650 }
 #status:not(:empty) { margin-top: .8rem }
 .question, aside, #alternatives { margin-top: 2.45rem; max-width: 45rem }
