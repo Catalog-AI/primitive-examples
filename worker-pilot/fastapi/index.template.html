@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-STYLE_HASH'; script-src 'sha256-SCRIPT_HASH'">
+  <title>Can FastAPI BackgroundTasks survive a restart? | Primitive Systems</title>
+  <meta name="description" content="Stop a simulated FastAPI server after HTTP 202. Compare a BackgroundTasks callback with a request saved in SQLite, then finish the pending job.">
+  <style>/* STYLES */</style>
+</head>
+<body>
+  <header>
+    <a class="source" href="https://github.com/primitivesystemsdev/examples">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+        <path fill="currentColor" d="M2 4h26v6H2zm0 9h17v6H2zm0 9h8v6H2z"/>
+        <path fill="#00746a" d="M22 13h8v6h-8zM13 22h8v6h-8z"/>
+      </svg>Primitive Systems
+    </a>
+    <nav aria-label="More examples">
+      <a href="https://primitivesystemsdev.github.io/examples/">Size a queue</a>
+      <a href="https://primitivesystemsdev.github.io/examples/retry/">Replay a retry</a>
+    </nav>
+  </header>
+  <main>
+    <h1>Will my FastAPI job survive a restart?</h1>
+    <p class="intro">Two apps return <strong>202 Accepted</strong> and schedule a stock forecast with FastAPI’s
+      <a href="https://fastapi.tiangolo.com/tutorial/background-tasks/">BackgroundTasks</a>.
+      Only one saves the request before it replies. What can each app recover?</p>
+
+    <section id="replay" hidden aria-label="Restart simulation">
+      <fieldset>
+        <legend>When does the server stop abruptly?</legend>
+        <div class="choices">
+          <label><input type="radio" name="point" value="accepted"> Just after 202</label>
+          <label><input type="radio" name="point" value="running" checked> During calculation</label>
+          <label><input type="radio" name="point" value="saved"> After saving the answer</label>
+        </div>
+      </fieldset>
+      <div class="diagram" id="traces">
+        <div class="trace">
+          <div class="start">
+            <h2>Callback only</h2>
+            <p>Saves the final answer</p>
+          </div>
+          <div class="rail" aria-hidden="true"><span></span></div>
+          <div class="end">
+            <h3 id="callback-state"></h3>
+            <p id="callback-count"></p>
+          </div>
+        </div>
+        <div class="trace">
+          <div class="start">
+            <h2>Request in SQLite</h2>
+            <p>Saves the request first</p>
+          </div>
+          <div class="rail" aria-hidden="true"><span></span></div>
+          <div class="end">
+            <h3 id="disk-state"></h3>
+            <p id="disk-count"></p>
+          </div>
+        </div>
+        <div class="split" aria-hidden="true"><span>Restart</span></div>
+      </div>
+      <div class="decision">
+        <button id="action" type="button">Finish the saved request</button>
+        <p id="outcome" role="status" aria-atomic="true"></p>
+      </div>
+      <p class="caption">The dashed line marks the restart. Each app keeps its local disk. Neither starts a job on restart. This is a simulation on your device.</p>
+    </section>
+
+    <section class="proof">
+      <h2>What happened on a real server?</h2>
+      <p>We ran each app separately. The client read the 202, then we stopped Uvicorn with the callback paused at the start of the calculation.
+        After a restart, the first app had no record of the request. The second returned <code>pending</code> at the same URL.</p>
+      <p>With the API stopped, a separate worker read the saved request and finished the forecast.
+        It found <strong>49,415 stockouts in 100,000 trials</strong>. We read the answer from the original URL after restarting.
+        Each app received just one POST.</p>
+      <p>An ordinary shutdown can give the callback time to finish. In separate tests we sent one interrupt and let each callback finish. Both answers survived.</p>
+      <a class="example" href="https://github.com/primitivesystemsdev/examples/tree/main/worker-pilot/fastapi">Run the abrupt-stop test</a>
+    </section>
+    <section class="proof">
+      <h2>Does this job need a worker?</h2>
+      <p>Keep short, disposable callbacks in the app. If the work has to survive a crash, save the request before returning 202.
+        For a repeatable calculation on one persistent disk, try the
+        <a href="https://github.com/primitivesystemsdev/examples/tree/main/python/first_worker#can-fastapi-backgroundtasks-pick-up-the-job">FastAPI example with SQLite</a>.
+        Use an existing queue if you need automatic pickup, retries or workers on other machines.</p>
+      <p>After a crash the worker repeats an unfinished calculation from the beginning. For a job that sends an email or takes a payment, protect that action against a second attempt.</p>
+    </section>
+  </main>
+  <footer><a href="https://github.com/primitivesystemsdev/examples/tree/main/worker-pilot/fastapi">Source and instructions</a>
+    <a href="https://uvicorn.dev/server-behavior/#graceful-process-shutdown">Uvicorn shutdown behavior</a></footer>
+  <script type="module">/* SCRIPT */</script>
+</body>
+</html>
