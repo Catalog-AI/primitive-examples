@@ -3,7 +3,7 @@
   "title": "Primitive Systems examples",
   "home_page_url": "https://github.com/primitivesystemsdev/examples",
   "feed_url": "https://raw.githubusercontent.com/primitivesystemsdev/examples/main/feed.json",
-  "description": "Versioned TypeScript jobs, retry experiments and agent tools. Each entry links to the tested source revision.",
+  "description": "Working examples for your first background job in TypeScript or Python. Each entry links to the tested source revision.",
   "authors": [
     {
       "name": "Primitive Systems",
@@ -12,6 +12,117 @@
   ],
   "language": "en",
   "items": [
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/a6cc7652853db3cca9ee23b3c67d7ca8f1e1293a",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/a6cc7652853db3cca9ee23b3c67d7ca8f1e1293a/python/INVOICE-CHAT.md",
+      "title": "Can a FastAPI app finish an approved invoice search after the chat closes?",
+      "content_text": "Save the approved search to SQLite. Run the worker in another terminal and look up the original request. The two invoices for 50 and 75 cents cover the payment of 125 cents.",
+      "date_published": "2026-12-25T13:54:13Z",
+      "tags": [
+        "fastapi",
+        "pydantic-ai",
+        "invoice-approval",
+        "sqlite"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/e3bdd9d60d693e8f72a26f01f8096699f14fe0be",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/e3bdd9d60d693e8f72a26f01f8096699f14fe0be/docs/how-many-background-workers.md",
+      "title": "How many workers would have met my deadline?",
+      "content_text": "With gh-first-worker v1.3.0, try `gh first-worker size 60000 4 < timings.csv` on arrival and run times in milliseconds. The replay checks one to four slots against a 60-second deadline.",
+      "date_published": "2026-12-25T13:42:04Z",
+      "tags": [
+        "worker-sizing",
+        "queue-replay",
+        "csv",
+        "github-cli"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/4819ebdab0fb9bc97ec4337266bfb8c3883e233f",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/4819ebdab0fb9bc97ec4337266bfb8c3883e233f/examples/own-function/editor/README.md",
+      "title": "Where do I find my worker’s result after reopening VS Code?",
+      "content_text": "Open the original folder and run the primitive-read-saved task with sample.json unchanged. The finished invoice example returns a count of 3 and a total of 250.",
+      "date_published": "2026-12-25T12:45:09Z",
+      "tags": [
+        "vscode-tasks",
+        "saved-results",
+        "node"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/f6091cc0523f41dd62e0afd3568bc727bd47fd4a",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/f6091cc0523f41dd62e0afd3568bc727bd47fd4a/examples/first-job.md",
+      "title": "Can I pass a JSON file to a Node background worker?",
+      "content_text": "In a fresh example, run `node first-job/worker.mjs request demo-1 --input-file sample.json`. Use up to 256 KiB of UTF-8 JSON. The queue summary should show one pending job.",
+      "date_published": "2026-12-25T12:23:53Z",
+      "tags": [
+        "node-cli",
+        "json-input",
+        "local-queue"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/3120bf31741b03071a64f2a081041d4d6667395a",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/3120bf31741b03071a64f2a081041d4d6667395a/python/CHAT.md",
+      "title": "Can I try Pydantic AI tool approval without a web app?",
+      "content_text": "Open a terminal, prepare a forecast and approve that revision. A second chat reads the same SQLite file and sees a pending job. Run the calculation separately and check again.",
+      "date_published": "2026-12-25T11:47:04Z",
+      "tags": [
+        "pydantic-ai",
+        "tool-approval",
+        "sqlite",
+        "terminal"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/b80dc26a11d962341af8e8ec3dceb119680261d0",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/b80dc26a11d962341af8e8ec3dceb119680261d0/python/stock_reports/EXCEL.md",
+      "title": "How can my team download completed Django admin jobs as Excel?",
+      "content_text": "Select finished forecasts in Django admin and export a workbook with one row per forecast. The action checks ownership and stops the download if any result is still pending.",
+      "date_published": "2026-12-25T11:16:54Z",
+      "tags": [
+        "django-admin",
+        "excel-export",
+        "django-import-export"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/ddb489ba5944fef0255ac54383c5cd895e3d8060",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/ddb489ba5944fef0255ac54383c5cd895e3d8060/examples/genkit-approved-forecast/README.md",
+      "title": "Did my Genkit job save before the chat closed?",
+      "content_text": "Return to the original folder and run `(cd forecast-worker && node ../forecast.mts check)`. A pending job is already saved. Stop on an unknown state. A new ID could run the job twice.",
+      "date_published": "2026-12-25T10:36:35Z",
+      "tags": [
+        "genkit",
+        "lost-reply",
+        "job-status"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/9dd25782741dcfd16e0c4bf94c965990c99a88b3",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/9dd25782741dcfd16e0c4bf94c965990c99a88b3/examples/bring-a-job/README.md",
+      "title": "How do I give my TypeScript job more than 30 seconds?",
+      "content_text": "Stage the function with `--timeout-seconds 120` and keep that value for comparison and the preview check. A matching local replay reports matchesSavedResult as true.",
+      "date_published": "2026-12-25T09:28:36Z",
+      "tags": [
+        "typescript",
+        "job-timeout",
+        "local-replay"
+      ]
+    },
+    {
+      "id": "https://github.com/primitivesystemsdev/examples/commit/88dbd055b999fc6c0b00f70b51c610f3572fa717",
+      "url": "https://github.com/primitivesystemsdev/examples/blob/88dbd055b999fc6c0b00f70b51c610f3572fa717/docs/shadcn.md",
+      "title": "Can I inspect a GitHub registry with shadcn before installing a worker?",
+      "content_text": "Use shadcn MCP to search the pinned registry for “background worker” and view each item. Compare the 16 files in the report worker with the 8 in the AI SDK chat panel.",
+      "date_published": "2026-12-25T08:41:50Z",
+      "tags": [
+        "shadcn-mcp",
+        "github-registry",
+        "background-worker"
+      ]
+    },
     {
       "id": "https://github.com/primitivesystemsdev/examples/commit/cbfc8e6ac344a2d7390a95a7870f1699601bbb3d",
       "url": "https://github.com/primitivesystemsdev/examples/blob/cbfc8e6ac344a2d7390a95a7870f1699601bbb3d/worker-pilot/retry/README.md",
