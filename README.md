@@ -16,7 +16,7 @@ Save a job, close the terminal and read the result after a separate worker finis
 **Serverless host and no function yet?** Its temporary disk can lose a local queue. Try a self-contained forecast of how often a shop with 350 units runs out of stock over 10,000 simulated months. Start locally in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x with npm 11 and Bash or Zsh. [Ask before downloading or writing files](AGENTS.md).
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.25.0 --init --forecast &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.26.0 --init --forecast &&
 cat forecast-worker/forecast.ts forecast-worker/sample.json forecast-worker/package.json forecast-worker/first-job/job.json
 ```
 
@@ -28,10 +28,12 @@ Setup downloads the CLI and prints four files. Stop if it fails. Review the file
 
 **Already saved an invoice?** Return to the original folder. Skip setup and `request`, then use the checked pickup below. For HTTP, [recover the reply](docs/first-worker.md#recover-a-lost-http-reply). Setup in a new folder creates a different queue.
 
-The invoice example keeps its queue on persistent local disk. For a new trial, start in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. This downloads [first-worker 0.25.0](examples/first-worker-package/README.md) and creates an [editable invoice example](docs/first-worker.md#start-without-a-function). [Coding agents should ask first](AGENTS.md).
+Want to use your editor? Choose [VS Code tasks or Neovim with Overseer](examples/own-function/editor/README.md), [Zed in a monorepo](examples/own-function/zed/README.md) or an [IntelliJ IDEA run configuration](examples/own-function/jetbrains/README.md). Each walkthrough includes setup. Keep its folder and request ID.
+
+The invoice example keeps its queue on persistent local disk. For a new trial, start in an empty private folder outside your app. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. This downloads [first-worker 0.26.0](examples/first-worker-package/README.md) and creates an [editable invoice example](docs/first-worker.md#start-without-a-function). [Coding agents should ask first](AGENTS.md).
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.25.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.26.0 --init --example &&
 pwd -P
 ```
 

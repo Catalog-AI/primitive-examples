@@ -20,7 +20,7 @@ function worker(args, input) {
   });
   if (status === null) stop("The worker stopped. Check the saved ID before retrying.");
   if (status !== 0) {
-    if (args[0].endsWith("-checked")) {
+    if (args[0] === "confirm" || args[0].endsWith("-checked")) {
       console.error("Stopped. Check the folder above and the original sample.json. Keep this queue. Don't use Save to recover.");
     }
     process.exit(status);
@@ -44,7 +44,7 @@ try {
   }
   console.error("Invoice folder", dir);
   const action = process.argv[2];
-  if (!queue && ["read-saved", "run-saved", "summary"].includes(action)) {
+  if (!queue && ["confirm", "read-saved", "run-saved", "summary"].includes(action)) {
     stop("No queue in this folder. If you already saved, open report.mts in the original app and worktree. Don't use Save to recover.");
   }
   if (action === "summary") {
@@ -56,10 +56,13 @@ try {
     const input = readFileSync(sample);
     if (action === "preview") worker(["preview"], input);
     else if (action === "save") worker(["request", id], input);
-    // Checked commands compare the ID, raw bytes and job definition. They never submit work.
+    // These commands compare the ID, raw bytes and job definition. They never submit work.
+    // Confirm only reads. A conflict is a finished comparison and exits with code 0.
+    // Use stdin because older workers don't support --input-file.
+    else if (action === "confirm") worker(["confirm", id], input);
     else if (action === "run-saved") worker(["work-checked", id], input);
     else if (action === "read-saved") worker(["result-checked", id], input);
-    else stop("Choose preview, save, run-saved, read-saved or summary.");
+    else stop("Choose preview, save, confirm, run-saved, read-saved or summary.");
   }
 } catch {
   stop("Check the saved report, sample and generated first-job files in this invoice project.");

@@ -1,0 +1,55 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "primitive-preview",
+      "detail": "Run the reviewed function locally without saving a request.",
+      "type": "process",
+      "options": { "cwd": "${workspaceFolder}" },
+      "command": "node",
+      "args": ["first-job/worker.mjs", "preview", "--input-file", "sample.json"],
+      "problemMatcher": [],
+      "inAgents": true
+    },
+    {
+      "label": "primitive-save",
+      "detail": "Queue the exact bytes of sample.json without running the function.",
+      "type": "process",
+      "options": { "cwd": "${workspaceFolder}" },
+      "command": "node",
+      "args": ["first-job/worker.mjs", "request", "editor-demo", "--input-file", "sample.json"],
+      "problemMatcher": [],
+      "inAgents": true
+    },
+    {
+      "label": "primitive-confirm",
+      "detail": "Check whether editor-demo was saved with these exact bytes. Read the status, because conflict also exits 0. Read-only.",
+      "type": "process",
+      "options": { "cwd": "${workspaceFolder}" },
+      "command": "node",
+      "args": ["first-job/worker.mjs", "confirm", "editor-demo", "--input-file", "sample.json"],
+      "problemMatcher": [],
+      "inAgents": true
+    },
+    {
+      "label": "primitive-run-saved",
+      "detail": "Run editor-demo only if it is pending and matches sample.json. Never saves a request.",
+      "type": "process",
+      "options": { "cwd": "${workspaceFolder}" },
+      "command": "node",
+      "args": ["first-job/worker.mjs", "work-checked", "editor-demo", "--input-file", "sample.json"],
+      "problemMatcher": [],
+      "inAgents": true
+    },
+    {
+      "label": "primitive-read-saved",
+      "detail": "Print the stored result only if it matches sample.json. Never runs the function.",
+      "type": "process",
+      "options": { "cwd": "${workspaceFolder}" },
+      "command": "node",
+      "args": ["first-job/worker.mjs", "result-checked", "editor-demo", "--input-file", "sample.json"],
+      "problemMatcher": [],
+      "inAgents": true
+    }
+  ]
+}

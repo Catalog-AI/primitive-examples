@@ -9,7 +9,7 @@ Start with the app you have. Quick work can stay in the request. Keep an existin
 - For a stateless serverless host with no function chosen, offer the stock forecast. The invoice example needs persistent disk for its queue. If `demo-1` has already succeeded on the developer's machine, offer the [invoice comparison](examples/first-worker-package/README.md#compare-the-invoice-before-choosing-a-host) instead. For the forecast, ask before downloading or creating files, then run this in an empty private folder outside the app.
 
   ```sh
-  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.25.0 --init --forecast &&
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.26.0 --init --forecast &&
   cat forecast-worker/forecast.ts forecast-worker/sample.json forecast-worker/package.json forecast-worker/first-job/job.json
   ```
 
@@ -31,7 +31,7 @@ A hosted job runs a separately deployed TypeScript bundle. Python stays in your 
 
 For machine-readable guidance, read the [AI Catalog](https://primitivesystems.dev/.well-known/ai-catalog.json). You can [verify the server card from the homepage](docs/mcp.md#discover-the-docs-endpoint) with three public requests, before connecting an MCP client.
 
-For local commands in first-worker 0.25.0, use Node 24.24+ on 24.x or 26.15.1+ on 26.x. Finish work saved with 0.6.x on Node 24 before starting a separate queue on Node 26.
+For local commands in first-worker 0.26.0, use Node 24.24+ on 24.x or 26.15.1+ on 26.x. Finish work saved with 0.6.x on Node 24 before starting a separate queue on Node 26.
 
 If the developer is deciding whether to host a finished calculation, [check one run against their budget](docs/first-worker.md#check-the-cost-before-uploading-a-job). Use the saved validation and dry-run output with the original stage. A passing check leaves deployment and spending decisions to the developer.
 
@@ -66,7 +66,7 @@ To explain a crash after a write without installing a worker, [replay the two ca
 
 For a Python retry test, review [the script](python/free_export.py) and use `python3 -ISB python/free_export.py --check-local` from this checkout with Python 3.11+ and SQLite. Expect one write for a repeated request ID and two for a changed ID. The [download](https://primitivesystemsdev.github.io/examples/retry/#python) runs the same check. Stop there unless the user asks to try a hosted job.
 
-For a local retry check, run `node examples/first-worker.mjs --json` from this checkout. Without a checkout, [review the npm command](examples/first-worker-package/README.md) and use `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.25.0 --json` if downloads are allowed. Both run locally with synthetic data. [The implementation skill](skills/first-node-csv-worker/SKILL.md) walks through creating a worker in a new directory. For a local HTTP handler, the [Hono example](examples/stock-report/README.md) checks access on both requests and distinguishes a new stock count from a retry. For form submissions, the [SvelteKit app](sveltekit/README.md) tests two tabs and two server restarts.
+For a local retry check, run `node examples/first-worker.mjs --json` from this checkout. Without a checkout, [review the npm command](examples/first-worker-package/README.md) and use `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.26.0 --json` if downloads are allowed. Both run locally with synthetic data. [The implementation skill](skills/first-node-csv-worker/SKILL.md) walks through creating a worker in a new directory. For a local HTTP handler, the [Hono example](examples/stock-report/README.md) checks access on both requests and distinguishes a new stock count from a retry. For form submissions, the [SvelteKit app](sveltekit/README.md) tests two tabs and two server restarts.
 
 Using shadcn MCP? [Search GitHub directly](docs/shadcn.md#search-github-without-changing-the-project) for `background worker` with `registries: ["primitivesystemsdev/examples#5eb15900db0d14980766a952b66b09d19c23de8a"]`. Show the files and ask before installing or changing settings. For one app, [add the report handler and worker directly](examples/own-function/README.md#install-the-report-in-an-existing-app). For a new sample, follow [the handoff](docs/shadcn.md#try-the-report-in-three-processes). If a save reply is missing, run only `node report-worker/report-demo.mjs confirm` in the original project. For a CSV, [add the local CSV worker](docs/first-worker.md#add-a-local-worker-to-an-existing-app-with-shadcn). Run `node first-export/app.mjs status ID` from the app root. Calling `worker.mjs` there can open a second database.
 
@@ -77,6 +77,8 @@ Need a function worker to stay up while the app restarts? On macOS or Linux, a w
 Adding a first Next.js worker? [Try a CSV export with Node alone](docs/nextjs.md#try-a-first-worker-without-npm). The [standalone template](https://github.com/primitivesystemsdev/nextjs-background-jobs) includes a persistent queue, a local skill and optional MCP configuration. The [SDK source and package tests](https://github.com/primitivesystemsdev/typescript-sdk) run independently.
 
 Already have a TypeScript server? [Validate one job locally](docs/validate-typescript.md) with a separately verified CLI and the public npm SDK. Check the parser, result and retry settings before signing in.
+
+For an editor task or a subprocess without a shell, use [a Node argument list](examples/own-function/editor/file-tasks.json) with a generated 0.26.0 worker. After a lost reply, check the original folder and run `node first-job/worker.mjs confirm ID --input-file sample.json`. Read the JSON status. A conflict exits zero. Stop on a conflict, an error or a missing ID. Never save or run as a way to look up a job.
 
 ## Choose a check
 
