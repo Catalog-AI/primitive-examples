@@ -78,7 +78,7 @@ A match covers one sample. Tighten and test the parser and schema. [Estimate the
 For a new trial, use a private folder without `invoice-worker/`. Already submitted? [Confirm the CLI request](#confirm-a-missed-invoice-reply) or [check the POST](#recover-a-lost-http-reply).
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.20.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.21.0 --init --example &&
 pwd -P
 ```
 
@@ -87,7 +87,7 @@ Stop if setup fails. Record the printed parent path with the request ID. Run eac
 Read `invoice-worker/report.mts`, `invoice-worker/first-job/job.json` and `invoice-worker/sample.json` (50, 75 and 125 cents). For a web app, [test the route](#return-http-202). For a CLI test, keep the worker stopped. Check the input, then get permission to load and run the code.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.20.0 --check-input < invoice-worker/sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.21.0 --check-input < invoice-worker/sample.json
 ```
 
 ```sh
@@ -107,25 +107,23 @@ Expect `{"id":"demo-1","status":"pending"}`. Close the terminal when the command
 
 Compare `pwd -P` with the saved parent path. Check the original disk or volume. Stop if unsure. Different queues can share the same ID and bytes.
 
-Replace `demo-1` throughout with the saved ID. Preserve the original file, including whitespace. Run this read-only check alone (0.11.0+).
+Use the saved ID and exact bytes, including whitespace. Run this check alone (0.11.0+).
 
 ```sh
 node invoice-worker/first-job/worker.mjs confirm demo-1 < invoice-worker/sample.json
 ```
 
-Read the JSON. Stop on `conflict` (exit 0), a different or missing ID, a missing file or any error. Never resubmit to check.
+Stop on error, missing or wrong ID, or `conflict` (exit 0). Never resubmit or regenerate. Use the block only if `invoice-worker/first-job/README.md` shows `work-checked` (0.20.0+). Otherwise follow the original guide.
 
-If `invoice-worker/first-job/README.md` documents `work-checked` (0.20.0+), use the checked commands below instead of ID-only pickup or result. Otherwise follow the original worker’s instructions. Never regenerate for recovery.
-
-- `pending` — With approval and no other worker running, run both lines once.
-- `succeeded` — Skip pickup. Run only the last line.
+- `succeeded` — Run only the last line.
+- `pending` — With approval and no active pickup, run once. For a [20-minute deadline](#did-the-request-save), add `--timeout-ms 1200000` before the first `<` (0.21.0+, macOS or Linux). Stop if unsupported.
 
 ```sh
 node invoice-worker/first-job/worker.mjs work-checked demo-1 < invoice-worker/sample.json &&
 node invoice-worker/first-job/worker.mjs result-checked demo-1 < invoice-worker/sample.json
 ```
 
-Both commands recheck the saved input and job definition. Stop on failure. After an interruption, confirm again. For the unchanged sample, expect `{"count":3,"total":250}` and finish here.
+Both lines recheck bytes and job definition. After timeout, failure or lost reply, confirm again. Expect `{"count":3,"total":250}` for the sample and finish here.
 
 ### Return HTTP 202
 
@@ -162,7 +160,7 @@ Prepare `sample.json` with a known answer. Substitute your path and export below
 **Considering hosted execution?** With permission to download the CLI, check your standalone `.ts` or `.mts` entry before setup.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.3 --check-entry './src/report.mts#buildReport'
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.21.0 --check-entry './src/report.mts#buildReport'
 ```
 
 This links the export without evaluating the file, loading imports or opening a queue. Omit the path only to check a saved entry.
@@ -173,7 +171,7 @@ This links the export without evaluating the file, loading imports or opening a 
 For local work, `--from` also accepts `.mjs` and imports Node can load. Use the same path and export you checked.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.3 --init --from './src/report.mts#buildReport'
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.21.0 --init --from './src/report.mts#buildReport'
 ```
 
 ## Check the input and preview the result
@@ -181,7 +179,7 @@ npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@
 In the app package, verify the path, export and SHA-256 in `first-job/job.json`. For [invoices](#start-with-an-editable-typescript-example), use the trial paths. Only the entry is pinned. Keep dependencies stable and SQLite private. This check runs no app code and saves nothing. Require `ok: true` and validate fields separately.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.19.3 --check-input < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.21.0 --check-input < sample.json
 ```
 
 Review the function, imports and top-level code. Get permission to run them. The module check, preview and pickup use normal permissions. Avoid secrets, network and outside effects. Logs and warnings can reveal data. Preview has no timeout or receipt.
@@ -216,20 +214,28 @@ After `pending` for `demo-1`, close the terminal. Return to the same directory. 
 
 ### Did the request save?
 
-From the folder containing your original `first-job/` and `sample.json`, match the saved bytes, including whitespace, and the job definition. Substitute the original ID and input. This read-only check needs a worker generated by 0.11.0 or later. For invoices, [use the invoice paths](#confirm-a-missed-invoice-reply).
+Use the original app directory, queue, ID and exact input bytes, including whitespace. Check the mount. Another copy can match. For invoices, [use the invoice paths](#confirm-a-missed-invoice-reply).
+
+Before 0.11.0, use the original verified receipt. Installing a CLI won't update an old worker. From 0.11.0, run this read-only check alone.
 
 ```sh
 node first-job/worker.mjs confirm demo-1 < sample.json
 ```
 
-Inspect the JSON. Never chain `confirm` to another command with `&&`. A conflict also exits 0.
+- Stop on error, missing or wrong ID, or `conflict` (exit 0). Never chain `confirm` with `&&` or resubmit to check.
+- `succeeded` — Run only the last line for your version.
+- `pending` — Check code and dependencies. If another pickup may be active, wait and confirm again. Otherwise run once with approval.
 
-- `pending` for the expected ID confirms the save. Check the original entry and dependencies separately. If `serve` or another pickup may be running, wait and confirm again later. Otherwise, with permission to run that ID, use the pickup below once.
-- `succeeded` means the result is ready. Skip pickup and use `node first-job/worker.mjs result demo-1`.
-- `conflict` means the bytes or job definition differ. Stop. Don't read the result. Use a new ID only for genuinely new work.
-- If the command fails, nothing is confirmed. A missing ID or file also fails. Check the original files, queue and mount. Don't resubmit to find out. `request` can create an empty queue if the database is missing.
+**0.20.0+** — Omit `--timeout-ms 1200000` for unlimited pickup. For a deadline, require macOS or Linux and `--timeout-ms` on `work-checked` in `first-job/README.md` (0.21.0+). The `serve` timeout on 0.20.0 doesn't apply. Stop if a required deadline is unsupported.
 
-Older workers have no `confirm`. Installing a new CLI won't update them. An ID lookup with `status` can't establish which input was saved. Keep the original queue and use its verified receipt. Never create a replacement queue to recover a request.
+```sh
+node first-job/worker.mjs work-checked demo-1 --timeout-ms 1200000 < sample.json &&
+node first-job/worker.mjs result-checked demo-1 < sample.json
+```
+
+The 20 minutes include startup. Maximum one hour. Use a quiet, pure function needing no environment variables or subprocesses. After timeout, failure or lost reply, confirm again. The result may already be saved.
+
+**0.11.0–0.19.x only** — Require a matching `confirm`. These steps ignore the file and have no deadline.
 
 ```sh
 node first-job/worker.mjs work-next --id demo-1 &&
@@ -291,7 +297,7 @@ node first-job/worker.mjs result demo-2
 
 Check `succeeded` and the value. Press Ctrl-C and expect `Stopped after 1 completed.` Ctrl-C and SIGTERM stop new pickups. Active calls keep their deadline including startup (two minutes here, 30 seconds by default).
 
-For longer jobs on macOS or Linux, [set `serve --timeout-ms`](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#leave-the-worker-running) above your measured time, up to an hour. Function workers generated by 0.17.0 or later [also accept it on `work-next --id ID`](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#run-one-approved-job-with-a-deadline), which otherwise has no limit.
+For longer jobs on macOS or Linux, [set `serve --timeout-ms`](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#leave-the-worker-running) above your measured time, up to an hour. Function workers generated by 0.17.0 or later [also accept it on `work-next --id ID`](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#run-one-approved-job-with-a-deadline), which ignores the file and otherwise has no limit.
 
 ### Recover or change the function
 

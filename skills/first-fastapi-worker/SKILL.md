@@ -5,9 +5,9 @@ description: Choose inline work, BackgroundTasks or a restartable FastAPI worker
 
 # Finish a FastAPI calculation after the server stops
 
-**Already have a job or lost the reply?** Skip setup. With `report_jobs`, GET the original path as the same owner. Match `id`, `revision` and `inputSha256` to the approval. Stop on a missing or mismatched receipt. Never create a replacement queue or approve again to recover a reply. For stock or fixed batches, [recover in the original project](#recover-without-a-second-request).
+**Already have a job or lost the reply?** Skip setup. With `report_jobs`, GET the original path as the same owner. Match `id`, `revision` and `inputSha256` to the approval. Stop on a missing or mismatched receipt. Never create a replacement queue or approve again to recover a reply. For the terminal ZIP with `run_batch.py`, [recover the batch](#recover-a-batch-reply). For FastAPI stock or fixed batches, [recover in the original project](#recover-without-a-second-request).
 
-Keep quick work in the request. For a short callback you can afford to lose on restart, use FastAPI’s `BackgroundTasks`. Neither path needs a worker. Reuse an existing worker if it fits. Choose this local worker only for a pure calculation that can repeat after a crash. The app and worker need the same persistent disk on one machine.
+Keep quick work in the request. For a short callback you can afford to lose on restart, use FastAPI’s `BackgroundTasks`. [Compare what survives an abrupt stop](https://primitivesystemsdev.github.io/examples/fastapi/). Reuse an existing worker if it fits. Choose this local worker only for a pure calculation that can repeat after a crash. The app and worker need the same persistent disk on one machine.
 
 ## Run the sample
 
@@ -18,10 +18,11 @@ Choose one path before downloading anything.
 - **Full Stack FastAPI Template** — [keep its sign-in and test two users](#use-the-full-stack-fastapi-template).
 - **Other authenticated app** — [mount a router](#add-a-worker-to-an-existing-fastapi-app) for different inputs on each request.
 - **Stored invoices** — [queue a batch after commit](#add-a-worker-to-an-existing-fastapi-app) from your existing handlers.
-- **One fixed batch** — [run your own function](#run-your-own-function) returning named integer totals.
+- **One batch without HTTP** — [use Python and SQLite](#try-one-batch-without-http) without uv, a checkout or package installs.
+- **One fixed batch over HTTP** — [run your own function](#run-your-own-function) returning named integer totals.
 - **Forecast, PDF, standalone run or callback trial** — [run the stock sample](#run-the-stock-forecast), optionally [testing BackgroundTasks](#test-backgroundtasks).
 
-Use Python 3.11+ with SQLite and uv. The wheel commands assume macOS or Linux, `shasum` and Bash or Zsh. Stay within the developer’s authorization for downloads, installs and edits. Use a fresh private directory outside any uv workspace for standalone trials. Stop if verification or setup fails.
+Use Python 3.11+ with SQLite. The FastAPI paths also use uv. The wheel commands assume macOS or Linux, `shasum` and Bash or Zsh. Stay within the developer’s authorization for downloads, installs and edits. Use a fresh private directory outside any uv workspace for standalone trials. Stop if verification or setup fails.
 
 ### Start an editable app
 
@@ -93,6 +94,52 @@ printf '%s  %s\n' 'ea6a5ef5d027f4a378414700f2dc27fd57f5f04f857e4c5c7fbed4de572c2
 In the new `my-worker` project, read “Use a different calculation” in the README. Put one reviewed `INPUT` and a pure `calculate(batch)` in `first_worker/model.py`. Return a dictionary of 1–24 named integer totals. Keep `calculation.sqlite` private.
 
 With permission, follow the README’s API setup and handoff in that directory. Run the commands from `my-worker`. The `primitive-forecast` CLI runs the stock demo. Save the ready `/calculations/{revision}` path. Submit once, only after the developer approves that batch and function. Check the receipt before pickup. For installed packages use the README’s `.venv` command. Verify `succeeded` and the expected totals at the saved path after restart. Stop the API and skip the forecast steps.
+
+### Try one batch without HTTP
+
+On macOS or Linux, use Bash or Zsh, `curl` and `shasum`. Keep the same Python interpreter across terminals. With permission, download and verify the ZIP in a private directory.
+
+```sh
+python3 -ISB -c 'import sqlite3, sys; sys.exit(sys.version_info < (3, 11))' &&
+  batch=$(mktemp -d "$HOME/first-python-batch.XXXXXX") &&
+  cd "$batch" && pwd &&
+  curl -q --proto '=https' -fL -o first-python-batch.zip 'https://github.com/primitivesystemsdev/examples/releases/download/python-batch-0e1ad15e/first-python-batch.zip' &&
+  printf '%s  %s\n' 'cb04fa31bd7037adbb9f428e6e82195ad35a80854304b832aead75340e2ae076' first-python-batch.zip | shasum -a 256 -c - &&
+  python3 -ISB -m zipfile -l first-python-batch.zip
+```
+
+Stop on error or any name outside `first-python-batch/` or containing `..`. In the same shell, extract once.
+
+```sh
+python3 -ISB -m zipfile -e first-python-batch.zip . &&
+  cd first-python-batch && pwd
+```
+
+Read the README and Python files before running them. Stop on unexpected files or names shadowing standard modules. Keep the sample timesheet or edit only `first_worker/model.py` for a pure, standard-library calculation. Keep a reviewed copy. Prepare once.
+
+```sh
+revision=$(python3 -EBS run_batch.py prepare) &&
+  echo "$revision" &&
+  python3 -EBS run_batch.py status "$revision"
+```
+
+Require `ready`. Save the folder and revision before approval. **Show the developer the input, function and revision. Stop for explicit approval.** In a new shell, return to that folder and set `revision` to the saved value. Run this once after approval, then check the receipt even if the reply was lost.
+
+```sh
+python3 -EBS run_batch.py approve "$revision"
+```
+
+#### Recover a batch reply
+
+Wait for earlier commands to exit. In the original folder with `calculation.sqlite`, run `python3 -EBS -m first_worker receipt`. Never repeat setup or approval to recover. Require the saved revision. If only the `prepare` output was lost and approval was never attempted, save the reported revision and confirm `ready` with `status`.
+
+Set `revision` to the saved value. Changes to `model.py` or `local.py` block new approvals and calculations. Other files are not checked. Restore the reviewed source before pickup.
+
+- For `pending` or `succeeded`, run `python3 -EBS run_batch.py status "$revision"`. This can pick up an already saved answer. If still `pending` and approval is verified, run `python3 -EBS run_batch.py work "$revision"` once.
+- For `unconfirmed` with verified approval and unchanged files, run `python3 -EBS -m first_worker receipt --recover "$revision"` to link an existing acceptance. Follow the returned state.
+- On an error, mismatch, uncertain approval or any other state, stop for review.
+
+Recheck `status` in a fresh process. Expect `succeeded` and, for the sample, `duplicates` 1, `minutes` 75 and `totalCents` 13500. Use one worker. Interrupted work can repeat before the answer is saved. Keep one batch per private folder. Stop here. The ZIP has no FastAPI app.
 
 ### Run the stock forecast
 
