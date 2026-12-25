@@ -292,6 +292,8 @@ A new process can read the count without starting the job again.
 
 ## How can a Pydantic AI tool request a forecast and check it in another chat?
 
+Already using FastAPI? [Give the chat and the app one invoice worker](INVOICE-CHAT.md). Approve the search once, close the chat and get the result with a GET.
+
 To run the calculation, [try a first worker with Pydantic AI](CHAT.md). The buyer approves one request, the chat exits and a separate Python process runs 100,000 simulations. [Resume the paused conversation](CHAT.md#resume-the-same-chat-after-approval) when you also need the result of another tool that finished in the same step.
 
 To check just the tool and receipt handling, run the [offline walkthrough](test_forecast_tools.py) from the repository root.

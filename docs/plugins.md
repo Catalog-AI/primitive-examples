@@ -309,6 +309,8 @@ and read the original receipt before considering another submission.
 
 ## Try a first Pydantic AI worker
 
+For a FastAPI app, [start a calculation from chat and check it from the app](../python/INVOICE-CHAT.md). The tool has no arguments. Your app selects the invoices and asks for approval.
+
 To let an approved forecast finish after the chat closes, [review the Pydantic AI guide](../skills/first-pydantic-ai-worker/SKILL.md). It covers reading the result from a new chat and resuming the same paused turn. If your app already has a worker, reuse its queue.
 
 The guide is one Markdown file that helps your agent plan the change in your app. The [forecast demo](../python/CHAT.md) is a separate download with Python code you can run locally on synthetic data.
