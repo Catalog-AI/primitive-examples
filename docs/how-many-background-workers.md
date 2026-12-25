@@ -30,10 +30,20 @@ Totals include waiting and running.
 
 ## Run the demo
 
-You need Bash or Zsh, npm 11, and Node 24.24+ on 24.x or 26.15.1+ on 26.x. This downloads a zero-dependency CLI, which then uses no network. It replays the table with a 60-second deadline and one to four slots.
+Pick one option. Each replays the table with a 60-second deadline and one to four slots, and starts no workers. Both need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
+
+**GitHub CLI extension.** On macOS or Linux, check `gh extension list` with your usual GitHub CLI login. If you see `primitivesystemsdev/gh-first-worker` at v1.3.0 (commit `9624a51b`), run this and skip npm.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.18.0 --size 60000 4 --demo
+gh first-worker size 60000 4 --demo
+```
+
+To install it, follow the [v1.3.0 README](https://github.com/primitivesystemsdev/gh-first-worker/blob/9624a51bcfe79a5efd374160d3b04df9bc71c23a/README.md). If you have an older version, keep it and use npm here.
+
+**npm.** With npm 11 and Bash or Zsh, this downloads a zero-dependency CLI, which then uses no network.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.26.0 --size 60000 4 --demo
 ```
 
 ## Try a real export
@@ -42,16 +52,26 @@ npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@
 
 ## Use your own timings
 
-Use a fresh directory outside your app. This creates one under your home folder and installs the CLI there. Stop if any step fails.
+Save a local `timings.csv` with two numbers per line. Keep private data out of shell history.
+
+Each row is arrival, then run time without queue wait, in whole milliseconds. Measure arrivals from one common zero and keep them in order. Leave out headers, IDs, quotes, blank lines and leading zeros. Arrivals can be 0 to 86400000, and runs and the deadline 1 to 86400000. Use LF or CRLF. The limits are 10,000 rows, 256 KiB and 64 slots.
+
+**GitHub CLI extension.** With v1.3.0 installed, run this in the folder that holds the file. Skip the npm steps.
+
+```sh
+gh first-worker size 60000 4 < timings.csv
+```
+
+**npm.** Without the extension, install the CLI in a fresh directory outside your app. These commands create one under your home folder. Stop if any step fails.
 
 ```sh
 size_dir=$(mktemp -d "$HOME/queue-replay.XXXXXXXX") &&
 cd "$size_dir" &&
 printf '%s\n' '{"private":true}' > package.json &&
-npm install --ignore-scripts --no-save --no-audit --no-fund --workspaces=false @primitivesystemsdev/first-worker@0.18.0
+npm install --ignore-scripts --no-save --no-audit --no-fund --workspaces=false @primitivesystemsdev/first-worker@0.26.0
 ```
 
-First check the built-in example against the same data on stdin. Both commands should give the same JSON.
+Check the install with the demo data on stdin. Expect the same JSON as the demo.
 
 ```sh
 printf '%s\n' \
@@ -64,11 +84,9 @@ printf '%s\n' \
   ./node_modules/.bin/primitive-first-worker --size 60000 4
 ```
 
-For your own data, save a local file with just the two numbers per line. Run `./node_modules/.bin/primitive-first-worker --size 60000 4 < timings.csv` in the same directory. The command reads the file locally and prints aggregate timings. Avoid putting private data in shell history.
+From this directory, run `./node_modules/.bin/primitive-first-worker --size 60000 4 < "/path/to/timings.csv"` with the path to your file. Either CLI reads the file locally and prints aggregate timings.
 
-Each row is arrival, then run time without queue wait, in whole milliseconds. Measure arrivals from one common zero and keep them in order. Leave out headers, IDs, quotes, blank lines and leading zeros. Arrivals can be 0 to 86400000, and runs and the deadline 1 to 86400000. Use LF or CRLF. The limits are 10,000 rows, 256 KiB and 64 slots.
-
-Record a real busy window. Account for every attempt, including failures and unfinished jobs. An unfinished job's elapsed time is only a minimum, so follow every arrival through to completion. If some times are missing, a replay of the remaining jobs can be too optimistic.
+For either option, record a real busy window. Account for every attempt, including failures and unfinished jobs. An unfinished job's elapsed time is only a minimum, so follow every arrival through to completion. If some times are missing, a replay of the remaining jobs can be too optimistic.
 
 ### Capture arrivals before they queue
 
@@ -94,10 +112,26 @@ The helper keeps elapsed times in memory. It rounds arrivals down and run times 
 ## Read the JSON
 
 - `firstOnTimeSlots` is the lowest tested count that meets every deadline, or `null`. The demo gives 3.
-- `lateEvenWithoutWaiting` counts runs longer than the deadline. More slots cannot fix those, so shorten the job or change the deadline.
+- `lateEvenWithoutWaiting` counts runs longer than the deadline. [More slots cannot fix those](#before-you-add-workers).
 - `comparisons` has one summary per slot count, including `maxTotalMs`. The p95 uses nearest rank, so below 20 rows it equals the maximum. A p95 below the target can still hide a late job in a larger sample. Check `late` as well.
 
 ## Before you add workers
+
+On two slots, report F waits 47 seconds and runs for 15. The run fits in 60 seconds, so cutting the wait can fix it. A 75-second report would be late even if it started at once. Shorten or split that job, or change its deadline.
+
+You can check both cases with [a small script](../examples/worker-deadlines.mjs) from the checkout root. Each group is jobs x seconds each @ seconds until due.
+
+```sh
+node examples/worker-deadlines.mjs 1x75@60
+node examples/worker-deadlines.mjs 1x45@60 1x30@60
+```
+
+| Jobs | `decision` | `slotLowerBound` |
+| --- | --- | --- |
+| One 75-second report | `shorten-or-split-a-job` | `null` |
+| Reports A and B | `one-slot-misses` | 2 |
+
+The script assumes every job is ready now and startup takes no time. Test the lower bound under load before you plan around it.
 
 The replay assumes an empty queue, instant startup, no automatic retries, independent slots and constant run times. Real exports share a database, CPU and memory, so extra workers can slow every run. Cold starts add time too. Treat the answer as a count to test under load, then measure again.
 
