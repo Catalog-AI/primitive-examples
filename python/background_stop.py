@@ -1,15 +1,29 @@
-"""Run python background_stop.py with FastAPI and Uvicorn on macOS/Linux.
+# /// script
+# requires-python = ">=3.11,<3.15"
+# dependencies = [
+#     "primitive-fastapi-forecast-demo @ https://github.com/primitivesystemsdev/examples/releases/download/python-worker-7a792edf/primitive_fastapi_forecast_demo-0.0.4-py3-none-any.whl#sha256=e206f96f260eebabd980bd18f210cf0a29a7c01328be5a2234241b1a58fc210f",
+# ]
+# ///
+"""Run `uv run --script background_stop.py` on macOS or Linux.
+
+From a checkout with FastAPI and Uvicorn installed, you can also run
+python -EB python/background_stop.py.
 
 Only synthetic requests on private Unix sockets. For each case we kill a
 disposable child once, after reading HTTP 202 and before it can save a result.
 """
+import sys
+
+if __name__ == "__main__" and not sys.flags.safe_path:
+    # Prefer installed modules when a saved script has a name like socket.py.
+    sys.path.append(sys.path.pop(0))
+
 import json
 import os
 import signal
 import socket
 import sqlite3
 import subprocess
-import sys
 import time
 from contextlib import chdir, closing, contextmanager
 from http.client import HTTPConnection
@@ -17,7 +31,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 
-from first_worker import __main__ as cli, local
+from first_worker import __main__ as cli
+from first_worker import local
 
 PAUSED = Path("paused")
 ANSWER = Path("result.json")
@@ -107,8 +122,9 @@ def ready():
 
 @contextmanager
 def api(saved):
-    code = f"from background_stop import serve\nserve({saved})"
-    child = subprocess.Popen([*PYTHON, "-c", code], stdout=subprocess.DEVNULL)
+    # Load this file by path, whatever its name. __main__ does not run in the child.
+    code = f"import runpy, sys\nrunpy.run_path(sys.argv[1])['serve']({saved})"
+    child = subprocess.Popen([*PYTHON, "-c", code, __file__], stdout=subprocess.DEVNULL)
     try:
         wait(lambda: child.poll() is not None or ready())
         assert child.poll() is None
@@ -184,8 +200,12 @@ def compare(saved):
 if __name__ == "__main__":
     if os.name != "posix" or not __debug__:
         sys.exit("Use macOS/Linux with assertions enabled.")
-    root = str(Path(__file__).resolve().parent)
-    os.environ["PYTHONPATH"] = os.pathsep.join(filter(None, [root, os.getenv("PYTHONPATH")]))
+    # Children use the same first_worker as this process: the checkout or the wheel.
+    root = str(Path(local.__file__).resolve().parents[1])
+    # A -S checkout can supply dependencies on PYTHONPATH. Respect -E and -I.
+    extra = None if sys.flags.ignore_environment else os.getenv("PYTHONPATH")
+    os.environ["PYTHONPATH"] = os.pathsep.join(filter(None, [root, extra]))
     for durable in (False, True):
         with TemporaryDirectory() as folder, chdir(folder):
             compare(durable)
+    print("Only the saved request survived the stop. A separate worker finished it.")

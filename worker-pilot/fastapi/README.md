@@ -4,6 +4,23 @@ A client can read `202 Accepted` and still lose the work. FastAPI’s [Backgroun
 
 [Move the stop point in the replay](https://primitivesystemsdev.github.io/examples/fastapi/), or run the same two apps locally. Both forecast how often demand exceeds a stock of 300. Only one saves the request in SQLite before replying.
 
+## Run it without cloning
+
+Use macOS or Linux with [uv](https://docs.astral.sh/uv/guides/scripts/). We tested uv 0.11.21 with Python 3.14.
+
+1. Open [background_stop.py](../../python/background_stop.py) on GitHub. Choose **Raw**, read the script and save it as `background_stop.py` in a new, private directory.
+2. In that directory, run the command below. Setup can download Python, our demo wheel and the FastAPI and Uvicorn dependencies. The script pins the wheel by URL and SHA-256. The test starts two local apps in turn on private Unix sockets and deliberately stops one of its own Uvicorn processes per case.
+
+```sh
+uv run --no-build --python 3.14 --script background_stop.py
+```
+
+The first app returns 404 after the stop. The second still has a pending request. Allow two five-second waits before you see the final line.
+
+```text
+Only the saved request survived the stop. A separate worker finished it.
+```
+
 ## Run the abrupt-stop test
 
 From a checkout of this repository on macOS or Linux, use uv and CPython 3.14. Setup downloads packages to a new environment. The [test](../../python/background_stop.py) uses temporary directories and private Unix sockets. It starts its own Uvicorn processes and deliberately kills one child per case. No account, API key or hosted worker is involved.
