@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "first-worker",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Add a first background worker to a web app. Save a report, stop the caller and recover a pending or finished job from a fresh process.",
   "author": {
     "name": "Agentic Commerce Inc.",
@@ -32,7 +32,7 @@
         "defaultPrompt": [
           "Can my report finish after I close the terminal? Try a local restart with a synthetic job.",
           "Can I run my TypeScript function in a separate process? Check the export before setup.",
-          "My worker saved a request but I lost the reply. Check its status without submitting it again."
+          "I saved the sample forecast, then closed the terminal. Check route-demo-1 without submitting it again."
         ]
       }
     }

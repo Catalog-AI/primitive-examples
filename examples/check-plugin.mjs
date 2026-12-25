@@ -79,7 +79,7 @@ assert.ok(guide.includes(quickstart.name + "@" + c.name + "` version `" + quicks
 assert.ok(guide.includes("claude plugin install --scope local " + quickstart.name + "@" + c.name));
 assert.ok(guide.includes("/" + quickstart.name + ":add-background-job"));
 assert.ok(guide.includes("copilot plugin install " + firstCfg.name + "@" + github.name));
-assert.equal(firstCfg.version, "1.0.5");
+assert.equal(firstCfg.version, "1.0.6");
 assert.deepEqual(Object.keys(firstCfg).sort(), [
   "$schema", "author", "description", "extensions", "homepage", "keywords", "name", "repository", "version",
 ]);
@@ -99,6 +99,13 @@ assert.doesNotMatch(skillGuide, /!\x60|\$\d/);
 assert.ok(skillGuide.includes("confirm report-1 < sample.json"));
 assert.ok(skillGuide.includes("POST /invoices/requests/confirm"));
 assert.ok(skillGuide.includes("route.d.mts"));
+const savedForecast = skillGuide.split("## Check a saved forecast")[1].split("## Start without a persistent disk")[0];
+const commands = Array.from(savedForecast.matchAll(/`{3}sh\n([\s\S]*?)\n`{3}/g), match => match[1]);
+assert.equal(commands.length, 2);
+assert.equal(commands[0], "(cd ./forecast-worker && node route-demo.mjs read)");
+assert.match(commands[1], /work-checked route-demo-1 --timeout-ms 60000 < sample\.json/);
+assert.doesNotMatch(commands.join("\n"), /--init|route-demo\.mjs save|work-next|npx/);
+assert.ok(guide.includes("Check route-demo-1"));
 const forecast = skillGuide.split("## Start without a persistent disk")[1].split("## Try a restart in Node")[0];
 assert.ok(forecast.includes("--init --forecast"));
 assert.doesNotMatch(forecast, /--init --example|--run-free-sample/);

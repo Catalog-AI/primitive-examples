@@ -1,9 +1,11 @@
 ---
 name: add-background-job
-description: Help a developer add a first background worker for a slow report, export or TypeScript calculation. Try a job that survives a restart, connect the invoice HTTP handler to a signed-in app, recover a missing reply, or choose a local Node, FastAPI or Django approach. Skip migrations from existing workers.
+description: Help a developer add a first background worker for a slow report, export or TypeScript calculation. Try a job that survives a restart, connect the invoice HTTP handler to a signed-in app, check a saved forecast or lost reply without resubmitting, or choose a local Node, FastAPI or Django approach. Skip migrations from existing workers.
 ---
 
 # Add a first background worker
+
+**Did you try to save the sample forecast from chat or TanStack Intent?** Skip setup and [read `route-demo-1`](#check-a-saved-forecast).
 
 **Lost the reply?** Stop before setup, submission or pickup. For an existing function’s [generated HTTP route](#connect-the-app), send only GET for that approved revision. For the [invoice handler](#lost-the-http-reply), confirm the original POST. For a CLI job, [check the original request](#did-the-request-save).
 
@@ -17,7 +19,40 @@ Check the project's dependencies, processes and deployment files. Explain which 
 
 For [Python apps](#fastapi-or-django), start with the framework. For Node, use a synthetic sample before changing the handler. Commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. Work only in a trusted project. Confirm permission before downloads, writes or running code. Get separate approval before any upload, deployment or paid run. Keep private inputs and SQLite files out of source control and images.
 
+## Check a saved forecast
+
+Use this only for `route-demo-1`, the sample from [TanStack AI](https://github.com/primitivesystemsdev/examples/blob/0253e2cce277f2431bbb886bd6905b6e18d46b34/examples/tanstack-ai-forecast/README.md#check-a-save), the [OpenAI Agents SDK](https://github.com/primitivesystemsdev/examples/blob/0253e2cce277f2431bbb886bd6905b6e18d46b34/examples/openai-agents-forecast/README.md#check-the-original-job) or the [TanStack Intent exercise](https://github.com/primitivesystemsdev/examples/blob/ea19487a93ff49d1274226fb2b259f86128733c7/examples/first-worker-package/forecast-skill.md#check-with-get). For `demo-1`, the separate CLI exercise, [confirm the CLI request](#did-the-request-save). For your app's own jobs, [use its signed-in GET route](#connect-the-app).
+
+Wait for the save process to exit. In the new shell, `cd` to the original project root, the folder that **contains** `forecast-worker/`. Use the path printed during setup. If it is missing, ask for it. The worker needs its original `route-demo.mjs`, `sample.json` and `first-job/`. Confirm this is the trusted sample, review the files and check permission to run them. If any are missing, stop. Don't reinstall or regenerate them.
+
+```sh
+(cd ./forecast-worker && node route-demo.mjs read)
+```
+
+This sends GET to a local handler. It opens no port, needs no network, credentials or model call, and doesn't submit or run the job.
+
+| Output | Next step |
+| --- | --- |
+| `200 succeeded` | Finished. Report the result and stop. |
+| `202 pending` | Saved, with no result yet. A worker may already have it. Report this and stop unless pickup is approved below. |
+| `409 conflict` | The saved request doesn't match. Stop. |
+| `503 unknown` or any other error | The outcome is unknown. This doesn't prove the save failed. Stop. |
+
+The command prints the HTTP status and a JSON body. Read the `status` field as well as the code. On any stop, keep the directory and original input bytes. Don't save again.
+
+Knowing a job key never grants permission to read or run it. After `202 pending`, ask separately before running the calculation. Continue only if `sample.json` is verified as the original, unchanged bytes and no worker is assigned to or processing this job. If either is uncertain, stop. From the same project root on macOS or Linux, finish only this request.
+
+```sh
+(cd ./forecast-worker &&
+  node first-job/worker.mjs work-checked route-demo-1 --timeout-ms 60000 < sample.json &&
+  node route-demo.mjs read)
+```
+
+Expect `200 succeeded` with 623 stockouts in 10,000 trials. After a timeout, wait for the worker to stop, then run only the read command. Ask again before another pickup.
+
 ## Start without a persistent disk
+
+If `forecast-worker/` exists, keep it. For a known `route-demo-1` save, [check that forecast](#check-a-saved-forecast). Otherwise identify the existing worker and request before running anything.
 
 If a stateless app has no worker or function yet, offer a local stock forecast. Skip the invoice trial. Ask before downloading the CLI or writing files. Start in a new private folder outside the app.
 
@@ -167,7 +202,7 @@ Compare with the preview. Keep the function, its dependencies and the queue toge
 
 ## Did the request save?
 
-After a timeout, closed terminal or lost reply, find the original ID, disk, job directory and exact input bytes. For the invoice trial, [use its own confirm command](#try-a-restart-in-node). For an invoice sent to the app, [confirm it over HTTP](#lost-the-http-reply). For the forecast, start each block inside the original `forecast-worker/` and replace `report-1` with `demo-1`. For your own function, run from the original app package using its request ID. Even a trailing newline matters.
+After a timeout, closed terminal or lost reply, find the original ID, disk, job directory and exact input bytes. For the invoice trial, [use its own confirm command](#try-a-restart-in-node). For an invoice sent to the app, [confirm it over HTTP](#lost-the-http-reply). For a forecast saved as `route-demo-1`, [read it with GET](#check-a-saved-forecast). For the forecast's CLI exercise, start each block inside the original `forecast-worker/` and replace `report-1` with `demo-1`. For your own function, run from the original app package using its request ID. Even a trailing newline matters.
 
 ```sh
 node first-job/worker.mjs confirm report-1 < sample.json
