@@ -4,9 +4,9 @@ const byId = id => document.getElementById(id);
 // Published ZIPs and their digests. Update them together, separately from revision.
 const examplesZip = {
   repo: "primitivesystemsdev/examples",
-  commit: "2051452c2abb4de0364ffe7305ead19b773d03f9",
-  tag: "skills-v1.22.0",
-  version: "1.22.0",
+  commit: "a6fbdea1405ff03a424fd40a59d3da83f0041d4f",
+  tag: "skills-v1.23.0",
+  version: "1.23.0",
 };
 const nextZip = {
   repo: "primitivesystemsdev/nextjs-background-jobs",
@@ -15,7 +15,7 @@ const nextZip = {
   version: "0b067c9b",
 };
 const zips = new Map([
-  ["first-node-csv-worker", { ...examplesZip, sha: "e02652696b9ef48cb5337cf962ed504fcb723df28eb4b96b5a83c8c563e13af5" }],
+  ["first-node-csv-worker", { ...examplesZip, sha: "ec981580eacdcabf0401d4f46989688ba2b25cc2a4e60ab92299a91ee0dcda3d" }],
   ["first-fastapi-worker", { ...examplesZip, sha: "7826ddb33e58b8b2199b1f2313882ff86381834afb93517b1acd9e72f5f2b5d8" }],
   ["first-django-worker", { ...examplesZip, sha: "adbb6ed9093a3cec5f9608a2e8c6319ad8872909e1262af36ac6392f0b74c603" }],
   ["first-nextjs-export", { ...nextZip, sha: "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae" }],
