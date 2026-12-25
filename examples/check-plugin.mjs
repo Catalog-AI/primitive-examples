@@ -79,7 +79,7 @@ assert.ok(guide.includes(quickstart.name + "@" + c.name + "` version `" + quicks
 assert.ok(guide.includes("claude plugin install --scope local " + quickstart.name + "@" + c.name));
 assert.ok(guide.includes("/" + quickstart.name + ":add-background-job"));
 assert.ok(guide.includes("copilot plugin install " + firstCfg.name + "@" + github.name));
-assert.equal(firstCfg.version, "1.0.3");
+assert.equal(firstCfg.version, "1.0.4");
 assert.deepEqual(Object.keys(firstCfg).sort(), [
   "$schema", "author", "description", "extensions", "homepage", "keywords", "name", "repository", "version",
 ]);
@@ -104,7 +104,9 @@ assert.ok(forecast.includes("--init --forecast"));
 assert.doesNotMatch(forecast, /--init --example|--run-free-sample/);
 // A fresh shell can start in the parent even if the previous call changed directory.
 const trial = skillGuide.split("## Try a restart in Node")[1].split("## Use a function from the app")[0];
-assert.ok(trial.includes("node ./invoice-worker/first-job/worker.mjs work-next --id demo-1"));
+assert.ok(trial.includes("node ./invoice-worker/first-job/worker.mjs work-checked demo-1 < ./invoice-worker/sample.json"));
+assert.ok(trial.includes("node ./invoice-worker/first-job/worker.mjs result-checked demo-1 < ./invoice-worker/sample.json"));
+assert.ok(skillGuide.includes("work-checked report-1 --timeout-ms 1200000 < sample.json"));
 assert.ok(trial.includes("confirm demo-1 < ./invoice-worker/sample.json"));
 assert.doesNotMatch(trial, /^\s*cd |node (?:\.\/)?first-job\/|< (?:\.\/)?sample\.json/m);
 assert.ok(guide.includes("first-worker@primitive-tools` version `" + firstCfg.version + "`"));

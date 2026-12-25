@@ -29,7 +29,7 @@ The two checklists help with workload selection and retry analysis using public 
 
 ## Try a first worker in Codex
 
-To see whether a report can finish after the web process exits, [read the short guide](../examples/first-worker-plugin/skills/add-background-job/SKILL.md). The First Worker plugin adds that one skill, with no servers, hooks or credentials. Installing it leaves your app alone. The Node example downloads first-worker 0.19.4 and creates a local worker.
+To see whether a report can finish after the web process exits, [read the short guide](../examples/first-worker-plugin/skills/add-background-job/SKILL.md). The First Worker plugin adds that one skill, with no servers, hooks or credentials. Installing it leaves your app alone. The Node example downloads first-worker 0.21.0 and creates a local worker.
 
 Use a Codex CLI with `codex plugin` support. The commands below install from a [local marketplace](https://developers.openai.com/plugins/build/plugins#install-a-local-plugin-manually) and change the Codex settings and plugin cache for your user account. Keep the reviewed checkout available. For a single project, add the [individual guide](#build-a-first-csv-export-worker) to its `.agents/skills/` instead. That is a separate skill with its own pinned version.
 
@@ -40,18 +40,18 @@ codex plugin marketplace add "$PWD"
 codex plugin list --marketplace primitive-tools --available --json
 ```
 
-Look for `first-worker@primitive-tools` version `1.0.3`. The separate `primitive-systems` plugin connects to the public docs. To install just First Worker, run
+Look for `first-worker@primitive-tools` version `1.0.4`. The separate `primitive-systems` plugin connects to the public docs. To install just First Worker, run
 
 ```sh
 codex plugin add first-worker@primitive-tools
 codex plugin list --marketplace primitive-tools --json
 ```
 
-To upgrade 1.0.0, 1.0.1 or 1.0.2, review the new files and rerun the add command above. Existing workers stay unchanged. Check that the installed entry is enabled and shows 1.0.3. In a new Codex session, select `first-worker:add-background-job` and try this request.
+To upgrade from an earlier version, review the new files and rerun the add command above. Existing workers stay unchanged. Check that the installed entry is enabled and shows 1.0.4. In a new Codex session, select `first-worker:add-background-job` and try this request.
 
 > Can a report finish after I close the terminal? Try a restart in a temporary directory with the invoice sample. Keep my app unchanged. Show me the pending count, the total in cents and the final count.
 
-Expect one pending request, then a total of 250 cents and one completed job. Run every command from the trial folder and keep the full `./invoice-worker/` paths.
+Expect one pending request, then a total of 250 cents and one completed job. If you lose the reply, ask the agent to confirm the saved bytes before it picks up that job. Run every command from the trial folder and keep the full `./invoice-worker/` paths.
 
 For an app with a shared private disk, try this with a synthetic invoice in development.
 
@@ -135,7 +135,7 @@ copilot plugin install first-worker@primitive-tools
 copilot plugin list
 ```
 
-Already have 1.0.2? After refreshing the marketplace and reviewing the change, use `copilot plugin update first-worker@primitive-tools` instead of installing again. Check `copilot plugin list` for 1.0.3. Your existing app and worker keep their files.
+Already installed First Worker? After refreshing the marketplace and reviewing the change, use `copilot plugin update first-worker@primitive-tools` instead of installing again. Check `copilot plugin list` for 1.0.4. Your existing app and worker keep their files.
 
 In a new session, open `/skills` and look for `add-background-job` from `first-worker`. Check the source if another skill has the same name. Copilot can use the skill when you ask about your first background job. Review the proposed steps before allowing downloads, writes or execution. The optional local restart test saves one request, then returns 250 cents in a fresh process.
 
@@ -543,7 +543,7 @@ The catalog can also show up in other projects. The install below enables the sk
 
 ### Try one job after a restart
 
-Look for `worker-quickstart@primitive-tools` version `1.0.3` from `./examples/first-worker-plugin`. To enable it just for you in this project, run
+Look for `worker-quickstart@primitive-tools` version `1.0.4` from `./examples/first-worker-plugin`. To enable it just for you in this project, run
 
 ```sh
 claude plugin install --scope local worker-quickstart@primitive-tools
@@ -556,7 +556,7 @@ Expect one skill, `add-background-job`, and no hooks or servers. Installing the 
 /worker-quickstart:add-background-job Can a report finish after my app exits? Ask before downloads, writes or execution. In a new private folder, save one synthetic invoice locally. Exit the caller, confirm the same request from a fresh process, then finish just that ID if pending. Don't deploy anything.
 ```
 
-The local Node trial uses first-worker 0.19.4. Expect `{"count":3,"total":250}` in cents. To remove the plugin, run `claude plugin uninstall --scope local worker-quickstart@primitive-tools`. Your files and saved requests stay on disk. If this was your only plugin from the catalog and you added it locally for this trial, remove that entry with `claude plugin marketplace remove --scope local primitive-tools`.
+The local Node trial uses first-worker 0.21.0. Expect `{"count":3,"total":250}` in cents. To remove the plugin, run `claude plugin uninstall --scope local worker-quickstart@primitive-tools`. Your files and saved requests stay on disk. If this was your only plugin from the catalog and you added it locally for this trial, remove that entry with `claude plugin marketplace remove --scope local primitive-tools`.
 
 ### Use the four worker guides
 
