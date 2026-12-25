@@ -1,0 +1,60 @@
+{
+  "info": {
+    "name": "November CSV export (read only)",
+    "description": "Two GET requests for the local synthetic demo. Set the port collection variable to the port Express printed. Check the status first. HTTP 200 can still mean pending, so download only when status is succeeded and month is 2026-11.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Receipt",
+      "item": [
+        {
+          "name": "Check November status",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true,
+            "disabledSystemHeaders": { "postman-token": true }
+          },
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept-Encoding", "value": "identity" }],
+            "url": {
+              "raw": "http://127.0.0.1:{{port}}/exports/november",
+              "protocol": "http",
+              "host": ["127", "0", "0", "1"],
+              "port": "{{port}}",
+              "path": ["exports", "november"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "File",
+      "item": [
+        {
+          "name": "Download November CSV",
+          "protocolProfileBehavior": {
+            "followRedirects": false,
+            "disableCookies": true,
+            "disabledSystemHeaders": { "postman-token": true }
+          },
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept-Encoding", "value": "identity" }],
+            "url": {
+              "raw": "http://127.0.0.1:{{port}}/exports/november/file",
+              "protocol": "http",
+              "host": ["127", "0", "0", "1"],
+              "port": "{{port}}",
+              "path": ["exports", "november", "file"]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [{ "key": "port", "value": "" }]
+}
