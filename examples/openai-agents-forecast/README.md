@@ -12,6 +12,9 @@ scripted model and tracing off. It needs no provider or API key. The SDK
 pauses for approval, serializes the run and restores it with a fresh agent.
 That happens in memory. Only the queued job needs to survive the process.
 
+To read a forecast saved by a different SDK, [download the example](../agent-job/README.md#download-the-example).
+TanStack AI saves the job and a fresh OpenAI agent reads the result.
+
 ## Set up
 
 Use Bash or Zsh, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. The app

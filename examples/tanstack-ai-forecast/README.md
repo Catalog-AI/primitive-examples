@@ -14,6 +14,9 @@ If you already have a job queue, use that instead.
 **Already saved `route-demo-1`, or lost a reply?** Skip setup and go to
 [Check a save](#check-a-save).
 
+Want to try a lost reply first? [Download the example](../agent-job/README.md#download-the-example)
+and check the same job over MCP before you start the worker.
+
 ## First run
 
 Use Bash or Zsh, npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. The app
