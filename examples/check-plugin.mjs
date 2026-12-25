@@ -79,7 +79,7 @@ assert.ok(guide.includes(quickstart.name + "@" + c.name + "` version `" + quicks
 assert.ok(guide.includes("claude plugin install --scope local " + quickstart.name + "@" + c.name));
 assert.ok(guide.includes("/" + quickstart.name + ":add-background-job"));
 assert.ok(guide.includes("copilot plugin install " + firstCfg.name + "@" + github.name));
-assert.equal(firstCfg.version, "1.0.4");
+assert.equal(firstCfg.version, "1.0.5");
 assert.deepEqual(Object.keys(firstCfg).sort(), [
   "$schema", "author", "description", "extensions", "homepage", "keywords", "name", "repository", "version",
 ]);
