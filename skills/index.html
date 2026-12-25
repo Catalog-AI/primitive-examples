@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-ZKtv+HrrObANWFgxlK66ZFsVb9ApnLQVmFDhNd3UJ44='; script-src 'sha256-me4FjxXCVVFmR8NoRslq7GE5WWCFwCwYvwWrqengDf4='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-ngUHvSRoQruS+nBBagCSmUdk4KG/wIU7qSZ4NfwEJpY='; script-src 'sha256-me4FjxXCVVFmR8NoRslq7GE5WWCFwCwYvwWrqengDf4='">
   <title>Install a background worker skill for your coding agent | Primitive Systems</title>
   <meta name="description" content="Preview and install one project skill for a Node.js, FastAPI or Django worker or a Next.js export. Get the GitHub CLI commands and the file path for your coding agent.">
   <style>* { box-sizing: border-box }
@@ -62,6 +62,14 @@ button:focus-visible { outline-color: white }
 #status:not(:empty) { margin-top: .8rem }
 .question, aside, #alternatives { margin-top: 2.45rem; max-width: 45rem }
 blockquote { font-size: clamp(1.18rem, 2.6vw, 1.52rem); line-height: 1.4; letter-spacing: -.015em; margin: .65rem 0 1rem; text-wrap: pretty }
+.packaged { margin-top: 2.45rem; max-width: 45rem; border-block: 1px solid var(--line) }
+.packaged[open] { padding-bottom: 1.4rem }
+.packaged summary { padding-block: .85rem; color: var(--teal); cursor: pointer }
+.packaged summary h2 { display: inline; font-size: 1.1rem }
+.packaged summary:hover h2 { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em }
+.packaged h3 { margin: 0; font-size: 1.05rem; line-height: 1.4 }
+.packaged p { margin-top: .65rem; max-width: 65ch }
+.packaged ol + p { margin-top: 1.5rem }
 footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
 @media (max-width: 53rem) {
   .sheet { display: block }
@@ -76,7 +84,7 @@ footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
   #framework label { padding-inline: .55rem; font-size: .96rem; justify-content: center }
   .summary, .steps { padding: 1rem }
   ol > li { padding-left: 0 }
-  ol > li h2 { padding-left: 2rem }
+  ol > li h2, .packaged h3 { padding-left: 2rem }
   .terminal { align-items: stretch; flex-direction: column; padding: .85rem }
   button { max-width: none }
   #status { margin-left: 0 }
@@ -156,9 +164,33 @@ footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
         <li><a href="https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/skills/first-nextjs-export/SKILL.md">Try a local Next.js export after a lost HTTP reply</a><p class="path">From <code>primitivesystemsdev/nextjs-background-jobs</code> at commit <code>0b067c9b052f55c4236d2bec45bda9f758e9cc48</code></p></li>
       </ul>
     </section>
+    <details class="packaged">
+      <summary><h2>Preview the First Worker guide with TanStack Intent</h2></summary>
+      <p>What if your app saves a job but the client misses the 202 response? Try a local stock forecast. Look up the request, then finish it in another terminal on the same machine.</p>
+      <p><a href="https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#try-the-packaged-guide-with-tanstack-intent">Try the packaged guide in a separate project</a></p>
+      <p>Already installed <code>@primitivesystemsdev/first-worker@0.23.0</code> in a Node.js project you trust? You can read its forecast guide there. Running First Worker once with <code>npx</code> leaves it outside the project.</p>
+      <ol>
+        <li>
+          <h3>Allow this guide</h3>
+          <p>In <code>package.json</code>, add the guide to <code>intent.skills</code>. Keep the other settings and any guides already listed. Here’s what the field looks like on its own.</p>
+          <div class="terminal"><code>{"intent":{"skills":["@primitivesystemsdev/first-worker#primitive-local-forecast"]}}</code></div>
+        </li>
+        <li>
+          <h3>Find it in the project</h3>
+          <p>Run both commands from the project root. Each can download and run TanStack Intent without asking. If you’ve allowed just this guide, look for one entry in the list.</p>
+          <div class="terminal"><code>npx --workspaces=false --ignore-scripts --yes @tanstack/intent@0.5.7 list --json</code></div>
+        </li>
+        <li>
+          <h3>Print it for review</h3>
+          <p>Read the steps in your terminal before deciding which to run.</p>
+          <div class="terminal"><code>npx --workspaces=false --ignore-scripts --yes @tanstack/intent@0.5.7 load '@primitivesystemsdev/first-worker#primitive-local-forecast'</code></div>
+        </li>
+      </ol>
+      <p>Listing and reading a guide starts no worker. Follow your project’s rules for downloads, edits and commands.</p>
+    </details>
     <aside>
       <h2>What changes?</h2>
-      <p>This page shows the commands. You choose whether to run them. Installation downloads the guide from GitHub. It starts no worker and creates no cloud account. Your agent decides when to use the guide. Review any proposed code or downloads before running them.</p>
+      <p>This page shows the commands. You choose whether to run them. GitHub CLI downloads the selected guide from GitHub. It starts no worker and creates no cloud account. Your agent decides when to use the guide. Review any proposed code or downloads before running them.</p>
       <p>If your project already has a queue, see whether it fits the job first. The local examples assume one machine with a persistent disk.</p>
     </aside>
   </main>
