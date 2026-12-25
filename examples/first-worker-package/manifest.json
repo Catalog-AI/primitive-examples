@@ -1,9 +1,9 @@
 {
   "name": "@primitivesystemsdev/first-worker",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "description": "Create a Node.js background worker, a SQLite queue and a Fetch handler for a TypeScript or JavaScript function. Return 202 and check the result after a restart.",
   "license": "MIT",
-  "keywords": ["background-jobs", "job-queue", "sqlite", "worker", "typescript", "nodejs", "background-worker", "fetch"],
+  "keywords": ["background-jobs", "job-queue", "sqlite", "worker", "typescript", "nodejs", "background-worker", "fetch", "tanstack-intent"],
   "type": "module",
   "bin": {
     "primitive-first-worker": "examples/first-worker.mjs"
@@ -20,6 +20,7 @@
     "access": "public"
   },
   "files": [
+    "skills/primitive-local-forecast/SKILL.md",
     "examples/first-worker.mjs",
     "examples/function-worker.mjs",
     "examples/own-function/serve.mjs",

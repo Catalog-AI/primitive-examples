@@ -18,6 +18,7 @@ const starter = [
 ];
 const route = ["route.mjs", "route.d.mts", "route.test.mjs.template", "route.md"];
 const bring = ["forecast.ts", "forecast-http.mjs.template", "forecast-sample.json", "sample.mjs", "stage.mjs", "replay.mjs", "check-entry.mjs", "check-preview.mjs"];
+const guide = "skills/primitive-local-forecast/SKILL.md";
 const files = [
   cli, "examples/function-worker.mjs", "examples/own-function/serve.mjs", "examples/first-job.md",
   "examples/function-client.mjs", "examples/function-client.d.mts",
@@ -35,7 +36,7 @@ assert.notEqual(pkg.private, true);
 assert.equal(pkg.engines.node, ">=24.24.0 <25 || >=26.15.1 <27");
 assert.equal(pkg.publishConfig.access, "public");
 assert.deepEqual(pkg.bin, { "primitive-first-worker": cli });
-assert.deepEqual(pkg.files.toSorted(), files.toSorted());
+assert.deepEqual(pkg.files.toSorted(), [...files, guide].toSorted());
 for (const key of ["scripts", "dependencies", "devDependencies", "optionalDependencies", "peerDependencies"]) {
   assert(!(key in pkg), "Unexpected " + key);
 }
@@ -64,6 +65,7 @@ try {
     ["package.json", new URL("./manifest.json", import.meta.url)],
     ["README.md", new URL("./README.md", import.meta.url)],
     ["LICENSE", new URL("LICENSE", root)],
+    [guide, new URL("./forecast-skill.md", import.meta.url)],
     ...files.map(name => [name, new URL(name, root)]),
   ]);
   for (const line of entries) {
