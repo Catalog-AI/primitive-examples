@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "first-worker",
-  "version": "1.0.9",
-  "description": "Add a first background worker to a web app. Save a report, stop the caller and recover a pending or finished job from a fresh process.",
+  "version": "1.0.10",
+  "description": "Add a first background worker to a web app. Approve a serverless calculation or save a report and recover it after a restart.",
   "author": {
     "name": "Agentic Commerce Inc.",
     "url": "https://primitivesystems.dev"
@@ -16,6 +16,7 @@
     "sqlite",
     "vscode",
     "gh-extension",
+    "serverless",
     "fastapi",
     "django"
   ],
@@ -24,7 +25,7 @@
       "interface": {
         "displayName": "First Worker",
         "shortDescription": "Finish a report after a restart",
-        "longDescription": "Start a worker before the first request or recover an invoice in VS Code. Finish a job with your own TypeScript function before connecting a route. Replay job timings or recover a saved request after a lost reply. Includes guidance for FastAPI and Django. This plugin contains one skill and no servers, hooks or credentials.",
+        "longDescription": "Try a serverless approval and status route, start a worker before the first request or recover an invoice in VS Code. Finish a job with your own TypeScript function before connecting a route. Replay job timings or recover a saved request after a lost reply. Includes guidance for FastAPI and Django. This plugin contains one skill and no servers, hooks or credentials.",
         "developerName": "Primitive Systems",
         "category": "Developer Tools",
         "websiteURL": "https://primitivesystems.dev",
@@ -32,7 +33,7 @@
         "termsOfServiceURL": "https://primitivesystems.dev/terms",
         "supportURL": "https://primitivesystems.dev/support",
         "defaultPrompt": [
-          "Try my first worker in VS Code. Show me how to check a saved invoice after closing the editor.",
+          "My serverless app needs a forecast after the tab closes. Show me how to approve it once and check it later.",
           "Can a worker wait for my first request? Ask before trying an invoice with GitHub CLI.",
           "I saved the sample forecast, then closed the terminal. Check route-demo-1 without submitting it again."
         ]
