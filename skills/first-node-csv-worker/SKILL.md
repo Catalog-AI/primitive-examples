@@ -1,11 +1,11 @@
 ---
 name: first-node-csv-worker
-description: Add a first Node.js background worker to a web app or run one in VS Code without npm. Check a TypeScript function before creating files. Run a long TypeScript calculation or CSV export, return HTTP 202, check a saved job after a lost reply and compare a forecast locally before hosting.
+description: Add a first Node.js background worker. Try serverless TypeScript approval and status routes or a local CSV export. Return HTTP 202, recover a lost reply or test a function in VS Code.
 ---
 
 # Run a Node.js calculation or CSV export after a restart
 
-**Already sent or saved work?** Stop. Never resubmit to check. Keep the original folder, queue, ID and exact input.
+**Already sent?** Never resubmit to check. Keep the folder, queue, ID and exact input.
 
 - [CLI invoice](#confirm-a-missed-invoice-reply), [invoice POST](#recover-a-lost-http-reply) or [`report-worker/` POST](#recover-or-change-the-function)
 - [Function CLI](#did-the-request-save), or a forecast from its original `forecast-worker/`
@@ -14,18 +14,19 @@ description: Add a first Node.js background worker to a web app or run one in VS
 - CSV, run `node worker.mjs status ID` in the original `first-export/`. Stop unless ID and month match.
 - Express November export, GET only in Bruno. Keep the export folder and check the current port.
 - Agent forecast chat, [check the saved job](https://github.com/primitivesystemsdev/examples/blob/a9f74891b678b3fef2d5238c74130ab7887b603f/examples/agent-job/editor/README.md) in the original demo folder. Don’t repeat setup.
+- Hosted, get permission to read status. A missing receipt stays unresolved.
 - Container replacement, [check saved jobs](#check-for-saved-jobs-first) first
 
 **Starting fresh?**
 
 - VS Code without npm, [run a local job](#run-a-first-typescript-worker-in-vs-code)
 - Own function and private persistent disk, [create a worker](#use-an-existing-typescript-or-javascript-function) and finish a synthetic request before adding a [route](#return-202-from-your-own-server)
-- Serverless app, [compare locally](#forecast-stock-for-a-serverless-app)
+- Serverless, [approve a job](#approve-a-forecast-and-check-it-later) or [compare locally](#forecast-stock-for-a-serverless-app)
 - No function, try [invoices](#start-with-an-editable-typescript-example) or a [CSV retry](#try-a-csv-retry-before-changing-the-project)
 
 Reuse existing workers. Keep quick work inline and fix slow queries first. Use private disk and synthetic input. Get permission for downloads, writes and execution. Stop on errors. Never overwrite files.
 
-Use Node 24.24+ within 24.x or 26.15.1+ within 26.x, with Bash or Zsh. `npx` needs npm 11. Update Node before opening old queues. Workers from 0.6.x need patched Node 24. A newer CLI or extension leaves existing workers unchanged.
+Bash or Zsh. Node 24.24+ on 24.x or 26.15.1+ on 26.x. Use npm 11 for `npx`. Patch Node before opening old queues. Use patched Node 24 for 0.6.x. CLI upgrades leave old workers unchanged.
 
 ## Decide how many jobs must overlap
 
@@ -36,6 +37,10 @@ npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@
 ```
 
 Expect `"firstOnTimeSlots":3`. With a 60s deadline, two slots take up to 62s and three take 45s. More slots won’t fix `lateEvenWithoutWaiting`. [Replay your timings](https://github.com/primitivesystemsdev/examples/blob/main/docs/how-many-background-workers.md#use-your-own-timings), then load-test with room for variance. Keep one worker per SQLite queue. For more concurrency, use a queue with exclusive claims.
+
+## Approve a forecast and check it later
+
+For bounded calculations without network access, [try two routes](https://github.com/primitivesystemsdev/typescript-sdk/blob/26b2590c2ea72b37516227078840dec8495040b0/examples/forecast/routes.md#run-it-offline). Run `sh examples/check-routes.sh` in a reviewed SDK checkout on macOS or Linux, Node 24.24+ on 24.x. Two approvals start one simulated job. Use auth and durable storage. Ask separately for reads, deployment and paid runs.
 
 ## Forecast stock for a serverless app
 
@@ -91,7 +96,7 @@ For a new example on macOS or Linux, put Node on VS Code’s `PATH` and check `g
 gh extension install primitivesystemsdev/gh-first-worker --pin v1.2.0
 ```
 
-Skip installation if you have v1.2.0. The pinned commit starts with `e8d89355`. Ask before changing versions. In a new, empty, private parent folder, get permission to write files and run this once.
+Skip if installed at v1.2.0 (`e8d89355`). Ask before changing versions or writing files. Run once in a new, empty private folder.
 
 ```sh
 gh first-worker invoice --vscode

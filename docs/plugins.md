@@ -565,6 +565,8 @@ If the approval reply is lost, [check the local receipt](../skills/first-fastapi
 
 ## Build a first CSV export worker
 
+For a serverless app with temporary disk, [start with two routes](#can-a-forecast-finish-after-the-tab-closes). The [standalone Node guide](../skills/first-node-csv-worker/SKILL.md#approve-a-forecast-and-check-it-later) uses an offline example. Keep the local CSV queue below on persistent disk.
+
 Before you choose a queue, [try six reports in your browser](https://primitivesystemsdev.github.io/examples/). Then ask your agent to [replay your own timings](how-many-background-workers.md#use-your-own-timings) and explain which report misses its deadline. Test the proposed worker count with the real calculation.
 
 Check the app and worker runtimes before following a pinned guide. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, even if an older copy allows an earlier version. [Node 26 security update](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability).
