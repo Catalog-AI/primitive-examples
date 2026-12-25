@@ -178,7 +178,7 @@ To keep a worker, open `examples/own-function` with no `first-job/` directory. R
 
 ### Can the function run on its own?
 
-For a single-file TypeScript calculation, check the export with npm 11 before creating a queue.
+If you're using GitHub CLI, [use the extension below](#save-and-finish-one-request) for both the check and setup. With npm 11, check the TypeScript export before creating a queue with this command.
 
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.25.0 --check-entry './src/report.ts#buildReport'
@@ -198,10 +198,23 @@ Otherwise, save the path from `pwd -P`. Choose one setup method below. For a fir
 
 **GitHub CLI on macOS or Linux**
 
-[Review the extension](https://github.com/primitivesystemsdev/gh-first-worker/blob/v1.0.0/README.md#install) before installing it. Skip the install if that version is already available. The second command works offline.
+[Review the extension](https://github.com/primitivesystemsdev/gh-first-worker/blob/v1.1.0/README.md#install) before installing it. Skip the install if that version is already available. Setup works offline after installation. To try this without your own code, [save an invoice and finish it in another terminal](https://github.com/primitivesystemsdev/gh-first-worker/blob/v1.1.0/README.md#try-an-invoice-in-two-terminals).
 
 ```sh
-gh extension install primitivesystemsdev/gh-first-worker --pin v1.0.0 &&
+gh extension install primitivesystemsdev/gh-first-worker --pin v1.1.0
+```
+
+To see whether the calculation stands alone, run the optional check from the app root.
+
+```sh
+gh first-worker check './src/report.ts#buildReport'
+```
+
+This links the export without evaluating the module or creating files. [Read the result](#can-the-function-run-on-its-own) and review the code before running it.
+
+Once you've chosen the function, create the worker.
+
+```sh
 gh first-worker init './src/report.ts#buildReport'
 ```
 

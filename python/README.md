@@ -52,7 +52,7 @@ Do several customers have a December review? [Queue each approved invoice batch 
 
 Need to finish one specific request? [Run just that invoice from `manage.py`](django_invoice/request.md#finish-one-invoice-request-with-managepy) and leave other pending work alone.
 
-Using Django admin? [Queue an approved invoice match and reopen it from the same row](django_invoice/admin_report.md), then [save the result in your billing app](django_invoice/request.md#record-the-result-in-your-own-app). For inventory, [add stock reports to your app](stock_reports/README.md#use-it-in-a-development-app). [Approve a stock forecast, stop Django and collect the CSV after a local worker finishes](stock_reports/README.md). [Export completed rows to Excel with django-import-export](stock_reports/EXCEL.md). [Download one saved report with Django Ninja](stock_reports/README.md#download-one-report-with-django-ninja).
+Using Django admin? [Queue an approved invoice match and reopen it from the same row](django_invoice/admin_report.md), then [save the result in your billing app](django_invoice/request.md#record-the-result-in-your-own-app). For inventory, [add stock reports to your app](stock_reports/README.md#use-it-in-a-development-app). [Approve a stock forecast, stop Django and collect the CSV after a local worker finishes](stock_reports/README.md). [Export completed rows to Excel with django-import-export](stock_reports/EXCEL.md) or [get the standalone example](https://github.com/primitivesystemsdev/examples/releases/tag/django-stock-b80dc26a). [Download one saved report with Django Ninja](stock_reports/README.md#download-one-report-with-django-ninja).
 
 ## Can a Streamlit forecast finish after the tab closes?
 
