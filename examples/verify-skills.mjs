@@ -20,7 +20,7 @@ const [mode, project, ...targets] = args;
 const githubRef = "1c8d8c0fa3f0806a2dc78775eea4d6eb149e726a";
 const implementation = "first-node-csv-worker";
 // Raw source copies have no GitHub CLI metadata or release commit.
-const workerSource = "51ef14a6e395d2e068d61086a3fa1caedee165e403786b693a51181b277d2a9b";
+const workerSource = "22adc33ab08f64fd8ce987ed26544b6a6ef3600748e6836307ba88b4ee2424d3";
 const django = "first-django-worker";
 const djangoSource = "b9776b1ca1ee56001f735e1cbc17594e189b82dbfdf303b63bdb3611c8623630";
 const approval = "approved-job-receipt";
@@ -107,12 +107,14 @@ const githubCopies = new Map([
   }],
   [implementation + "@" + guides129, {
     ref: guides129,
+    fixture: "1.29.0",
     source: "51ef14a6e395d2e068d61086a3fa1caedee165e403786b693a51181b277d2a9b",
     installed: "5d2ef0bd6adefe092097ae75b59d685d02495cc12a59e391f604f2aa2a5ff688",
     size: 32278,
   }],
   [implementation + "@skills-v1.29.0", {
     ref: "refs/tags/skills-v1.29.0",
+    fixture: "1.29.0",
     source: "51ef14a6e395d2e068d61086a3fa1caedee165e403786b693a51181b277d2a9b",
     installed: "29013807013f6de582aaeb07b494ccaedbc43183cea282077f7f481a53f07e7e",
     size: 32202,
@@ -167,12 +169,14 @@ const githubCopies = new Map([
   }],
   [implementation + "@" + guides128, {
     ref: guides128,
+    fixture: "1.29.0",
     source: "51ef14a6e395d2e068d61086a3fa1caedee165e403786b693a51181b277d2a9b",
     installed: "01139b87c58907a9e61ed8d0fd130b23d8f405a249ca4526e4591ac739b34f4b",
     size: 32278,
   }],
   [implementation + "@skills-v1.28.0", {
     ref: "refs/tags/skills-v1.28.0",
+    fixture: "1.29.0",
     source: "51ef14a6e395d2e068d61086a3fa1caedee165e403786b693a51181b277d2a9b",
     installed: "6cd61652d4e0e8b0324dc1821acf73d099346bcbc0c9e7fb9ec35465921a3d94",
     size: 32202,
@@ -217,12 +221,14 @@ const githubCopies = new Map([
   }],
   [implementation + "@" + guides127, {
     ref: guides127,
+    fixture: "1.29.0",
     source: "51ef14a6e395d2e068d61086a3fa1caedee165e403786b693a51181b277d2a9b",
     installed: "d9896f066d3f86e7cb65715547d639e1ed07d30c42483df4434e74c7ca3f5120",
     size: 32278,
   }],
   [implementation + "@skills-v1.27.0", {
     ref: "refs/tags/skills-v1.27.0",
+    fixture: "1.29.0",
     source: "51ef14a6e395d2e068d61086a3fa1caedee165e403786b693a51181b277d2a9b",
     installed: "d4e8925c308c4459489efd7dd0edb4e48b956f7f5089a0af98ce2f19b7b2559f",
     size: 32202,
@@ -267,12 +273,14 @@ const githubCopies = new Map([
   }],
   [implementation + "@" + guides126, {
     ref: guides126,
+    fixture: "1.29.0",
     source: "51ef14a6e395d2e068d61086a3fa1caedee165e403786b693a51181b277d2a9b",
     installed: "a0b80daf57563af7c3e7e6069e0de73398b7cc246696f38d9dfccbaf4b343983",
     size: 32278,
   }],
   [implementation + "@skills-v1.26.0", {
     ref: "refs/tags/skills-v1.26.0",
+    fixture: "1.29.0",
     source: "51ef14a6e395d2e068d61086a3fa1caedee165e403786b693a51181b277d2a9b",
     installed: "5d4d04018d90fe856f6cc739a1553e36d9a44aa550a456d74bed11df576ab69c",
     size: 32202,
