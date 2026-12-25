@@ -23,7 +23,7 @@
     },
     {
       "name": "approved-job-receipt",
-      "version": "a5ec8f9ba4df0947c92ed7763cd7d9aa52d989540800aeea7087b6e4e5736b57.96783680f7dc52972e8537d5b285c4b6252db2e7f760c54fbf04bc6024e3df30",
+      "version": "3060592fc7c480e3fe532fcca5888ad8cb5ccaf44b963228cf0863cfeded6b0b.e72e196fd95e044e7b23ba1beeab1616c4c323d8e3abc0f790e2566898cc0b9a",
       "files": [
         "SKILL.md",
         "references/acceptance.md"

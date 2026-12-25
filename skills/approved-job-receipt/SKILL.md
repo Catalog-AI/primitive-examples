@@ -1,7 +1,7 @@
 ---
 name: approved-job-receipt
 license: MIT
-description: Add a first long calculation to a Vercel AI SDK tool in a TypeScript app, with human approval, one job per approved action, and a result the owner can read after the chat closes.
+description: Add a first long calculation to a Vercel AI SDK tool in a TypeScript app, with human approval, one job per approved action, and a result the owner can read after the chat closes. Recover a saved approval after a restart or a missing submission reply.
 ---
 
 # Run an approved calculation after the chat closes
@@ -30,6 +30,18 @@ Follow the project's permissions for installs, migrations and deployments. Confi
 5. **Show the result.** Add a status page that checks owner, project and environment on every read by request ID without a model call. Match the remote run ID, job and approved version. Validate successful output before showing it. Save it before any notification.
 6. **Recover at startup.** Resume queued jobs and expired leases within the attempt limit. Look up remote jobs by run ID. A remote claim with no run ID is unknown unless the provider confirmed rejection and no earlier attempt is unresolved. Do not resubmit it automatically.
 
+## Did the job start?
+
+Read the decision and the attempt together. A yes gives permission. It cannot tell you whether a paid run exists.
+
+| Saved evidence | What to do |
+| --- | --- |
+| Pending or denied | Never launch. A repeated click cannot reverse a denial. |
+| Approved, unclaimed | Check the signed-in owner and the original terms. Use the conditional claim before dispatch. |
+| Claimed, neither a receipt nor a definitive refusal | Report `submission_unknown`. Reconcile with the provider and hold off on sending. |
+| Explicit rejection and no unresolved attempt | Report `submission_rejected`. Require a new action and decision to try again. |
+| Receipt | Check the original run by ID. Keep the ID private. |
+
 ## Handle uncertain outcomes
 
 - A submission timeout can hide a successful launch. Reconcile using the saved request. Resend only with explicit permission for a possible first launch, the same target, key and payload, and within the provider's deduplication window.
@@ -37,14 +49,14 @@ Follow the project's permissions for installs, migrations and deployments. Confi
 - Show failures to the owner. A new job needs new approval.
 - Attempts can repeat work. Protect each email, payment or outside write from duplicates separately.
 
-## Use the example selectively
+## Try the approval offline
 
-The [pinned example](https://github.com/primitivesystemsdev/examples/tree/8043aff84f35492dab6df840956f50970a46f5f4/ai-sdk-worker) shows remote submission. In `inventory-tools.ts`, `prepare` returns the request ID. The submit tool reports `accepted` after saving a matching receipt. Read the outcome with `request.status()`. See `test.ts` for approval.
+The [four-process example](https://github.com/primitivesystemsdev/examples/tree/3d57975dd4b72f6430b445cda3bc326e1e162a0c/ai-sdk-worker) uses Vercel AI SDK 7, SQLite and a simulated provider. [Run it with synthetic input](references/acceptance.md#optional-example-check) before connecting a paid worker.
 
-`verify-target.ts` sets `retries: 0` and makes live development checks with a real key. Check the budget separately. A deployment can change before submission and a version mismatch can still cost credit.
+In `inventory-tools.ts`, use `prepareOnce` with the owner and original action ID. Save the server transcript. Register its approval ID with `request.offer(approvalId)` before asking the person. Call `request.decide(approvalId, approved)` only after verifying their response. Reopening the chat must reuse that ID.
 
-The example checks SQLite autocommit before submission. An open transaction could let the caller undo the claim after the provider accepted the job. Keep `submission_rejected` separate from `submission_unknown`. Neither state authorizes another POST.
+With a recorded yes and matching terms, resume the saved messages using `request.settings(id, approvalId)`. An earlier continuation cannot bypass a registered offer. Stop if the approval ID is missing. Never fall back to `settings(id)` in this flow. Check `request.status()` without a model turn.
 
-Your app handles client action deduplication, one-time decisions, result storage, notifications and startup recovery. Unknown submissions need an operator. Several app servers need a shared database.
+Use SQLite autocommit. An open transaction could let the caller undo a claim after sending. Several app servers need a shared database. The app supplies sign-in, private chat storage, spending controls and result delivery. `verify-target.ts` uses a real key for live checks. Skip it in the offline demo.
 
-Run the [acceptance checks](references/acceptance.md). Report changed files and anything unverified.
+Run the [acceptance checks](references/acceptance.md). Report changed files, submission count, state after reopening and anything unverified.
