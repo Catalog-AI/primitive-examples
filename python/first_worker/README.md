@@ -18,7 +18,7 @@ Both examples use Python 3.11+ and SQLite on one machine. Use persistent disk fo
 - **Already have handlers and approved invoice rows?** [Keep your routes and queue the report after commit](#already-have-the-approved-invoices-on-your-server).
 - **Using the Full Stack FastAPI Template?** [Add a report for a signed-in user](full-stack-fastapi.md) and verify a second user cannot read it.
 - **Using DuckDB?** [Keep a report current while the warehouse stays open](#keep-a-duckdb-report-current).
-- **Have a calculation to run?** [Create a worker for your own function](#run-your-own-function). Edit one file before approving a batch.
+- **Have a calculation to run?** [Create a worker for your own function](#run-your-own-function). Use the command line or FastAPI. Edit one file before approving a batch.
 - **Already have a Python app?** [Run the worker without an HTTP server](PROJECT.md#run-the-worker-without-http) using just Python and SQLite from this checkout.
 - **[Download one wheel](#start-from-one-verified-wheel)** to create the project offline without Git or uv.
 - **Have your own forecast?** [Replace the calculation and recover a lost reply](own-forecast.md). Compare the saved result with a known answer.
@@ -210,6 +210,53 @@ check_calculation_wheel() {
 check_calculation_wheel &&
   PYTHONPATH="./$wheel" python3 -BPS -c 'from first_worker.scaffold import main; main()' my-worker --calculation
 ```
+
+### Run a batch without HTTP
+
+For a new batch, [generate the project once](#run-your-own-function).
+Save [run_batch.py](run_batch.py) in `my-worker/` beside `first_worker/`. Review the script and the supplied
+timesheet in `first_worker/model.py`. Use one private folder per batch and
+one worker. If you already started FastAPI here, keep using the FastAPI
+commands. Only the worker imports the model. No package install is needed.
+
+```sh
+cd my-worker && pwd &&
+revision=$(python3 -EBS run_batch.py prepare) &&
+echo "$revision" &&
+python3 -EBS run_batch.py status "$revision"
+```
+
+Save the folder and revision. Expect `ready`. Only if you approve this
+batch and calculation, run `python3 -EBS run_batch.py approve "$revision"`
+once. You can close the shell without seeing the reply.
+
+Back in that same folder, run `python3 -EBS -m first_worker receipt`.
+Stop if the revision differs. For `unconfirmed`, stop the worker. Only if
+you verified that exact approval, run
+`python3 -EBS -m first_worker receipt --recover SAVED_REVISION` with the
+saved revision. This links an existing acceptance. Stop on failure.
+Never approve again to recover a reply.
+
+For `pending`, check that the first worker has stopped before starting
+another. For `succeeded`, skip `work`. Stop for any other state.
+Replace `SAVED_REVISION` with the original revision.
+
+```sh
+revision=SAVED_REVISION
+python3 -EBS run_batch.py work "$revision" &&
+python3 -EBS run_batch.py status "$revision"
+```
+
+Expect `succeeded` with 75 minutes, 13,500 cents and one duplicate.
+`pending` can mean the answer is saved but the caller hasn't read it.
+Both commands reuse that answer. A stop before saving can repeat the
+calculation, so keep it free of side effects.
+
+Keep `calculation.sqlite` with the original code. For your own
+[standard-library calculation](CALCULATION.md#use-a-different-calculation),
+edit `first_worker/model.py` in a fresh project before `prepare`.
+
+### Use the FastAPI endpoints
 
 Open `my-worker/README.md`. Its [two-terminal walkthrough](CALCULATION.md)
 uses uv to install FastAPI. Try the timesheet unchanged. Save the receipt,

@@ -14,7 +14,7 @@ Using DuckDB? [Run a report while the warehouse stays open](first_worker/README.
 
 Need to share the results without the queue? [Export two saved invoice checks as a Frictionless Data Package](invoice_package/README.md).
 
-Have a Python calculation that might outlive the request? [Start with one editable function](first_worker/README.md#run-your-own-function). Keep the receipt and check the same batch after FastAPI restarts.
+Have a Python calculation that might outlive the request? [Start with one editable function](first_worker/README.md#run-your-own-function). [Run the batch from a terminal](first_worker/README.md#run-a-batch-without-http) or check its receipt after FastAPI restarts.
 
 Already have a Python app? In the `python/` directory of this checkout, [run a forecast across process exits without an HTTP server](first_worker/PROJECT.md#run-the-worker-without-http). The caller and worker use only the standard library.
 
@@ -58,20 +58,55 @@ Yes. A button in [this Streamlit app](streamlit_stock.py) approves one
 local forecast. A separate process picks it up from SQLite. A new tab
 can read the saved answer without the old tab’s Session State.
 
-Start in a fresh, private checkout with Python 3.11+, SQLite and Streamlit
-1.69.0 in your active environment. Use Bash or Zsh. This example uses the
-checkout’s receipt command. It needs no FastAPI server, API key or hosted
-job. Anyone who can reach the app shares one synthetic shop.
+Use Bash or Zsh and Python 3.11+ with SQLite. Start in an empty private
+folder or at the root of a fresh checkout. Everyone who can reach the app
+shares one synthetic shop.
+
+If you don't have an active environment with Streamlit 1.69.0, create one.
 
 ```sh
-cd python &&
+python3 -m venv .venv &&
+. .venv/bin/activate &&
+python3 -m pip install streamlit==1.69.0
+```
+
+**Without a checkout**, use curl and shasum to set up the app below.
+Download the [worker wheel](https://github.com/primitivesystemsdev/examples/releases/tag/python-worker-7a792edf),
+generate the project and verify the two scripts. Skip the generator's
+FastAPI quickstart. Neither FastAPI nor Uvicorn is required. After setup
+you can work offline without an API key or hosted job.
+
+```sh
+wheel=primitive_fastapi_forecast_demo-0.0.4-py3-none-any.whl
+src=https://raw.githubusercontent.com/primitivesystemsdev/examples/b93d08ccdf5cb4a6bbe8cfcc903e81e2f15931f1/python
+python3 -m pip download --no-index --no-deps \
+  "https://github.com/primitivesystemsdev/examples/releases/download/python-worker-7a792edf/$wheel#sha256=e206f96f260eebabd980bd18f210cf0a29a7c01328be5a2234241b1a58fc210f" &&
+  PYTHONPATH="./$wheel" python3 -BPS -c 'from first_worker.scaffold import main; main()' python &&
+  curl -qfsSL --proto '=https' --proto-redir '=https' --max-filesize 10000 \
+    -o python/async_stock.py "$src/async_stock.py" \
+    -o python/streamlit_stock.py "$src/streamlit_stock.py" &&
+  shasum -a 256 -c - <<'CHECK'
+6c7a63dbfb34c0ce90d025fe8cb56c988bfc60ff9fab9a54eb48a9d55167a49f  python/async_stock.py
+8f6e7db56e8b498a3271da76d057ae9c85b687693dc363fd889528bbe3c4ee71  python/streamlit_stock.py
+CHECK
+```
+
+Continue only if both checks print `OK`. Review the files.
+
+**From either the new folder or a fresh checkout**, prepare the shop once.
+Save the printed directory and revision. In a new terminal, reactivate the
+same environment and return to the printed directory.
+
+```sh
+cd python && pwd &&
 revision=$(python3 async_stock.py prepare first-worker.sqlite) &&
 echo "$revision" &&
 python3 -m streamlit run streamlit_stock.py --server.address 127.0.0.1
 ```
 
 Click **Queue forecast**. Once you see **Saved**, close the tab and stop
-Streamlit with Ctrl+C. Run these commands from the same terminal.
+Streamlit with Ctrl+C. Run these commands from the same terminal. Use
+`pickup` here. The FastAPI `work` command expects a server session.
 
 ```sh
 python3 async_stock.py pickup first-worker.sqlite "$revision" &&

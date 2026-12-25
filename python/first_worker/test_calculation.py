@@ -62,6 +62,30 @@ with closing(connect(DATABASE)) as db:
 print(revision)
 """)
 
+    def test_run_batch_without_a_server(self):
+        project = self.project()
+        script = "run_batch.py"
+        (project / script).write_bytes(Path(__file__).with_name(script).read_bytes())
+        self.invoke(project, script, "status", "0" * 32, code=1)
+        self.assertFalse((project / "calculation.sqlite").exists())
+
+        revision = self.invoke(project, script, "prepare")
+        self.invoke(project, script, "work", revision, code=1)
+        self.invoke(project, script, "approve", revision)  # Discard the reply.
+        self.assertEqual(
+            json.loads(self.invoke(project, "-m", "first_worker", "receipt")),
+            {"revision": revision, "state": "pending"},
+        )
+        self.invoke(project, script, "work", "0" * 32, code=1)
+        expected = {
+            "revision": revision, "state": "succeeded",
+            "result": {"duplicates": 1, "minutes": 75, "totalCents": 13500},
+        }
+        self.assertEqual(json.loads(self.invoke(project, script, "work", revision)), expected)
+        (project / "first_worker/model.py").write_text('raise RuntimeError("no replay")')
+        for action in ("status", "work"):
+            self.assertEqual(json.loads(self.invoke(project, script, action, revision)), expected)
+
     def test_changed_batch_and_completed_replay(self):
         project = self.project()
         model = project / "first_worker/model.py"
