@@ -10,6 +10,8 @@
 | [Pydantic AI](https://primitivesystemsdev.github.io/examples/skills/#first-pydantic-ai-worker) | How can a new chat read a forecast without running it twice? |
 | [Next.js](https://primitivesystemsdev.github.io/examples/skills/#first-nextjs-export) | How do I check an export after losing the HTTP reply? |
 
+**Trying FastAPI?** [Install the GitHub CLI extension](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/3760a1cc0f25b96f3b459fc880df4a7f11cd785f/README.md#install) separately to try the Python worker offline with `gh fastapi-worker demo`. The caller can exit as soon as it saves the job. The worker matches invoices of 50 and 75 cents to a payment of 125 cents.
+
 Choose Codex, Claude Code, GitHub Copilot, Cursor, OpenCode, Amp, Kiro CLI, Junie, Devin Local (Windsurf), Cline or Gemini CLI. The URL changes with your selection, so you can [share a setup with a teammate](https://primitivesystemsdev.github.io/examples/skills/#first-fastapi-worker/claude-code). The URL includes the guide and agent names. No project path or code goes into it.
 
 **No GitHub CLI on this machine?** Choose your stack and editor, then open **Download the guide without GitHub CLI**. Download the ZIP. Select that file under **Check my downloaded ZIP** or [check it in a terminal](../../docs/offline-skills.md#verify-before-copying) before extracting it. The page hashes the file locally. If the digest differs, stop. Review the guide and license, then copy both into the folder shown for your editor. Skip the CLI install.
@@ -20,10 +22,10 @@ Use a trusted project and a signed-in [GitHub CLI](https://cli.github.com/manual
 
 | Guides | Repository | Commit |
 | --- | --- | --- |
-| Node.js, FastAPI, Django, Pydantic AI | `primitivesystemsdev/examples` | `fb45144eec3a28daaca860682dd626c4e725a45d` |
+| Node.js, FastAPI, Django, Pydantic AI | `primitivesystemsdev/examples` | `ae46968be765a4577c1ed9eb2e9374cc815ded3f` |
 | Next.js | `primitivesystemsdev/nextjs-background-jobs` | `0b067c9b052f55c4236d2bec45bda9f758e9cc48` |
 
-The first four come from [skills 1.26.0](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.26.0). The [Next.js guide](https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/skills/first-nextjs-export/SKILL.md) lives in the starter alongside its [offline CSV check](https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/README.md#offline-csv-check), which runs `node first-export.mjs` with two workers and checks a 4,107-byte CSV.
+The first four come from [skills 1.27.0](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.27.0). The [Next.js guide](https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/skills/first-nextjs-export/SKILL.md) lives in the starter alongside its [offline CSV check](https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/README.md#offline-csv-check), which runs `node first-export.mjs` with two workers and checks a 4,107-byte CSV.
 
 If the preview wraps a command, read the pinned source. If the project already contains that skill, compare the files before replacing anything.
 

@@ -73,7 +73,56 @@ const guides123 = "a6fbdea1405ff03a424fd40a59d3da83f0041d4f";
 const guides124 = "1d4ca290eee96e4ee0a0c4acefd8422429becc4a";
 const guides125 = "63222517eca4e6791fbdef9304efe8ff0d26ed83";
 const guides126 = "fb45144eec3a28daaca860682dd626c4e725a45d";
+const guides127 = "ae46968be765a4577c1ed9eb2e9374cc815ded3f";
 const githubCopies = new Map([
+  [django + "@" + guides127, {
+    ref: guides127,
+    source: "b9776b1ca1ee56001f735e1cbc17594e189b82dbfdf303b63bdb3611c8623630",
+    installed: "67c1fcce9a0b6e57008714d5eef36b9d7c3eed1ec73528988a289bbe326f458d",
+    size: 7993,
+  }],
+  [django + "@skills-v1.27.0", {
+    ref: "refs/tags/skills-v1.27.0",
+    source: "b9776b1ca1ee56001f735e1cbc17594e189b82dbfdf303b63bdb3611c8623630",
+    installed: "ed379cf7127f88883eb7024dc40a7f41927aad8aec4da920cecb2006dce62b7f",
+    size: 7917,
+  }],
+  [forecast + "@" + guides127, {
+    ref: guides127,
+    source: "5626da43316abd46660c2ec2fb1328e03ad349b6a9028ab3b1a2a8811a51aa41",
+    installed: "2b279d916bfd7e0c7b9d4352d3b66ff385e4a7c4a10498d9fa835e9e73ffaff4",
+    size: 25399,
+  }],
+  [forecast + "@skills-v1.27.0", {
+    ref: "refs/tags/skills-v1.27.0",
+    source: "5626da43316abd46660c2ec2fb1328e03ad349b6a9028ab3b1a2a8811a51aa41",
+    installed: "f405001284c5f47ab073224316a306c903b25ab4ad24ab834e4489f8427db976",
+    size: 25323,
+  }],
+  [implementation + "@" + guides127, {
+    ref: guides127,
+    source: "51ef14a6e395d2e068d61086a3fa1caedee165e403786b693a51181b277d2a9b",
+    installed: "d9896f066d3f86e7cb65715547d639e1ed07d30c42483df4434e74c7ca3f5120",
+    size: 32278,
+  }],
+  [implementation + "@skills-v1.27.0", {
+    ref: "refs/tags/skills-v1.27.0",
+    source: "51ef14a6e395d2e068d61086a3fa1caedee165e403786b693a51181b277d2a9b",
+    installed: "d4e8925c308c4459489efd7dd0edb4e48b956f7f5089a0af98ce2f19b7b2559f",
+    size: 32202,
+  }],
+  [pydantic + "@" + guides127, {
+    ref: guides127,
+    source: "9cef8a64ba92397d486b36c6b7347f58641c9338e3767586bfc26abce68747fc",
+    installed: "9a3e0e53f2be4a179e0b14fbf057d7766119a23b80fb5fb249c2820a111f5545",
+    size: 4752,
+  }],
+  [pydantic + "@skills-v1.27.0", {
+    ref: "refs/tags/skills-v1.27.0",
+    source: "9cef8a64ba92397d486b36c6b7347f58641c9338e3767586bfc26abce68747fc",
+    installed: "babe9fa2b426117aae190c4e87b815ad9d8db2a1bdcf67f4f7c34e76704d151e",
+    size: 4676,
+  }],
   [django + "@" + guides126, {
     ref: guides126,
     source: "b9776b1ca1ee56001f735e1cbc17594e189b82dbfdf303b63bdb3611c8623630",
@@ -863,7 +912,7 @@ if (synced || copilot) {
   const ref = args[1] ?? workerRef;
   const selector = implementation + "@" + ref;
   const pin = githubCopies.get(selector);
-  const commit = [workerRef, worker190Ref, guides112, guides113, guides114, guides115, guides116, guides117, guides118, guides119, guides120, guides121, guides122, guides123, guides124, guides125, guides126].includes(ref);
+  const commit = [workerRef, worker190Ref, guides112, guides113, guides114, guides115, guides116, guides117, guides118, guides119, guides120, guides121, guides122, guides123, guides124, guides125, guides126, guides127].includes(ref);
   const tagged = copilot && selector !== legacyTag && pin?.ref === "refs/tags/" + ref;
   assert(offline && args.length <= 2 && (commit || tagged),
     "From the project root, use --offline " + mode + " with an optional reviewed revision");
