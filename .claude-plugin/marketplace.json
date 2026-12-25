@@ -28,7 +28,7 @@
       "name": "worker-quickstart",
       "source": "./examples/first-worker-plugin",
       "description": "Add a first background worker to a web app. Save a report, stop the caller and recover a pending or finished job from a fresh process.",
-      "version": "1.0.7"
+      "version": "1.0.8"
     },
     {
       "name": "worker-planner",

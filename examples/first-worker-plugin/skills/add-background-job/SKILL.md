@@ -1,6 +1,6 @@
 ---
 name: add-background-job
-description: Help a developer add a first background worker for a slow report, export or TypeScript calculation. Use GitHub CLI to replay job timings before choosing capacity or set up an invoice job in VS Code. Try a job that survives a restart, connect the invoice HTTP handler to a signed-in app, check a saved forecast or lost reply without resubmitting, or choose a local Node, FastAPI or Django approach. Skip migrations from existing workers.
+description: Help a developer add a first background worker for a slow report, export or TypeScript calculation. Use GitHub CLI to see a job survive a process exit, replay job timings before choosing capacity or set up an invoice job in VS Code. Finish one synthetic request with an existing function before adding HTTP, connect the invoice handler to a signed-in app, check a saved forecast or lost reply without resubmitting, or choose a local Node, FastAPI or Django approach. Skip migrations from existing workers.
 ---
 
 # Add a first background worker
@@ -11,9 +11,16 @@ description: Help a developer add a first background worker for a slow report, e
 
 **How many workers?** [Replay timings locally](#will-one-worker-be-enough) before setting one up.
 
-**Adding your first worker?** Look for an existing queue or worker first. If there is none and you want VS Code or `gh`, [run the five invoice tasks](#start-in-vs-code-or-with-gh). If you already have a pure TypeScript function, [check that file](#use-a-function-from-the-app). Otherwise [try the invoice in a terminal](#try-a-restart-in-node).
+**Adding your first worker?** If there's an app, look for an existing queue or worker first. If there is none, take the first match below. Ask a question only if the answer changes the path.
 
-Check the project's dependencies, processes and deployment files. Explain which option fits in a sentence, then help implement it within the user's permissions.
+- For [FastAPI or Django](#fastapi-or-django), start with the framework.
+- For a serverless app with no durable disk, [check where the worker can run](#start-without-a-persistent-disk).
+- To see a job survive a process exit with no app or files to keep and GitHub CLI available, [run the `gh` demo](#see-a-job-survive-an-exit).
+- With a pure TypeScript function, [finish one synthetic request](#use-a-function-from-the-app) before adding an HTTP route.
+- For VS Code, [run the five invoice tasks](#start-in-vs-code-or-with-gh).
+- For an editable Node trial, including without `gh`, [try the invoice in a terminal](#try-a-restart-in-node).
+
+For an app, check the project's dependencies, processes and deployment files. Explain which option fits in a sentence, then help implement it within the user's permissions.
 
 - If the app already has a queue or worker, use its conventions.
 - Keep quick calculations inline. Fix a slow query first. A short callback that can be lost on restart can use an in-process task.
@@ -21,11 +28,31 @@ Check the project's dependencies, processes and deployment files. Explain which 
 - If the host discards files or the worker runs elsewhere, use shared durable storage. A local trial alone cannot test that deployment.
 - Keep payments, email and other external effects out of this worker. A crash can cause the calculation to run again.
 
-For [Python apps](#fastapi-or-django), start with the framework. For Node, use a synthetic sample before changing the handler. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and Bash or Zsh. Only the npx commands require npm 11. Work only in a trusted project. Confirm permission before downloads, writes or running code. Get separate approval before any upload, deployment or paid run. Keep private inputs and SQLite files out of source control and images.
+For Node, use a synthetic sample before changing the handler. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and Bash or Zsh. Only the npx commands require npm 11. Work only in a trusted project. Confirm permission before downloads, writes or running code. Get separate approval before any upload, deployment or paid run. Keep private inputs and SQLite files out of source control and images.
+
+## See a job survive an exit
+
+This needs macOS or Linux, a supported Node and [extension v1.4.0](#check-the-extension). Without `gh` or with an older extension, use the [terminal trial](#try-a-restart-in-node), which keeps its files. Check that the system temporary directory is writable and outside the project. Ask before installing the extension and running this example.
+
+```sh
+gh first-worker demo
+```
+
+One process saves three invoice amounts in SQLite and exits. The demo discards the reply, checks the same ID and input from another process, then starts a worker to total the amounts in cents.
+
+```json
+{"id":"demo-1","before":"pending","after":"succeeded","result":{"count":3,"total":250},"queue":{"pending":0,"completed":1}}
+```
+
+Compare the output, then tell the user what it covers. The demo runs only its bundled calculation on this machine. Their function, app, disk and deployment are untested.
+
+The input, queue and result disappear with a temporary folder before the output prints. There is nothing to reopen or confirm. If interrupted, the demo can leave a `gh-first-worker-demo-*` folder in the system temporary directory. Report that it didn't finish and ask before deleting the folder or running it again.
+
+Never use this command to check a saved job. The terminal trial has its own `demo-1`. To keep the files, use [VS Code](#start-in-vs-code-or-with-gh) or the [terminal trial](#try-a-restart-in-node). For a real project, [start with its function](#use-a-function-from-the-app).
 
 ## Will one worker be enough?
 
-If the question is about capacity, try a timing replay before creating files. Use the [GitHub CLI extension](#start-in-vs-code-or-with-gh) v1.3.0, steps 1 and 2 only. With permission, run this in place of the invoice trial.
+If the question is about capacity, try a timing replay before creating files. Use [extension v1.3.0 or v1.4.0](#check-the-extension). With permission, run this in place of the invoice trial.
 
 ```sh
 gh first-worker size 60000 4 --demo
@@ -39,12 +66,26 @@ A positive `lateEvenWithoutWaiting` means at least one run took longer than the 
 
 ## Start in VS Code or with gh
 
-This needs macOS or Linux, the GitHub CLI and a supported `node` on the `PATH` VS Code uses. For your own function, do steps 1 and 2, then [check that file](#use-a-function-from-the-app).
+### Check the extension
 
-1. Check `gh extension list`. Look for `primitivesystemsdev/gh-first-worker` v1.3.0 (commit `9624a51b`). If present, skip installation. v1.2.0 (`e8d89355`) also supports check, init and invoice. Keep any existing version or other source. If the command you need isn't available, use its npm alternative with permission. For the invoice, run only the [npm setup block](#try-a-restart-in-node) in a new folder, then [add the five tasks](https://github.com/primitivesystemsdev/examples/blob/fb45144eec3a28daaca860682dd626c4e725a45d/examples/own-function/editor/README.md#add-five-local-tasks) and go to step 4.
-2. If missing, [review v1.3.0](https://github.com/primitivesystemsdev/gh-first-worker/tree/v1.3.0). With permission, run `gh extension install primitivesystemsdev/gh-first-worker --pin v1.3.0`. For sizing or checking a function, return to that section now.
-3. With permission to create files, run `gh first-worker invoice --vscode` from an empty private parent folder outside the app. This only creates the files in `invoice-worker/`. It doesn't save or run a job. Stop if it fails.
-4. Review `report.mts`, `sample.json`, `first-job/` and `.vscode/tasks.json`. Then open `invoice-worker` itself in VS Code, not its parent. Trust the folder only after that review.
+Run `gh extension list` and look for `primitivesystemsdev/gh-first-worker`. If the installed version has the command you need, skip installation.
+
+| Version | Commands |
+| --- | --- |
+| v1.4.0 (`04ccee6a`) | `demo`, `size`, `check`, `init`, `invoice` |
+| v1.3.0 (`9624a51b`) | `size`, `check`, `init`, `invoice` |
+| v1.2.0 (`e8d89355`) | `check`, `init`, `invoice` |
+
+If the source is different or the version is unknown, leave it alone and skip its commands. If you lack a supported command, use the npm alternative with permission. Replace it only if the user asks, after checking its source and pin.
+
+If missing, [review v1.4.0](https://github.com/primitivesystemsdev/gh-first-worker/tree/04ccee6a3f049e6083cc9d40ee8fc11723d4f501). With permission, run `gh extension install primitivesystemsdev/gh-first-worker --pin v1.4.0`, then `gh first-worker --help`. Return to the section that sent you here.
+
+### Run the invoice in VS Code
+
+This needs macOS or Linux and a supported `node` on the `PATH` VS Code uses. Without a suitable extension, run only the [npm setup block](#try-a-restart-in-node) in a new folder, [add the five tasks](https://github.com/primitivesystemsdev/examples/blob/fb45144eec3a28daaca860682dd626c4e725a45d/examples/own-function/editor/README.md#add-five-local-tasks) and go to step 2.
+
+1. With permission to create files, run `gh first-worker invoice --vscode` from an empty private parent folder outside the app. This only creates the files in `invoice-worker/`. It doesn't save or run a job. Stop if it fails.
+2. Review `report.mts`, `sample.json`, `first-job/` and `.vscode/tasks.json`. Then open the `invoice-worker` folder itself in VS Code. Trust the folder only after that review.
 
 Choose **Tasks: Run Task** and work down this table. Keep all five tasks manual. Ask before running code or saving, and make sure no other worker is using this queue. Every saved-job task uses `editor-demo`.
 
@@ -132,7 +173,7 @@ test ! -e ./invoice-worker &&
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.26.0 --init --example
 ```
 
-If `invoice-worker/` already exists, keep it and inspect its queue. npm downloads one package on first use. Stop if setup fails. In the new `invoice-worker/`, review `report.mts`, `sample.json` and `first-job/`. The function runs with your normal permissions. From the trial folder, save one approved input.
+If `invoice-worker/` already exists, keep it and inspect its queue. npm downloads one package on first use. With a [suitable extension](#check-the-extension), you can run `gh first-worker invoice` instead of the npx command. Choose one setup. Stop if setup fails. In the new `invoice-worker/`, review `report.mts`, `sample.json` and `first-job/`. The function runs with your normal permissions. From the trial folder, save one approved input.
 
 ```sh
 node ./invoice-worker/first-job/worker.mjs check-module &&
@@ -202,7 +243,7 @@ A GET alone can't show which amounts were saved. Handlers generated before 0.12.
 
 Pick a pure named export that receives and returns plain JSON, up to 256 KiB each way. An async function works too. Run each command below from the package that owns the file, with your actual file and export. Use `.mts` for ESM TypeScript in a CommonJS app. For ESM packages, `.ts` works too.
 
-With the [GitHub CLI extension](#start-in-vs-code-or-with-gh), check whether the file stands alone.
+With the [GitHub CLI extension](#check-the-extension), check whether the file stands alone.
 
 ```sh
 gh first-worker check './src/report.mts#buildReport'
@@ -210,33 +251,42 @@ gh first-worker check './src/report.mts#buildReport'
 
 This links a single `.ts` or `.mts` export without importing your module, running code or writing files. Without the extension, ask before using `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.26.0 --check-entry './src/report.mts#buildReport'`. The check is for a file without static runtime imports. A local worker can still load them if plain Node can resolve them. Review the source for dynamic imports, side effects and top-level code. A pass can't prove the export is callable.
 
-In the app package, stop if `first-job/` already exists. Prepare a small synthetic `sample.json` with a known answer. If the function fits, ask before creating the worker, then run this once.
+Check where the app will run before creating files. The app and worker need the same private persistent disk on one machine. If they won't share one, choose shared durable storage first. You can still try a synthetic job locally with permission.
+
+In the app package, stop if `first-job/` already exists. Keep it and [check for a saved request](#did-the-request-save). With permission to write files, prepare a small synthetic `sample.json` with a known answer. If that name is taken, choose a new one and use it in every command below. If the function fits, ask before creating the worker, then run this once.
 
 ```sh
 gh first-worker init './src/report.mts#buildReport'
 ```
 
-Without the extension, use `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.26.0 --init --from './src/report.mts#buildReport'` instead. Don't run both. Review the generated worker and `first-job/job.json`. The module check runs top-level code. The preview calls the function.
+Without the extension, use `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.26.0 --init --from './src/report.mts#buildReport'` instead. Don't run both. Review the generated worker and `first-job/job.json`. The module check runs top-level code. The preview calls the function. Ask before running them.
 
 ```sh
 node first-job/worker.mjs check-module &&
 node first-job/worker.mjs preview < sample.json
 ```
 
-Stop unless the preview matches the expected answer. For a web request, [connect the app](#connect-the-app). For VS Code, [add the five tasks](https://github.com/primitivesystemsdev/examples/blob/main/examples/own-function/editor/README.md#add-five-local-tasks) to a 0.26.0 worker and use `editor-demo`. For a CLI trial, save one approved request below. Pick one path.
+Stop unless the preview matches the expected answer. **If an HTTP route comes next, finish one synthetic request here first.** Use only one of these paths.
+
+- In VS Code, [add the five tasks](https://github.com/primitivesystemsdev/examples/blob/fb45144eec3a28daaca860682dd626c4e725a45d/examples/own-function/editor/README.md#add-five-local-tasks) to a 0.26.0 worker and use `editor-demo`.
+- In a terminal, use `report-1` below.
+
+Reserve both IDs for local trials. For the terminal path only, save once with approval.
 
 ```sh
 node first-job/worker.mjs request report-1 < sample.json
 ```
 
-On `pending`, with no other worker running, pick up that request with the same file. If the save or pickup reply is missing or unexpected, [confirm it first](#did-the-request-save). The 20-minute limit includes startup and works on macOS and Linux. Elsewhere, omit `--timeout-ms 1200000`. Both commands stop if the input or job definition differs. A timed pickup has an empty environment and your local permissions. Use a quiet function that starts no other processes.
+If the save or pickup reply is missing or unexpected, [confirm it first](#did-the-request-save). Never save again to check. On `pending`, let the save process exit. With no other worker running and approval to run the job, pick up that request from a new process with the same file. The 20-minute limit includes startup and works on macOS and Linux. Elsewhere, omit `--timeout-ms 1200000`. Both commands stop if the input or job definition differs. A timed pickup has an empty environment and your local permissions. Use a quiet function that starts no other processes.
 
 ```sh
 node first-job/worker.mjs work-checked report-1 --timeout-ms 1200000 < sample.json &&
 node first-job/worker.mjs result-checked report-1 < sample.json
 ```
 
-Compare with the preview. Keep the function, its dependencies and the queue together across restarts. Finish pending work before changing the function.
+Compare with the preview. A match shows that the saved request outlived the process that sent it. The deployed disk is still untested. Keep the function, its dependencies and the queue together across restarts. Finish pending work before changing the function.
+
+Once the result matches, [connect the app](#connect-the-app) if the user wants an HTTP route.
 
 ## Did the request save?
 
@@ -269,7 +319,9 @@ First `confirm` a pending match with no other worker running, because `work-next
 
 ## Connect the app
 
-For the invoice, [use its own handler](#connect-the-invoice-handler). For an existing function, keep the app and worker on one private persistent disk and follow the generated guide. A serverless instance can lose that disk. A worker created with 0.22.0 or later includes `first-job/route.mjs` and `route.d.mts`. If they’re missing, keep the old worker and queue together. Follow its existing integration or [use the earlier client](https://github.com/primitivesystemsdev/examples/blob/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/examples/first-worker-plugin/skills/add-background-job/SKILL.md#connect-the-app).
+For the invoice, [use its own handler](#connect-the-invoice-handler). For a new worker, [finish one synthetic request](#use-a-function-from-the-app) before adding a route. If that trial already succeeded, don't repeat it. Ask before editing app files.
+
+For an existing function, keep the app and worker on one private persistent disk and follow the generated guide. A serverless instance can lose that disk. A worker created with 0.22.0 or later includes `first-job/route.mjs` and `route.d.mts`. If they’re missing, keep the old worker and queue together. Follow its existing integration or [use the earlier client](https://github.com/primitivesystemsdev/examples/blob/0519b5bfbf3d85bc0c60209a27fa8f81e899cce5/examples/first-worker-plugin/skills/add-background-job/SKILL.md#connect-the-app).
 
 1. When the user approves a revision, store its owner, one globally unique key and the exact validated JSON bytes. Use an opaque key such as a UUID. Keep that key and input together for the life of the approval.
 2. In the server, import `createJobHandler` from `./first-job/route.mjs`. Give it a `lookup(request, action)` that checks the current session and permission for that revision. For `"save"`, verify approval and CSRF. Deny with `null`. Otherwise return the stored `{ key, input }` with input as a Uint8Array. Never take the key or bytes from the request.
