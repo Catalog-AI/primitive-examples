@@ -6,6 +6,8 @@ Save the stock revision and a private request key in the app database **before**
 
 Use this pattern when a Python server calls an existing TypeScript calculation. For small models, run them locally. For work that needs Python libraries, a GPU or live database access, use a worker with those capabilities. [FastAPI's background tasks](https://fastapi.tiangolo.com/tutorial/background-tasks/#caveat) work well for small tasks in the serving process. Primitive runs isolated JavaScript and TypeScript with [bounded JSON and no outbound network](https://primitivesystems.dev/limits).
 
+First background job in Python? [Run one batch from a ZIP](first_worker/README.md#run-a-batch-without-http) using just Python and SQLite. Close the terminal after approval and finish the batch in another.
+
 Checking the first export? [Compare delivery time with a deadline in Jupyter](#did-my-first-export-meet-its-deadline).
 
 Already have sign-in? [Add a local worker to your FastAPI app](first_worker/README.md#add-a-worker-to-an-existing-fastapi-app). Try the same request ID with two different owners and recover both reports after a restart.
@@ -14,7 +16,7 @@ Using DuckDB? [Run a report while the warehouse stays open](first_worker/README.
 
 Need to share the results without the queue? [Export two saved invoice checks as a Frictionless Data Package](invoice_package/README.md).
 
-Have a Python calculation that might outlive the request? [Start with one editable function](first_worker/README.md#run-your-own-function). [Run the batch from a terminal](first_worker/README.md#run-a-batch-without-http) or check its receipt after FastAPI restarts.
+Have a Python calculation that might outlive the request? [Start with one editable function](first_worker/README.md#run-your-own-function). Check its receipt after FastAPI restarts.
 
 Already have a Python app? In the `python/` directory of this checkout, [run a forecast across process exits without an HTTP server](first_worker/PROJECT.md#run-the-worker-without-http). The caller and worker use only the standard library.
 

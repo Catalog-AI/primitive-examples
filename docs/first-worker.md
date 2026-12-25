@@ -149,6 +149,8 @@ You can also [run the invoice example from an editor or task runner](../examples
 
 ## Try a Python worker
 
+Without a checkout, [download a Python worker](../python/first_worker/README.md#run-a-batch-without-http) and save one timesheet in SQLite. Approve it in one shell and finish it in another. You can replace the calculation in a fresh copy.
+
 How often does a shop with 300 units run out of stock? This [test](../python/test_async_stock.py) approves one synthetic forecast in a temporary directory. It runs offline without Node.js, a server, an account or an API key.
 
 Run it from the root of this checkout in Bash or Zsh with Python 3.11+ and SQLite.
