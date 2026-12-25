@@ -93,6 +93,12 @@ node check-status.ts
 For a finished job expect `{"status":"succeeded"}`. The percentage and
 raw result stay out of the tool response.
 
+## Check the downloaded example in VS Code
+
+If you unpacked the [agent example](../agent-job/README.md#download-the-example)
+and approved the job, you can [check its status](../agent-job/editor/README.md)
+without registering a server in your editor.
+
 ## Connect an MCP client
 
 The local test above is enough to try both states. To connect your own

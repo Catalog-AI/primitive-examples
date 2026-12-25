@@ -1,0 +1,13 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Check saved forecast",
+      "type": "process",
+      "command": "node",
+      "args": ["${workspaceFolder}/check-status.ts"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    }
+  ]
+}

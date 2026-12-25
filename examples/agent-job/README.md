@@ -40,6 +40,11 @@ Expect `agent-forecast.zip: OK` and a path. Stop on any error. Open the printed
 directory and review the files before following its README. Only the dependency
 install needs the network after this step.
 
+## Check from your editor
+
+After step 3 of the walkthrough, [run a VS Code task or add a project skill](editor/README.md)
+to check the saved job. Both use the same local MCP client.
+
 ## Build the ZIP from a checkout
 
 Use Bash or Zsh, Python 3.11+, Node 24.24+ on 24.x and npm 11.
