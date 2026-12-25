@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "first-worker",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "Add a first background worker to a web app. Save a report, stop the caller and recover a pending or finished job from a fresh process.",
   "author": {
     "name": "Agentic Commerce Inc.",
@@ -24,7 +24,7 @@
       "interface": {
         "displayName": "First Worker",
         "shortDescription": "Finish a report after a restart",
-        "longDescription": "Replay job timings, run an invoice job in VS Code, check whether a TypeScript calculation can run on its own and recover a saved request after a lost reply. Includes guidance for FastAPI and Django. This plugin contains one skill and no servers, hooks or credentials.",
+        "longDescription": "Try one invoice with GitHub CLI or VS Code. Finish a job with your own TypeScript function before connecting a route. Replay job timings or recover a saved request after a lost reply. Includes guidance for FastAPI and Django. This plugin contains one skill and no servers, hooks or credentials.",
         "developerName": "Primitive Systems",
         "category": "Developer Tools",
         "websiteURL": "https://primitivesystems.dev",
@@ -33,7 +33,7 @@
         "supportURL": "https://primitivesystems.dev/support",
         "defaultPrompt": [
           "Try my first worker in VS Code. Show me how to check a saved invoice after closing the editor.",
-          "Can I run my TypeScript function in a separate process? Check the export before setup.",
+          "Can my report finish if the caller exits? Try one invoice with GitHub CLI and show me the result.",
           "I saved the sample forecast, then closed the terminal. Check route-demo-1 without submitting it again."
         ]
       }

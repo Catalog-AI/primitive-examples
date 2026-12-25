@@ -79,7 +79,7 @@ assert.ok(guide.includes(quickstart.name + "@" + c.name + "` version `" + quicks
 assert.ok(guide.includes("claude plugin install --scope local " + quickstart.name + "@" + c.name));
 assert.ok(guide.includes("/" + quickstart.name + ":add-background-job"));
 assert.ok(guide.includes("copilot plugin install " + firstCfg.name + "@" + github.name));
-assert.equal(firstCfg.version, "1.0.7");
+assert.equal(firstCfg.version, "1.0.8");
 // Only the Claude marketplace points to the desktop bundle. Keep the other clients independent.
 const plannerRoot = new URL("plugins/worker-planner/", repo);
 const planner = await load(plannerRoot, ".claude-plugin/plugin.json");
@@ -137,12 +137,19 @@ assert.doesNotMatch(skillGuide, /!\x60|\$\d/);
 assert.ok(skillGuide.includes("confirm report-1 < sample.json"));
 assert.ok(skillGuide.includes("POST /invoices/requests/confirm"));
 assert.ok(skillGuide.includes("route.d.mts"));
+const demo = skillGuide.split("## See a job survive an exit")[1].split("## Will one worker be enough?")[0];
+assert.deepEqual([...demo.matchAll(/`{3}sh\n([\s\S]*?)\n`{3}/g)].map(m => m[1]), ["gh first-worker demo"]);
+assert.deepEqual(JSON.parse(demo.split("```json")[1].split("```")[0]), {
+  id: "demo-1", before: "pending", after: "succeeded",
+  result: { count: 3, total: 250 }, queue: { pending: 0, completed: 1 },
+});
+assert.doesNotMatch(demo, /request report-1|--init|--run-free-sample/);
 const sizing = skillGuide.split("## Will one worker be enough?")[1].split("## Start in VS Code or with gh")[0];
 assert.ok(sizing.includes("gh first-worker size 60000 4 --demo"));
 assert.ok(sizing.includes("gh first-worker size 60000 4 < timings.csv"));
 assert.doesNotMatch(sizing, /--init|--run-free-sample|primitive-save/);
 const editor = skillGuide.split("## Start in VS Code or with gh")[1].split("## Check a saved forecast")[0];
-assert.ok(editor.includes("gh extension install primitivesystemsdev/gh-first-worker --pin v1.3.0"));
+assert.ok(editor.includes("gh extension install primitivesystemsdev/gh-first-worker --pin v1.4.0"));
 assert.ok(editor.includes("gh first-worker invoice --vscode"));
 for (const task of ["preview", "save", "confirm", "run-saved", "read-saved"]) {
   assert.ok(editor.includes("primitive-" + task));
@@ -168,7 +175,19 @@ assert.doesNotMatch(forecast, /--init --example|--run-free-sample/);
 const trial = skillGuide.split("## Try a restart in Node")[1].split("## Use a function from the app")[0];
 assert.ok(trial.includes("node ./invoice-worker/first-job/worker.mjs work-checked demo-1 < ./invoice-worker/sample.json"));
 assert.ok(trial.includes("node ./invoice-worker/first-job/worker.mjs result-checked demo-1 < ./invoice-worker/sample.json"));
-assert.ok(skillGuide.includes("work-checked report-1 --timeout-ms 1200000 < sample.json"));
+const own = skillGuide.split("## Use a function from the app")[1].split("## Did the request save?")[0];
+const steps = [
+  "preview < sample.json", "request report-1 < sample.json",
+  "work-checked report-1 --timeout-ms 1200000 < sample.json",
+  "result-checked report-1 < sample.json", "](#connect-the-app)",
+];
+let cursor = -1;
+for (const step of steps) {
+  const next = own.indexOf(step);
+  assert.ok(next > cursor, "Run the saved example before wiring HTTP. Missing or misplaced " + step);
+  cursor = next;
+}
+assert.equal(own.split("request report-1 < sample.json").length, 2);
 assert.ok(trial.includes("confirm demo-1 < ./invoice-worker/sample.json"));
 assert.doesNotMatch(trial, /^\s*cd |node (?:\.\/)?first-job\/|< (?:\.\/)?sample\.json/m);
 assert.ok(guide.includes("first-worker@primitive-tools` version `" + firstCfg.version + "`"));
