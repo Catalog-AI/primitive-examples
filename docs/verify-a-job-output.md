@@ -3,6 +3,9 @@
 If an agent retries `node worker.mjs csv november > november.csv`, the
 shell can empty the file before the worker even checks the ID.
 
+Just want the CSV without Python? Use `save-csv.mjs` in [a new starter](first-worker.md#keep-a-worker-you-can-edit)
+or [add it to your existing folder](first-worker.md#save-a-csv-from-an-older-starter).
+
 Here a small Python command checks the bytes against the worker’s saved
 receipt. You can come back in another terminal and verify the file without
 running the export again.
