@@ -57,9 +57,9 @@ function field(value, access) {
     `Array.isArray(${access}) && ${access}.length > 0 && ${access}.length <= 1000 && [...${access}].every(${predicate})`];
 }
 
-function adapt(name, fn, sample) {
+function adapt(name, fn, sample, timeoutSeconds) {
   const { schema: inputSchema, checks } = shape(sample, "row", field);
-  const manifest = { name, timeoutSeconds: 30, maxAttempts: 1, inputSchema };
+  const manifest = { name, timeoutSeconds, maxAttempts: 1, inputSchema };
   const bounds = checks.some(test => test.includes("inRange"))
     ? `const inRange = (n: unknown) => typeof n === "number" && n >= ${number.minimum} && n <= ${number.maximum};\n` : "";
   const entry = `import { ${fn} as calculate } from "./calculation.ts";
@@ -67,7 +67,7 @@ function adapt(name, fn, sample) {
 type Input = Parameters<typeof calculate>[0];
 ${bounds}
 export default {
-  name: "${name}", timeoutSeconds: 30, maxAttempts: 1,
+  name: "${name}", timeoutSeconds: ${timeoutSeconds}, maxAttempts: 1,
   input: {
     parse(value: unknown): Input {
       const row = value as Record<string, unknown>;
@@ -84,11 +84,15 @@ export default {
   return { entry, manifest };
 }
 
-let step = "Use node stage.mjs COMPLETED_ID JOB_NAME NEW_DIRECTORY < sample.json";
+let step = "Use node stage.mjs COMPLETED_ID JOB_NAME NEW_DIRECTORY [--timeout-seconds N] < sample.json. N is a whole number from 30 to 3600.";
 try {
-  const [id, name, output] = process.argv.slice(2);
-  if (process.argv.length !== 5 || process.stdin.isTTY || !/^[a-z][a-z0-9-]{0,30}$/.test(name) ||
-      name === "calculation" || !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(id)) throw new Error();
+  const args = process.argv.slice(2);
+  const [id, name, output, flag, seconds = "30"] = args;
+  const timeoutSeconds = Number(seconds);
+  if (args.length !== 3 && !(args.length === 5 && flag === "--timeout-seconds")) throw new Error();
+  if (!/^[1-9][0-9]{1,3}$/.test(seconds) || timeoutSeconds < 30 || timeoutSeconds > 3600) throw new Error();
+  if (process.stdin.isTTY || !/^[a-z][a-z0-9-]{0,30}$/.test(name) || name === "calculation" ||
+      !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(id) || output.startsWith("-")) throw new Error();
 
   step = "Use at most 256 KiB of synthetic JSON. Check the original bytes with --check-input.";
   const { bytes: input, value: sample } = await readSample();
@@ -117,7 +121,7 @@ try {
   if (!/\.m?ts$/.test(file) || sha256 !== binding.sha256 || hash("sha256", code) !== sha256) throw new Error();
 
   step = "Use an object of numbers, short strings or booleans. Arrays need 1–1,000 numbers or flat records with matching keys and types.";
-  const { entry, manifest } = adapt(name, fn, sample);
+  const { entry, manifest } = adapt(name, fn, sample, timeoutSeconds);
   const settings = JSON.stringify(manifest, null, 2) + "\n";
   step = "Reduce the number or length of field names to keep the manifest within 64 KiB.";
   if (Buffer.byteLength(settings) > 65536) throw new Error();

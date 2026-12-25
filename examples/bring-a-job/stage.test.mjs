@@ -31,15 +31,18 @@ function fixture(t, { separate = false, code = source, input = sample, ext = "ts
   call([worker, "request", "sample-1"], input);
   const stage = join(cwd, "review");
   return {
-    cwd, file, stage, worker: join(cwd, worker),
+    call, cwd, file, stage, worker: join(cwd, worker),
     check: () => call(["--experimental-vm-modules", join(here, "check-entry.mjs")]),
     database: join(cwd, "first-job", separate ? "state" : "", "requests.sqlite"),
     finish: () => call([worker, "work-next", "--id", "sample-1"]),
-    make: (ok = true, bytes = input) =>
-      call([join(here, "stage.mjs"), "sample-1", "measure", stage], bytes, ok),
-    replay: (ok = true, bytes = input) => call([join(here, "replay.mjs"), stage], bytes, ok),
+    make: (ok = true, bytes = input, flags = []) =>
+      call([join(here, "stage.mjs"), "sample-1", "measure", stage, ...flags], bytes, ok),
+    replay: (ok = true, bytes = input, flags = []) =>
+      call([join(here, "replay.mjs"), stage, ...flags], bytes, ok),
   };
 }
+
+const limit = seconds => ["--timeout-seconds", seconds];
 
 test("replay the saved calculation locally without changing the queue", async t => {
   const f = fixture(t);
@@ -233,6 +236,101 @@ test("check the serialized hosted request size before confirming or staging", t 
     assert.equal(comparison.inputSha256, hash("sha256", input));
     assert.equal(JSON.parse(f.replay()).matchesSavedResult, true);
   }
+});
+
+test("require the staged timeout on replay before loading the calculation", t => {
+  const input = '{"n":21}';
+  const code = 'process.getBuiltinModule("node:fs").appendFileSync("runs.log", "load ");\n' +
+    "export function buildReport({ n }: { n: number }) { return n * 2; }";
+  const f = fixture(t, { code, input });
+  f.finish();
+  const runs = () => readFileSync(join(f.cwd, "runs.log"), "utf8");
+  const files = () => ["comparison.json", "package.json", "jobs/calculation.ts", "jobs/measure.ts", "jobs/measure.json"]
+    .map(file => readFileSync(join(f.stage, file), "utf8"));
+  const staged = [];
+  for (const [flags, seconds, mismatches] of [
+    [[], 30, [limit("31"), limit("3600")]],
+    [limit("30"), 30, [limit("31")]],
+    [limit("3600"), 3600, [[], limit("30"), limit("3599")]],
+  ]) {
+    assert.equal(f.make(true, input, flags),
+      "Staged jobs/measure.ts locally. Inspect all three job files before running them.\n");
+    const contents = files();
+    staged.push(contents);
+    const [comparison, , , wrapper, manifest] = contents;
+    assert.deepEqual(Object.keys(JSON.parse(comparison)),
+      ["name", "entrySha256", "manifestSha256", "sourceSha256", "inputSha256", "resultSha256"]);
+    assert(wrapper.includes(`  name: "measure", timeoutSeconds: ${seconds}, maxAttempts: 1,\n`));
+    assert(manifest.startsWith(`{\n  "name": "measure",\n  "timeoutSeconds": ${seconds},\n  "maxAttempts": 1,\n`));
+
+    const before = runs();
+    for (const wrong of mismatches) {
+      assert.match(f.replay(false, input, wrong), /same --timeout-seconds value/);
+    }
+    assert.equal(runs(), before);
+    assert.deepEqual(JSON.parse(f.replay(true, input, flags)),
+      { mode: "local", matchesSavedResult: true, job: "measure" });
+    assert.equal(runs(), before + "load ");
+    rmSync(f.stage, { recursive: true });
+  }
+  assert.deepEqual(staged[1], staged[0]);
+
+  // Matching hashes do not excuse a manifest with different settings.
+  f.make(true, input, limit("60"));
+  const settings = join(f.stage, "jobs/measure.json");
+  const record = join(f.stage, "comparison.json");
+  const manifest = JSON.parse(readFileSync(settings));
+  const proof = JSON.parse(readFileSync(record));
+  const before = runs();
+  for (const change of [{ name: "other" }, { maxAttempts: 2 }, { timeoutSeconds: 61 }, { timeoutSeconds: "60" }]) {
+    const text = JSON.stringify({ ...manifest, ...change });
+    writeFileSync(settings, text);
+    writeFileSync(record, JSON.stringify({ ...proof, manifestSha256: hash("sha256", text) }));
+    f.replay(false, input, limit("60"));
+  }
+  assert.equal(runs(), before);
+});
+
+test("reject malformed timeouts before confirming, staging or replaying", t => {
+  const f = fixture(t);
+  f.finish();
+  writeFileSync(f.worker, 'import { writeFileSync } from "node:fs"; writeFileSync("called", "");');
+  const values = ["", "0", "29", "3601", "10000", "030", "+60", "-60", " 60", "60 ", "60\n", "60.0", "6e1", "60s", "0x3c", "NaN"];
+  for (const flags of [
+    ...values.map(limit),
+    ["--timeout-seconds"], ["--timeout-seconds=60"], ["60"], ["--timeout", "60"], ["60", "--timeout-seconds"],
+    [...limit("60"), "extra"], [...limit("60"), ...limit("60")],
+  ]) {
+    assert.match(f.make(false, sample, flags), /^Use node stage\.mjs/, JSON.stringify(flags));
+    assert.match(f.replay(false, sample, flags), /^Use node replay\.mjs/, JSON.stringify(flags));
+  }
+  // A forgotten directory must not turn the flag into one.
+  f.call([join(here, "stage.mjs"), "sample-1", "measure", "--timeout-seconds"], sample, false);
+  for (const path of [f.stage, join(f.cwd, "called"), join(f.cwd, "--timeout-seconds")]) assert(!existsSync(path));
+});
+
+test("fail at the selected limit even if the calculation exits cleanly", t => {
+  const input = '{"n":21}';
+  const code = 'if (process.getBuiltinModule("node:fs").existsSync("hang")) for (;;);\n' +
+    "export function buildReport({ n }: { n: number }) { return n * 2; }";
+  const f = fixture(t, { code, input });
+  f.finish();
+  f.make(true, input, limit("3600"));
+  f.replay(true, input, limit("3600"));
+  // Patch only the parent process, so nothing waits for the real limit.
+  const patched = patch => f.call(["--import", "data:text/javascript," + encodeURIComponent(patch),
+    join(here, "replay.mjs"), f.stage, ...limit("3600")], input, false);
+
+  // The matching result arrives, but the clock has reached the limit.
+  assert.match(patched(`let time = 0;
+    Object.defineProperty(performance, "now", { value: () => (time += 3_600_000) });`), /3600-second limit/);
+
+  // The timer gets the selected limit and stops a calculation that never returns.
+  writeFileSync(join(f.cwd, "hang"), "");
+  const error = patched(`const start = setTimeout;
+    globalThis.setTimeout = (stop, ms) => { console.error("timer " + ms); return start(stop, 0); };`);
+  assert.match(error, /^timer 3600000$/m);
+  assert.match(error, /3600-second limit/);
 });
 
 test("ask for a fresh sample if the worker cannot confirm the result size", t => {

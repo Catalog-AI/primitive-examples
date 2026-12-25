@@ -250,8 +250,8 @@ test("--init and trial commands refuse a workspace redirect without writing to e
 test("trial commands reject missing arguments, option mixing and extra operands before dispatch", (t) => {
   const { script, log, marker } = withHostedMock(t);
   const help = run(t, ["--help"], script).stdout;
-  assert.match(help, /--stage-job COMPLETED_ID JOB_NAME NEW_DIRECTORY < sample\.json/);
-  assert.match(help, /--compare-job DIRECTORY < sample\.json\n +Review/);
+  assert.match(help, /--stage-job COMPLETED_ID JOB_NAME NEW_DIRECTORY \[--timeout-seconds N\] < sample\.json/);
+  assert.match(help, /--compare-job DIRECTORY \[--timeout-seconds N\] < sample\.json\n +Review/);
   assert.match(help, /--check-preview DIRECTORY VALIDATE_JSON PREVIEW_JSON/);
   assert.match(help, /--check-entry \[\.\/path\/to\/file\.mts#exportName\]\n +Optional/);
   for (const args of [
@@ -260,6 +260,11 @@ test("trial commands reject missing arguments, option mixing and extra operands 
     ["--compare-job"], ["--compare-job", ""], ["--compare-job", "--json"], ["--compare-job", "out", "extra"],
     ["--check-preview", "out", "validate"], ["--check-preview", "--help", "a", "b"],
     ["--check-preview", "out", "a", "b", "extra"],
+    ["--compare-job", "out", "--timeout-seconds"],
+    ["--stage-job", "x", "quote", "out", "--max-credit-micro-usd", "10000"],
+    ["--compare-job", "out", "--timeout-seconds", "60", "--timeout-seconds", "70"],
+    ["--check-preview", "out", "a", "b", "--max-credit-micro-usd", "10000", "--timeout-seconds", "60"],
+    ["--check-entry", "./report.ts#report", "--timeout-seconds", "60"],
     ["--check-entry", ""], ["--check-entry", "--help"], ["--check-entry", canary, canary],
     ["--check-entry", "--separate-state"], ["--check-entry", canary, "--separate-state"],
   ]) {

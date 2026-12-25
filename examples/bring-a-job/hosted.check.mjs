@@ -17,7 +17,7 @@ const originalBytes = readFileSync(new URL("../own-function/sample.json", import
 const changed = Buffer.concat([originalBytes, Buffer.from("\n")]);
 
 // Use the real local worker and stage. Only the preview and service are fixtures.
-function stage() {
+function stage(timeoutSeconds = 30) {
   const cwd = mkdtempSync(join(tmpdir(), "local-report-"));
   try {
     const run = (...args) => execFileSync(process.execPath, args, { cwd, input: originalBytes, env: {}, timeout: 15000 });
@@ -27,15 +27,19 @@ function stage() {
     run(worker, "request", "sample-1");
     run(worker, "work-next", "--id", "sample-1");
     const savedResult = JSON.parse(run(worker, "result", "sample-1"));
-    run(join(import.meta.dirname, "stage.mjs"), "sample-1", target.name, "trial");
-    run(join(import.meta.dirname, "replay.mjs"), "trial");
+    const flags = timeoutSeconds === 30 ? [] : ["--timeout-seconds", String(timeoutSeconds)];
+    run(join(import.meta.dirname, "stage.mjs"), "sample-1", target.name, "trial", ...flags);
+    run(join(import.meta.dirname, "replay.mjs"), "trial", ...flags);
+    const manifest = JSON.parse(readFileSync(join(cwd, "trial/jobs/measure.json")));
+    assert.equal(manifest.timeoutSeconds, timeoutSeconds);
+    assert.equal(manifest.maxAttempts, 1);
     const comparison = JSON.parse(readFileSync(join(cwd, "trial/comparison.json")));
     const files = ["jobs/measure.ts", "jobs/measure.json", "jobs/calculation.ts"].map(file => ({
       file, digest: hash("sha256", readFileSync(join(cwd, "trial", file))),
     }));
     const preview = { schemaVersion: 1, backend: "local-process", name: "measure",
       mode: "offline", operation: "deploy", status: "preview",
-      entry: "jobs/measure.ts", digest: target.digest, timeoutSeconds: 30, maxAttempts: 1, files };
+      entry: "jobs/measure.ts", digest: target.digest, timeoutSeconds, maxAttempts: 1, files };
     return { preview, comparison, originalBytes, savedResult };
   } finally {
     rmSync(cwd, { recursive: true, force: true });
@@ -60,24 +64,26 @@ function ledger(path) {
   };
 }
 
-function fixture(t) {
+function fixture(t, config = target) {
+  const { timeoutSeconds = 30 } = config;
+  const reservedSeconds = timeoutSeconds + 60;
   const root = mkdtempSync(join(tmpdir(), "staged-run-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const store = ledger(join(root, "app.sqlite"));
-  const app = (owner = "shop") => stagedRun(store, owner, "batch-7", target);
+  const app = (owner = "shop") => stagedRun(store, owner, "batch-7", config);
   const current = () => JSON.parse(store.get("shop", "batch-7"));
   const id = "run_" + "5".repeat(32);
   const receipt = { id, job: "measure", versionId: target.versionId, status: "queued",
     statusUrl: "/v1/runs/" + id, createdAt: "2026-01-01T00:00:00Z" };
   const attempt = { id: "attempt-1", status: "succeeded", launched: true, exitCode: 0 };
-  const usage = { settledAt: "2026-01-01T00:00:16Z", reservedSeconds: 90, settlementCount: 1 };
+  const usage = { settledAt: "2026-01-01T00:00:16Z", reservedSeconds, settlementCount: 1 };
   const api = {
     me: { workspaceId: target.workspaceId, projectId: target.projectId, backend: "aws",
       environment: "development", scopes: ["read", "run"], expiresAt: null },
-    quote: { reservedSeconds: 90, maxCreditMicroUsd: 9000 },
-    usage: { availableSeconds: 90, remainingProjectSeconds: 90, currency: "USD" },
+    quote: { reservedSeconds, maxCreditMicroUsd: reservedSeconds * 100 },
+    usage: { availableSeconds: reservedSeconds, remainingProjectSeconds: reservedSeconds, currency: "USD" },
     version: { name: "measure", id: target.versionId, active: true, digest: target.digest,
-      timeoutSeconds: 30, maxAttempts: 1 },
+      timeoutSeconds, maxAttempts: 1 },
     receipt: { ...receipt },
     detail: { ...receipt, status: "succeeded", lineage: null, error: null, costMicroUsd: 6000, output: { ...reordered },
       finishedAt: "2026-01-01T00:00:15Z", usage, attempts: [attempt], artifacts: [] },
@@ -94,7 +100,7 @@ function fixture(t) {
     assert.ok(request.url.startsWith("https://primitivesystems.dev/v1/"));
     if (path === "GET /me") return Response.json(api.me);
     if (path === "POST /estimates") {
-      assert.deepEqual(await request.json(), { timeoutSeconds: 30, maxAttempts: 1 });
+      assert.deepEqual(await request.json(), { timeoutSeconds, maxAttempts: 1 });
       return Response.json(api.quote);
     }
     if (path === "GET /usage") return Response.json(api.usage);
@@ -113,6 +119,57 @@ function fixture(t) {
   });
   return { app, current, api, calls, posts, id, store };
 }
+
+test("reject invalid timeouts and reopen a default review with an explicit 30 seconds", async t => {
+  const { app, store, calls } = fixture(t);
+  const reopen = timeoutSeconds => stagedRun(store, "shop", "batch-7", { ...target, timeoutSeconds });
+  for (const value of [null, "60", true, 29, 30.5, 3601, NaN, Infinity]) assert.throws(() => reopen(value));
+  const review = await app().prepare(sample);
+  assert.equal(review.reservedSeconds, 90);
+  assert.deepEqual(await reopen(30).check("fixture", savedResult), { status: "prepared" });
+  assert.deepEqual(calls, []);
+});
+
+test("a longer run needs matching offline settings, approval, live reservation and version", async t => {
+  const config = { ...target, timeoutSeconds: 3600, maxCreditMicroUsd: 366000 };
+  const { app, store, calls, current, api, posts, id } = fixture(t, config);
+  const long = stage(3600);
+  const plan = { ...long.preview, priceRevision: "usage-usd-1", reservedSeconds: 3660,
+    maxCreditMicroUsd: 366000, maxIncrementalMicroUsd: 0 };
+  const reviewed = { ...long, preview: plan };
+  const reopen = changes => stagedRun(store, "shop", "batch-7", { ...config, ...changes });
+  await assert.rejects(app().prepare(long)); // No estimate.
+  await assert.rejects(reopen({ timeoutSeconds: undefined }).prepare(reviewed));
+  await assert.rejects(reopen({ maxCreditMicroUsd: 365999 }).prepare(reviewed));
+  for (const change of [{ timeoutSeconds: 30 }, { maxAttempts: 2 }, { priceRevision: "other" },
+    { reservedSeconds: 90 }, { maxCreditMicroUsd: 365999 }, { maxIncrementalMicroUsd: 1 }]) {
+    await assert.rejects(app().prepare({ ...long, preview: { ...plan, ...change } }));
+  }
+  assert.equal(current(), null);
+  const review = await app().prepare(reviewed);
+  assert.equal(review.timeoutSeconds, 3600);
+  assert.equal(review.maxAttempts, 1);
+  assert.equal(review.reservedSeconds, 3660);
+  const submit = trial => trial.submit("fixture", review.reviewSha256, originalBytes);
+  assert.deepEqual(await submit(reopen({ timeoutSeconds: 3599 })), { status: "blocked" });
+  assert.deepEqual(await submit(reopen({ maxCreditMicroUsd: 366001 })), { status: "blocked" });
+  assert.deepEqual(calls, []);
+  for (const [record, field, value] of [
+    [api.quote, "reservedSeconds", 90], [api.quote, "maxCreditMicroUsd", 366001],
+    [api.usage, "availableSeconds", 3659], [api.version, "timeoutSeconds", 30], [api.version, "maxAttempts", 2],
+  ]) {
+    const saved = record[field];
+    record[field] = value;
+    assert.deepEqual(await submit(app()), { status: "blocked" });
+    record[field] = saved;
+  }
+  assert.equal(posts.length, 0);
+  assert.deepEqual(await submit(app()), { status: "accepted", runId: id });
+  assert.equal(posts.length, 1);
+  assert.deepEqual(await app().check("fixture", long.savedResult), { status: "matched" });
+  api.detail.usage.reservedSeconds = api.evidence.usage.reservedSeconds = 90;
+  assert.deepEqual(await app().check("fixture", long.savedResult), { status: "unverified" });
+});
 
 test("check inline result size and file references before saving or sending", async t => {
   const { app, current, calls } = fixture(t);

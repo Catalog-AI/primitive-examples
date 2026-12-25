@@ -309,6 +309,12 @@ try {
   // Only dispatch is checked here. Real CLI previews need a separate build.
   refused(["--check-preview", "review", "validate.json", "preview.json"], undefined,
     "VALIDATE_JSON is missing or unreadable.");
+  const longer = ["--timeout-seconds", "120"];
+  local(bin, ["--stage-job", "total-1", "measure", "slow", ...longer], original);
+  refused(["--compare-job", "slow"], original, "same --timeout-seconds");
+  assert.equal(JSON.parse(local(bin, ["--compare-job", "slow", ...longer], original)).matchesSavedResult, true);
+  refused(["--check-preview", "slow", "validate.json", "preview.json", ...longer, "--max-credit-micro-usd", "18000"],
+    undefined, "VALIDATE_JSON is missing or unreadable.");
   assert(readFileSync(join(staging, saved[0])).equals(queued), "Staging changed the queue");
   assert.deepEqual(summary(staging, job), { pending: 0, completed: 1 });
   // CommonJS apps can stage an ESM TypeScript file without renaming it or changing package type.
