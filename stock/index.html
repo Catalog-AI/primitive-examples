@@ -1,0 +1,802 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-NUtqSTK7UrobqLpz8pbKNCgISO7GH30XlOcn27vdxms='; script-src 'sha256-VZyPxB1uLUdvTXvEaGuUeIYZij1iwbTyw63u6UdBBKk='">
+  <title>How much stock will last 30 days? An interactive inventory simulation | Primitive Systems</title>
+  <meta name="description" content="Change a shop’s starting stock and see how often it runs out in 100,000 simulated months. Download the TypeScript job and recover the result after a restart.">
+  <link rel="canonical" href="https://primitivesystemsdev.github.io/examples/stock/">
+  <style>:root {
+  --ink: #142f3c;
+  --muted: #48606b;
+  --paper: #faf8f3;
+  --panel: #fffefb;
+  --mint: #e8f2ed;
+  --rule: #cbd6d2;
+  --edge: #657d86;
+  --teal: #087665;
+  --orange: #c5532c;
+  --purple: #68589b;
+  --focus: #005fcc;
+  --gutter: clamp(1rem, 4vw, 2rem);
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color-scheme: light;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+*, ::before, ::after { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1rem/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+  overflow-wrap: break-word;
+}
+
+header, main, footer {
+  max-width: calc(67.5rem + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* Type and links */
+
+h1, h2, p { margin: 0; }
+
+h1 {
+  font-size: clamp(1.875rem, 1.35rem + 2.2vw, 2.75rem);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: 1.5rem;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+main p { max-width: 68ch; }
+
+.eyebrow {
+  margin-bottom: 0.375rem;
+  color: var(--teal);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.intro {
+  margin-top: 0.75rem;
+  color: var(--muted);
+  font-size: 1.125rem;
+}
+
+a {
+  color: var(--teal);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+main a:visited { color: var(--purple); }
+a:hover { text-decoration-thickness: 3px; }
+a:active { color: var(--ink); }
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* Header and footer */
+
+header, nav, footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.5rem;
+}
+
+header {
+  justify-content: space-between;
+  padding-block: 1rem;
+}
+
+header a, footer a { padding-block: 0.375rem; }
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  color: var(--ink);
+  font-weight: 650;
+  text-decoration-line: none;
+}
+
+.brand:hover { text-decoration-line: underline; }
+.brand svg { flex: none; }
+nav, footer { font-size: 0.9375rem; }
+main { padding-block: 1.5rem 3rem; }
+
+footer::before {
+  content: "";
+  flex-basis: 100%;
+  border-top: 1px solid var(--rule);
+}
+
+footer { padding-bottom: 2rem; }
+
+/* Interactive figure */
+
+#try {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 1.75rem calc(-1 * var(--gutter)) 0;
+  border-block: 2px solid var(--ink);
+  background: var(--panel);
+}
+
+.controls, figure {
+  min-width: 0;
+  margin: 0;
+  padding: 1.5rem var(--gutter);
+}
+
+.controls { background: var(--mint); }
+
+.field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+label, .answer h2, figure h2 {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+
+output, .big, .ends, .legend, #why, #summary, #amount, #use, select, .zip span {
+  font-variant-numeric: tabular-nums;
+}
+
+output {
+  font-size: 1.5rem;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.ends {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.target {
+  align-items: center;
+  margin-top: 1.25rem;
+}
+
+.answer {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--edge);
+}
+
+.big { font-size: 1.125rem; }
+
+.big strong {
+  color: var(--purple);
+  font-size: 3rem;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+/* Two lines reserved so the buttons stay put. */
+#why {
+  min-height: 3em;
+  margin-top: 0.25rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+#summary {
+  margin-top: 0.25rem;
+  font-size: 1.1875rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 1.25rem;
+  margin-block: 1rem;
+  font-size: 0.875rem;
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.legend span::before {
+  content: "";
+  flex: none;
+  forced-color-adjust: none;
+}
+
+.covered::before, .short::before { width: 0.75rem; height: 0.75rem; }
+.legend .covered::before { background: var(--teal); }
+.legend .short::before { background: var(--orange); }
+.current::before, .goal::before { height: 1.125rem; }
+.legend .current::before { border-left: 3px solid var(--ink); }
+.legend .goal::before { border-left: 3px dashed var(--purple); }
+
+figure { container-type: inline-size; }
+
+#histogram {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 660 / 268;
+  overflow: visible;
+}
+
+/* SVG units shrink with the chart, so its labels grow to compensate. */
+#histogram text {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+@container (max-width: 37rem) { #histogram text { font-size: 19px; } }
+@container (max-width: 28rem) { #histogram text { font-size: 23px; } }
+@container (max-width: 21rem) { #histogram text { font-size: 26px; } }
+
+figcaption {
+  max-width: 68ch;
+  margin-top: 1rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* Form controls */
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 2.75rem;
+  margin: 0.25rem 0 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* Keep vendor selectors separate: an unknown one voids the whole rule. */
+input::-webkit-slider-runnable-track {
+  box-sizing: border-box;
+  height: 8px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: var(--panel);
+}
+
+input::-moz-range-track {
+  box-sizing: border-box;
+  height: 8px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: var(--panel);
+}
+
+input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  margin-top: -11px;
+  border: 9px solid var(--ink);
+  border-radius: 50%;
+  background: var(--panel);
+}
+
+input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  border: 9px solid var(--ink);
+  border-radius: 50%;
+  background: var(--panel);
+}
+
+select, button, .zip {
+  min-height: 2.75rem;
+  max-width: 100%;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+}
+
+select { padding: 0.375rem 0.625rem; }
+
+button, .zip {
+  padding: 0.5rem 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:hover, select:hover { border-color: var(--ink); background: var(--paper); }
+
+#use, .zip, .zip:visited {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--panel);
+}
+
+#use:hover, .zip:hover { border-color: var(--teal); background: var(--teal); }
+#use:active, .zip:active { border-color: var(--ink); background: var(--ink); color: var(--panel); }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin-top: 1rem;
+}
+
+.controls .actions { gap: 0.625rem; }
+
+.zip { text-decoration-line: none; }
+.zip span { margin-left: 0.5rem; font-weight: 400; }
+
+/* Method, download and worker notes */
+
+noscript p { margin-top: 1.5rem; }
+
+details {
+  padding-block: 0.5rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+summary {
+  padding-block: 0.5rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+summary:hover { color: var(--teal); }
+#queue {
+  margin-top: 1.25rem;
+  padding-inline: 1.25rem;
+  border-block: 1px solid var(--edge);
+  background: var(--panel);
+}
+#queue summary { color: var(--teal); }
+#queue summary:hover { text-decoration: underline; }
+#queue pre { margin-block: 1rem; }
+
+details p { margin-block: 0.5rem 0.75rem; }
+
+#download, #worker { margin-top: 2.5rem; }
+
+#worker {
+  padding-top: 2rem;
+  border-top: 1px solid var(--rule);
+}
+
+#download h2 ~ p, #worker p { margin-top: 0.75rem; }
+
+code { font-family: var(--mono); font-size: 0.9em; }
+
+p code {
+  padding: 0.1em 0.3em;
+  border-radius: 3px;
+  background: var(--mint);
+}
+
+/* Soft wrapping shows the full command and copies without line breaks. */
+pre {
+  margin: 1.25rem 0 0;
+  padding: 1rem 1.125rem;
+  border: 1px solid var(--ink);
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--panel);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+#download .expected {
+  margin-top: 1.25rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.expected + pre {
+  margin-top: 0.5rem;
+  border-color: var(--rule);
+  background: var(--mint);
+  color: var(--ink);
+}
+
+/* Medium: answer beside the inputs, chart below. */
+@media (min-width: 40em) and (max-width: 55.99em) {
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(4, auto) 1fr;
+    column-gap: 2rem;
+  }
+
+  .controls > * { grid-column: 1; }
+
+  .controls > .answer {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    margin-top: 0;
+    padding: 0 0 0 2rem;
+    border-top: 0;
+    border-left: 1px solid var(--edge);
+  }
+}
+
+/* Wide: controls beside the chart. */
+@media (min-width: 56em) {
+  #try {
+    grid-template-columns: min(20.3125rem, 40%) minmax(0, 1fr);
+    margin-inline: 0;
+  }
+
+  .controls { padding: 1.5rem; }
+  figure { padding: 1.5rem 1.75rem; }
+}
+</style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="https://github.com/primitivesystemsdev/examples">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+        <path fill="currentColor" d="M2 4h26v6H2zm0 9h17v6H2zm0 9h8v6H2z"/>
+        <path fill="#087665" d="M22 13h8v6h-8zM13 22h8v6h-8z"/>
+      </svg>Primitive Systems
+    </a>
+    <nav aria-label="On this page"><a href="#try">Forecast</a><a href="#download">Run locally ↓</a></nav>
+  </header>
+  <main>
+    <p class="eyebrow">Inventory simulation</p>
+    <h1>How much stock will last 30 days?</h1>
+    <p class="intro">A shop sells up to 20 units a day. The next delivery arrives in a month. How often will the shop run short before then?</p>
+
+    <section id="try" aria-label="Change the forecast" hidden>
+      <div class="controls">
+        <div class="field">
+          <label for="stock">Starting stock</label>
+          <output aria-live="off" for="stock" id="units">300 units</output>
+        </div>
+        <input type="range" id="stock" min="0" max="600" step="1" value="300">
+        <div class="ends" aria-hidden="true"><span>0</span><span>600</span></div>
+        <div class="field target">
+          <label for="target">Months to cover</label>
+          <select id="target">
+            <option value="80">80%</option>
+            <option value="90">90%</option>
+            <option value="95" selected>95%</option>
+            <option value="99">99%</option>
+            <option value="100">100%</option>
+          </select>
+        </div>
+        <div class="answer">
+          <h2>Minimum starting stock</h2>
+          <p class="big"><strong id="minimum">354</strong> units</p>
+          <p id="why"></p>
+          <div class="actions">
+            <button type="button" id="use">Try 354 units</button>
+            <button type="button" id="reset">Reset</button>
+          </div>
+        </div>
+      </div>
+      <figure>
+        <h2>Monthly demand</h2>
+        <p id="summary" role="status"></p>
+        <div class="legend">
+          <span class="covered">Enough stock</span><span class="short">Ran short</span>
+          <span class="current" id="current"></span><span class="goal" id="goal"></span>
+        </div>
+        <svg id="histogram"></svg>
+        <figcaption>Units customers wanted over 30 days, grouped in fives. Bar height shows the share of simulated months.</figcaption>
+      </figure>
+    </section>
+    <noscript>
+      <p>With 300 units the shop runs short in 49,415 of 100,000 simulated months. With 354 it runs short in 4,965. Enable JavaScript to try other quantities or run the job below.</p>
+    </noscript>
+    <details id="method">
+      <summary>What counts as a shortfall?</summary>
+      <p>Each month starts with the same stock. On each of 30 days, customers ask for a whole number of units from 0 to 20, all equally likely. If they ask for exactly what’s in stock, the shop fills every order. One unit over counts as a month with a shortfall.</p>
+      <p>The target measures the share of whole months in which the shop meets all demand. A month that falls short by one unit and a month that falls short by 50 each count once. The job also returns the total number of missing units across all 100,000 months.</p>
+      <p>This page generates one sample on your device with seed 41. Moving the slider reuses that sample. Even 100% only covers the months we simulated. Real orders need a model fitted to actual demand.</p>
+    </details>
+
+    <section id="download" aria-labelledby="run">
+      <p class="eyebrow">TypeScript example</p>
+      <h2 id="run">Run the same forecast locally</h2>
+      <p>Unzip the files and open a terminal in <code>restock-worker</code>. With Node.js 22.24.0 or 24.24.0, run the command below. You don’t need npm, credentials or an account.</p>
+      <div class="actions">
+        <a class="zip" href="https://github.com/primitivesystemsdev/epic-stack-with-primitive/releases/download/restock-worker-1f20cf6b/restock-worker-1f20cf6b.zip">Download .zip <span>13 KB</span></a>
+        <a href="https://github.com/primitivesystemsdev/epic-stack-with-primitive/releases/tag/restock-worker-1f20cf6b">Check the download</a>
+      </div>
+      <pre tabindex="0" aria-label="Shell command for the selected stock"><code id="command">node --experimental-strip-types --input-type=module -e 'import {forecast} from "./jobs/inventory.ts"; console.log(JSON.stringify(forecast({stock:300})))'</code></pre>
+      <p class="expected">Expected result for <span id="amount">300 units</span></p>
+      <pre tabindex="0" aria-label="Expected job output"><code id="result">{"trials":100000,"stockouts":49415,"totalShortfall":1319085}</code></pre>
+    </section>
+    <section id="worker" aria-labelledby="next">
+      <h2 id="next">When would you use a worker?</h2>
+      <p>For this small sample, running in the tab is enough. If a larger forecast has to finish after the tab closes, save the request first. A separate process can finish the job and let the customer come back for the answer.</p>
+      <p>Try the restart exercise in the download. The caller exits before it gets a receipt. The worker finishes the forecast. Retry with the same key to recover the result.</p>
+      <details id="queue">
+        <summary>Queue <span id="selected">300 units</span> with a local Primitive worker</summary>
+        <p>Use a new trial on one private machine with persistent disk. This downloads <a href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.27.0">first-worker 0.27.0</a> from npm and creates a separate queue. No Primitive account is needed.</p>
+        <p>On macOS or Linux, use Bash or Zsh with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. From the unzipped folder, review <code>jobs/inventory.ts</code>. Run this once and keep the printed path.</p>
+        <pre tabindex="0" aria-label="Prepare a worker in a new directory"><code id="prepare">demo=$(mktemp -d "$HOME/epic-forecast.XXXXXXXX") &amp;&amp;
+  cp jobs/inventory.ts "$demo/inventory.mts" &amp;&amp;
+  cd "$demo" &amp;&amp;
+  pwd -P &amp;&amp;
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.27.0 --init --from './inventory.mts#forecast'</code></pre>
+        <p>Stop if setup fails. Review <code>first-job/job.json</code> and the code. To save a new request with the selected stock, run this once in the new directory.</p>
+        <pre tabindex="0" aria-label="Queue the selected stock"><code id="save">(set -C &amp;&amp; printf '%s' '{"stock":300}' &gt; stock.json) &amp;&amp;
+  node first-job/worker.mjs request monday --input-file stock.json</code></pre>
+        <p>After <code>pending</code>, close the terminal. Reopen the printed directory with the same Node version. If you missed the reply, check here too. Keep the original file even if you’ve moved the slider.</p>
+        <pre tabindex="0" aria-label="Check the existing request"><code id="confirm">node first-job/worker.mjs confirm monday --input-file stock.json</code></pre>
+        <p>Stop on an error or <code>conflict</code>. Check the original directory, job and file. If the status is <code>pending</code> and no worker is running, finish it and confirm again.</p>
+        <pre tabindex="0" aria-label="Run one pending request"><code id="finish">node first-job/worker.mjs work-checked monday --input-file stock.json &amp;&amp;
+  node first-job/worker.mjs confirm monday --input-file stock.json</code></pre>
+        <p>Once you see <code>succeeded</code>, compare this result to the forecast for the original quantity. Start a fresh trial for another quantity.</p>
+        <pre tabindex="0" aria-label="Read the result"><code id="read">node first-job/worker.mjs result-checked monday --input-file stock.json</code></pre>
+      </details>
+      <p><a href="https://github.com/primitivesystemsdev/epic-stack-with-primitive/blob/1f20cf6b0897892623cc7aa2791b94a9e1c6dd5f/README.md#run-the-forecast-with-a-local-worker">Use a background worker in Epic Stack →</a></p>
+    </section>
+  </main>
+  <footer>
+    <a href="https://github.com/primitivesystemsdev/examples/tree/main/worker-pilot/stock">Source and tests</a>
+    <a href="https://primitivesystemsdev.github.io/examples/accepted/">What happens after HTTP 202?</a>
+  </footer>
+  <script type="module">// Synthetic demand for a teaching demo. Same random stream as jobs/inventory.ts.
+const TRIALS = 100_000;
+const SEED = 41;
+const DAYS = 30;
+const MODULUS = 2_147_483_647;
+const MAX_DEMAND = 600; // 30 days of 0 to 20 units.
+
+function assertInteger(name, value, min, max) {
+  if (!Number.isInteger(value) || value < min || value > max) {
+    throw new RangeError(`${name} must be an integer from ${min} to ${max}`);
+  }
+}
+
+function assertHistogram(histogram) {
+  if (!Array.isArray(histogram) || histogram.length !== MAX_DEMAND + 1) {
+    throw new RangeError(`histogram must be an array of ${MAX_DEMAND + 1} counts`);
+  }
+  let total = 0;
+  for (let demand = 0; demand <= MAX_DEMAND; demand++) {
+    assertInteger(`histogram[${demand}]`, histogram[demand], 0, TRIALS);
+    total += histogram[demand];
+  }
+  if (total !== TRIALS) throw new RangeError(`histogram counts must sum to ${TRIALS}`);
+}
+
+// Index is a month's total demand; value is how many months had that total.
+function simulate() {
+  const histogram = Array.from({ length: MAX_DEMAND + 1 }, () => 0);
+  let state = SEED; // Carries over between months.
+  for (let trial = 0; trial < TRIALS; trial++) {
+    let demand = 0;
+    for (let day = 0; day < DAYS; day++) {
+      state = (state * 48271) % MODULUS;
+      demand += Math.floor((state * 21) / MODULUS);
+    }
+    histogram[demand]++;
+  }
+  return Object.freeze(histogram);
+}
+
+function evaluate(histogram, stock, target) {
+  assertHistogram(histogram);
+  assertInteger("stock", stock, 0, MAX_DEMAND);
+  assertInteger("target", target, 1, 100);
+
+  let covered = 0;
+  let totalShortfall = 0;
+  for (let demand = 0; demand <= MAX_DEMAND; demand++) {
+    if (demand <= stock) covered += histogram[demand];
+    else totalShortfall += histogram[demand] * (demand - stock);
+  }
+
+  // Smallest stock covering at least target percent of the simulated months.
+  const needed = (target * TRIALS) / 100;
+  let threshold = 0;
+  let priorCovered = 0;
+  let atThreshold = histogram[0];
+  while (atThreshold < needed) {
+    threshold++;
+    priorCovered = atThreshold;
+    atThreshold += histogram[threshold];
+  }
+
+  return { stock, target, covered, stockouts: TRIALS - covered, totalShortfall, threshold, priorCovered, atThreshold };
+}
+
+function drawDemand(svg, histogram, stock, threshold) {
+  const doc = svg.ownerDocument;
+  const left = 66, right = 640, top = 18, base = 226;
+  const min = 150, max = 450, binSize = 5, half = 2;
+
+  // Bins are centred on 150, 155, ... 450, so the axis spans 147.5 to 452.5.
+  const unit = (right - left) / (max - min + binSize);
+  const xAt = demand => left + (demand - min + binSize / 2) * unit;
+  const inRange = value => value >= min && value <= max;
+  const format = value => value.toLocaleString("en-US");
+
+  const make = (name, attributes, text) => {
+    const node = doc.createElementNS("http://www.w3.org/2000/svg", name);
+    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, String(value));
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+  const line = (x1, y1, x2, y2, stroke, width, extra = {}) =>
+    make("line", { x1, y1, x2, y2, stroke, "stroke-width": width, ...extra });
+  const label = (x, y, anchor, text) => make("text", {
+    x, y, "text-anchor": anchor, fill: "#42545d",
+    "font-family": "system-ui, sans-serif", "font-size": 22,
+  }, text);
+
+  let total = 0, coveredTotal = 0;
+  histogram.forEach((count, demand) => {
+    total += count;
+    if (demand <= stock) coveredTotal += count;
+  });
+
+  const bins = [];
+  for (let center = min; center <= max; center += binSize) {
+    let covered = 0, short = 0;
+    for (let demand = center - half; demand <= center + half; demand++) {
+      if (demand <= stock) covered += histogram[demand];
+      else short += histogram[demand];
+    }
+    bins.push({ center, covered, short });
+  }
+
+  // Choose a 1, 2 or 5 based step that needs at most four intervals.
+  const share = count => total ? count / total * 100 : 0;
+  const peak = Math.max(...bins.map(bin => share(bin.covered + bin.short))) || 1;
+  const power = 10 ** Math.floor(Math.log10(peak / 4));
+  const step = [1, 2, 5, 10].find(factor => factor * power >= peak / 4) * power;
+  const intervals = Math.ceil(peak / step - 1e-9);
+  const heightOf = count => share(count) / (step * intervals) * (base - top);
+
+  const prefix = svg.id || "demand-chart";
+  const stockText = inRange(stock)
+    ? `Current stock is ${stock} units, marked by a solid line.`
+    : "Current stock is outside the charted range and has no marker.";
+  const targetText = inRange(threshold)
+    ? `The target minimum is ${threshold} units, marked by a dashed line.`
+    : "The target minimum is outside the charted range and has no marker.";
+  const nodes = [
+    make("title", { id: `${prefix}-title` }, "Distribution of monthly demand"),
+    make("desc", { id: `${prefix}-desc` },
+      `Bars show the share of all months in ${binSize}-unit demand groups, from ${min} to ${max} units. ` +
+      `Demand is at or below current stock in ${format(coveredTotal)} of ${format(total)} months ` +
+      `and above it in ${format(total - coveredTotal)}. ${stockText} ${targetText}`),
+    make("rect", { x: 0, y: 0, width: 660, height: 268, fill: "#fffefa" }),
+  ];
+
+  for (let i = 0; i <= intervals; i++) {
+    const y = base - (base - top) * i / intervals;
+    if (i) nodes.push(line(left, y, right, y, "#dfddd4", 1));
+    nodes.push(label(left - 8, y + 8, "end", `${Number((step * i).toFixed(6))}%`));
+  }
+
+  // Stack each bin by count, so a bin containing the stock level stays exact.
+  for (const { center, covered, short } of bins) {
+    const x = xAt(center - binSize / 2) + 0.7, width = binSize * unit - 1.4;
+    const coveredHeight = heightOf(covered), shortHeight = heightOf(short);
+    if (covered) nodes.push(make("rect", {
+      x, y: base - coveredHeight, width, height: coveredHeight, fill: "#087665",
+    }));
+    if (short) nodes.push(make("rect", {
+      x, y: base - coveredHeight - shortHeight, width, height: shortHeight, fill: "#c5532c",
+    }));
+  }
+
+  nodes.push(line(left, base, right, base, "#71828a", 1.5));
+  for (let demand = min; demand <= max; demand += 50) {
+    nodes.push(line(xAt(demand), base, xAt(demand), base + 6, "#71828a", 1.5));
+    nodes.push(label(xAt(demand), 256, "middle", String(demand)));
+  }
+
+  // Pale edges go first so that they never cover a neighbouring marker.
+  const marker = (value, stroke, width, extra) =>
+    line(xAt(value), 8, xAt(value), base, stroke, width, extra);
+  for (const value of new Set([stock, threshold])) {
+    if (inRange(value)) nodes.push(marker(value, "#fffefa", 5));
+  }
+  if (inRange(stock)) nodes.push(marker(stock, "#142f3c", 3));
+  if (inRange(threshold)) nodes.push(marker(threshold, "#68589b", 3, { "stroke-dasharray": "8 6" }));
+
+  svg.setAttribute("viewBox", "0 0 660 268");
+  svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+  svg.setAttribute("width", "100%");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-labelledby", `${prefix}-title`);
+  svg.setAttribute("aria-describedby", `${prefix}-desc`);
+  svg.replaceChildren(...nodes);
+}
+
+const byId = id => document.getElementById(id);
+const stockInput = byId("stock");
+const targetInput = byId("target");
+const command = byId("command").textContent;
+const save = byId("save").textContent;
+const months = simulate();
+const trials = months.reduce((total, count) => total + count, 0);
+const share = count => (100 * count / trials).toFixed(3) + "%";
+
+let minimum;
+function render() {
+  const stock = Number(stockInput.value);
+  const target = Number(targetInput.value);
+  const { stockouts, totalShortfall, threshold, priorCovered, atThreshold } =
+    evaluate(months, stock, target);
+
+  const units = stock === 1 ? "1 unit" : `${stock} units`;
+  byId("units").textContent = units;
+  stockInput.setAttribute("aria-valuetext", units);
+  minimum = threshold;
+  byId("minimum").textContent = threshold;
+  byId("why").textContent =
+    `${threshold} units cover ${share(atThreshold)} of months. One fewer covers ${share(priorCovered)}.`;
+  byId("use").textContent = `Try ${threshold} units`;
+  const shortages = stockouts === 1 ? "1 month" : `${stockouts.toLocaleString("en-US")} months`;
+  byId("summary").textContent =
+    `With ${units} the shop runs short in ${shortages} out of 100,000.`;
+  byId("current").hidden = stock < 150 || stock > 450;
+  byId("current").textContent = `Stock ${stock}`;
+  byId("goal").textContent = `Minimum ${threshold}`;
+  drawDemand(byId("histogram"), months, stock, threshold);
+
+  byId("amount").textContent = units;
+  byId("selected").textContent = units;
+  byId("save").textContent = save.replace('"stock":300', `"stock":${stock}`);
+  byId("command").textContent = command.replace("stock:300", `stock:${stock}`);
+  byId("result").textContent = JSON.stringify({ trials, stockouts, totalShortfall });
+}
+
+stockInput.addEventListener("input", render);
+targetInput.addEventListener("change", render);
+byId("use").addEventListener("click", () => {
+  stockInput.value = String(minimum);
+  render();
+});
+byId("reset").addEventListener("click", () => {
+  stockInput.value = "300";
+  targetInput.value = "95";
+  render();
+});
+
+render();
+byId("try").hidden = false;
+</script>
+</body>
+</html>
