@@ -2,6 +2,8 @@
 
 A shop approves a stock forecast for November. The app saves the request, then exits without reading the reply. A fresh Hono process can check the same approval with GET before anyone runs the calculation.
 
+[Poll after a 202](#poll-an-asynchronous-api-after-a-202) or [compare the finished calculation for a serverless app](SERVERLESS.md).
+
 ## Try it on one private disk
 
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and a POSIX shell. The app and worker need the same persistent local disk. This example uses Hono’s `app.request()` with test sessions. It opens no port.
@@ -36,6 +38,49 @@ node visit.mts read
 Expect `200 succeeded, 6.23% stockout risk`. The [test client](visit.mts) also checks that another user and a reader who loses access during the lookup both get 404.
 
 If pickup times out or its reply disappears, the result may already be saved. Run `node visit.mts read` first. If pending, wait for the old worker to stop and check again before retrying pickup. On 409 (conflict) or 503 (unknown), check the original approval, queue and disk. Never use another POST to find out what happened.
+
+## Poll an asynchronous API after a 202
+
+An [HTTP 202](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.3) means the server accepted a request. The job may still fail. Here the route returns 202 for a saved, pending job and 200 for a finished result. The client already knows the URL for its approved revision, even if it missed the POST reply.
+
+After `node visit.mts save`, try this **instead of** the first manual read.
+
+```sh
+node visit.mts watch
+```
+
+While it prints `GET 202`, run the [pickup command](#try-it-on-one-private-disk) once in a second shell. The next check after pickup prints `GET 200` and the percentage. If the client stops first, run `node visit.mts read` later. Checking never starts the worker.
+
+[watch.mjs](watch.mjs) makes up to five reads. After each pending reply it waits 1, 2, 4 and then 8 seconds. Each read has its own 10-second limit, including the body. For a job that usually takes minutes, [a manual check](REACT.md) can save requests. To poll a single revision in your own page, pass a function that can only read that revision.
+
+```js
+import { watchForecast } from "./watch.mjs";
+
+export function followNovember(show) {
+  const view = new AbortController();
+  const read = signal => fetch("/forecasts/november", {
+    method: "GET", mode: "same-origin", credentials: "same-origin",
+    cache: "no-store", redirect: "error", signal,
+  });
+  watchForecast(read, view.signal).then(outcome => {
+    if (!view.signal.aborted) show(outcome);
+  });
+  return () => view.abort();
+}
+```
+
+Call the returned function and clear the displayed result when the view closes, the account changes or the approval changes. Cancelling a check leaves the job alone.
+
+| Outcome | What to show |
+| --- | --- |
+| `succeeded` | The returned `stockoutPercent`. |
+| `pending` | Offer another GET later. |
+| `not_found` | Check the signed-in account and access to this revision. |
+| `conflict` | Stop and check the original input and worker version. |
+| `unknown` | Check the original queue. A timeout or invalid reply leaves the result uncertain. |
+| `cancelled` | Leave the old view closed. |
+
+Only the app’s separate save action sends POST. Never repeat it to recover a response.
 
 ## Mount it in your app
 
