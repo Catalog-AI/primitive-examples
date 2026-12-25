@@ -175,6 +175,27 @@ If a report needs to finish while your machine is offline,
 Run the same payment through both, then check the credit needed for a
 hosted run before uploading anything.
 
+### Download a saved invoice PDF
+
+What if the customer closes the tab and comes back after a deploy?
+Use the [full FastAPI starter at this commit](https://github.com/primitivesystemsdev/fastapi-background-worker/tree/b1a64107a73fc765e40ccc5d96467e3bb11a7561/pdf_export).
+From its repository root, try a 125-cent payment in separate processes.
+Setup may download packages. The wheel and Copier starter omit this example.
+
+```sh
+uv run --locked --group demo --with reportlab==5.2.0 --with pypdf==7.4.2 python -B -m pdf_export.test_restart
+```
+
+The request starts as `pending`. The worker calculates the answer, two
+invoices. The download still returns 202 with `awaiting_pdf`. A second
+step saves the PDF in the same private SQLite database. The test drops
+that reply, starts a fresh app and checks the downloaded bytes.
+
+In your app, authorize the payment every time the customer visits.
+Use its original owner, request ID, revision and batch. A GET should
+never queue work or render a file. For a stock forecast instead,
+[use the forecast PDF script](#include-the-pdf-script).
+
 ### Keep a DuckDB report current
 
 If your app has a local [DuckDB file open for writing](https://duckdb.org/docs/2.0/connect/concurrency.html),

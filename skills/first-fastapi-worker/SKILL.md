@@ -1,13 +1,14 @@
 ---
 name: first-fastapi-worker
-description: Choose inline work, BackgroundTasks or a restartable FastAPI worker. Start an editable app, queue an approved payment after commit, add a report router, test recovery in the Full Stack FastAPI Template or run one approved batch. Recover a saved SQLite job after restart or reopen an invoice match in NiceGUI.
+description: Choose between FastAPI background tasks, inline work and a worker that can resume after restart. Use for a callback lost on deploy, an approved payment, a PDF download, a SQLite job or a new FastAPI report route. Includes the Full Stack FastAPI Template and NiceGUI.
 ---
 
 # Finish a FastAPI calculation after the server stops
 
 **Already have a job or lost the reply?** Skip setup. With `report_jobs`, GET the original path as the same owner. Match `id`, `revision` and `inputSha256` to the approval. Stop on a missing or mismatched receipt. Never create a replacement queue or approve again to recover a reply. For the terminal ZIP with `run_batch.py`, [recover the batch](#recover-a-batch-reply). For FastAPI stock or fixed batches, [recover in the original project](#recover-without-a-second-request).
+FastAPI background tasks run in the app process, so a deploy can interrupt them. Keep quick work in the request. Use `BackgroundTasks` for a short callback you can afford to lose. [Compare what survives an abrupt stop](https://primitivesystemsdev.github.io/examples/fastapi/) or [test it locally](#compare-backgroundtasks-locally).
 
-Keep quick work in the request. For a short callback you can afford to lose on restart, use FastAPI’s `BackgroundTasks`. [Compare what survives an abrupt stop](https://primitivesystemsdev.github.io/examples/fastapi/). Reuse an existing worker if it fits. Choose this local worker only for a pure calculation that can repeat after a crash. The app and worker need the same persistent disk on one machine.
+Reuse an existing worker if it fits. Choose this local worker only for a pure calculation that can repeat after a crash. The app and worker need the same persistent disk on one machine. For a PDF download in an existing app, [use the saved invoice report](#build-an-invoice-pdf).
 
 ## Run the sample
 
@@ -20,9 +21,19 @@ Choose one path before downloading anything.
 - **Stored invoices** — [queue a batch after commit](#add-a-worker-to-an-existing-fastapi-app) from your existing handlers.
 - **One batch without HTTP** — [use Python and SQLite](#try-one-batch-without-http) without uv, a checkout or package installs.
 - **One fixed batch over HTTP** — [run your own function](#run-your-own-function) returning named integer totals.
-- **Forecast, PDF, standalone run or callback trial** — [run the stock sample](#run-the-stock-forecast), optionally [testing BackgroundTasks](#test-backgroundtasks).
+- **Forecast, stock PDF, standalone run or callback trial.** [Run the stock sample](#run-the-stock-forecast), optionally [testing BackgroundTasks](#test-backgroundtasks).
 
 Use Python 3.11+ with SQLite. Some steps use uv for dependencies. The wheel commands assume macOS or Linux, `shasum` and Bash or Zsh. Stay within the developer’s authorization for downloads, installs and edits. Use a fresh private directory outside any uv workspace for standalone trials. Stop if verification or setup fails.
+
+### Compare BackgroundTasks locally
+
+With permission, run this in an empty directory. Use a trusted `python3` with FastAPI and Pydantic 2, and [check the extension](#add-a-worker-to-an-existing-fastapi-app) for v1.1.0. Stop before `init`. On v1.0.0, keep the installation and use the [browser example](https://primitivesystemsdev.github.io/examples/fastapi/).
+
+```sh
+gh fastapi-worker compare
+```
+
+It calls ASGI directly and deliberately exits temporary processes [after HTTP 202](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/6884c3a3a791dfec690b877f6d0dbb6b59f70b2f/README.md#what-happens-if-the-process-stops-after-fastapi-sends-202). It opens no port and leaves existing queues and servers alone. Expect `2` from the normal callback and `null` when interrupted. The saved job goes from `pending` to `succeeded` with 2 invoices. Another owner gets 404.
 
 ### Start an editable app
 
@@ -58,10 +69,10 @@ Expect the approved user to recover `pending`, then `succeeded` with `minimumInv
 
 Choose GitHub CLI or the wheel for setup. If `report_jobs/` already exists, keep it with its original queue and skip setup.
 
-**Already use GitHub CLI?** On macOS or Linux with `env -S` and `python3` 3.11 to 3.14 with SQLite, review the [v1.0.0 extension](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/3760a1cc0f25b96f3b459fc880df4a7f11cd785f/README.md). Run `gh extension list`. For `primitivesystemsdev/gh-fastapi-worker` at `3760a1cc` (v1.0.0), skip installation. Keep other versions or sources and use the wheel instead. If missing, install with permission.
+**Already use GitHub CLI?** On macOS or Linux with `env -S` and `python3` 3.11 to 3.14 with SQLite, review the [v1.1.0 extension](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/6884c3a3a791dfec690b877f6d0dbb6b59f70b2f/README.md). Run `gh extension list`. For `primitivesystemsdev/gh-fastapi-worker` at `6884c3a3` (v1.1.0), skip installation. Keep an installed [v1.0.0](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/3760a1cc0f25b96f3b459fc880df4a7f11cd785f/README.md) (`3760a1cc`) for `demo`, `init` and `check`. Keep other versions or sources and use the wheel instead. If missing, install with permission.
 
 ```sh
-gh extension install primitivesystemsdev/gh-fastapi-worker --pin v1.0.0
+gh extension install primitivesystemsdev/gh-fastapi-worker --pin v1.1.0
 ```
 
 Optionally run `gh fastapi-worker demo` offline. It uses a fresh temporary SQLite file and no web request. Expect `march` to go from `pending` to `succeeded` with `minimumInvoices` of 2. With permission to write, run this in an empty private directory outside the app.
@@ -103,6 +114,18 @@ For either path, initialize a fresh private SQLite queue once outside the releas
 **Only work for another revision is pending?** The 0.0.4 worker leaves it pending, exits with status 1 and tells you to use the original release. Other errors also exit 1, so read the message. An empty or finished queue exits 0. The 0.0.3 worker can exit 0 even when work for another revision is pending. Check the original receipt before treating the queue as empty.
 
 To finish that work, keep the queue file. Do not run `init`, edit rows or approve again. [Restore the original reviewed release](https://github.com/primitivesystemsdev/examples/blob/7a792edfdb6cb46215153c2c6254fbc4ffa602a6/python/first_worker/app_jobs/README.md#recover-work-left-by-an-upgrade) and its Python environment in a separate directory. The SHA-256 of its `report_jobs/calculation.py` must match `revision` on the pending receipt. Even a line-ending change alters it. Stop if they differ. Otherwise run its `work` command once per job with the same absolute `REPORT_DB`. Make the same comparison before upgrading a worker with pending jobs.
+
+### Build an invoice PDF
+
+Review the [report example](https://github.com/primitivesystemsdev/fastapi-background-worker/tree/b1a64107a73fc765e40ccc5d96467e3bb11a7561/pdf_export) and use the full starter checkout at that commit. The wheel, `init` and Copier omit it. With permission to run it and download packages, start from the repository root.
+
+```sh
+uv run --locked --group demo --with reportlab==5.2.0 --with pypdf==7.4.2 python -B -m pdf_export.test_restart
+```
+
+For a synthetic March payment of 125 cents across two invoices, a fresh app returns `pending`, `awaiting_pdf`, then the identical saved PDF, even if the build reply is lost.
+
+For your own route, authorize the payment on every GET and pass the original snapshot to `report_pdf`. It only reads. On the worker, confirm operator approval for that exact snapshot. After the calculation, call `build_report_pdf` to save the file in the same queue database. If the reply is lost, read the original key before considering another build.
 
 ### Run your own function
 

@@ -48,7 +48,7 @@ const taggedWorker = implementation + "@skills-v1.11.0";
 const previousWorkerTag = implementation + "@skills-v1.10.0";
 const legacyTag = implementation + "@skills-v1.0.1";
 const forecast = "first-fastapi-worker";
-const forecastSource = "5626da43316abd46660c2ec2fb1328e03ad349b6a9028ab3b1a2a8811a51aa41";
+const forecastSource = "d128e0483df1941ff2517ec60951e20d48eeaba7f877150efee1c78eccf17eb1";
 const previousForecastRef = "50db53f8d287480c61f5c3dd571ea19a34c8548e";
 const releaseForecastRef = "fd1b56840aad172ef34a35e027b53aaaa49294f1";
 const waitForecastRef = "6a5f6e8ae0cab8fb157c0d2899f8afd0b7b78ff3";
@@ -89,12 +89,14 @@ const githubCopies = new Map([
   }],
   [forecast + "@" + guides127, {
     ref: guides127,
+    fixture: "1.27.0",
     source: "5626da43316abd46660c2ec2fb1328e03ad349b6a9028ab3b1a2a8811a51aa41",
     installed: "2b279d916bfd7e0c7b9d4352d3b66ff385e4a7c4a10498d9fa835e9e73ffaff4",
     size: 25399,
   }],
   [forecast + "@skills-v1.27.0", {
     ref: "refs/tags/skills-v1.27.0",
+    fixture: "1.27.0",
     source: "5626da43316abd46660c2ec2fb1328e03ad349b6a9028ab3b1a2a8811a51aa41",
     installed: "f405001284c5f47ab073224316a306c903b25ab4ad24ab834e4489f8427db976",
     size: 25323,
