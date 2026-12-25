@@ -154,7 +154,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Run a Python function outside an HTTP request | [Save a stock forecast, approve it and run it in another process with Python and SQLite](python/first_worker/PROJECT.md#run-the-worker-without-http) |
 | Find unfinished Flask exports after a restart | [List pending revisions, submit from the CLI and serve a private CSV](python/README.md#how-can-flask-return-202-before-the-worker-starts) |
 | Add the first worker to a FastAPI app | [Run your own Python function](python/first_worker/README.md#run-your-own-function) or [pick up a stock forecast after FastAPI stops](python/first_worker/README.md) |
-| Stream a private report from FastAPI | [Follow an approved forecast with EventSource and reconnect after the worker finishes](python/forecast_events/README.md) |
+| Show job progress in FastAPI | [Compare polling, SSE and WebSockets on the same saved forecast](python/forecast_events/README.md#polling-sse-or-websockets-for-job-progress) |
 | Will a FastAPI background task survive a crash? | [Restart FastAPI in the browser](https://primitivesystemsdev.github.io/examples/fastapi/) · [Run the two callback tests](worker-pilot/fastapi/README.md) · [Recover a lost reply](python/README.md#do-fastapi-backgroundtasks-survive-a-server-restart) · [Poll after 202](python/README.md#how-do-i-poll-after-fastapi-returns-202) |
 | Download a report after a Discord interaction expires | [Queue a standings calculation and collect the CSV with a fresh slash command](examples/discord-report/README.md) |
 | Start a Telegram bot and worker together | [Simulate a lunch rush and collect the CSV after a restart](examples/telegram-worker/README.md) |
