@@ -1,21 +1,24 @@
 import { strict as assert } from "node:assert";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import { choose, clients, guides, revision } from "./commands.mjs";
 
-const pin = "d60d3f115d0c3ddbb2736867ce381280052f75ac";
+const pin = "fceb35aa7c98e2a50b927c4b143e514a0c793ff1";
 const nextPin = "0b067c9b052f55c4236d2bec45bda9f758e9cc48";
 const examplesRepo = "primitivesystemsdev/examples";
 const nextRepo = "primitivesystemsdev/nextjs-background-jobs";
+const approval = "approved-job-receipt";
 const guideRows = [
   ["first-node-csv-worker", "Node.js", examplesRepo, pin],
   ["first-fastapi-worker", "FastAPI", examplesRepo, pin],
   ["first-django-worker", "Django", examplesRepo, pin],
   ["first-nextjs-export", "Next.js", nextRepo, nextPin],
   ["first-pydantic-ai-worker", "Pydantic AI", examplesRepo, pin],
+  [approval, "AI SDK", examplesRepo, pin],
 ];
 const clientRows = [
   ["codex", "Codex", ".agents"],
@@ -71,6 +74,7 @@ function openPage(hash, { source = script, crypto = globalThis.crypto, writeText
     navigator: { clipboard: { writeText } },
     Option: class { constructor(text, value) { Object.assign(this, { text, value }); } },
     location,
+    history: { replaceState(state, title, fragment) { location.hash = fragment; } },
     window,
     document: {
       getElementById,
@@ -85,6 +89,7 @@ function openPage(hash, { source = script, crypto = globalThis.crypto, writeText
   });
   return {
     get: getElementById,
+    location,
     selections,
     copyButton: id => copyButtons.find(({ dataset }) => dataset.copy === id),
     checked: inputs.filter(({ checked }) => checked).map(({ value }) => value),
@@ -119,6 +124,10 @@ function assertPage(hash, [guide, , repository, commit], client) {
   assert.equal(get("commit").textContent, commit);
   assert.equal(get("source").href, expected.source);
   assert.equal(get("shared").hidden, !expected.file.startsWith(".agents/"));
+  const [, , folder] = clientRows.find(([id]) => id === client);
+  for (const id of ["approval-files", "zip-checks-note"]) assert.equal(get(id).hidden, guide !== approval);
+  assert.equal(get("zip-checks").textContent,
+    guide === approval ? `${folder}/skills/${approval}/references/acceptance.md` : "");
   for (const id of ["preview", "install", "list", "file"]) assert.equal(get(id).textContent, expected[id]);
   assert.equal(get("setup").hidden, false);
   assert.equal(get("alternatives").hidden, true);
@@ -153,7 +162,7 @@ test("rejects invalid IDs", () => {
   const [guide, client] = ["first-node-csv-worker", "codex"];
   const invalid = [undefined, null, 0, true, {}, Symbol("id"), "", "__proto__", "constructor", "toString"];
   const next = "first-nextjs-export";
-  const badGuides = [...invalid, client, [guide], new String(guide), `${guide} `, "approved-job-receipt",
+  const badGuides = [...invalid, client, [guide], new String(guide), `${guide} `, "approved-job-receipt@main",
     `${next}@main`, `${next}@${nextPin}`, `../${next}`, "First-nextjs-export", `${next}<b>`];
   for (const [validClient] of clientRows) {
     for (const id of badGuides) assert.throws(() => choose(id, validClient), TypeError);
@@ -370,16 +379,36 @@ test("shows the Pydantic AI question and plain source link, then restores Django
   assert.deepEqual(read(), before);
 });
 
-test("names every stack in the description and Pydantic AI in the source footer", () => {
+test("names every stack in the description and distinguishes both AI guides in the footer", () => {
   const [, description] = page.match(/<meta name="description" content="([^"]*)">/);
   for (const [, label] of guideRows) assert(description.includes(label), label);
   const [, footer] = page.match(/<footer>([\s\S]*?)<\/footer>/);
-  assert(footer.includes(`Pydantic AI source at <code>${pin.slice(0, 8)}</code>`));
+  assert(footer.includes(`Pydantic AI and AI SDK source at <code>${pin.slice(0, 8)}</code>`));
+});
+
+test("keeps the acceptance checks with the approved job through editor and guide changes", () => {
+  const { get, pickClient, pickGuide, location } = openPage("#" + approval + "/codex");
+  const checks = "skills/" + approval + "/references/acceptance.md";
+  const url = "https://github.com/" + examplesRepo + "/blob/" + pin + "/" + checks;
+  assert.equal(get("example").href, url + "#optional-example-check");
+  assert.ok(page.includes('href="' + url + '"'));
+  assert.match(readFileSync(new URL("../../" + checks, import.meta.url), "utf8"), /^## Optional example check$/m);
+  assert.match(get("prompt").textContent, /saved approval.*do not send a second/);
+  pickClient("claude-code");
+  assert.equal(location.hash, "#" + approval + "/claude-code");
+  assert.equal(get("zip-checks").textContent, ".claude/" + checks);
+  pickGuide("first-fastapi-worker");
+  assert.equal(get("approval-files").hidden, true);
+  assert.equal(get("zip-checks-note").hidden, true);
+  assert.equal(get("zip-checks").textContent, "");
+  assert.ok(!get("example").href.includes(approval));
+  assert.ok(!get("prompt").textContent.includes("paid calculation"));
 });
 
 test("updates the ZIP, checksum and project path when switching guides and editors", () => {
-  const base = "https://github.com/primitivesystemsdev/examples/releases/download/skills-v1.28.0/";
+  const base = "https://github.com/primitivesystemsdev/examples/releases/download/skills-v1.29.0/";
   const digests = {
+    [approval]: "35d39a0e574239c05e914faa0e166b5779685cde42bfc29cd31807a397e54f1f",
     "first-nextjs-export": "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae",
     "first-node-csv-worker": "f0bced0542f291f0625712224c7aaa01bb03dffa0029b85302343002b852b9e7",
     "first-fastapi-worker": "3629e7d0c814ea700d89b84469e7e3e7b80259fda58a62f91cc51d0a1df1eadf",
@@ -390,7 +419,7 @@ test("updates the ZIP, checksum and project path when switching guides and edito
   const assertZip = (guide, folder) => {
     const digest = digests[guide];
     const next = guide === "first-nextjs-export";
-    const file = next ? "first-nextjs-export-0b067c9b.zip" : guide + "-1.28.0.zip";
+    const file = next ? "first-nextjs-export-0b067c9b.zip" : guide + "-1.29.0.zip";
     const prefix = next ? `https://github.com/${nextRepo}/releases/download/first-nextjs-export-0b067c9b/` : base;
     assert.equal(get("zip").hidden, false);
     assert.equal(get("zip-url").href, prefix + file);
@@ -448,7 +477,7 @@ test("checks ZIP bytes against the active guide, not the name or type", async ()
   assert.match(status.textContent, matched);
   assert.equal(get("zip-check").textContent, command);
   assert.doesNotMatch(status.textContent, /renamed/);
-  await pickZip(new File([otherBytes], "first-node-csv-worker-1.28.0.zip", { type: "application/zip" }));
+  await pickZip(new File([otherBytes], "first-node-csv-worker-1.29.0.zip", { type: "application/zip" }));
   assert.match(status.textContent, mismatched);
   assert.doesNotMatch(status.textContent, /first-node/);
   pickGuide("first-fastapi-worker");

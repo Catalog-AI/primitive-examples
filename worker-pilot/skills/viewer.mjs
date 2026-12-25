@@ -4,9 +4,9 @@ const byId = id => document.getElementById(id);
 // Published ZIPs and their digests. Update them together, separately from revision.
 const examplesZip = {
   repo: "primitivesystemsdev/examples",
-  commit: "d60d3f115d0c3ddbb2736867ce381280052f75ac",
-  tag: "skills-v1.28.0",
-  version: "1.28.0",
+  commit: "fceb35aa7c98e2a50b927c4b143e514a0c793ff1",
+  tag: "skills-v1.29.0",
+  version: "1.29.0",
 };
 const nextZip = {
   repo: "primitivesystemsdev/nextjs-background-jobs",
@@ -19,6 +19,7 @@ const zips = new Map([
   ["first-fastapi-worker", { ...examplesZip, sha: "3629e7d0c814ea700d89b84469e7e3e7b80259fda58a62f91cc51d0a1df1eadf" }],
   ["first-django-worker", { ...examplesZip, sha: "adbb6ed9093a3cec5f9608a2e8c6319ad8872909e1262af36ac6392f0b74c603" }],
   ["first-pydantic-ai-worker", { ...examplesZip, sha: "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c" }],
+  ["approved-job-receipt", { ...examplesZip, sha: "35d39a0e574239c05e914faa0e166b5779685cde42bfc29cd31807a397e54f1f" }],
   ["first-nextjs-export", { ...nextZip, sha: "3993733fb3e73dcc691197bb28ae6b8c6bcc4a41883d819b0d176d29f6d222ae" }],
 ]);
 const examples = {
@@ -56,6 +57,12 @@ const examples = {
     question: "I approved a Pydantic AI tool call and closed the chat. How can a new chat check the saved job without running it again? Look at our current setup first.",
     text: "Review the Pydantic AI worker guide",
     link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/skills/first-pydantic-ai-worker/SKILL.md",
+  },
+  "approved-job-receipt": {
+    summary: "Come back to a paid calculation you approved before the chat closed. Check the saved decision and attempt, then look up the original run. If the reply was lost, report the outcome as unknown and hold off on sending again.",
+    question: "I said yes to a paid calculation in our Vercel AI SDK chat, then closed the tab before any reply came back. Can you check the saved approval, submission attempt and run ID to tell me whether the job started? Show me what you find and do not send a second paid job.",
+    text: "See the lost reply demo steps",
+    link: "https://github.com/primitivesystemsdev/examples/blob/" + revision + "/skills/approved-job-receipt/references/acceptance.md#optional-example-check",
   },
 };
 
@@ -106,6 +113,9 @@ function render(event) {
   const fastapi = guide === "first-fastapi-worker";
   byId("fastapi-demo").hidden = !fastapi;
   byId("fastapi-question").hidden = !fastapi;
+  const approval = guide === "approved-job-receipt";
+  byId("approval-files").hidden = !approval;
+  byId("zip-checks-note").hidden = !approval;
   // Keep the PDF question across agents. Start with the callback after another stack.
   if (!fastapi) askPdf = false;
   for (const id of ["preview", "install", "list", "file"]) byId(id).textContent = selected[id];
@@ -120,6 +130,7 @@ function render(event) {
   zipLink.textContent = filename;
   byId("zip-sha").textContent = zip?.sha ?? "";
   byId("zip-file").textContent = zip ? selected.file : "";
+  byId("zip-checks").textContent = zip && approval ? selected.file.replace("SKILL.md", "references/acceptance.md") : "";
   byId("zip-check").textContent = zip ? "printf '%s  %s\\n' " + zip.sha + " " + filename + " | shasum -a 256 -c -" : "";
   byId("ask").textContent = agent.selectedOptions[0].text;
   showQuestion(example);

@@ -17,7 +17,7 @@ cp "skills/$skill/SKILL.md" "$project/.agents/skills/$skill/" &&
 node examples/verify-skills.mjs --offline "$check" "$project" codex
 ```
 
-Expect `codex first-node-csv-worker matches`. For [Pydantic AI](../python/CHAT.md), use `skill=first-pydantic-ai-worker` and `check=--pydantic-source`. For Django, use `skill=first-django-worker` and `check=--django-source`. For FastAPI, set `skill=first-fastapi-worker` and `check=--fastapi-source`. For Claude Code, use `.claude` in place of `.agents` and `claude-code` in place of `codex`. The commands stop if the project already has that guide. Copying it starts no worker.
+Expect `codex first-node-csv-worker matches`. For [Pydantic AI](../python/CHAT.md), use `skill=first-pydantic-ai-worker` and `check=--pydantic-source`. For Django, use `skill=first-django-worker` and `check=--django-source`. For FastAPI, set `skill=first-fastapi-worker` and `check=--fastapi-source`. For Claude Code, use `.claude` in place of `.agents` and `claude-code` in place of `codex`. The commands stop if the project already has that guide. Copying it starts no worker. For Vercel AI SDK, [copy the approval guide with its acceptance checks](#did-the-approved-job-start).
 
 **No checkout?** [Try a first background job in Claude Code](#build-a-worker-in-claude-code), [add one guide with the skills CLI](../README.md#install-the-first-nodejs-worker-skill-in-your-project) or install the [Node](#build-a-first-csv-export-worker), [FastAPI](#try-a-first-fastapi-worker), [Django](#try-a-first-django-worker) or [Pydantic AI](#try-a-first-pydantic-ai-worker) guide in a trusted project with GitHub CLI. If the project machine has no GitHub login, [transfer one reviewed skill offline](offline-skills.md).
 
@@ -138,7 +138,7 @@ To remove the plugin, use `codex plugin remove first-worker@primitive-tools`. To
 
 ## Add a first worker in OpenCode V2
 
-Use the [standalone guide](https://github.com/primitivesystemsdev/examples/blob/648a3e073d52f95caf5b3e680d4b354db91dd9af/examples/first-worker-plugin/skills/add-background-job/SKILL.md) to save a request and finish the job after the caller exits. The [input plugin](check-job-input.md#check-a-sample-in-opencode) is optional and only checks JSON.
+Use the [standalone guide](https://github.com/primitivesystemsdev/examples/blob/fceb35aa7c98e2a50b927c4b143e514a0c793ff1/examples/first-worker-plugin/skills/add-background-job/SKILL.md) to save a request and finish the job after the caller exits. The [input plugin](check-job-input.md#check-a-sample-in-opencode) is optional and only checks JSON.
 
 Review the guide before installing. In a new trusted project, run this in Bash or Zsh with `curl` and `shasum` before opening OpenCode. It installs one [project skill](https://opencode.ai/docs/skills/#discovery) and stops if `.opencode` exists. Check for [another copy](https://opencode.ai/docs/skills/#precedence) in parent directories or your user settings first.
 
@@ -146,9 +146,9 @@ Review the guide before installing. In a new trusted project, run this in Bash o
 (
   mkdir -m 700 .opencode &&
   cd .opencode &&
-  rev=648a3e073d52f95caf5b3e680d4b354db91dd9af &&
+  rev=fceb35aa7c98e2a50b927c4b143e514a0c793ff1 &&
   curl -qfsS "https://raw.githubusercontent.com/primitivesystemsdev/examples/$rev/examples/first-worker-plugin/skills/add-background-job/SKILL.md" -o guide.part &&
-  printf '%s  guide.part\n' 0789843479084f4892c1ec91b95807c4374efe6f8bebe2fb12f9001add1961f3 | shasum -a 256 -c - &&
+  printf '%s  guide.part\n' 21d1f251348459e56c2df5a60cffff4d6657c00c1c3a804d0c5b935e68fe6881 | shasum -a 256 -c - &&
   mkdir -p skills/add-background-job &&
   mv guide.part skills/add-background-job/SKILL.md
 )
@@ -176,11 +176,11 @@ To remove the guide, remove only `.opencode/skills/add-background-job/SKILL.md` 
 
 For a single example, [install just the invoice guide](#add-a-first-worker-in-opencode-v2). If you want to compare a first worker in Node.js, FastAPI, Django or Pydantic AI, OpenCode can load all four guides and a fifth for a Vercel AI SDK tool that asks for approval. This installs no tools or servers.
 
-Review the [catalog](https://github.com/primitivesystemsdev/examples/blob/d60d3f115d0c3ddbb2736867ce381280052f75ac/skills/index.json) and its files. Use a trusted project and check for [duplicate IDs](https://opencode.ai/docs/skills/#precedence). OpenCode downloads the listed files. In the project’s `opencode.json`, add the [catalog URL](https://opencode.ai/docs/skills/#catalogs) to `skills`. Keep existing settings.
+Review the [catalog](https://github.com/primitivesystemsdev/examples/blob/fceb35aa7c98e2a50b927c4b143e514a0c793ff1/skills/index.json) and its files. Use a trusted project and check for [duplicate IDs](https://opencode.ai/docs/skills/#precedence). OpenCode downloads the listed files. In the project’s `opencode.json`, add the [catalog URL](https://opencode.ai/docs/skills/#catalogs) to `skills`. Keep existing settings.
 
 ```json
 {
-  "skills": ["https://raw.githubusercontent.com/primitivesystemsdev/examples/d60d3f115d0c3ddbb2736867ce381280052f75ac/skills/"]
+  "skills": ["https://raw.githubusercontent.com/primitivesystemsdev/examples/fceb35aa7c98e2a50b927c4b143e514a0c793ff1/skills/"]
 }
 ```
 
@@ -196,7 +196,7 @@ Review proposed downloads and commands before running them. Keep your project’
 
 The catalog loads the Pydantic AI guide as instructions for your agent. The [forecast demo](../python/CHAT.md) has the Python code to run and is a separate download.
 
-**Working offline?** OpenCode 2.6.7 requests the index at startup even when it has the files cached. On a connected machine, [verify the guide ZIPs](offline-skills.md) from [the same release](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.28.0). Remove the URL and follow the [local copy steps](offline-skills.md#add-the-reviewed-copy) for each guide you need. OpenCode discovers the project’s `.agents/skills/` folder. If you keep the extracted guides elsewhere, use their parent folder’s absolute path in `skills`. The examples can still need packages on first use.
+**Working offline?** OpenCode 2.6.7 requests the index at startup even when it has the files cached. On a connected machine, [verify the guide ZIPs](offline-skills.md) from [the same release](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.29.0). Remove the URL and follow the [local copy steps](offline-skills.md#add-the-reviewed-copy) for each guide you need. OpenCode discovers the project’s `.agents/skills/` folder. If you keep the extracted guides elsewhere, use their parent folder’s absolute path in `skills`. The examples can still need packages on first use.
 
 To remove the source, delete only the entry you added and start a fresh session. No worker or queue files need to change.
 
@@ -233,8 +233,9 @@ Use the check that matches how the worker guide reached your project. Run the so
 | Unmodified Django `SKILL.md` copied from the checkout | `--django-source PATH CLIENT` |
 | Unmodified FastAPI `SKILL.md` copied from the checkout | `--fastapi-source PATH CLIENT` |
 | Unmodified Pydantic AI `SKILL.md` copied from the checkout | `--pydantic-source PATH CLIENT` |
+| [Vercel AI SDK guide and acceptance checks](#did-the-approved-job-start) copied from the checkout | `--approval-source PATH CLIENT` |
 | A worker guide installed with `gh skill install` | `--gh-installed PATH SKILL@REVISION CLIENT` |
-| A worker guide from a release ZIP | [Compare both files with the ZIP](offline-skills.md#add-the-reviewed-copy) |
+| A worker guide from a release ZIP | [Compare every file with the ZIP](offline-skills.md#add-the-reviewed-copy) |
 
 For a [pinned `skills add --copy` install](../README.md#install-the-first-nodejs-worker-skill-in-your-project), use the source check for that guide from an examples checkout at the same revision. For example, run this for Django after replacing `../my-app` with your project directory.
 
@@ -279,7 +280,7 @@ use it. For a new queue on one private machine, [review the Django guide](../ski
 In a trusted project, preview the guide with GitHub CLI 2.94.0. Use `client=claude-code` for Claude Code or [look up your editor](#find-the-guide-in-your-editor).
 
 ```sh
-rev=d60d3f115d0c3ddbb2736867ce381280052f75ac
+rev=fceb35aa7c98e2a50b927c4b143e514a0c793ff1
 skill=first-django-worker
 client=codex
 gh skill preview primitivesystemsdev/examples "skills/$skill@$rev"
@@ -298,7 +299,9 @@ Check the installed file from the latest examples checkout in the same shell. Re
 node examples/verify-skills.mjs --offline --gh-installed ../my-app "$skill@$rev" "$client"
 ```
 
-If GitHub CLI chose `refs/tags/skills-v1.28.0` automatically and the file has no `github-pinned` field, use `"first-django-worker@skills-v1.28.0"` in place of `"$skill@$rev"`. [For a plain copy](#choose-the-check-for-your-copy), use `--django-source`.
+If GitHub CLI chose `refs/tags/skills-v1.29.0` automatically and the file has no `github-pinned` field, use `"first-django-worker@skills-v1.29.0"` in place of `"$skill@$rev"`. [For a plain copy](#choose-the-check-for-your-copy), use `--django-source`.
+
+For an older [Django guide](https://github.com/primitivesystemsdev/examples/tree/d60d3f115d0c3ddbb2736867ce381280052f75ac/skills/first-django-worker), use `"first-django-worker@d60d3f115d0c3ddbb2736867ce381280052f75ac"` for that exact pin or `"first-django-worker@skills-v1.28.0"` for an automatic tag install with `refs/tags/skills-v1.28.0`.
 
 For an older [Django guide](https://github.com/primitivesystemsdev/examples/tree/ae46968be765a4577c1ed9eb2e9374cc815ded3f/skills/first-django-worker), use `"first-django-worker@ae46968be765a4577c1ed9eb2e9374cc815ded3f"` for that exact pin or `"first-django-worker@skills-v1.27.0"` for an automatic tag install with `refs/tags/skills-v1.27.0`.
 
@@ -352,6 +355,58 @@ After the check passes, open a new session in your project and ask this.
 and read the original receipt before considering another submission.
 [Download the request test](https://github.com/primitivesystemsdev/examples/releases/tag/django-request-434a48f0) to run both backends without a checkout or coding assistant.
 
+## Did the approved job start?
+
+You click Approve in a Vercel AI SDK chat and close the tab. There are two things to check when you come back. Did the app save your decision? Did it already try to send the job? A saved yes on its own doesn't tell you whether you were charged.
+
+[Choose your coding agent](https://primitivesystemsdev.github.io/examples/skills/#approved-job-receipt) or review the [guide](../skills/approved-job-receipt/SKILL.md) and [acceptance checks](../skills/approved-job-receipt/references/acceptance.md). The checks cover an exit just after approval and a lost reply after dispatch. [Run the four-process demo](../ai-sdk-worker/README.md#what-if-the-app-stops-after-approval) with synthetic inputs to see both cases without paying for a run.
+
+### Copy both files from a checkout
+
+From the examples checkout that contains these instructions, set `project` to a trusted directory. This stops if the skill directory already exists.
+
+```sh
+project=../my-app
+skill=approved-job-receipt
+dest="$project/.agents/skills/$skill"
+test -d "$project" &&
+mkdir -p "$project/.agents/skills" &&
+mkdir "$dest" &&
+mkdir "$dest/references" &&
+cp "skills/$skill/SKILL.md" "$dest/" &&
+cp "skills/$skill/references/acceptance.md" "$dest/references/" &&
+node examples/verify-skills.mjs --offline --approval-source "$project" codex
+```
+
+Expect `codex approved-job-receipt matches`. The check includes the contents of both files. For Claude Code, use `.claude` instead of `.agents` and `claude-code` instead of `codex`.
+
+### Install the approval guide with GitHub CLI
+
+Already copied the guide? Skip this install. For a fresh project, start in the examples checkout and use GitHub CLI 2.94.0. Review the pinned guide and the [separate checks](https://github.com/primitivesystemsdev/examples/blob/fceb35aa7c98e2a50b927c4b143e514a0c793ff1/skills/approved-job-receipt/references/acceptance.md) before installing.
+
+```sh
+project=../my-app
+rev=fceb35aa7c98e2a50b927c4b143e514a0c793ff1
+skill=approved-job-receipt
+gh skill preview "primitivesystemsdev/examples" "skills/$skill@$rev"
+```
+
+```sh
+(
+  cd "$project" &&
+  gh skill install primitivesystemsdev/examples "skills/$skill" --pin "$rev" --scope project --agent codex
+) &&
+node examples/verify-skills.mjs --offline --gh-installed "$project" "$skill@$rev" codex
+```
+
+If the installed guide has `github-ref: refs/tags/skills-v1.29.0` with no `github-pinned` field, replace `"$skill@$rev"` in the check with `"approved-job-receipt@skills-v1.29.0"`. A GitHub CLI install includes metadata. A [ZIP copy](offline-skills.md) includes the license.
+
+In a fresh agent session, try asking this.
+
+> I approved a calculation and lost the reply. Check the saved decision, claim and run ID for my request. Show what you can confirm without resubmitting it.
+
+If the app claimed the job and lost the receipt, keep that attempt unresolved until you can reconcile it. Sending another job could charge the owner twice.
+
 ## Try a first Pydantic AI worker
 
 For a FastAPI app, [start a calculation from chat and check it from the app](../python/INVOICE-CHAT.md). The tool has no arguments. Your app selects the invoices and asks for approval.
@@ -363,7 +418,7 @@ The guide is one Markdown file that helps your agent plan the change in your app
 In a trusted project, preview the guide with GitHub CLI 2.94.0. Use `client=claude-code` for Claude Code or [look up your editor](#find-the-guide-in-your-editor).
 
 ```sh
-rev=d60d3f115d0c3ddbb2736867ce381280052f75ac
+rev=fceb35aa7c98e2a50b927c4b143e514a0c793ff1
 skill=first-pydantic-ai-worker
 client=codex
 gh skill preview primitivesystemsdev/examples "skills/$skill@$rev"
@@ -382,7 +437,9 @@ Check the installed file from the latest examples checkout in the same shell. Re
 node examples/verify-skills.mjs --offline --gh-installed ../my-app "$skill@$rev" "$client"
 ```
 
-If GitHub CLI chose `refs/tags/skills-v1.28.0` automatically and the file has no `github-pinned` field, use `"first-pydantic-ai-worker@skills-v1.28.0"` in place of `"$skill@$rev"`. [For a plain copy](#choose-the-check-for-your-copy), use `--pydantic-source`.
+If GitHub CLI chose `refs/tags/skills-v1.29.0` automatically and the file has no `github-pinned` field, use `"first-pydantic-ai-worker@skills-v1.29.0"` in place of `"$skill@$rev"`. [For a plain copy](#choose-the-check-for-your-copy), use `--pydantic-source`.
+
+For an older [Pydantic AI guide](https://github.com/primitivesystemsdev/examples/tree/d60d3f115d0c3ddbb2736867ce381280052f75ac/skills/first-pydantic-ai-worker), use `"first-pydantic-ai-worker@d60d3f115d0c3ddbb2736867ce381280052f75ac"` for the exact pin or `"first-pydantic-ai-worker@skills-v1.28.0"` for the automatic tag `refs/tags/skills-v1.28.0`.
 
 For an older [Pydantic AI guide](https://github.com/primitivesystemsdev/examples/tree/ae46968be765a4577c1ed9eb2e9374cc815ded3f/skills/first-pydantic-ai-worker), use `"first-pydantic-ai-worker@ae46968be765a4577c1ed9eb2e9374cc815ded3f"` for the exact pin or `"first-pydantic-ai-worker@skills-v1.27.0"` for the automatic tag `refs/tags/skills-v1.27.0`.
 
@@ -420,7 +477,7 @@ For an [editable app](../python/first_worker/README.md#create-an-editable-projec
 In a trusted project, preview the skill using GitHub CLI 2.94.0. Set `client` to `codex`, `github-copilot`, `cursor`, `opencode`, [`amp`](#check-which-worker-guide-amp-sees), `claude-code`, [`kiro-cli`](#use-a-worker-in-kiro-cli) or the [value for your editor](#find-the-guide-in-your-editor).
 
 ```sh
-rev=d60d3f115d0c3ddbb2736867ce381280052f75ac
+rev=fceb35aa7c98e2a50b927c4b143e514a0c793ff1
 skill=first-fastapi-worker
 client=codex
 gh skill preview primitivesystemsdev/examples "skills/$skill@$rev"
@@ -443,6 +500,7 @@ If you installed without `--pin` and the file has no `github-pinned` field, repl
 
 | `github-ref` | Selector |
 | --- | --- |
+| `refs/tags/skills-v1.29.0` | `"first-fastapi-worker@skills-v1.29.0"` |
 | `refs/tags/skills-v1.28.0` | `"first-fastapi-worker@skills-v1.28.0"` |
 | `refs/tags/skills-v1.27.0` | `"first-fastapi-worker@skills-v1.27.0"` |
 | `refs/tags/skills-v1.26.0` | `"first-fastapi-worker@skills-v1.26.0"` |
@@ -467,6 +525,7 @@ For a previous install, keep `rev` set to its original full commit. Open the rel
 
 | Earlier FastAPI guide | Commit |
 | --- | --- |
+| Pinned guide for `skills-v1.28.0` | [`d60d3f11`](https://github.com/primitivesystemsdev/examples/tree/d60d3f115d0c3ddbb2736867ce381280052f75ac/skills/first-fastapi-worker) · `"first-fastapi-worker@d60d3f115d0c3ddbb2736867ce381280052f75ac"` |
 | Pinned guide for `skills-v1.27.0` | [`ae46968b`](https://github.com/primitivesystemsdev/examples/tree/ae46968be765a4577c1ed9eb2e9374cc815ded3f/skills/first-fastapi-worker) · `"first-fastapi-worker@ae46968be765a4577c1ed9eb2e9374cc815ded3f"` |
 | Pinned guide for `skills-v1.26.0` | [`fb45144e`](https://github.com/primitivesystemsdev/examples/tree/fb45144eec3a28daaca860682dd626c4e725a45d/skills/first-fastapi-worker) · `"first-fastapi-worker@fb45144eec3a28daaca860682dd626c4e725a45d"` |
 | Pinned guide for `skills-v1.25.0` | [`63222517`](https://github.com/primitivesystemsdev/examples/tree/63222517eca4e6791fbdef9304efe8ff0d26ed83/skills/first-fastapi-worker) · `"first-fastapi-worker@63222517eca4e6791fbdef9304efe8ff0d26ed83"` |
@@ -506,7 +565,7 @@ Have a function already? [Try one known input](../skills/first-node-csv-worker/S
 
 Using VS Code? [Try five manual tasks](../skills/first-node-csv-worker/SKILL.md#run-a-first-typescript-worker-in-vs-code) with GitHub CLI. Open the generated `invoice-worker/` folder itself. If you closed VS Code after saving, reopen that folder and run `primitive-confirm` to check `editor-demo`. The terminal example uses a different ID.
 
-Use [this skill](../skills/first-node-csv-worker/SKILL.md) for [a first worker in an empty folder](first-worker.md#start-without-a-function), a CSV export or an [existing TypeScript or JavaScript calculation](../examples/own-function/README.md). The 1.26.0 through 1.28.0 guides use first-worker 0.26.0 for npm commands. Versions 1.24.0 and 1.25.0 use 0.25.0. In 1.23.0, the function uses 0.23.0, invoices use 0.21.0, separate data directories use 0.20.0, and forecasts and CSV exports use 0.19.3.
+Use [this skill](../skills/first-node-csv-worker/SKILL.md) for [a first worker in an empty folder](first-worker.md#start-without-a-function), a CSV export or an [existing TypeScript or JavaScript calculation](../examples/own-function/README.md). The 1.26.0 through 1.29.0 guides use first-worker 0.26.0 for npm commands. Versions 1.24.0 and 1.25.0 use 0.25.0. In 1.23.0, the function uses 0.23.0, invoices use 0.21.0, separate data directories use 0.20.0, and forecasts and CSV exports use 0.19.3.
 
 [Save an invoice and close the terminal](../skills/first-node-csv-worker/SKILL.md#start-with-an-editable-typescript-example). Open a new one, confirm the original input and finish just that job. With 1.24.0 or later you can then [compare the 250-cent result](../skills/first-node-csv-worker/SKILL.md#compare-the-invoice-offline) without changing the input or uploading it.
 
@@ -532,13 +591,13 @@ From a trusted project, preview the guide with [GitHub CLI](https://cli.github.c
 - [Junie, Devin Local, Cline and Gemini CLI](#find-the-guide-in-your-editor) use the directory shown in the table.
 
 ```sh
-rev=d60d3f115d0c3ddbb2736867ce381280052f75ac
+rev=fceb35aa7c98e2a50b927c4b143e514a0c793ff1
 skill=first-node-csv-worker
 client=codex
 gh skill preview primitivesystemsdev/examples "skills/$skill@$rev"
 ```
 
-Look for **Run a Node.js calculation or CSV export after a restart**. GitHub CLI 2.94.0 can wrap the preview at 80 columns, even inside `first-worker`. Copy commands from the [reviewed source](https://github.com/primitivesystemsdev/examples/blob/d60d3f115d0c3ddbb2736867ce381280052f75ac/skills/first-node-csv-worker/SKILL.md).
+Look for **Run a Node.js calculation or CSV export after a restart**. GitHub CLI 2.94.0 can wrap the preview at 80 columns, even inside `first-worker`. Copy commands from the [reviewed source](https://github.com/primitivesystemsdev/examples/blob/fceb35aa7c98e2a50b927c4b143e514a0c793ff1/skills/first-node-csv-worker/SKILL.md).
 
 [Install](https://cli.github.com/manual/gh_skill_install) once per directory. If the guide is already there, skip installation and verify the existing copy below.
 
@@ -564,6 +623,7 @@ If you installed without `--pin` and the file has no `github-pinned` field, repl
 
 | `github-ref` | Selector |
 | --- | --- |
+| `refs/tags/skills-v1.29.0` | `"first-node-csv-worker@skills-v1.29.0"` |
 | `refs/tags/skills-v1.28.0` | `"first-node-csv-worker@skills-v1.28.0"` |
 | `refs/tags/skills-v1.27.0` | `"first-node-csv-worker@skills-v1.27.0"` |
 | `refs/tags/skills-v1.26.0` | `"first-node-csv-worker@skills-v1.26.0"` |
@@ -588,6 +648,7 @@ For an earlier GitHub CLI install, check its original selector in place of `"$sk
 
 | Installed from | Selector |
 | --- | --- |
+| The [pinned Node guide](https://github.com/primitivesystemsdev/examples/blob/d60d3f115d0c3ddbb2736867ce381280052f75ac/skills/first-node-csv-worker/SKILL.md) for `skills-v1.28.0` | `"first-node-csv-worker@d60d3f115d0c3ddbb2736867ce381280052f75ac"` |
 | The [pinned Node guide](https://github.com/primitivesystemsdev/examples/blob/ae46968be765a4577c1ed9eb2e9374cc815ded3f/skills/first-node-csv-worker/SKILL.md) for `skills-v1.27.0` | `"first-node-csv-worker@ae46968be765a4577c1ed9eb2e9374cc815ded3f"` |
 | The [pinned Node guide](https://github.com/primitivesystemsdev/examples/blob/fb45144eec3a28daaca860682dd626c4e725a45d/skills/first-node-csv-worker/SKILL.md) for `skills-v1.26.0` | `"first-node-csv-worker@fb45144eec3a28daaca860682dd626c4e725a45d"` |
 | The [pinned Node guide](https://github.com/primitivesystemsdev/examples/blob/63222517eca4e6791fbdef9304efe8ff0d26ed83/skills/first-node-csv-worker/SKILL.md) for `skills-v1.25.0` | `"first-node-csv-worker@63222517eca4e6791fbdef9304efe8ff0d26ed83"` |
@@ -651,13 +712,13 @@ Expect `grok first-node-csv-worker matches`. Back in your project, use `grok ins
 
 If your team uses [`skills sync`](https://github.com/vercel-labs/skills/blob/248fea646fa7fdc2ebee05b7c083550047bc884b/docs/commands.md#skills-sync), you can share a reviewed worker guide without a GitHub login. Install the guide independently of the SDK or first-worker npm package.
 
-Review [the pinned file](https://github.com/primitivesystemsdev/examples/blob/d60d3f115d0c3ddbb2736867ce381280052f75ac/skills/first-node-csv-worker/SKILL.md). In a trusted project without an existing copy, merge this field into `package.json`. Keep other entries.
+Review [the pinned file](https://github.com/primitivesystemsdev/examples/blob/fceb35aa7c98e2a50b927c4b143e514a0c793ff1/skills/first-node-csv-worker/SKILL.md). In a trusted project without an existing copy, merge this field into `package.json`. Keep other entries.
 
 ```json
 {
   "skills": [{
     "source": "primitivesystemsdev/examples",
-    "ref": "d60d3f115d0c3ddbb2736867ce381280052f75ac",
+    "ref": "fceb35aa7c98e2a50b927c4b143e514a0c793ff1",
     "skills": ["first-node-csv-worker"]
   }]
 }
@@ -680,10 +741,10 @@ In a fresh checkout with the reviewed `package.json` and `skills-lock.json`, rep
 npx --workspaces=false --ignore-scripts skills@1.12.2 sync --agent droid --copy \
   --include '.#first-node-csv-worker' --no-cleanup --no-gitignore --no-config --no-telemetry \
   --frozen-lockfile --yes &&
-node ../verify-skills.mjs --offline --synced-worker d60d3f115d0c3ddbb2736867ce381280052f75ac
+node ../verify-skills.mjs --offline --synced-worker fceb35aa7c98e2a50b927c4b143e514a0c793ff1
 ```
 
-For a retained copy, replace the commit after `--synced-worker` with its original pin. Use `ae46968be765a4577c1ed9eb2e9374cc815ded3f` for `skills-v1.27.0`, `fb45144eec3a28daaca860682dd626c4e725a45d` for `skills-v1.26.0`, `63222517eca4e6791fbdef9304efe8ff0d26ed83` for `skills-v1.25.0`, `1d4ca290eee96e4ee0a0c4acefd8422429becc4a` for `skills-v1.24.0`, `a6fbdea1405ff03a424fd40a59d3da83f0041d4f` for `skills-v1.23.0`, `2051452c2abb4de0364ffe7305ead19b773d03f9` for `skills-v1.22.0`, `e9fb9639b8a8b7717fdd76c36bb5f99cda22e191` for `skills-v1.21.0`, `0519b5bfbf3d85bc0c60209a27fa8f81e899cce5` for `skills-v1.20.0`, `177b74af27e7db37629fa8f1ee4560218b68e738` for `skills-v1.19.0`, `8800d7122cbdd03a14dc673cb9f4a569fc12303a` for `skills-v1.18.0`, `bf1c6ba766ce66b83b6e32142b4db3c7a6c1696d` for `skills-v1.17.0`, `79c181cd83125861446784131e7aca853a30f7d7` for `skills-v1.16.0`, `e468c1d48883b3864a82cbc10b29fec8a86ce637` for `skills-v1.15.0`, `9151a0cc2e337bb39be06ed833c7dce0af6264a2` for `skills-v1.14.0`, `a4062eed725394187d71ed4c7b79816a1f7a12ce` for `skills-v1.13.0`, `9e70ede4eef3ab1567b36ca0240359aa7f45ee0a` for `skills-v1.12.0`, `68d77cadbb8e95343736f5e047e7ab6310befa3d` for `skills-v1.10.0` or `skills-v1.11.0`, or `534e444b6ec5ee6e6693484d974293cac0628af3` for `skills-v1.9.0`. The declaration, lock and file must all match that revision.
+For a retained copy, replace the commit after `--synced-worker` with its original pin. Use `d60d3f115d0c3ddbb2736867ce381280052f75ac` for `skills-v1.28.0`, `ae46968be765a4577c1ed9eb2e9374cc815ded3f` for `skills-v1.27.0`, `fb45144eec3a28daaca860682dd626c4e725a45d` for `skills-v1.26.0`, `63222517eca4e6791fbdef9304efe8ff0d26ed83` for `skills-v1.25.0`, `1d4ca290eee96e4ee0a0c4acefd8422429becc4a` for `skills-v1.24.0`, `a6fbdea1405ff03a424fd40a59d3da83f0041d4f` for `skills-v1.23.0`, `2051452c2abb4de0364ffe7305ead19b773d03f9` for `skills-v1.22.0`, `e9fb9639b8a8b7717fdd76c36bb5f99cda22e191` for `skills-v1.21.0`, `0519b5bfbf3d85bc0c60209a27fa8f81e899cce5` for `skills-v1.20.0`, `177b74af27e7db37629fa8f1ee4560218b68e738` for `skills-v1.19.0`, `8800d7122cbdd03a14dc673cb9f4a569fc12303a` for `skills-v1.18.0`, `bf1c6ba766ce66b83b6e32142b4db3c7a6c1696d` for `skills-v1.17.0`, `79c181cd83125861446784131e7aca853a30f7d7` for `skills-v1.16.0`, `e468c1d48883b3864a82cbc10b29fec8a86ce637` for `skills-v1.15.0`, `9151a0cc2e337bb39be06ed833c7dce0af6264a2` for `skills-v1.14.0`, `a4062eed725394187d71ed4c7b79816a1f7a12ce` for `skills-v1.13.0`, `9e70ede4eef3ab1567b36ca0240359aa7f45ee0a` for `skills-v1.12.0`, `68d77cadbb8e95343736f5e047e7ab6310befa3d` for `skills-v1.10.0` or `skills-v1.11.0`, or `534e444b6ec5ee6e6693484d974293cac0628af3` for `skills-v1.9.0`. The declaration, lock and file must all match that revision.
 
 Stop on a mismatch. Open `/skills` in Droid and check that **Effective** shows this copy as **Enabled**. Ask to preview the invoice total and compare it with the saved result after the caller exits. Confirm any downloads or execution separately.
 
@@ -703,7 +764,7 @@ copilot skill list
 
 If the guide is already installed, skip to verification. For a fresh project
 with no copy, review [the single Markdown file](../skills/first-node-csv-worker/SKILL.md)
-from [the pinned commit](https://github.com/primitivesystemsdev/examples/blob/d60d3f115d0c3ddbb2736867ce381280052f75ac/skills/first-node-csv-worker/SKILL.md).
+from [the pinned commit](https://github.com/primitivesystemsdev/examples/blob/fceb35aa7c98e2a50b927c4b143e514a0c793ff1/skills/first-node-csv-worker/SKILL.md).
 Use [Copilot's project install](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference#managing-skills-non-interactively)
 with the **file**. Passing a directory registers a custom source instead.
 
@@ -716,22 +777,22 @@ without a worker or model. For a source copy, offline ZIP or GitHub CLI
 install pinned to a commit, use the reviewed commit.
 
 ```sh
-copilot skill list --json | node "$examples/examples/verify-skills.mjs" --offline --copilot-worker d60d3f115d0c3ddbb2736867ce381280052f75ac
+copilot skill list --json | node "$examples/examples/verify-skills.mjs" --offline --copilot-worker fceb35aa7c98e2a50b927c4b143e514a0c793ff1
 ```
 
 If [GitHub CLI](https://cli.github.com/manual/gh_skill_install) picked a release
-automatically, keep that installation. For `github-ref: refs/tags/skills-v1.28.0`
-with no `github-pinned` field, review [the release](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.28.0)
+automatically, keep that installation. For `github-ref: refs/tags/skills-v1.29.0`
+with no `github-pinned` field, review [the release](https://github.com/primitivesystemsdev/examples/releases/tag/skills-v1.29.0)
 and use its tag instead. This checks the full file in `.agents/skills/`, including
 the release metadata. For earlier releases, find the matching row in the
 [Node guide table](#build-a-first-csv-export-worker). Pass only the tag
 starting with `skills-v` to `--copilot-worker`.
 
 ```sh
-copilot skill list --json | node "$examples/examples/verify-skills.mjs" --offline --copilot-worker skills-v1.28.0
+copilot skill list --json | node "$examples/examples/verify-skills.mjs" --offline --copilot-worker skills-v1.29.0
 ```
 
-To check an older commit, replace the commit after `--copilot-worker` with its original pin. Use `ae46968be765a4577c1ed9eb2e9374cc815ded3f` for `skills-v1.27.0`, `fb45144eec3a28daaca860682dd626c4e725a45d` for `skills-v1.26.0`, `63222517eca4e6791fbdef9304efe8ff0d26ed83` for `skills-v1.25.0`, `1d4ca290eee96e4ee0a0c4acefd8422429becc4a` for `skills-v1.24.0`, `a6fbdea1405ff03a424fd40a59d3da83f0041d4f` for `skills-v1.23.0`, `2051452c2abb4de0364ffe7305ead19b773d03f9` for `skills-v1.22.0`, `e9fb9639b8a8b7717fdd76c36bb5f99cda22e191` for `skills-v1.21.0`, `0519b5bfbf3d85bc0c60209a27fa8f81e899cce5` for `skills-v1.20.0`, `177b74af27e7db37629fa8f1ee4560218b68e738` for `skills-v1.19.0`, `8800d7122cbdd03a14dc673cb9f4a569fc12303a` for `skills-v1.18.0`, `bf1c6ba766ce66b83b6e32142b4db3c7a6c1696d` for `skills-v1.17.0`, `79c181cd83125861446784131e7aca853a30f7d7` for `skills-v1.16.0`, `e468c1d48883b3864a82cbc10b29fec8a86ce637` for `skills-v1.15.0`, `9151a0cc2e337bb39be06ed833c7dce0af6264a2` for `skills-v1.14.0`, `a4062eed725394187d71ed4c7b79816a1f7a12ce` for `skills-v1.13.0`, `9e70ede4eef3ab1567b36ca0240359aa7f45ee0a` for `skills-v1.12.0`, `68d77cadbb8e95343736f5e047e7ab6310befa3d` for `skills-v1.10.0` or `skills-v1.11.0`, or `534e444b6ec5ee6e6693484d974293cac0628af3` for `skills-v1.9.0`.
+To check an older commit, replace the commit after `--copilot-worker` with its original pin. Use `d60d3f115d0c3ddbb2736867ce381280052f75ac` for `skills-v1.28.0`, `ae46968be765a4577c1ed9eb2e9374cc815ded3f` for `skills-v1.27.0`, `fb45144eec3a28daaca860682dd626c4e725a45d` for `skills-v1.26.0`, `63222517eca4e6791fbdef9304efe8ff0d26ed83` for `skills-v1.25.0`, `1d4ca290eee96e4ee0a0c4acefd8422429becc4a` for `skills-v1.24.0`, `a6fbdea1405ff03a424fd40a59d3da83f0041d4f` for `skills-v1.23.0`, `2051452c2abb4de0364ffe7305ead19b773d03f9` for `skills-v1.22.0`, `e9fb9639b8a8b7717fdd76c36bb5f99cda22e191` for `skills-v1.21.0`, `0519b5bfbf3d85bc0c60209a27fa8f81e899cce5` for `skills-v1.20.0`, `177b74af27e7db37629fa8f1ee4560218b68e738` for `skills-v1.19.0`, `8800d7122cbdd03a14dc673cb9f4a569fc12303a` for `skills-v1.18.0`, `bf1c6ba766ce66b83b6e32142b4db3c7a6c1696d` for `skills-v1.17.0`, `79c181cd83125861446784131e7aca853a30f7d7` for `skills-v1.16.0`, `e468c1d48883b3864a82cbc10b29fec8a86ce637` for `skills-v1.15.0`, `9151a0cc2e337bb39be06ed833c7dce0af6264a2` for `skills-v1.14.0`, `a4062eed725394187d71ed4c7b79816a1f7a12ce` for `skills-v1.13.0`, `9e70ede4eef3ab1567b36ca0240359aa7f45ee0a` for `skills-v1.12.0`, `68d77cadbb8e95343736f5e047e7ab6310befa3d` for `skills-v1.10.0` or `skills-v1.11.0`, or `534e444b6ec5ee6e6693484d974293cac0628af3` for `skills-v1.9.0`.
 
 Expect one enabled project guide under `.github/skills/` or `.agents/skills/`.
 Use the pinned guide, the matching [offline ZIP](offline-skills.md) with its

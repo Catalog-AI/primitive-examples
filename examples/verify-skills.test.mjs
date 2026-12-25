@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { cpSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -30,6 +31,8 @@ const ref125 = "63222517eca4e6791fbdef9304efe8ff0d26ed83";
 const ref126 = "fb45144eec3a28daaca860682dd626c4e725a45d";
 const ref127 = "ae46968be765a4577c1ed9eb2e9374cc815ded3f";
 const ref128 = "d60d3f115d0c3ddbb2736867ce381280052f75ac";
+const ref129 = "fceb35aa7c98e2a50b927c4b143e514a0c793ff1";
+const guide129 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const guide128 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const guide127 = name => name === "first-fastapi-worker"
   ? new URL("./fixtures/" + name + "-1.27.0.txt", import.meta.url)
@@ -280,10 +283,10 @@ test("verify the current worker source separately from older pinned installs", t
   assert.notEqual(run().status, 0);
 });
 
-test("the 1.12.0 through 1.28.0 Node guides need explicit pins for sync and Copilot", t => {
+test("the 1.12.0 through 1.29.0 Node guides need explicit pins for sync and Copilot", t => {
   const docs = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
   for (const mode of ["--synced-worker", "--copilot-worker"]) {
-    assert.ok(docs.includes(mode + " " + ref128));
+    assert.ok(docs.includes(mode + " " + ref129));
   }
   checkWorkerPin(t, ref112, guide112, guide113, "1ed345a439d3a9a6c214d6c1344e9a8114b6febd1a250aaf2da241c7f6c8ea78");
   checkWorkerPin(t, ref113, guide113, guide112, "96f471306a84274e0f6eeebf8ea674b7f47c4e3b2af4c8479178818f567fa295");
@@ -302,6 +305,7 @@ test("the 1.12.0 through 1.28.0 Node guides need explicit pins for sync and Copi
   checkWorkerPin(t, ref126, guide126, guide124, "0c76936158ed1d8bad217f9ef3b3bfe6982cdc15d5185740ddf155540cda4a24");
   checkWorkerPin(t, ref127, guide127, guide124, "0c76936158ed1d8bad217f9ef3b3bfe6982cdc15d5185740ddf155540cda4a24");
   checkWorkerPin(t, ref128, guide128, guide124, "0c76936158ed1d8bad217f9ef3b3bfe6982cdc15d5185740ddf155540cda4a24");
+  checkWorkerPin(t, ref129, guide129, guide124, "0c76936158ed1d8bad217f9ef3b3bfe6982cdc15d5185740ddf155540cda4a24");
 });
 
 function checkWorkerPin(t, ref, guide, other, computedHash) {
@@ -345,7 +349,7 @@ test("check the declared source, sync lock and actual worker copy independently"
   const pkg = JSON.parse(section.match(/^\x60{3}json\n([\s\S]+?)\n\x60{3}/m)[1]);
   const [{ source }] = pkg.skills;
   const ref = "68d77cadbb8e95343736f5e047e7ab6310befa3d";
-  assert.equal(pkg.skills[0].ref, ref128);
+  assert.equal(pkg.skills[0].ref, ref129);
   // Exercise the previous default even after the documentation moves forward.
   pkg.skills[0].ref = ref;
   const row = {
@@ -473,7 +477,8 @@ test("Copilot accepts the reviewed offline ZIP layout and rejects a changed or l
   assert.equal(listed(ref126).status, 0);
   assert.equal(listed(ref127).status, 0);
   assert.equal(listed(ref128).status, 0);
-  assert.notEqual(listed("skills-v1.28.0").status, 0, "A ZIP cannot stand in for a GitHub CLI tag");
+  assert.equal(listed(ref129).status, 0);
+  assert.notEqual(listed("skills-v1.29.0").status, 0, "A ZIP cannot stand in for a GitHub CLI tag");
   assert.notEqual(listed(ref114).status, 0);
   cpSync(guide114(name), join(project, path, "SKILL.md"));
   assert.equal(listed(ref114).status, 0);
@@ -812,6 +817,7 @@ const releasedGuides = new Map([
   [ref126, ["1.26.0", guide126]],
   [ref127, ["1.27.0", guide127]],
   [ref128, ["1.28.0", guide128]],
+  [ref129, ["1.29.0", guide129]],
 ]);
 
 const githubGuides = [
@@ -867,6 +873,10 @@ const githubGuides = [
   ["first-fastapi-worker", ref128, "f93bfbaae6010fd3042f9d47fcc084ff10c87cc7", guide127("first-fastapi-worker")],
   ["first-node-csv-worker", ref128, "2f384f1b824eb9976f8ed30bd135fc1405f049a7", guide124("first-node-csv-worker")],
   ["first-pydantic-ai-worker", ref128, "c4aa441fe6d289bb00f5d7f2a0f35eaf5fc51121"],
+  ["first-django-worker", ref129, "ec18050a4a379b1accade0b05fce6098b0ca99b0", guide115("first-django-worker")],
+  ["first-fastapi-worker", ref129, "f93bfbaae6010fd3042f9d47fcc084ff10c87cc7", guide127("first-fastapi-worker")],
+  ["first-node-csv-worker", ref129, "2f384f1b824eb9976f8ed30bd135fc1405f049a7", guide124("first-node-csv-worker")],
+  ["first-pydantic-ai-worker", ref129, "c4aa441fe6d289bb00f5d7f2a0f35eaf5fc51121"],
 ];
 
 for (const [name, rev, tree, previous] of githubGuides) {
@@ -882,7 +892,7 @@ for (const [name, rev, tree, previous] of githubGuides) {
     const pinned = githubInstall(name, path, rev, tree, true);
     const tagged = githubInstall(name, path, tag, tree, false);
     assert.notEqual(run(selected).status, 0, "A raw source file is not a GitHub install");
-    if (rev !== ref128) {
+    if (rev !== ref129) {
       const earlier = name === "first-node-csv-worker" ? '"$skill@' + rev + '"' : rev + "/skills/" + name;
       assert.ok(guide.includes(earlier) || guide.includes('"' + selected + '"'));
     } else {
@@ -937,3 +947,130 @@ for (const [name, rev, tree, previous] of githubGuides) {
     }
   });
 }
+
+const receipt = "approved-job-receipt";
+const receiptRef = ref129;
+const receiptTag = "skills-v1.29.0";
+const receiptTree = "9b5f54dbedb20269c19f07a2c6769bef74b2f74a";
+const receiptSource = new URL("../skills/approved-job-receipt/SKILL.md", import.meta.url);
+const receiptForms = () => ({
+  raw: readFileSync(receiptSource, "utf8"),
+  pinned: githubInstall(receipt, receiptSource, receiptRef, receiptTree, true),
+  tagged: githubInstall(receipt, receiptSource, "refs/tags/" + receiptTag, receiptTree, false),
+});
+const sha256 = text => createHash("sha256").update(text).digest("hex");
+
+function installReceipt(project, text) {
+  for (const dir of [".agents", ".claude"]) {
+    writeFileSync(join(project, dir, "skills", receipt, "SKILL.md"), text);
+  }
+}
+
+function editSameSize(file) {
+  const bytes = readFileSync(file);
+  bytes[bytes.length >> 1] ^= 1;
+  writeFileSync(file, bytes);
+}
+
+function acceptReceipts(result) {
+  assert.equal(result.status, 0, result.stderr);
+  for (const client of ["codex", "claude-code"]) {
+    assert.ok(result.stdout.includes(client + " " + receipt + " matches"));
+  }
+}
+
+// Change only the second client's copy, so checking the first one is not enough.
+function rejectReceiptChanges(project, verifyCopies, otherForms) {
+  const dir = join(project, ".claude", "skills", receipt);
+  const good = join(project, "good-copy");
+  const skill = join(dir, "SKILL.md");
+  const reference = join(dir, "references", "acceptance.md");
+  cpSync(dir, good, { recursive: true });
+  const reset = () => {
+    rmSync(dir, { recursive: true });
+    cpSync(good, dir, { recursive: true });
+  };
+  // Every link points to matching content. Only the link itself is wrong.
+  const link = (path, type) => {
+    rmSync(join(dir, path), { recursive: true });
+    symlinkSync(join(good, path), join(dir, path), type);
+  };
+  const changes = [
+    ["missing reference", () => rmSync(reference)],
+    ["replaced reference", () => writeFileSync(reference, "# Another checklist\n")],
+    ["same-size SKILL.md edit", () => editSameSize(skill)],
+    ["same-size reference edit", () => editSameSize(reference)],
+    ["linked SKILL.md", () => link("SKILL.md", "file")],
+    ["linked reference", () => link(join("references", "acceptance.md"), "file")],
+    ["linked references directory", () => link("references", "dir")],
+    ["linked skill directory", () => link(".", "dir")],
+    ["license beside SKILL.md", () => cpSync(new URL("../skills/LICENSE", import.meta.url), join(dir, "LICENSE"))],
+    ["extra file in references", () => writeFileSync(join(dir, "references", "extra.md"), "Unexpected\n")],
+    ...Object.entries(otherForms).map(([form, text]) => [form + " SKILL.md", () => writeFileSync(skill, text)]),
+  ];
+  for (const [label, change] of changes) {
+    reset();
+    change();
+    assert.notEqual(verifyCopies().status, 0, label);
+  }
+  // The rejections above mean nothing if reset leaves a bad copy.
+  reset();
+  acceptReceipts(verifyCopies());
+  editSameSize(join(project, ".agents", "skills", receipt, "references", "acceptance.md"));
+  assert.notEqual(verifyCopies().status, 0, "The first client's reference must also match");
+}
+
+test("check both files in raw approval guides at the selected project paths", t => {
+  const { project } = check(t);
+  const verifyApproval = () => spawnSync(process.execPath,
+    [verify, "--offline", "--approval-source", project, "codex", "claude-code"], { encoding: "utf8" });
+  acceptReceipts(verifyApproval());
+  const { pinned, tagged } = receiptForms();
+  rejectReceiptChanges(project, verifyApproval, { pinned, tagged });
+});
+
+test("check both files in pinned GitHub CLI approval guides", t => {
+  const { project, run } = check(t, "codex", "claude-code");
+  const { raw, pinned, tagged } = receiptForms();
+  // Digest of the file GitHub CLI installed, so the generated copy cannot drift from it.
+  assert.equal(sha256(pinned), "adf34c21ee2a4bab7c824d1dc84da3811298cf5e18fb0c64480d5bafb70da187");
+  installReceipt(project, pinned);
+  const verifyPinned = () => run(receipt + "@" + receiptRef);
+  acceptReceipts(verifyPinned());
+  rejectReceiptChanges(project, verifyPinned, { raw, tagged });
+});
+
+test("check both files in tagged GitHub CLI approval guides", t => {
+  const { project, run } = check(t, "codex", "claude-code");
+  const { raw, pinned, tagged } = receiptForms();
+  assert.equal(sha256(tagged), "1a86d4c9a3f0221f89999db8e5bb33efc2551d105c6237caebe21b0b1e780ec4");
+  installReceipt(project, tagged);
+  const verifyTagged = () => run(receipt + "@" + receiptTag);
+  acceptReceipts(verifyTagged());
+  // The pinned test covers file layout. Here, check the tag's own digest and reference.
+  const dir = join(project, ".claude", "skills", receipt);
+  for (const [form, text] of Object.entries({ raw, pinned })) {
+    writeFileSync(join(dir, "SKILL.md"), text);
+    assert.notEqual(verifyTagged().status, 0, form + " SKILL.md");
+  }
+  writeFileSync(join(dir, "SKILL.md"), tagged);
+  editSameSize(join(dir, "references", "acceptance.md"));
+  assert.notEqual(verifyTagged().status, 0, "A tag must also check the reference");
+});
+
+test("OpenCode checks the approval reference and a conflicting native skill", t => {
+  const { project, run } = check(t, "opencode");
+  installReceipt(project, receiptForms().pinned);
+  const selected = receipt + "@" + receiptRef;
+  const result = run(selected);
+  assert.equal(result.status, 0, result.stderr);
+  const reference = join(project, ".agents", "skills", receipt, "references", "acceptance.md");
+  const original = readFileSync(reference);
+  editSameSize(reference);
+  assert.notEqual(run(selected).status, 0, "Edited reference");
+  writeFileSync(reference, original);
+  cpSync(receiptSource, join(project, ".opencode", "skills", receipt, "SKILL.md"));
+  assert.notEqual(run(selected).status, 0, "Conflicting native skill");
+  // Cursor reads the same shared copy, so only the native skill caused the failure.
+  assert.equal(run(selected, ["cursor"]).status, 0);
+});
