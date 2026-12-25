@@ -14,7 +14,7 @@ From the repository root on Node 24.24+ on 24.x or 26.15.1+ on 26.x, run
 node --test examples/edge-inventory/report.test.mjs
 ```
 
-Expect six passing tests. [The fixture](report.test.mjs) uses Web requests and responses, a mock database client and a simulated Jobs API with [recorded results](../assemble-forecast.test.mjs). It needs no install, account or network. This checks the handler on Node. It doesn't run Deno, Supabase, SQL or a hosted calculation.
+Expect nine passing tests. [The fixture](report.test.mjs) uses Web requests and responses, a mock database client and a simulated Jobs API with [recorded results](../assemble-forecast.test.mjs). It needs no install, account or network. This checks the handler on Node. It doesn't run Deno, Supabase, SQL or a hosted calculation.
 
 Two simultaneous POSTs consume one approval. A fresh handler reads the saved run and returns this private CSV once the result is available.
 
@@ -23,6 +23,49 @@ position,stock,trials,stockouts,total_shortfall
 0,300,100000,49415,1319085
 1,300,100000,49423,1324626
 ```
+
+## Check a saved report in Lovable
+
+The shop owner closed the tab after asking for a forecast. When they come back, can they download the original CSV?
+
+In a React app built with Lovable and [your own Supabase project](https://docs.lovable.dev/integrations/supabase), give them a **Check report** button. It sends one GET for the export ID your app saved before submission. The button can’t start a job.
+
+- If the app saved the run ID, the server can return 202 while the job runs and 200 with the CSV when it finishes.
+- If the worker service accepted the job but its reply never reached the app, the server can return 409. Check the saved attempt before doing anything else. A failed job can also return 409.
+
+### Try the panel without a backend
+
+In a development copy of your React 18 or 19 project, put [ReportDownload.tsx](ReportDownload.tsx), [report-reader.ts](report-reader.ts) and [ReportDownload.test.tsx](ReportDownload.test.tsx) together under `src/lib/`. Use the project’s [frontend tests](https://docs.lovable.dev/features/testing#frontend-tests) with Vitest, React Testing Library and jsdom. For a project with those packages already installed, run
+
+```sh
+./node_modules/.bin/vitest run src/lib/ReportDownload.test.tsx
+```
+
+The 11 tests use fake replies. Try the case where a second user signs in before the first user's CSV arrives. The old file must never appear. If the download was already visible, the link disappears and the old object URL is revoked. **Stop checking** stops just the GET. The worker can finish while the panel is closed.
+
+### Connect a saved export
+
+You supply the authenticated read. Here’s an example for an app with a same-origin route at `/api/inventory` that checks the signed-in session and forwards the request to the [function below](#adapt-an-authenticated-function). The starter leaves that app route to you.
+
+```tsx
+import { ReportDownload } from "./lib/ReportDownload";
+
+function readReport(id: string, init: RequestInit) {
+  const query = new URLSearchParams({ id });
+  return fetch("/api/inventory?" + query, { ...init, mode: "same-origin" });
+}
+
+export function SavedReport({ viewerKey, exportId }: {
+  viewerKey: string | null;
+  exportId: string;
+}) {
+  return <ReportDownload viewerKey={viewerKey} exportId={exportId} read={readReport} />;
+}
+```
+
+Pass a non-secret viewer key that changes with the account, workspace or access scope. Pass `null` while resolving the session and on sign-out. The key clears local UI state. The server must still authorize every read and keep Primitive credentials private. Preserve the response status, CSV body, content type and private cache headers. Keep the original ID on a timeout.
+
+For a different UI, [the reader](report-reader.ts) accepts the same `read` function. Render only the current state and call `reset()` on sign-out or when changing reports. You can also [check the job limits in Lovable chat](../../docs/mcp-clients.md#lovable) before connecting a backend.
 
 ## Adapt an authenticated function
 
