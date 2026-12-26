@@ -1,0 +1,25 @@
+{
+  "name": "expo-csv-export",
+  "private": true,
+  "main": "expo-router/entry",
+  "scripts": {
+    "web": "LOCAL_EXPORT=1 expo start --localhost --web",
+    "setup:worker": "primitive-first-worker --init > /dev/null && echo 'Created first-export. Choose Check saved request in the browser.'",
+    "work:november": "node finish-november.mjs"
+  },
+  "dependencies": {
+    "expo": "~58.1.5",
+    "expo-constants": "~58.0.16",
+    "expo-linking": "~58.0.18",
+    "expo-router": "~58.1.2",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.31.0",
+    "react-native-web": "~0.21.4"
+  },
+  "devDependencies": {
+    "@primitivesystemsdev/first-worker": "0.30.0"
+  }
+}
