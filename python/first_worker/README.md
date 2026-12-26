@@ -30,6 +30,7 @@ The template and the forecast use Python 3.11+ and SQLite on one machine. Use pe
 - **Have a calculation to run?** [Create a worker for your own function](#run-your-own-function). Use the command line or FastAPI. Edit one file before approving a batch.
 - **Already have a Python app?** [Run the worker without an HTTP server](PROJECT.md#run-the-worker-without-http) using just Python and SQLite from this checkout.
 - **[Download one wheel](#start-from-one-verified-wheel)** to create the project offline without Git or uv.
+- **Have a weekly sales CSV?** [Create a FastAPI worker in one command](../stockroom-weekly.md#run-a-weekly-forecast-after-fastapi-stops) and check the ten-week estimate after a restart.
 - **Have your own forecast?** [Replace the calculation and recover a lost reply](own-forecast.md). Compare the saved result with a known answer.
 - **Using FastAPI dependencies in a worker?** [Close each SQLite reader, even after a failed lookup](scoped-worker.md) with `fastapi-injectable`.
 - **[Share a trial in a uv project](uv-project.md)** with a locked dependency group and a private SQLite file outside the app.

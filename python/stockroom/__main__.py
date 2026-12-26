@@ -101,23 +101,35 @@ def replay(raw):
     return data, actual
 
 
-def stage(folder, data):
+def source_file(path):
+    if path.resolve(strict=True) != path or not path.is_file():
+        raise OSError("Expected a regular project file.")
+    return path.read_bytes()
+
+
+def stage(folder, data, *, fastapi=False):
     # Use the existing trusted one-batch project. Only normalized integers and
     # fixed field names enter model.py, never file paths, dates or source text.
-    from first_worker.bundle_batch import FOLDER, build
+    from first_worker.bundle_batch import FOLDER, ROOT, build
 
     with ZipFile(io.BytesIO(build())) as batch:
         files = {name.removeprefix(FOLDER): batch.read(name) for name in batch.namelist()}
-    source = Path(__file__).with_name("model.py").read_bytes()
+    source = source_file(ROOT / "stockroom/model.py")
     snapshot = json.dumps(data, sort_keys=True).encode("ascii")
     files["first_worker/model.py"] = source + b"\nINPUT = " + snapshot + b"\n"
     files[".gitignore"] += b"first_worker/model.py\n"
-    files["BATCH.md"] = files.pop("README.md")
-    files["README.md"] = (
-        b"# Stockroom weekly forecast\n\nReview the counts and code in first_worker/model.py. "
-        b"Keep this folder private. Start at [Prepare](BATCH.md#prepare) with this forecast "
-        b"in place of the timesheet. Divide meanHundredths by 100 to compare the mean.\n"
-    )
+    if fastapi:
+        del files["run_batch.py"]  # The API owns the approval session.
+        for name in ("first_worker/app.py", "forecast_routes.py"):
+            files[name] = source_file(ROOT / name)
+        files["README.md"] = source_file(ROOT / "stockroom/FASTAPI.md")
+    else:
+        files["BATCH.md"] = files.pop("README.md")
+        files["README.md"] = (
+            b"# Stockroom weekly forecast\n\nReview the counts and code in first_worker/model.py. "
+            b"Keep this folder private. Start at [Prepare](BATCH.md#prepare) with this forecast "
+            b"in place of the timesheet. Divide meanHundredths by 100 to compare the mean.\n"
+        )
     folder.mkdir(mode=0o700)
     (folder / "first_worker").mkdir()
     for name, content in files.items():
@@ -131,9 +143,14 @@ def main():
     for name, (default, lo, hi) in OPTIONS.items():
         help_text = f"CSV only, {lo}–{hi} (default {default})"
         parser.add_argument(f"--{name}", action="append", help=help_text)
-    parser.add_argument("--batch", type=Path, action="append", help="Create a new private worker folder")
+    project = parser.add_mutually_exclusive_group()
+    project.add_argument("--batch", type=Path, action="append", metavar="DIR",
+                         help="Create a private CLI worker folder")
+    project.add_argument("--fastapi", type=Path, action="append", metavar="DIR",
+                         help="Create a private FastAPI worker folder")
     args = parser.parse_args()
-    if args.batch and len(args.batch) != 1:
+    folders = args.batch or args.fastapi
+    if folders and len(folders) != 1:
         parser.error("Choose one new worker folder.")
     try:
         raw = read_file(args.file)
@@ -144,15 +161,15 @@ def main():
             result = None
         else:
             raise ValueError
-        if args.batch:
-            stage(args.batch[0], data)
-            print("Created the worker folder. Review first_worker/model.py before preparing a batch.")
+        if folders:
+            stage(folders[0], data, fastapi=bool(args.fastapi))
+            print("Created the worker folder. Review README.md and first_worker/model.py.")
             return
         if result is None:
             result = forecast(data)
         print(json.dumps(result, default=float, separators=(",", ":")))
     except FileExistsError:
-        parser.error("Choose a new worker folder. Keep any existing batch.")
+        parser.error("Choose a new worker folder. Keep any existing project.")
     except (ValueError, ArithmeticError, RecursionError):
         if args.file.suffix == ".json":
             parser.error("Use an unchanged Stockroom replay with matching results and no CSV options.")
