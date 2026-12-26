@@ -205,7 +205,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | A Vercel Workflow lost the receipt for a background job | [Retry the submit and wake a sleeping workflow locally](workflow-devkit/README.md) |
 | Two Nitro tasks return the same report | [Save separate SQLite requests and pick up the second after a restart](examples/nitro-reports/README.md) |
 | Recover a price audit after a Nuxt restart | [Save the receipt before HTTP 202 and keep the report private to one session](nuxt/README.md) |
-| Run a background job from an Astro Action | [Find missing article links and recover the report without browser JavaScript](astro/README.md) |
+| Run a background job from an Astro Action | [Start with Create Astro](astro/README.md#try-it-locally) and recover a missing link report without browser JavaScript |
 | Add a first worker to a Hono API | [Finish a stock report after the app exits](examples/stock-report/README.md) or [recover a lost SDK receipt](hono/README.md) |
 | Keep a CSV out of an LLM tool result | [Request a monthly export and reopen the receipt in another terminal](examples/llm-export/README.md) |
 | Let an agent check one job without seeing the result | [Give Codex or Claude Code a status-only MCP tool](examples/mcp-tasks/STATUS.md) |
