@@ -1,39 +1,45 @@
 # Primitive Systems · TypeScript background jobs for web apps
 
-Save an invoice in one terminal, close it and finish the job in another. You'll see the same request go from `pending` to `succeeded` and get back a total of 250 cents. The example runs locally with SQLite. No account or API key required.
+Your app returns a job ID. A worker saves a 100,000-row CSV, then crashes before it can reply. Will a retry save a second copy?
 
-This works when the app and worker share a persistent local disk. On a serverless host, the disk can disappear between requests. [Check whether the calculation can run separately](#compare-the-invoice-for-a-serverless-host) before choosing where to put it.
+**Already have a local request ID?** [Check the original queue](docs/first-worker.md#did-my-request-save). Don't resubmit.
+
+Try it locally with Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. npm downloads the CLI. The check uses temporary SQLite files and needs no project or account.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.29.0 --json
+```
+
+Look for exit codes `[42, 0]`. The worker crashed, then succeeded on retry. Reusing the same request ID leaves one saved record. Changing the ID leaves two identical CSVs.
+
+[Save a report from a SvelteKit form](examples/own-function/sv/README.md#start-a-fresh-app) and read it after a restart. No persistent disk? [Try a private hosted export](https://primitivesystems.dev/try) with synthetic data on shared capacity.
 
 [Pick a skill for your coding agent](https://primitivesystemsdev.github.io/examples/skills/) · [Use your own function](examples/first-worker-package/README.md#run-a-function-from-your-app) · [Start with Python](python/first_worker/README.md#run-a-batch-without-http)
 
 ## Run your first background job
 
-**Already tried to save `demo-1`?** Skip setup and `request`. Return to the original folder and [check the saved job](#finish-the-invoice-from-a-new-terminal). Setup in a new folder creates a different queue.
+Already tried to save `demo-1`? Skip setup and `request`. [Confirm it in the original folder](#finish-the-invoice-from-a-new-terminal).
 
-Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. Start in an empty private folder outside your app. This downloads [first-worker 0.28.0](examples/first-worker-package/README.md#run-your-first-typescript-job) from npm and creates `invoice-worker/`.
+Save an invoice in one terminal and finish it in another. The app and worker must share a persistent disk. Use Bash or Zsh in an empty private folder outside your app. [Review the starter](examples/first-worker-package/README.md#run-your-first-typescript-job) before running it.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.28.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.29.0 --init --example &&
 pwd -P
 ```
 
-If setup fails, stop and leave any existing `invoice-worker/` in place. Save the printed path. Run every command below from that folder.
-
-Read the function, its input and the job definition before you continue.
+Stop on error. Keep the printed path. From that folder, review the report, input and job definition.
 
 ```sh
 cat invoice-worker/report.mts invoice-worker/sample.json invoice-worker/first-job/job.json
 ```
 
-The sample has three amounts in cents, `[50, 75, 125]`. Keep the file unchanged, including its final newline.
-
-Save the request once. This writes to the local queue. The report waits for a worker.
+The input is `[50, 75, 125]` in cents. Keep `sample.json` unchanged, including the final newline. Save once.
 
 ```sh
 node invoice-worker/first-job/worker.mjs request demo-1 --input-file invoice-worker/sample.json
 ```
 
-Expect a `pending` receipt. If you missed it, don't submit again. Close the terminal and check the job in the next step.
+Expect `pending`. Even if you missed the reply, close the terminal and check the saved job.
 
 ### Finish the invoice from a new terminal
 
