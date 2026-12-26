@@ -4,9 +4,9 @@ const byId = id => document.getElementById(id);
 // Published ZIPs and their digests. Update them together, separately from revision.
 const examplesZip = {
   repo: "primitivesystemsdev/examples",
-  commit: "99ba210e9deef9ef9806b7b00c817ae5c70b77cf",
-  tag: "skills-v1.31.0",
-  version: "1.31.0",
+  commit: "0ed9f8dd3c554dc2d35420c3a279f4fceecbd982",
+  tag: "skills-v1.32.0",
+  version: "1.32.0",
 };
 const nextZip = {
   repo: "primitivesystemsdev/nextjs-background-jobs",
@@ -15,8 +15,8 @@ const nextZip = {
   version: "0b067c9b",
 };
 const zips = new Map([
-  ["first-node-csv-worker", { ...examplesZip, sha: "d8392c0f188f484d00f4e9a995c0f3d5685c9c6e5552e5c61277ad50f6cf1afb" }],
-  ["first-fastapi-worker", { ...examplesZip, sha: "3629e7d0c814ea700d89b84469e7e3e7b80259fda58a62f91cc51d0a1df1eadf" }],
+  ["first-node-csv-worker", { ...examplesZip, sha: "70ebb31d24544d38e9ab057aa7c71e60c10b1ccfc1db0b02fbeb1d2f76326f41" }],
+  ["first-fastapi-worker", { ...examplesZip, sha: "f86dfeb49a3e68f893176b46b1c8e71923cf37818e22cbaef9996bc6cd625d8a" }],
   ["first-django-worker", { ...examplesZip, sha: "adbb6ed9093a3cec5f9608a2e8c6319ad8872909e1262af36ac6392f0b74c603" }],
   ["first-pydantic-ai-worker", { ...examplesZip, sha: "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c" }],
   ["approved-job-receipt", { ...examplesZip, sha: "35d39a0e574239c05e914faa0e166b5779685cde42bfc29cd31807a397e54f1f" }],
