@@ -699,6 +699,10 @@ The first pickup saves 100,000 rows. The second prints `{"status":"idle"}` on a 
 
 ## Add a local worker to an existing app with shadcn
 
+If your host has only temporary disk, [test the approval and status routes offline](https://github.com/primitivesystemsdev/typescript-sdk/blob/c22b05664f05a2ffd958d964f638c59f6b566eea/skills/serverless-worker-routes/SKILL.md#3-run-the-fixture). Simulate two approvals and a lost reply before you connect a service.
+
+For a Next.js 16 App Router project with sign-in and PostgreSQL, [preview the 18 files shadcn would add](https://github.com/primitivesystemsdev/typescript-sdk/blob/c22b05664f05a2ffd958d964f638c59f6b566eea/examples/forecast/next.md#add-the-example). The owner can review the price, approve once and reopen the same forecast by ID.
+
 - For a team using shadcn MCP, [let your editor find both the report worker and the AI SDK approval panel](shadcn.md). The direct installs below work without adding a registry.
 - For a Node HTTP handler and a background job, [install the report worker](../examples/own-function/README.md#install-the-report-in-an-existing-app). Run the sample from your app root and check the 64-byte download. If your app already has a reports endpoint, [bind the next calculation to a separate path](../examples/own-function/INSTALL.md#add-a-second-job-without-replacing-the-first).
 - For a CSV export and a 100,000-row retry check, follow the steps below.

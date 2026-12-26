@@ -688,8 +688,14 @@ test("offers the packaged guide in a closed disclosure without scripts", () => {
     `${intent} list --json`,
     `${intent} load '${skill}'`,
   ]);
-  assert(body.includes("<code>@primitivesystemsdev/first-worker@0.23.0</code>"));
+  const manifest = JSON.parse(readFileSync(new URL("../../examples/first-worker-package/manifest.json", import.meta.url), "utf8"));
+  const [name, slug] = skill.split("#");
+  const file = `skills/${slug}/SKILL.md`;
+  assert.equal(manifest.name, name);
+  assert(manifest.files.includes(file));
+  assert(body.includes(`<code>node_modules/${name}/${file}</code>`));
   assert.deepEqual([...body.matchAll(/href="([^"]*)"/g)].map(match => match[1]), [
+    `https://tanstack.com/intent/registry/${encodeURIComponent(name)}/${slug}`,
     "https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#try-the-packaged-guide-with-tanstack-intent",
   ]);
 });
