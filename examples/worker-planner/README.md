@@ -1,12 +1,21 @@
 # Compare worker counts before you choose hosting
 
+A monthly report has to finish after the user closes the tab. Where should it run, and how many workers does it need? This local MCP server has one tool for each question.
+
+| Question | Tool | Example |
+| --- | --- | --- |
+| Where should it run? | `choose_worker_placement` | [Try a local worker on one machine](#choose-where-a-job-runs) |
+| How many workers? | `compare_worker_counts` | [The six sample reports need three workers to finish in a minute](#try-the-example) |
+
+The placement tool needs version 1.1.0, [built from source](#build-from-source). The v1.0.0 downloads below only compare worker counts.
+
 With two workers, the slowest report takes 62 seconds from arrival to finish. A third brings the slowest result down to 45. If the deadline were 44 seconds, adding workers wouldn't help. One job takes 45 seconds on its own.
 
-This local MCP App compares one to 64 workers using [Primitive’s queue replay](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.27.0). [Try the six reports in a browser](https://primitivesystemsdev.github.io/examples/) or use the tool inside a chat.
+The sizing tool compares one to 64 workers using [Primitive’s queue replay](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.27.0). [Try the six reports in a browser](https://primitivesystemsdev.github.io/examples/) or use the tool inside a chat.
 
 [Connect Codex, Claude Code, Copilot or Zed](#connect-a-coding-agent) · [MCP Registry listing](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/latest)
 
-Using Gemini CLI? [Install the planner for one project](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/1d43c44bd6d880b7a59da4ef101ecd131601623b/README.md#install-for-a-project) and ask how many workers can finish all six reports in a minute.
+Using Gemini CLI? [Install the planner for one project](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/1d43c44bd6d880b7a59da4ef101ecd131601623b/README.md#install-for-a-project) and ask how many workers can finish all six reports in a minute. That extension stays at v1.0.0 and only does sizing.
 
 ## Use the desktop bundle
 
@@ -21,15 +30,17 @@ In [Claude Desktop](https://support.claude.com/en/articles/10949351-getting-star
 
 ## Connect a coding agent
 
-In Claude Code you can [install the Worker Planner plugin](../../plugins/worker-planner/README.md) for one project. Choose either the plugin or the manual steps below.
+In Claude Code you can [install the Worker Planner plugin](../../plugins/worker-planner/README.md) for one project. It upgrades separately, so check which tools your installed version lists. Choose either the plugin or the manual steps below.
 
 You can use the [published bundle](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.0.0) without cloning the repo or installing npm packages. Use Bash or Zsh on macOS or Linux, Node 22.24.0 or newer, curl and unzip. Keep the files on the machine where the agent runs.
 
-Review [the helper](connect.mjs) and [the server](server.mjs) first. The bundle is unsigned. Follow your organization's installation policy. The helper checks the server and chart against version 1.0.0 and prints settings. It never edits your configuration or starts the server.
+Review [the helper](connect.mjs) and [the server](server.mjs) first. Those links show the current source. If you use the download, review its v1.0.0 files before running them. The bundle is unsigned. Follow your organization's installation policy. The downloaded helper checks the server and chart against version 1.0.0 and prints settings. It never edits your configuration or starts the server.
+
+Agreeing to install or connect the server is separate from approving a tool call. Neither one approves a deployment.
 
 ### Get the files
 
-Start in a private directory where you can leave the new folder in place. Stop if any command fails. If you already built this version, [skip to the client commands](#print-one-configuration) and append `dist` to your command from `examples/worker-planner`.
+Start in a private directory where you can leave the new folder in place. Stop if any command fails. If you already [built from source](#build-from-source), [skip to the client commands](#print-one-configuration) and append `dist` to your command from `examples/worker-planner`. The 1.1.0 helper lists both tools in the Codex, Copilot and Zed permissions. The downloaded v1.0.0 helper lists only `compare_worker_counts`.
 
 ```sh
 (
@@ -74,7 +85,7 @@ Preserve existing settings. For Claude Code and Copilot, merge just the `worker_
 
 In the command palette, open **zed: open settings file**. In your user settings, merge only `context_servers.worker_planner` and `agent.profiles.worker_planner`. Stop if either name is taken. Saving can start Node locally. Zed can forward configured servers to external agents.
 
-In **Settings → AI → MCP Servers**, check that `worker_planner` is active. In a Zed Agent thread, [cycle profiles](https://zed.dev/docs/ai/agent-profiles#switch-profiles) to **Worker Planner** to change just that thread. The profile selects only the comparison tool. Your approval rules still apply.
+In **Settings → AI → MCP Servers**, check that `worker_planner` is active. In a Zed Agent thread, [cycle profiles](https://zed.dev/docs/ai/agent-profiles#switch-profiles) to **Worker Planner** to change just that thread. The v1.0.0 profile selects only the comparison tool. The 1.1.0 profile selects both. Your approval rules still apply.
 
 > Use `worker_planner` to call `compare_worker_counts` with `{"source":"example","deadlineMs":60000,"maxWorkers":4}`. How many workers finish every report on time?
 
@@ -92,7 +103,7 @@ cd examples/worker-planner &&
   npm run demo
 ```
 
-The demo calls the actual server three times with [these four jobs](#use-your-own-timings). Look for 2 workers, then 3, then two jobs that miss the deadline even without waiting.
+The demo replays [four jobs](#use-your-own-timings) at three deadlines. Look for 2 workers, then 3, then two jobs that miss the deadline even without waiting. The last three answers [compare places to run a report](#choose-where-a-job-runs).
 
 Keep the files in `dist/` together. The server loads `comparison.html` from beside `server.mjs`. Print the two absolute paths your MCP host needs.
 
@@ -128,9 +139,42 @@ The answer is three workers. With two, one job is late and the longest total is 
 
 Hosts that support MCP Apps can show a chart with a slider. Others still get the text and structured result.
 
+## Choose where a job runs
+
+A report takes 90 seconds. The request times out after 10. There’s no queue yet. The app and worker can both write to the same private directory on persistent local disk. In version 1.1.0, ask your assistant to call `choose_worker_placement` with these seven fields.
+
+```json
+{
+  "mayRunInRequest": false, "existingQueueMeetsDeadline": false,
+  "mayRunInBrowser": false, "sharedPrivateDisk": true,
+  "calculation": "standalone_typescript", "jobSize": "small", "data": "non_sensitive"
+}
+```
+
+You should see a suggestion to use a local queue. Save the request and its owner before returning 202. Try it with one synthetic job. Stop the app, run the worker and reopen the same request. You should get one result.
+
+The structured reply includes `path`, `reason`, `nextCheck` and a link in `guide`. The first matching row wins.
+
+| Fact | Path |
+| --- | --- |
+| `existingQueueMeetsDeadline` is true | `existing_queue` |
+| `mayRunInRequest` is true when the job fits the request budget and can stop with the request | `inline` |
+| `mayRunInBrowser` is true when the browser can run the code, the user may see the code and data, and closing the tab may cancel the job | `browser` |
+| `sharedPrivateDisk` is true when both processes can write to one private directory on the same machine’s persistent local disk | `local_worker` |
+| `standalone_typescript`, `small` and `non_sensitive` all apply | `compare_hosted` compares a worker on your database with Primitive |
+| Anything else | `database_queue` |
+
+- For `calculation`, use `standalone_typescript` for JSON in and out with no network, side effects, filesystem or native dependencies. Otherwise use `other`.
+- For `jobSize`, use `small` if the serialized job is at most 256 KiB including its wrapper, the result is at most 64 KiB and each attempt takes comfortably under an hour. Otherwise use `large` or `unknown`.
+- For `data`, use `non_sensitive`, `sensitive` or `unknown`.
+
+Run `npm run demo` from your [source build](#build-from-source) to try it without a model. The last three calls start with the report above, then set `sharedPrivateDisk` to `false`, then also set `data` to `unknown`. Look for a local queue, a comparison with hosted execution, then a database queue.
+
+Send the labels only. Keep your code and data out of the conversation. [Check current limits and cost](../../docs/first-worker.md#choose-where-the-job-runs) before considering hosted execution. Uploads and deployments need separate approval.
+
 ## Use your own timings
 
-Pass this as the tool input.
+Pass this to `compare_worker_counts`.
 
 ```json
 {
@@ -158,7 +202,7 @@ Send 1 to 128 jobs in arrival order. Use relative times in whole milliseconds. T
 
 ## Know what leaves your machine
 
-The server reads no job files, makes no network requests and starts no jobs. Your MCP host may still send the timings to a model and keep them in chat history. Send only numbers you're happy to share. Results omit the job list, but a maximum can still reveal one job's timing.
+The server reads no project or job files, makes no network requests and starts no jobs. Your MCP host sees your messages, the timings or seven placement values, and the results. It may send them to a model and keep them in chat history. Send only values you're happy to share, and don't paste code or records to answer the placement questions. Results omit the job list, but a maximum can still reveal one job's timing.
 
 ## Test the answer
 

@@ -1,4 +1,4 @@
-// Compare the same four jobs through the local server, without starting a model.
+// Compare queue delays and placement choices through the local server, without starting a model.
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { join } from "node:path";
@@ -22,6 +22,20 @@ try {
       arguments: { source: "timings", deadlineMs, maxWorkers: 3, jobs },
     });
     if (result.isError) throw new Error("Could not compare worker counts.");
+    console.log(result.content[0].text + "\n");
+  }
+  // Change one constraint and compare the advice before choosing any infrastructure.
+  const facts = {
+    mayRunInRequest: false, existingQueueMeetsDeadline: false, mayRunInBrowser: false,
+    sharedPrivateDisk: true, calculation: "standalone_typescript",
+    jobSize: "small", data: "non_sensitive",
+  };
+  for (const change of [{}, { sharedPrivateDisk: false }, { sharedPrivateDisk: false, data: "unknown" }]) {
+    const result = await client.callTool({
+      name: "choose_worker_placement",
+      arguments: { ...facts, ...change },
+    });
+    if (result.isError) throw new Error("Could not compare worker options.");
     console.log(result.content[0].text + "\n");
   }
 } finally {

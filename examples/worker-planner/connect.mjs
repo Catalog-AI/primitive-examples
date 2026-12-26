@@ -1,11 +1,11 @@
-// Print MCP client configuration for an unpacked Worker Planner 1.0.0 bundle.
+// Print MCP client configuration for an unpacked Worker Planner 1.1.0 bundle.
 // Reads only the two files listed here. Launches nothing and writes no files.
 import { createHash } from "node:crypto";
 import { lstatSync, readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 
 const release = [
-  ["server.mjs", 718258, "82d837d505b4dd3952484d5f0f6bb80121331e7b16d0a68d91539430206103ce"],
+  ["server.mjs", 723637, "f5991e4c97f7e02f129188e4750bd90113d6ab5cf08b4f83f8c665d09734d5bd"],
   ["comparison.html", 519138, "8efa83a9b635672a7c528496cdf98aa5a51f3236d5cd867e41b2f34ebb115a00"],
 ];
 
@@ -16,12 +16,12 @@ const formats = {
     "[mcp_servers.worker_planner]",
     `command = ${json(command)}`,
     `args = [${json(server)}]`,
-    'enabled_tools = ["compare_worker_counts"]',
+    'enabled_tools = ["compare_worker_counts", "choose_worker_placement"]',
   ].join("\n"),
   claude: (command, server) =>
     json({ mcpServers: { worker_planner: { command, args: [server] } } }),
   copilot: (command, server) =>
-    json({ mcpServers: { worker_planner: { type: "stdio", command, args: [server], tools: ["compare_worker_counts"] } } }),
+    json({ mcpServers: { worker_planner: { type: "stdio", command, args: [server], tools: ["compare_worker_counts", "choose_worker_placement"] } } }),
   zed: (command, server) => JSON.stringify({
     context_servers: { worker_planner: { command, args: [server], remote: false } },
     agent: {
@@ -30,7 +30,7 @@ const formats = {
           name: "Worker Planner",
           tools: {},
           enable_all_context_servers: false,
-          context_servers: { worker_planner: { tools: { compare_worker_counts: true } } },
+          context_servers: { worker_planner: { tools: { compare_worker_counts: true, choose_worker_placement: true } } },
         },
       },
     },
@@ -62,7 +62,7 @@ try {
   const root = canonical(directory ?? process.cwd());
   const command = canonical(process.execPath);
 
-  problem = "connect: Both files must match release 1.0.0 and be regular files with no links.";
+  problem = "connect: Both files must match release 1.1.0 and be regular files with no links.";
   // Check type and size of both files before opening either.
   for (const [name, size] of release) {
     const info = lstatSync(join(root, name));

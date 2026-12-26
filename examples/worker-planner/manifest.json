@@ -2,9 +2,9 @@
   "manifest_version": "0.4",
   "name": "primitive-worker-planner",
   "display_name": "Background Worker Planner",
-  "version": "1.0.0",
-  "description": "Compare how many workers a queue needs to meet a deadline using arrival times and job durations.",
-  "long_description": "Replay a sample burst or up to 128 job timings. Compare wait times and missed deadlines for 1 to 64 workers. Find jobs that would take too long even with no queue. The calculation runs locally. The tool has no network calls, credentials or background processes.",
+  "version": "1.1.0",
+  "description": "Choose where a background job runs and compare queue delays against a deadline.",
+  "long_description": "Decide whether a job can stay in the request, use the browser, reuse a queue or run in a separate worker. Compare waiting times for one to 64 workers using sample jobs or up to 128 timings. Both tools run locally without accounts, uploads or access to project files.",
   "author": {
     "name": "Primitive Systems",
     "url": "https://primitivesystems.dev"
@@ -30,6 +30,10 @@
     {
       "name": "compare_worker_counts",
       "description": "Replay a FIFO queue against a deadline. Return a text comparison and an optional interactive chart."
+    },
+    {
+      "name": "choose_worker_placement",
+      "description": "Compare options for a first background job using seven facts about the app and calculation. Get one local check before choosing infrastructure."
     }
   ],
   "keywords": [

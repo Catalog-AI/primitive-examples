@@ -2,8 +2,8 @@
   "name": "primitive-worker-planner",
   "private": true,
   "type": "module",
-  "version": "1.0.0",
-  "description": "Compare background worker counts against a deadline over MCP.",
+  "version": "1.1.0",
+  "description": "Choose where a background job runs and compare queue delays against a deadline.",
   "license": "MIT",
   "engines": {
     "node": ">=24.24.0 <25 || >=26.15.1 <27"
