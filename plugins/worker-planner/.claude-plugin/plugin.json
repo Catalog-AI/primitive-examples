@@ -1,7 +1,7 @@
 {
   "name": "worker-planner",
-  "version": "1.0.0",
-  "description": "How many workers can finish six reports in a minute? Compare queue waits and missed deadlines locally using the example or your own timings.",
+  "version": "1.1.0",
+  "description": "Choose where to run a background job and how many workers a queue needs. Check wait times and deadlines locally without starting a job.",
   "author": {
     "name": "Primitive Systems",
     "url": "https://primitivesystems.dev"
@@ -12,5 +12,5 @@
   "network": {
     "hosts": ["github.com", "release-assets.githubusercontent.com"]
   },
-  "mcpServers": "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.0.0/primitive-worker-planner-1.0.0.mcpb"
+  "mcpServers": "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.1.0/primitive-worker-planner-1.1.0.mcpb"
 }
