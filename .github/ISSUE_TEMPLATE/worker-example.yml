@@ -1,28 +1,35 @@
 name: "Get help with a worker example"
-description: "Show us which step failed using made-up data."
+description: "Tell us which step failed or which result was confusing."
 body:
   - type: "markdown"
     attributes:
-      value: "This issue is public. Use made-up data. Leave out keys, receipts, IDs, private paths and logs. For anything private, [contact support](https://primitivesystems.dev/support). If the request might have saved, do not repeat it to file an issue."
+      value: |
+        This issue and its title are public. Use only the sample or made-up data.
+        Leave out customer and project details, secrets, keys, tokens, IDs, receipts, paths, logs, screenshots and files.
+
+        Don't repeat a request to report a problem. For anything private, [contact support](https://primitivesystems.dev/support).
   - type: "input"
     id: "example"
     attributes:
       label: "Which example or guide were you following?"
-      description: "Give the guide name and, if known, the version and command name. Leave out arguments."
+      description: "Name the public guide or sample and the version if known. Leave out command arguments."
     validations:
       required: true
   - type: "dropdown"
     id: "step"
     attributes:
-      label: "Where did you stop?"
+      label: "Which step failed or was unclear?"
       description: "Optional. Pick the closest step."
       options:
         - "Checking the Node or Python version"
         - "Setting up or finding a file"
         - "Saving the first request"
         - "Checking a save after a lost reply"
+        - "Reopening the queue after a restart"
         - "Finishing a pending request"
         - "Reading the result"
+        - "Saving the finished CSV to a file"
+        - "Checking the saved file"
         - "Not sure"
     validations:
       required: false
@@ -30,14 +37,15 @@ body:
     id: "outcome"
     attributes:
       label: "What did you expect, and what happened instead?"
-      description: "Describe the steps you took using the sample. A couple of sentences are plenty."
-      placeholder: "I saved the sample invoice request and expected a pending receipt. The terminal closed before I saw one. I can't tell if the request was saved or if there's no queue."
+      description: "Which sample command worked last? Describe what you tried next. If you saw a status, give just that word. Don't paste terminal output."
+      placeholder: "In a new terminal, status said succeeded. I expected a file, but save-csv said it couldn't create one even with a new name."
+      render: "Text"
     validations:
       required: true
   - type: "input"
     id: "runtime"
     attributes:
-      label: "Which system and Node or Python version did you use?"
-      description: "Optional. Leave it blank if you're not sure."
+      label: "Which operating system and Node or Python version did you use?"
+      description: "Optional. Include the npm version for setup problems if you know it."
     validations:
       required: false

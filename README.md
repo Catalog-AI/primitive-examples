@@ -13,12 +13,14 @@ Keep your existing queue if it meets the deadline. For a first worker, try SQLit
 This [single-user example](examples/first-export/README.md) runs quickly with synthetic data. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11 on macOS or Linux with local hard links. Start in an empty private folder outside your app. npm downloads the CLI. No account needed.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.32.0 --init >/dev/null &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.33.0 --init >/dev/null &&
 cd ./first-export &&
 pwd -P
 ```
 
-If setup fails, stop here. Save the path printed by `pwd`. Review [the worker](examples/first-export/worker.mjs) and [CSV saver](examples/first-export/save-csv.mjs), then save once.
+If setup fails, stop. [Get help with the CSV example](https://github.com/primitivesystemsdev/examples/issues/new?template=worker-example.yml&example=README%20-%20November%20CSV). Describe only the sample. Don't paste terminal output or repeat a request.
+
+On success, keep the path printed by `pwd`. Review [the worker](examples/first-export/worker.mjs) and [CSV saver](examples/first-export/save-csv.mjs), then save once.
 
 ```sh
 node worker.mjs request november 2026-11
@@ -40,14 +42,14 @@ Check the ID (`november`) and month (`2026-11`). Stop on errors or a mismatch. I
 node worker.mjs work november
 ```
 
-Lost the reply? Check status again. After `succeeded`, save and open the file.
+Lost the reply? Check status again. Once the status is `succeeded`, the CSV is in SQLite. Save it as a file and read the first two lines.
 
 ```sh
 node save-csv.mjs november 2026-11 november.csv &&
 head -n 2 november.csv
 ```
 
-Expect a `saved` receipt for 100,000 rows and 2,377,880 bytes, then the header and `alice,2026-11,0,0`. The saver verifies the month, size and SHA-256. If the file exists, use a fresh name for another copy.
+Expect a `saved` receipt for 100,000 data rows and 2,377,880 bytes, then the header and `alice,2026-11,0,0`. The file has 100,001 lines including the header. The saver verifies the month, size and SHA-256. If the file exists, use a fresh name for another copy.
 
 [See how Express returns 202 and serves the CSV](examples/express-export/README.md#keep-the-worker). With Node alone, [finish a forecast after the caller exits](worker-pilot/where/README.md#can-the-report-survive-a-restart) and [check a standalone copy](worker-pilot/where/README.md#no-shared-disk-in-production).
 
@@ -55,7 +57,7 @@ Expect a `saved` receipt for 100,000 rows and 2,377,880 bytes, then the header a
 
 [Save a report from a SvelteKit form](examples/own-function/sv/README.md#start-a-fresh-app) and read it after a restart. If your app and worker share a persistent disk, [add a CSV worker to Nuxt 4](examples/first-worker-package/nuxt/README.md).
 
-No persistent disk? [Try a private hosted export](https://primitivesystems.dev/try) with synthetic data on shared capacity.
+No persistent disk? [Try a private hosted export](https://primitivesystems.dev/try) with synthetic data on shared capacity. Using the CLI? [Choose whether to keep the CSV](docs/hosted-export.md#try-the-export-without-cloning-the-repo) before you start. If the reply went missing, [check what you have](docs/hosted-export.md#keep-the-csv-or-recover-a-lost-reply) without launching another job.
 
 [Pick a skill for your coding agent](https://primitivesystemsdev.github.io/examples/skills/) · [Use your own function](examples/first-worker-package/README.md#run-a-function-from-your-app) · [Start with Python](python/first_worker/README.md#run-a-batch-without-http)
 
@@ -66,7 +68,7 @@ Already tried to save `demo-1`? Skip setup and `request`. [Confirm it in the ori
 Save an invoice in one terminal and finish it in another. The app and worker must share a persistent disk. Use Bash or Zsh in an empty private folder outside your app. [Review the starter](examples/first-worker-package/README.md#run-your-first-typescript-job) before running it.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.30.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.33.0 --init --example &&
 pwd -P
 ```
 
@@ -170,7 +172,7 @@ In a pnpm workspace, [start in the package that owns your function](docs/first-w
 | Angular SSR on Node | [Submit a stock forecast from a component and check it after a restart](examples/angular-forecast/README.md) |
 | Vike with Hono | [Stop the dev server after HTTP 202 and finish the invoice in a worker](examples/invoice-vike/README.md) |
 | Self-hosted Next.js | [Use an App Router session](https://github.com/primitivesystemsdev/nextjs-background-jobs/tree/252a358b18f5346c09556f6f464fc6f1e6b8592c/invoice/next) or [start a private export](https://github.com/primitivesystemsdev/nextjs-background-jobs) |
-| Export invoice counts from Django admin | [Use django-import-export for a selection that needs more time](python/django_billing/CSV.md). Finish those matches in a separate process and download the CSV from the same action. |
+| Export invoice counts from Django admin | [Try the two-payment example](https://github.com/primitivesystemsdev/examples/releases/tag/django-billing-csv-868d479b) or [add the action to a development project](python/django_billing/CSV.md#use-a-development-copy-of-billing). The worker leaves other jobs pending. |
 | Django billing app | [Match two customers' approved invoice batches on one worker](python/django_billing/README.md) · Keeps your existing task backends |
 | Django Tasks | [See when a task blocks your view (47 KiB ZIP)](https://github.com/primitivesystemsdev/examples/releases/tag/django-request-434a48f0) · [Use it beside `manage.py`](python/django_invoice/README.md#connect-an-existing-development-project) · [Queue and read a match from Django admin](python/django_invoice/admin_report.md) |
 | FastAPI | [Add a worker to a signed-in app](python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app) · [Verify the wheel](python/first_worker/README.md#start-from-one-verified-wheel) · [Create an editable Python worker](python/first_worker/README.md#create-an-editable-project) |
