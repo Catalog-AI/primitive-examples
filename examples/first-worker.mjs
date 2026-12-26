@@ -3,7 +3,7 @@
 // write files. --compare-job runs reviewed code. Only --run-free-sample
 // loads the hosted client.
 import { spawnSync } from "node:child_process";
-import { lstatSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -74,13 +74,14 @@ Local commands need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
           running it, loading its imports, writing files or uploading anything.
           Omit the argument to check the entry in first-job/job.json.
           Uses Node’s experimental VM modules. Check that the export is callable.
-  --stage-job COMPLETED_ID JOB_NAME NEW_DIRECTORY [--timeout-seconds N] < sample.json
-          From your own trusted app root, run first-job/worker.mjs confirm
-          with the original synthetic bytes. Stage one self-contained .ts or .mts
-          calculation and a trial schema in a new private directory. In a
-          CommonJS app, use .mts. Use a plain JSON object or a list of
-          numbers or matching records. Pass the original bytes to both
-          local commands. A staged list travels in the items field.
+  --stage-job COMPLETED_ID JOB_NAME NEW_DIRECTORY [--name LABEL] [--timeout-seconds N] < sample.json
+          From your trusted app root, confirm the original synthetic bytes.
+          Use --name v2 for first-job-v2. Omitting --name selects first-job.
+          Stage one self-contained .ts or .mts calculation and a trial schema
+          in a new private directory. In a CommonJS app, use .mts.
+          Use a plain JSON object or a list of numbers or matching records.
+          Pass the original bytes to both local commands. A staged list
+          travels in the items field.
           The saved answer must fit in 64 KiB of UTF-8 JSON.
           Allow 30 seconds by default or specify 30 to 3600 whole seconds.
           Use the same timeout for staging, comparison and both preview checks.
@@ -462,17 +463,6 @@ function npmChangedDirectory() {
   return npm_lifecycle_event === "npx" && INIT_CWD && INIT_CWD !== process.cwd();
 }
 
-// Staging calls the app's own confirm command. Catch a missing or linked
-// worker before invoking it. This does not establish trust in local code.
-function hasLocalWorker() {
-  try {
-    return lstatSync("first-job").isDirectory() &&
-      ["job.json", "worker.mjs", "check-job-input.mjs"].every(file => lstatSync(join("first-job", file)).isFile());
-  } catch {
-    return false;
-  }
-}
-
 const trials = new Map([
   ["--check-entry", { file: "check-entry.mjs", count: 1, flags: ["--experimental-vm-modules"] }],
   ["--stage-job", { file: "stage.mjs", count: 3 }],
@@ -486,7 +476,8 @@ if (separate) args.pop();
 const runtimeError = workerRuntimeError();
 const example = args.length === 2 && args[0] === "--init" && args[1] === "--example";
 const forecast = args.length === 2 && args[0] === "--init" && args[1] === "--forecast";
-const named = args.length === 5 && args[3] === "--name" && /^[a-z0-9][a-z0-9-]{0,31}$/.test(args[4]);
+const label = /^[a-z0-9][a-z0-9-]{0,31}$/;
+const named = args.length === 5 && args[3] === "--name" && label.test(args[4]);
 const custom = args[0] === "--init" && args[1] === "--from" &&
   (args.length === 3 || named) && !args[2].startsWith("-");
 const sizing = args[0] === "--size";
@@ -499,6 +490,9 @@ function trialArguments({ count }) {
   if (command === "--check-entry" && !values.length) return true;
   if (values.length < count || values.slice(0, count).some(value => !value || value.startsWith("-"))) return false;
   const extra = values.slice(count);
+  if (command === "--stage-job" && extra[0] === "--name" && extra.length >= 2 && label.test(extra[1])) {
+    extra.splice(0, 2);
+  }
   if (command !== "--check-entry" && extra[0] === "--timeout-seconds" && extra.length >= 2) extra.splice(0, 2);
   return !extra.length || (command === "--check-preview" && extra.length === 2 && extra[0] === "--max-credit-micro-usd");
 }
@@ -511,9 +505,6 @@ if (!custom && !example && !forecast && (separate || (!simple && !validTrial && 
   process.exitCode = 1;
 } else if ((trial || args[0] === "--init") && npmChangedDirectory()) {
   console.error("npm changed directories. Retry from the intended directory with npm exec --workspaces=false.");
-  process.exitCode = 1;
-} else if (args[0] === "--stage-job" && !hasLocalWorker()) {
-  console.error("Run --stage-job from your trusted app root with its original first-job directory and regular worker files.");
   process.exitCode = 1;
 } else if (trial) {
   const file = fileURLToPath(new URL("./bring-a-job/" + trial.file, import.meta.url));

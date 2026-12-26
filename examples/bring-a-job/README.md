@@ -65,7 +65,7 @@ If the local calculation uses a helper file or package, staging only copies the 
 node "$bring/../first-worker.mjs" --check-entry
 ```
 
-With no argument this reads `first-job/job.json` and checks the recorded source digest. Before creating a worker you can pass `./src/report.ts#buildReport` instead. In a CommonJS app, use a new `.mts` file for a TypeScript module with ESM exports. For example, pass `./src/report.mts#buildReport`. Leave the files for existing requests in place.
+With no argument this reads `first-job/job.json` and checks the recorded source digest. For a named worker such as `first-job-v2/`, pass its exact export, for example `--check-entry ./src/report.ts#buildReport`. You can also do this before setup. In a CommonJS app, use a new `.mts` file for a TypeScript module with ESM exports. For example, pass `./src/report.mts#buildReport`. Leave the files for existing requests in place.
 
 A successful link says nothing about dynamic imports, `require()`, whether the export is callable or what it does. Review the source. If it depends on runtime imports, keep the existing queue intact and try the self-contained calculation in a new project.
 
@@ -75,6 +75,10 @@ If your job needs a helper, you can keep it local and [check a rule at pickup](#
 
 Replace `sample-1`, `measure` and `sample.json` with your completed ID, an unused job name and the original synthetic JSON file. Use a lowercase letter followed by up to 30 lowercase letters, digits or hyphens. The name `calculation` is reserved for your source file. The worker needs the read-only `confirm` command. Keep its original state folder mounted if you use separate state.
 
+Use the [checkout path](#try-it-locally) and start in your app root. Choose the queue that saved the request. Two queues can hold the same ID and input but different answers.
+
+**Default worker** (`first-job/`)
+
 ```sh
 umask 077
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/bring-job.XXXXXXXX") &&
@@ -82,6 +86,20 @@ stage="$scratch/review" &&
 node "$bring/stage.mjs" sample-1 measure "$stage" < sample.json &&
 cat "$stage/jobs/"*
 ```
+
+**Named worker** (`first-job-v2/`). For the [revised report](../../docs/first-worker.md#run-an-edited-or-second-function), use the label from setup. This requires the checkout CLI. The npm command at 0.29.0 cannot stage named workers.
+
+```sh
+umask 077
+scratch=$(mktemp -d "${TMPDIR:-/tmp}/bring-job.XXXXXXXX") &&
+stage="$scratch/review" &&
+node "$bring/../first-worker.mjs" --stage-job sample-1 measure "$stage" --name v2 < sample.json &&
+cat "$stage/jobs/"*
+```
+
+### Review and compare
+
+Stop on any error. Only staging needs the queue label. The comparison reads the staged files and the same original input.
 
 Review the entire copied file, wrapper and schema. Use a **pure, self-contained** named export from one `.ts` or `.mts` file. The review copy keeps the original bytes in `jobs/calculation.ts` under an ESM package. No imports, secrets, side effects, logs, network or filesystem access. Staging checks the source digest and receipt. It cannot audit the source. Only run trusted code. The local comparison has your filesystem permissions.
 
@@ -163,7 +181,7 @@ This example allows 120 seconds and one attempt for a development project job, n
 
 `--timeout-seconds` takes a whole number from 30 to 3600, in digits with no leading zero. Above 30, pass the same value to all three commands. Leave the flag out for existing 30-second stages. To change a limit, stage again in a fresh path.
 
-From the app root, use `$bring` from [Try it locally](#try-it-locally) and replace `sample-1` with your completed ID.
+From the app root, use `$bring` from [Try it locally](#try-it-locally) and replace `sample-1` with your completed ID. For a named worker, put `--name v2` before `--timeout-seconds` on the staging line only, using the label from setup.
 
 ```sh
 umask 077

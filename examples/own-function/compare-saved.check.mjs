@@ -57,12 +57,47 @@ test("only the selected completed request is compared, with Unicode, exact bytes
   const before = db();
   assert.equal(run([worker, "result", "chosen"]), expected + "\n");
   assert.deepEqual(JSON.parse(run(compare, input)), {
-    mode: "local", matchesSavedResult: true, bytes: Buffer.byteLength(expected), sha256: hash("sha256", expected),
+    mode: "local", queue: "first-job", matchesSavedResult: true,
+    bytes: Buffer.byteLength(expected), sha256: hash("sha256", expected),
   });
   run(compare, input + "\n", /exact saved input/);
   run(["compare-saved.mjs", "absent", "latency"], input, /succeeded/);
   assert.equal(JSON.parse(run([worker, "status", "later"])).status, "pending");
   assert.deepEqual(db(), before);
+});
+
+test("a revised queue catches a stale SDK job even when the original report matches", t => {
+  const { cwd, run, db } = app(t);
+  run([worker, "request", "chosen"], input);
+  run([worker, "work-checked", "chosen"], input);
+
+  // A 10 ms sample now counts against the 10 ms budget. Keep the old function intact.
+  const report = readFileSync(join(cwd, "src/report.ts"), "utf8");
+  writeFileSync(join(cwd, "src/revised.ts"), report.replace("ms > budgetMs", "ms >= budgetMs"));
+  run([join(import.meta.dirname, "../first-worker.mjs"), "--init", "--from",
+    "./src/revised.ts#buildReport", "--name", "v2", "--separate-state"]);
+  const revised = "first-job-v2/worker.mjs";
+  run([revised, "prepare-state"]);
+  run([revised, "request", "chosen"], input);
+  run([revised, "work-checked", "chosen"], input);
+  const queues = () => [db(), readFileSync(join(cwd, "first-job-v2/state/requests.sqlite"))];
+  const before = queues();
+
+  const selected = [...compare, "--name", "v2"];
+  assert.equal(JSON.parse(run(compare, input)).queue, "first-job");
+  run(selected, input, /differs.*first-job-v2/);
+  run([...compare, "--name", "v3"], input, /first-job-v3/);
+  run([...compare, "--name", "../v2"], input, /Usage/);
+  run(["compare-saved.mjs", "chosen"], input, /Usage/);
+
+  const sdk = join(cwd, "src/latency.ts");
+  writeFileSync(sdk, readFileSync(sdk, "utf8").replace("./report.ts", "./revised.ts"));
+  const answer = JSON.stringify({ ...JSON.parse(expected), overBudget: 2 });
+  assert.deepEqual(JSON.parse(run(selected, input)), {
+    mode: "local", queue: "first-job-v2", matchesSavedResult: true,
+    bytes: Buffer.byteLength(answer), sha256: hash("sha256", answer),
+  });
+  assert.deepEqual(queues(), before);
 });
 
 test("the local calculation accepts 1,001 durations but the job manifest caps them at 1,000", t => {

@@ -416,14 +416,22 @@ length limits alone would accept.
 
 ## Would the SDK job return the same result for a saved request?
 
-After finishing `sample-1` and installing the SDK above, review the job and its imports. From the directory that owns `first-job/`, use the original JSON file, including its final newline.
+After finishing `sample-1` and installing the SDK above, review the job and its imports. **Choose the queue that saved the request.** Two queues can have the same ID and input but different answers. Start in your app root with the original JSON file, including its final newline. If you use separate state, keep the selected worker’s original `state/` volume mounted.
+
+For the sample in `first-job/`, expect `"queue":"first-job"`, `"matchesSavedResult":true` and 64 bytes.
 
 ```sh
 node compare-saved.mjs sample-1 latency < sample.json
 node --test compare-saved.check.mjs
 ```
 
-Expect `"matchesSavedResult":true` and 64 bytes. The [comparison](compare-saved.mjs) reads that request without processing another queued request. It checks the input, original function digest, saved result, manifest and SDK parser. It runs the SDK job locally once and prints only the receipt summary. The [tests](compare-saved.check.mjs) show a useful difference. The local function accepts 1,001 durations. The SDK job caps them at 1,000.
+For `first-job-v2/`, use the label from setup and check for `"queue":"first-job-v2"` in the match. Omitting the label always selects `first-job/`.
+
+```sh
+node compare-saved.mjs sample-1 latency --name v2 < sample.json
+```
+
+The [comparison](compare-saved.mjs) reads one request, checks the input, original function digest, saved result, manifest and SDK parser, then runs the SDK job locally once. It prints only the receipt summary and leaves queued work alone. If the results differ, check which function the SDK job imports. The [tests](compare-saved.check.mjs) also show that the local function accepts 1,001 durations while the SDK job caps them at 1,000.
 
 For your own trusted app, copy `compare-saved.mjs` into its root. Replace `sample-1` with a completed ID and `latency` with the name of your reviewed `NAME.ts` job and `NAME.json` manifest beside the original TypeScript function. Use a pure return value, synthetic input and a parser that preserves the input. This check supports closed records with all fields required, booleans and explicitly bounded numbers, integers, strings and arrays. It has a 30-second local cap. The job runs with your filesystem permissions.
 

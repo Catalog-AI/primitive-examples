@@ -1,6 +1,6 @@
 {
   "name": "@primitivesystemsdev/first-worker",
-  "version": "0.29.0",
+  "version": "0.30.0",
   "description": "Run a Node.js background worker with SQLite. Save a job from a SvelteKit form or Fetch handler and check the result after a restart.",
   "license": "MIT",
   "keywords": ["background-jobs", "job-queue", "sqlite", "worker", "typescript", "nodejs", "background-worker", "fetch", "tanstack-intent", "sv-add", "sveltekit"],

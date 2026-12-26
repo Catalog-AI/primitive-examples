@@ -1,7 +1,7 @@
-// Run from a trusted app with first-job/ and a completed synthetic request.
+// Run from a trusted app with a completed synthetic request.
 import { spawnSync } from "node:child_process";
 import { hash } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { lstatSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { readSample } from "./sample.mjs";
 import { toStagedInput } from "../check-job-input.mjs";
@@ -86,15 +86,29 @@ export default {
   return { entry, manifest };
 }
 
-let step = "Use node stage.mjs COMPLETED_ID JOB_NAME NEW_DIRECTORY [--timeout-seconds N] < sample.json. N is a whole number from 30 to 3600.";
+let step = "Use node stage.mjs COMPLETED_ID JOB_NAME NEW_DIRECTORY [--name LABEL] [--timeout-seconds N] < sample.json. N is a whole number from 30 to 3600.";
 try {
-  const args = process.argv.slice(2);
-  const [id, name, output, flag, seconds = "30"] = args;
+  const [id, name, output, ...options] = process.argv.slice(2);
+  if (!id || !name || !output) throw new Error();
+  let directory = "first-job";
+  if (options[0] === "--name") {
+    if (options.length < 2 || !/^[a-z0-9][a-z0-9-]{0,31}$/.test(options[1])) throw new Error();
+    directory += "-" + options[1];
+    options.splice(0, 2);
+  }
+  const [flag, seconds = "30"] = options;
   const timeoutSeconds = Number(seconds);
-  if (args.length !== 3 && !(args.length === 5 && flag === "--timeout-seconds")) throw new Error();
+  if (options.length && !(options.length === 2 && flag === "--timeout-seconds")) throw new Error();
   if (!/^[1-9][0-9]{1,3}$/.test(seconds) || timeoutSeconds < 30 || timeoutSeconds > 3600) throw new Error();
   if (process.stdin.isTTY || !/^[a-z][a-z0-9-]{0,30}$/.test(name) || name === "calculation" ||
       !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(id) || output.startsWith("-")) throw new Error();
+
+  // Check the selected worker before running confirm, including direct stage.mjs calls.
+  step = `Run --stage-job from your trusted app root with its original ${directory} directory and regular worker files.`;
+  if (!lstatSync(directory).isDirectory() ||
+      !["job.json", "worker.mjs", "check-job-input.mjs"].every(file => lstatSync(join(directory, file)).isFile())) {
+    throw new Error();
+  }
 
   step = "Use at most 256 KiB of synthetic JSON. Check the original bytes with --check-input.";
   const { bytes: input, value } = await readSample();
@@ -105,8 +119,8 @@ try {
   step = "The sample and its request wrapper exceed the hosted 256 KiB limit. Try a smaller sample.";
   if (Buffer.byteLength(JSON.stringify({ input: sample })) > 262144) throw new Error();
 
-  step = "Confirm a completed request in first-job/ with the identical input bytes and job definition.";
-  const read = spawnSync(process.execPath, ["first-job/worker.mjs", "confirm", id],
+  step = `Confirm a completed request in ${directory}/ with the identical input bytes and job definition.`;
+  const read = spawnSync(process.execPath, [join(directory, "worker.mjs"), "confirm", id],
     { env: {}, input, encoding: "utf8", timeout: 10_000, maxBuffer: 16384 });
   if (read.status !== 0) throw new Error();
   const receipt = JSON.parse(read.stdout);
@@ -118,7 +132,7 @@ try {
   if (receipt.bytes > 65536) throw new Error();
 
   step = "Restore the original single-file .ts or .mts calculation and its job.json.";
-  const binding = JSON.parse(readFileSync("first-job/job.json", "utf8"));
+  const binding = JSON.parse(readFileSync(join(directory, "job.json"), "utf8"));
   const { spec, sha256 } = describeJob(process.cwd(), binding.spec);
   const [file, fn] = spec.split("#");
   const code = readFileSync(file);
@@ -142,7 +156,7 @@ try {
     name, entrySha256: hash("sha256", entry), manifestSha256: hash("sha256", settings),
     inputEnvelope, sourceSha256: sha256, inputSha256: hash("sha256", input), resultSha256: receipt.sha256,
   }) + "\n");
-  console.log("Staged jobs/" + name + ".ts locally. Inspect all three job files before running them.");
+  console.log("Staged jobs/" + name + ".ts locally from " + directory + "/. Inspect all three job files before running them.");
   if (inputEnvelope) console.log("Keep the original array for --compare-job. The staged job accepts an object with that array in items.");
 } catch {
   console.error(step);
