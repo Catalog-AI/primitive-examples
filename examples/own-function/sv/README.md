@@ -1,6 +1,6 @@
 # Save a report in SvelteKit and run it after the app stops
 
-A [local Svelte CLI add-on](https://svelte.dev/docs/cli/community#Development)
+A [Svelte CLI community add-on](https://svelte.dev/docs/cli/community)
 adds a development page at `/first-worker`. The first button saves three
 synthetic invoices. The second reads the same request after a separate Node
 process has finished it. Keep a sum this small inline in a real app.
@@ -19,26 +19,17 @@ It doesn't run the Svelte CLI or render the page.
 
 ## Start a fresh app
 
-Use Node 24.24.0+ on 24.x for both the app and the worker, npm 11 and Bash
-or Zsh. Start at the root of this checkout. Stop if any step fails. The
-commands download packages from npm and create two sibling directories
-inside a new private folder. This page uses SvelteKit 3.
-The add-on adds the Node 24 type definitions for the server helper if
-your app doesn't already declare them.
+Use Node 24.24.0+ on 24.x, npm 11 and Bash or Zsh. Start in a new private
+directory with room for two folders, `app` and `invoice-worker`. The add-on
+works with SvelteKit 3 and the default `src/routes` directory.
+
+The commands download packages from npm. Review [the add-on](index.mjs)
+and [its three files](files) before accepting the community prompt. Check
+that it names `@primitivesystemsdev/first-worker` at `0.29.0`. Stop if any
+step fails.
 
 ```sh
-addon="$PWD/examples/own-function/sv" &&
-mkdir -m 700 "$HOME/kit-worker-trial" &&
-cd "$HOME/kit-worker-trial" &&
-npx --ignore-scripts @primitivesystemsdev/first-worker@0.8.1 --init --example
-```
-
-Review `invoice-worker/report.mts`, `invoice-worker/first-job/job.json`,
-[the add-on](index.mjs) and [its three files](files). In the same shell,
-check the local path at the CLI prompt before accepting.
-
-```sh
-npx --ignore-scripts sv@1.12.1 create app --template minimal --types ts --package-manager npm --no-install --add "file:$addon" &&
+npx --ignore-scripts sv@1.12.1 create app --template minimal --types ts --package-manager npm --no-install --add @primitivesystemsdev/first-worker@0.29.0 &&
 cd app &&
 test -f src/routes/first-worker/+page.server.js &&
 npm install --ignore-scripts &&
@@ -46,24 +37,34 @@ npm run check &&
 npm run dev -- --host 127.0.0.1
 ```
 
-The generated `app/README.md` includes the full local path to the add-on.
-Before sharing the app, remove the generated `npx sv` command or replace
-it with instructions that work from another checkout.
+Open `/first-worker` on the local URL Vite prints. For a new trial, run the
+setup command shown on the page in a second terminal from `app/`. It uses
+the 0.28.0 generator to create `../invoice-worker` without starting a worker
+or saving a request. Review `../invoice-worker/report.mts` and
+`../invoice-worker/first-job/job.json`, then reload and [try the form](#stop-and-resume).
+If you've already saved work, restore the original directory and queue.
+
+You can also find the add-on from the interactive `sv create` menu. Choose
+**[community]**, search for `worker` and check the full package name. The
+menu follows npm updates. The command above pins the version.
+
+To use a local checkout, replace the package after `--add` with
+`"file:/absolute/path/to/examples/own-function/sv"`. The CLI puts that path
+in `app/README.md`. Remove it before sharing the app.
 
 ## Add the page to an existing trial
 
-If `app/` and the sample `invoice-worker/` already exist, skip both creation
-steps. Keep the worker and queue together. From the checkout root, adjust
-the app path below if needed. The add-on requires an unused
-`src/routes/first-worker`. The CLI may run your project's formatter.
+Use a trusted SvelteKit 3 trial with an unused `src/routes/first-worker`.
+Check that the sibling `invoice-worker` is yours or that the path is empty.
+The form loads code from that folder when you save or check the report.
+The CLI may run the project's formatter. From the app directory, run
 
 ```sh
-addon="$PWD/examples/own-function/sv" &&
-cd "$HOME/kit-worker-trial/app" &&
-npx --ignore-scripts sv@1.12.1 add "file:$addon" --no-install --package-manager npm
+npx --ignore-scripts sv@1.12.1 add @primitivesystemsdev/first-worker@0.29.0 --no-install --package-manager npm
 ```
 
-Then run the install, check and dev commands above from `app/`.
+Run the install, check and dev commands above. If you already have the
+sibling sample worker, skip setup and keep its queue in place.
 
 ## Stop and resume
 

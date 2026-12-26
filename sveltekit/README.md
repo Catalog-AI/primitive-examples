@@ -9,6 +9,9 @@ in a local process separate from SvelteKit. Keep both directories in the
 checkout. The published Primitive SDK talks only to a loopback test service.
 No account, API key or hosted job is needed.
 
+Starting with `sv create`? [Add a local invoice worker to a fresh SvelteKit app](../examples/own-function/sv/README.md#start-a-fresh-app)
+to save from a form, stop Vite and finish the job in another process.
+
 ## Try it
 
 Use Node 24.20+ on the 24.x line and npm 11. From this directory, run
