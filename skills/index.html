@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-4Me447ZTckCt13rjuLjpWCdF3P6zDCOtmQa9UTvglzo='; script-src 'sha256-QlKAMkuCgGMfesbym1qyUEWIN4Yh56mWWkxwpJqrsAM='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-4Me447ZTckCt13rjuLjpWCdF3P6zDCOtmQa9UTvglzo='; script-src 'sha256-PGKYYGmtp0rsTfT142PMAUaCM4KdHz7zH/qviVAbouc='">
   <title>Install a background worker skill for your coding agent | Primitive Systems</title>
   <meta name="description" content="Preview and install one project skill for a Node.js, FastAPI, Django, Pydantic AI or AI SDK worker, or a Next.js export. Get the GitHub CLI commands and the file path for your coding agent.">
   <style>* { box-sizing: border-box }
@@ -133,6 +133,7 @@ footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
           <h2 id="name"></h2>
           <p id="summary"></p>
           <a id="source">Read the guide on GitHub</a>
+          <p id="browser-demo" class="path" hidden>Can the job stop when you close the tab? <a href="https://primitive-stockroom.vercel.app/">Try a forecast in a Web Worker</a>. Download the replay to <a href="https://github.com/primitivesystemsdev/nextjs-web-worker/blob/d20eaa2fff662dc99d7b9a5b12764626544741b4/WORKER.md">run it in a separate process</a>.</p>
           <div id="fastapi-demo" class="path" hidden>
             <p><strong>Keep a short callback</strong> if you can afford to lose it. It runs in the app process, so a stop after 202 can interrupt it. <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/a719222ab94e42b4eafa2e36e28f0df45882bdf4/README.md#what-happens-if-the-process-stops-after-fastapi-sends-202">Compare what survives the stop</a>.</p>
             <p><strong>Save the payment before 202</strong> if the PDF still has to be made after a restart. A worker builds it from the saved payment. <a href="https://github.com/primitivesystemsdev/fastapi-background-worker/tree/b1a64107a73fc765e40ccc5d96467e3bb11a7561/pdf_export">Read the PDF restart test</a>, where the report shows a March payment of 125 cents needs at least two invoices.</p>
@@ -194,7 +195,7 @@ footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
     <section id="alternatives">
       <h2>Read a guide without installing anything</h2>
       <ul>
-        <li><a href="https://github.com/primitivesystemsdev/examples/blob/fb180ff9bdf385f9ad094418c2cef8fc50155b56/skills/first-node-csv-worker/SKILL.md">Run a Node.js report in VS Code or a terminal</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>fb180ff9bdf385f9ad094418c2cef8fc50155b56</code></p><p class="path">Need a result after closing the tab in a serverless Node.js app? <a href="https://github.com/primitivesystemsdev/typescript-sdk/blob/6f0586ea77de197dab23d154daca8577f0243c3f/examples/forecast/next.md">Try the App Router recipe in an SDK checkout</a>.</p></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/fb180ff9bdf385f9ad094418c2cef8fc50155b56/skills/first-node-csv-worker/SKILL.md">Run a Node.js report in VS Code or a terminal</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>fb180ff9bdf385f9ad094418c2cef8fc50155b56</code></p><p class="path">Can the job stop when the tab closes? <a href="https://github.com/primitivesystemsdev/nextjs-web-worker">See the Next.js Web Worker example</a>. Need a result after closing the tab in a serverless Node.js app? <a href="https://github.com/primitivesystemsdev/typescript-sdk/blob/e36514e1fe23608e99a56f7c64cb691dae4d4efe/examples/forecast/next.md">Try the App Router recipe in an SDK checkout</a>.</p></li>
         <li><a href="https://github.com/primitivesystemsdev/examples/blob/fb180ff9bdf385f9ad094418c2cef8fc50155b56/skills/first-fastapi-worker/SKILL.md">Pick up a saved FastAPI request</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>fb180ff9bdf385f9ad094418c2cef8fc50155b56</code></p></li>
         <li><a href="https://github.com/primitivesystemsdev/examples/blob/fb180ff9bdf385f9ad094418c2cef8fc50155b56/skills/first-django-worker/SKILL.md">Run a Django task after commit</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>fb180ff9bdf385f9ad094418c2cef8fc50155b56</code></p></li>
         <li><a href="https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/skills/first-nextjs-export/SKILL.md">Try a local Next.js export after a lost HTTP reply</a><p class="path">From <code>primitivesystemsdev/nextjs-background-jobs</code> at commit <code>0b067c9b052f55c4236d2bec45bda9f758e9cc48</code></p></li>
@@ -339,7 +340,7 @@ const examples = {
     other: {
       question: "I need a result after closing this tab. How can our serverless Node.js app start a forecast when I approve it and show me that job’s result later? Approving twice must not start a second job. Check our current setup and show me a plan before changing anything.",
       text: "Try the App Router recipe in an SDK checkout",
-      link: "https://github.com/primitivesystemsdev/typescript-sdk/blob/6f0586ea77de197dab23d154daca8577f0243c3f/examples/forecast/next.md",
+      link: "https://github.com/primitivesystemsdev/typescript-sdk/blob/e36514e1fe23608e99a56f7c64cb691dae4d4efe/examples/forecast/next.md",
       ask: "Ask about a serverless app",
       topic: "serverless",
     },
@@ -430,6 +431,7 @@ function render(event) {
   byId("shared").hidden = !selected.file.startsWith(".agents/");
   byId("name").textContent = guide;
   byId("summary").textContent = example.summary;
+  byId("browser-demo").hidden = guide !== "first-node-csv-worker" && guide !== "first-nextjs-export";
   const fastapi = guide === "first-fastapi-worker";
   byId("fastapi-demo").hidden = !fastapi;
   // Node.js and FastAPI share these controls.
