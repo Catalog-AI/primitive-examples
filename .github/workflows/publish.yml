@@ -30,8 +30,8 @@ env:
   RELEASE_REPO: primitivesystemsdev/examples
   RELEASE_REPO_ID: '1502382555'
   PACKAGE: '@primitivesystemsdev/first-worker'
-  VERSION: '0.31.0'
-  ARCHIVE: primitivesystemsdev-first-worker-0.31.0.tgz
+  VERSION: '0.32.0'
+  ARCHIVE: primitivesystemsdev-first-worker-0.32.0.tgz
   NODE_VERSION: '24.24.0'
   NPM_VERSION: '11.21.3'
   MODE: ${{ inputs.mode }}
@@ -106,6 +106,8 @@ jobs:
             examples/check-job-input.mjs
             examples/worker-crash.mjs
             examples/hosted-export.mjs
+            worker-pilot/where.mjs
+            examples/worker-planner/placement.mjs
             worker-pilot/size.mjs
             worker-pilot/replay.mjs
             worker-pilot/scenarios.mjs
@@ -134,6 +136,7 @@ jobs:
             examples/first-worker-package/manifest.json
             examples/first-worker-package/pack.mjs
             examples/first-worker-package/verify.mjs
+            worker-pilot/where.test.mjs
             examples/first-worker.test.mjs
             examples/own-function.test.mjs
             examples/own-function/serve.test.mjs
@@ -162,7 +165,7 @@ jobs:
           printf 'package/%s\n' LICENSE README.md package.json skills/primitive-local-forecast/SKILL.md "${payload[@]}" | LC_ALL=C sort > "$out/allowed.txt"
           tar -tzf "$tarball" | LC_ALL=C sort > "$out/files.txt"
           diff -u "$out/allowed.txt" "$out/files.txt"
-          "${clean[@]}" node --test --test-concurrency=1 examples/first-worker.test.mjs examples/own-function.test.mjs examples/own-function/serve.test.mjs examples/function-client.test.mjs examples/function-route.test.mjs examples/check-job-input.test.mjs
+          "${clean[@]}" node --test --test-concurrency=1 worker-pilot/where.test.mjs examples/first-worker.test.mjs examples/own-function.test.mjs examples/own-function/serve.test.mjs examples/function-client.test.mjs examples/function-route.test.mjs examples/check-job-input.test.mjs
           "${clean[@]}" node examples/first-worker-package/verify.mjs --tarball "$tarball"
           actual="sha512-$(openssl dgst -sha512 -binary "$tarball" | openssl base64 -A)"
           [[ "$actual" == "$EXPECTED_INTEGRITY" ]]

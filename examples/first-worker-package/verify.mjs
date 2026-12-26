@@ -25,6 +25,7 @@ const files = [
   "examples/function-client.mjs", "examples/function-client.d.mts",
   "examples/function-route.mjs.template", "examples/function-route.d.mts",
   "examples/check-job-input.mjs", "examples/worker-crash.mjs", "examples/hosted-export.mjs",
+  "worker-pilot/where.mjs", "examples/worker-planner/placement.mjs",
   "worker-pilot/size.mjs", "worker-pilot/replay.mjs", "worker-pilot/scenarios.mjs",
   ...["index.mjs", "files/+page.svelte", "files/+page.server.js", "files/invoice.server.js"]
     .map(name => "examples/own-function/sv/" + name),
@@ -109,6 +110,17 @@ try {
     cwd: dir, env, timeout: 10000, input: '{"orderId":"9007199254740993"}',
   });
   assert.equal(JSON.parse(input).ok, true);
+  const placementDemo = JSON.parse(run(bin, "--where", "--demo"));
+  assert.equal(placementDemo.path, "local_worker");
+  assert.deepEqual(Object.keys(placementDemo).sort(), ["guide", "nextCheck", "path", "reason"]);
+  const placement = (data) => JSON.parse(execFileSync(bin, ["--where"], {
+    cwd: dir, env, timeout: 10000, input: JSON.stringify({
+      existingQueueMeetsDeadline: false, mayRunInRequest: false, mayRunInBrowser: false,
+      sharedPrivateDisk: false, calculation: "standalone_typescript", jobSize: "small", data,
+    }),
+  }));
+  assert.equal(placement("non_sensitive").path, "compare_hosted");
+  assert.equal(placement("unknown").path, "database_queue");
   const sizing = JSON.parse(run(bin, "--size", "60000", "4", "--demo"));
   assert.equal(sizing.firstOnTimeSlots, 3);
   assert.deepEqual(sizing.comparisons.map(c => c.late), [5, 1, 0, 0]);
