@@ -4,7 +4,9 @@ With two workers, the slowest report takes 62 seconds from arrival to finish. A 
 
 This local MCP App compares one to 64 workers using [Primitive’s queue replay](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.27.0). [Try the six reports in a browser](https://primitivesystemsdev.github.io/examples/) or use the tool inside a chat.
 
-[Connect Codex, Claude Code or Copilot](#connect-a-coding-agent) · [MCP Registry listing](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/latest)
+[Connect Codex, Claude Code, Copilot or Zed](#connect-a-coding-agent) · [MCP Registry listing](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/latest)
+
+Using Gemini CLI? [Install the planner for one project](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/1d43c44bd6d880b7a59da4ef101ecd131601623b/README.md#install-for-a-project) and ask how many workers can finish all six reports in a minute.
 
 ## Use the desktop bundle
 
@@ -47,7 +49,7 @@ Start in a private directory where you can leave the new folder in place. Stop i
   }
   printf '%s\n' \
     '6e8b5e505669ff35285cb6877cafb4976b41493fc2b847b5a08c8afd9347cbc6  primitive-worker-planner-1.0.0.mcpb' \
-    'eb81c10150ad896bba76f0f892427ed9588579c258326ea17885b9003c4bd6d1  connect.mjs' | check_files || exit 1
+    'ae273c02b4780fb11d8a70b11c4751e0362f95fe0568c9cc65bbed345f2f5d79  connect.mjs' | check_files || exit 1
   unzip -qn "$file"
   pwd -P
 )
@@ -62,10 +64,21 @@ From the new `worker-planner-1.0.0` folder, run one command. Review the absolute
 | [Codex](https://developers.openai.com/codex/mcp/) | `node connect.mjs codex` | Add the table to `.codex/config.toml` in a trusted project. Run `codex mcp get worker_planner --json` there to check the paths and tool list. |
 | [Claude Code](https://code.claude.com/docs/en/cli-reference) | `node connect.mjs claude` | Save the JSON in a new private file outside your repo. From your project run `claude --mcp-config "/absolute/path/to/planner.json"` to use it for one session. |
 | [VS Code with Copilot](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) | `node connect.mjs copilot` | For a private workspace use `.mcp.json` at the workspace root. The Copilot harness reads the `mcpServers` object. |
+| [Zed Agent](https://zed.dev/docs/ai/mcp#as-custom-servers) | `node connect.mjs zed` | [Add the local server and profile](#try-the-six-reports-in-zed) in your user settings. |
 
-Preserve existing settings. For an existing JSON file, merge just the `worker_planner` entry into `mcpServers`. If that name already exists, check what it runs first. Keep one copy in each client. Start a fresh session and review any approval requests.
+Preserve existing settings. For Claude Code and Copilot, merge just the `worker_planner` entry into `mcpServers`. If that name already exists, check what it runs first. Keep one copy in each client. Start a fresh session and review any approval requests.
 
 [Try the example](#try-the-example). Expand the tool call to check that the agent actually used `compare_worker_counts`. To disconnect, close the session and remove only the entry you added. If you move the files or update Node, print the paths again.
+
+### Try the six reports in Zed
+
+In the command palette, open **zed: open settings file**. In your user settings, merge only `context_servers.worker_planner` and `agent.profiles.worker_planner`. Stop if either name is taken. Saving can start Node locally. Zed can forward configured servers to external agents.
+
+In **Settings → AI → MCP Servers**, check that `worker_planner` is active. In a Zed Agent thread, [cycle profiles](https://zed.dev/docs/ai/agent-profiles#switch-profiles) to **Worker Planner** to change just that thread. The profile selects only the comparison tool. Your approval rules still apply.
+
+> Use `worker_planner` to call `compare_worker_counts` with `{"source":"example","deadlineMs":60000,"maxWorkers":4}`. How many workers finish every report on time?
+
+Check that the tool returned three workers. With two, one report takes 62 seconds. To disconnect, switch back to your usual profile and remove only the two entries you added.
 
 ## Build from source
 

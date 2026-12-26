@@ -22,6 +22,19 @@ const formats = {
     json({ mcpServers: { worker_planner: { command, args: [server] } } }),
   copilot: (command, server) =>
     json({ mcpServers: { worker_planner: { type: "stdio", command, args: [server], tools: ["compare_worker_counts"] } } }),
+  zed: (command, server) => JSON.stringify({
+    context_servers: { worker_planner: { command, args: [server], remote: false } },
+    agent: {
+      profiles: {
+        worker_planner: {
+          name: "Worker Planner",
+          tools: {},
+          enable_all_context_servers: false,
+          context_servers: { worker_planner: { tools: { compare_worker_counts: true } } },
+        },
+      },
+    },
+  }, null, 2),
 };
 
 function check(ok) {
@@ -41,7 +54,7 @@ function canonical(path) {
 }
 
 const [client, directory, ...extra] = process.argv.slice(2);
-let problem = "Usage: node connect.mjs codex|claude|copilot [directory]";
+let problem = "Usage: node connect.mjs codex|claude|copilot|zed [directory]";
 try {
   check(Object.hasOwn(formats, client) && extra.length === 0);
 

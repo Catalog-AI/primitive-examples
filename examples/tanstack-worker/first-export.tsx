@@ -39,8 +39,8 @@ node --run worker -- work november`,
     title: 'The November CSV is ready',
     happened:
       'When this page loaded, the saved CSV matched its recorded size and digest. It has 100,000 rows and 2,377,880 bytes.',
-    next: 'To see the stored receipt again, run this from the app root. Reload this page to check the saved CSV again.',
-    commands: 'node --run worker -- status november',
+    next: 'To save a copy on macOS or Linux, run this from the app root. It checks the saved bytes again and creates first-export/november.csv without replacing an existing file.',
+    commands: 'node --run save:csv -- november 2026-11 november.csv',
   },
   unknown: {
     title: 'Could not confirm the November CSV',
