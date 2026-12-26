@@ -2,7 +2,7 @@ import { hash } from "node:crypto";
 import express from "express";
 
 // Mount after authentication. The application owns the SQLite connection.
-export function exportRouter(db) {
+export function exportRouter(db, canExport = () => true) {
   // Keep the schema compatible with the pinned first-worker starter.
   db.exec(`CREATE TABLE IF NOT EXISTS exports (
     id TEXT PRIMARY KEY, month TEXT NOT NULL,
@@ -16,20 +16,31 @@ export function exportRouter(db) {
   const router = express.Router();
   router.use((req, res, next) => {
     res.set("Cache-Control", "private, no-store");
-    if (typeof req.user?.id !== "string" || !req.user.id) return res.sendStatus(401);
+    const owner = req.user?.id;
+    if (typeof owner !== "string" || !owner) return res.sendStatus(401);
+    res.locals.exportOwner = owner;
     next();
   });
 
   router.param("key", (req, res, next, key) => {
     if (!/^[a-zA-Z0-9_-]{1,64}$/.test(key)) return res.sendStatus(400);
     // Map each user's key into the worker's single 64-character ID space.
-    res.locals.exportId = hash("sha256", JSON.stringify([req.user.id, key]));
+    res.locals.exportId = hash("sha256", JSON.stringify([res.locals.exportOwner, key]));
     next();
   });
 
-  // Check after reading the body. A transaction could start while the body
-  // streams in. Keep the check and the following SQLite calls synchronous.
-  function requireAutocommit(req, res, next) {
+  // Check current access even if this user already has a receipt.
+  async function requireAccess(req, res, next) {
+    let allowed;
+    try {
+      allowed = await canExport(res.locals.exportOwner);
+    } catch {
+      return res.set("Retry-After", "1").sendStatus(503);
+    }
+    if (allowed !== true) return res.sendStatus(403);
+
+    // A transaction could start while reading the body or awaiting permission.
+    // Keep the transaction check and the following SQLite calls synchronous.
     if (db.isTransaction) return res.set("Retry-After", "1").sendStatus(503);
     next();
   }
@@ -39,7 +50,7 @@ export function exportRouter(db) {
     return { status: "succeeded", ...row };
   }
 
-  router.put("/:key", express.json({ limit: "1kb" }), requireAutocommit, (req, res) => {
+  router.put("/:key", express.json({ limit: "1kb" }), requireAccess, (req, res) => {
     const month = req.body?.month;
     if (typeof month !== "string" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month) ||
         Object.keys(req.body).length !== 1) return res.sendStatus(400);
@@ -52,13 +63,13 @@ export function exportRouter(db) {
     res.status(row.sha256 === null ? 202 : 200).json(receipt(row));
   });
 
-  router.get("/:key", requireAutocommit, (req, res) => {
+  router.get("/:key", requireAccess, (req, res) => {
     const row = read.get(res.locals.exportId);
     if (!row) return res.sendStatus(404);
     res.json(receipt(row));
   });
 
-  router.get("/:key/file", requireAutocommit, (req, res) => {
+  router.get("/:key/file", requireAccess, (req, res) => {
     const row = file.get(res.locals.exportId);
     if (!row) return res.sendStatus(404);
     if (row.sha256 === null) return res.sendStatus(409);

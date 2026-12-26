@@ -13,7 +13,7 @@ import { exportRouter } from "./exports.mjs";
 
 const cli = fileURLToPath(import.meta.resolve("@primitivesystemsdev/first-worker/examples/first-worker.mjs"));
 
-function setup(t) {
+function setup(t, canExport) {
   const root = mkdtempSync(join(tmpdir(), "express-export-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const run = (cwd, ...args) => execFileSync(process.execPath, args, { cwd, env: {}, encoding: "utf8" });
@@ -29,7 +29,7 @@ function setup(t) {
       req.user = user;
       if (dropReply) res.json = () => res.destroy();
       next();
-    }, exportRouter(db));
+    }, exportRouter(db, canExport));
     const server = app.listen(0, "127.0.0.1");
     try {
       await once(server, "listening");
@@ -37,7 +37,9 @@ function setup(t) {
       const put = (month) => fetch(url, {
         method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ month }),
       });
-      await exercise({ db, put, status: () => fetch(url), file: (method = "GET") => fetch(url + "/file", { method }) });
+      const status = (method = "GET") => fetch(url, { method });
+      const file = (method = "GET") => fetch(url + "/file", { method });
+      await exercise({ db, put, status, file });
     } finally {
       await new Promise(resolve => server.close(resolve));
       db.close();
@@ -108,6 +110,44 @@ test("two users can reuse a key without sharing an export", async (t) => {
   await asUser(alice, async ({ status }) => {
     assert.equal((await (await status()).json()).sha256, first.sha256);
   });
+});
+
+test("the owner loses export access while the server is stopped", async (t) => {
+  const readers = new Set([alice.id]);
+  const { asUser, work } = setup(t, async id => readers.has(id));
+  await asUser(bob, async ({ status }) => assert.equal((await status()).status, 403));
+  await asUser(alice, async ({ put }) => assert.equal((await put("2026-11")).status, 202));
+
+  readers.delete(alice.id);
+  const saved = work();
+  assert.equal(saved.rows, 100_000);
+  await asUser(alice, async ({ put, status, file }) => {
+    for (const reply of [
+      await put("2026-11"), await status(), await status("HEAD"), await file(), await file("HEAD"),
+    ]) {
+      assert.equal(reply.status, 403);
+      assert.match(reply.headers.get("cache-control"), /no-store/);
+      assert.equal(reply.headers.get("location"), null);
+      assert.equal(reply.headers.get("content-disposition"), null);
+      assert.match(await reply.text(), /^(Forbidden)?$/);
+    }
+
+    readers.add(alice.id);
+    assert.equal((await (await status()).json()).sha256, saved.sha256);
+    assert.equal(hash("sha256", await (await file()).bytes()), saved.sha256);
+  });
+  assert.deepEqual(work(), { status: "idle" });
+});
+
+test("a failed permission check never saves the request", async (t) => {
+  const { asUser, work } = setup(t, async () => { throw Error("private lookup failed"); });
+  await asUser(alice, async ({ put }) => {
+    const reply = await put("2026-11");
+    assert.equal(reply.status, 503);
+    assert.equal(reply.headers.get("retry-after"), "1");
+    assert.equal(await reply.text(), "Service Unavailable");
+  });
+  assert.deepEqual(work(), { status: "idle" });
 });
 
 test("a file that contradicts its receipt is never sent", async (t) => {

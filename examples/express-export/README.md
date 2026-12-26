@@ -119,6 +119,15 @@ By default the reader stops after 30 checks or 60 seconds. A pending result lets
 
 Replace the demo identity with your app's authentication middleware. Use a stable string for `req.user.id` that includes the tenant when needed. Never take it from the request body. Mount [the router](exports.mjs) after authentication with `app.use("/exports", requireUser, exportRouter(db))`.
 
+What if someone leaves the team while a report runs? By default the router checks ownership. Pass a second argument to check the user's current export permission as well. This example reads one row per authorized user from the app’s own database.
+
+```js
+const access = appDb.prepare("SELECT 1 FROM report_access WHERE user_id = ?");
+app.use("/exports", requireUser, exportRouter(db, id => access.get(id) !== undefined));
+```
+
+The check can be async. Only `true` allows the save, status lookup or download, including HEAD. A denial returns 403 regardless of whether the key exists. A failed lookup returns 503. Revoking access does not cancel a saved job. After access is restored, check the same key with GET. [The test](export.test.mjs) recovers 100,000 rows without saving another report.
+
 Give the router a dedicated SQLite connection in autocommit mode. Otherwise a later rollback could erase a request after the caller received 202. An open transaction on that connection or a busy writer returns 503. Wait for the `Retry-After` interval and try again with the same key and month.
 
 Choose a fresh key of 1 to 64 ASCII letters, digits, hyphens or underscores for each report and keep it for retries. The router derives a worker ID from the signed-in user and the key on every read and write. Missing authentication returns 401. An unknown export returns 404. A file that is still pending returns 409. A completed export with missing or mismatched bytes returns 500 on GET and HEAD. Keep its key and investigate the stored export before retrying. This small demo reads and hashes the whole file in memory on each download. The word `alice` in the CSV is a fixed sample label.

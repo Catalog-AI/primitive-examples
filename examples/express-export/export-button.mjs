@@ -80,7 +80,7 @@ export function mountExportButton(form, { key, month, submitTimeoutMs = 15_000, 
     return { status: "pending", reason: "server-busy", retryAfterMs: Math.max(2_000, ms || 0) };
   }
 
-  function show({ status: outcome, reason, retryAfterMs = 0, href, rows }) {
+  function show({ status: outcome, reason, httpStatus, retryAfterMs = 0, href, rows }) {
     canStart = outcome === "missing";
     resumeAt = performance.now() + retryAfterMs;
     if (outcome === "ready") {
@@ -91,7 +91,9 @@ export function mountExportButton(form, { key, month, submitTimeoutMs = 15_000, 
     } else if (outcome === "missing") {
       status.textContent = `No ${month} export found here. Check the account and key. Starting again may create new work.`;
     } else if (reason === "auth") {
-      status.textContent = "Sign in again, then check the status.";
+      status.textContent = httpStatus === 403
+        ? "Export access is unavailable. Check status after access is restored."
+        : "Sign in again, then check the status.";
     } else if (reason === "month-mismatch") {
       status.textContent = "This key belongs to a different month. Reopen it from your export history.";
     } else {
