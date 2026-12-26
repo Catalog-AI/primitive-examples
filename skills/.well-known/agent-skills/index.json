@@ -5,15 +5,15 @@
       "name": "first-node-csv-worker",
       "description": "Add a first Node.js background worker. Try serverless TypeScript approval and status routes or a local CSV export. Return HTTP 202, recover a lost reply or test a function in VS Code.",
       "type": "archive",
-      "url": "./first-node-csv-worker-86ffd96bcca7ed1845089329e039e294625f66813c36899d3d42d544c1654917.zip",
-      "digest": "sha256:86ffd96bcca7ed1845089329e039e294625f66813c36899d3d42d544c1654917"
+      "url": "./first-node-csv-worker-6cd0ec91b97c85aa9913a361a23073cd358e63023921f9d3c5eadd5e67660920.zip",
+      "digest": "sha256:6cd0ec91b97c85aa9913a361a23073cd358e63023921f9d3c5eadd5e67660920"
     },
     {
       "name": "first-fastapi-worker",
       "description": "Compare FastAPI BackgroundTasks with a first background worker for a report that must survive a restart. Test what happens to FastAPI background tasks on deploy. Try a SQLite job, an approved payment or a PDF download. Includes the Full Stack FastAPI Template, NiceGUI and a long-running task in Streamlit.",
       "type": "archive",
-      "url": "./first-fastapi-worker-919281ee01abf96577b77366936e860922deae2f2b49faa1f4e9040577abc66f.zip",
-      "digest": "sha256:919281ee01abf96577b77366936e860922deae2f2b49faa1f4e9040577abc66f"
+      "url": "./first-fastapi-worker-78288379f3da66fb8b4f26407ab74b3389ac1e20a89fcd57f39935077d0858cc.zip",
+      "digest": "sha256:78288379f3da66fb8b4f26407ab74b3389ac1e20a89fcd57f39935077d0858cc"
     },
     {
       "name": "first-django-worker",

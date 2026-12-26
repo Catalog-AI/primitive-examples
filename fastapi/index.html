@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-gVS8v2UiHSJGFEvhE4JOJDIeYpBvkWfQpJiKLrqHlrw='; script-src 'sha256-mZmsH6bzMwEcwpSwXQlQ4cYo3sLUNgEpnhQFTP5zrW0='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-T0uFvKPenMs8l2soRguKGV8UC8luHSXI9H1EHwciNpU='; script-src 'sha256-S/8L59ADXvhP/AcDQbuT3IpHCBjsNXXimx1lVVWqikw='">
   <title>Can FastAPI BackgroundTasks survive a restart? | Primitive Systems</title>
   <meta name="description" content="Stop a simulated FastAPI server after HTTP 202. Compare a BackgroundTasks callback with a request saved in SQLite, then finish the pending job.">
   <style>* { box-sizing: border-box }
@@ -71,6 +71,11 @@ button:hover { background: #00524d }
 .proof h2 { line-height: 1.18; letter-spacing: -.035em; margin-bottom: .9rem }
 .proof p { margin-bottom: .9rem }
 .example { font-weight: 700 }
+.trial { margin-block: 1.25rem; background: white; padding: 1rem; border-left: .25rem solid var(--teal) }
+.trial summary { cursor: pointer; font-weight: 700; color: var(--teal) }
+.trial[open] summary { margin-bottom: .75rem }
+.command { display: block; padding: .8rem; margin-bottom: .9rem; background: var(--paper); font-size: .9rem; user-select: all }
+.trial p:last-child { margin-bottom: 0 }
 footer { margin-top: 2.5rem; border-top: 1px solid var(--line); gap: .6rem }
 @media (max-width: 46rem) {
   header { gap: .7rem }
@@ -150,7 +155,8 @@ footer { margin-top: 2.5rem; border-top: 1px solid var(--line); gap: .6rem }
         <button id="action" type="button">Finish the saved request</button>
         <p id="outcome" role="status" aria-atomic="true"></p>
       </div>
-      <p class="caption">The dashed line marks the restart. Each app keeps its local disk. Neither starts a job on restart. This is a simulation on your device.</p>
+      <p class="caption">The dashed line marks the restart. Each app keeps its local disk. Neither starts a job on restart. This is a simulation on your device.
+        <a href="#lost-202">What if the 202 never reached you?</a></p>
     </section>
 
     <section class="proof">
@@ -163,16 +169,63 @@ footer { margin-top: 2.5rem; border-top: 1px solid var(--line); gap: .6rem }
       <p>An ordinary shutdown can give the callback time to finish. In separate tests we sent one interrupt and let each callback finish. Both answers survived.</p>
       <a class="example" href="https://github.com/primitivesystemsdev/examples/tree/main/worker-pilot/fastapi#run-it-without-cloning">Run the test from one Python file</a>
       <p>Use uv on macOS or Linux. If you already have the repo, <a href="https://github.com/primitivesystemsdev/examples/tree/main/worker-pilot/fastapi#run-the-abrupt-stop-test">run the abrupt-stop test from your checkout</a>.</p>
-      <p>Using GitHub CLI? <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/a719222ab94e42b4eafa2e36e28f0df45882bdf4/README.md#what-happens-if-the-process-stops-after-fastapi-sends-202">Compare both routes with one invoice payment</a>.
-        The <code>gh fastapi-worker compare</code> command calls FastAPI directly without opening a port. It uses temporary processes on macOS or Linux.</p>
     </section>
+    <section class="proof" id="lost-202">
+      <h2>Recover one invoice match after a lost 202</h2>
+      <p>Two people each approved a report called <code>march</code>. Both want to match 125 cents
+        against invoices for 50 and 75 cents. Owner 2 submitted first. FastAPI saved both requests,
+        but owner 1 lost the reply.</p>
+      <fieldset id="invoice-replay" class="trial" hidden>
+        <legend>Which report would finish?</legend>
+        <p class="caption">Each choice replays the same queue on your device. No jobs run here.</p>
+        <div class="choices">
+          <label><input type="radio" name="invoice" value="check" checked> Check only</label>
+          <label><input type="radio" name="invoice" value="next"> Take the next job</label>
+          <label><input type="radio" name="invoice" value="recover"> Pick owner 1</label>
+        </div>
+        <div role="status" aria-atomic="true">
+          <strong id="invoice-states"></strong>
+          <p id="invoice-summary"></p>
+        </div>
+      </fieldset>
+      <p>Try the real FastAPI routes locally. <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/94150d4a4f01ca657d730815aee2ab5c4fa81ddc/README.md#recover-one-report-after-a-lost-202">Review v1.4.0</a>,
+        then run this with Git and uv in an empty private directory on macOS or Linux.
+        Setup can download Python, the project and dependencies.</p>
+      <code class="command">uvx --isolated --python 3.14 --from "git+https://github.com/primitivesystemsdev/gh-fastapi-worker@94150d4a4f01ca657d730815aee2ab5c4fa81ddc" --with fastapi==0.168.3 primitive-fastapi-worker recover</code>
+      <p>The trial uses synthetic approvals and temporary SQLite storage. No account, credentials,
+        app files or listening port needed. Look for <code>"after": "succeeded"</code>,
+        <code>"minimumInvoices": 2</code> and <code>"otherAfter": "pending"</code>.</p>
+      <p>Already have the extension? <a href="https://github.com/primitivesystemsdev/examples/tree/main/worker-pilot/fastapi#recover-one-invoice-match-after-a-lost-202">Check your version</a>
+        before using <code>gh fastapi-worker recover</code>.</p>
+      <p>For your own request, <a href="https://github.com/primitivesystemsdev/fastapi-background-worker/blob/53fab26b27c87a469ee08419de9882491ff1a08d/README.md#finish-one-approved-report">check the original approval</a>
+        against the saved receipt. Use the authenticated owner, report ID, calculation revision
+        and original invoice batch. Stop after the check. Running a pending job needs separate approval.</p>
+    </section>
+
     <section class="proof">
       <h2>Does this job need a worker?</h2>
       <p>Keep short, disposable callbacks in the app. If the work has to survive a crash, save the request before returning 202.
         For a repeatable calculation on one persistent disk, try the
         <a href="https://github.com/primitivesystemsdev/examples/tree/main/python/first_worker#can-fastapi-backgroundtasks-pick-up-the-job">FastAPI example with SQLite</a>.
         Use an existing queue if you need automatic retries or workers on other machines.</p>
-      <p>To keep one worker open for new jobs, <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/a719222ab94e42b4eafa2e36e28f0df45882bdf4/README.md#wait-for-a-new-request">follow the foreground worker walkthrough</a>. You choose when to start it.</p>
+      <p><strong>No queue yet and no persistent disk?</strong>
+        <a href="https://primitivesystems.dev/try">Try a hosted export on Primitive</a> or
+        <a href="https://github.com/primitivesystemsdev/examples/blob/13e759280d4962cde0663c1b7221c1ed3db9bea8/python/README.md#verify-a-free-hosted-export-from-python">check the retry from Python</a>.
+        The worker saves a CSV, crashes and tries again. Check that you get one file with 200 synthetic rows.
+        This runs a separate sample and needs no invoice data or account.</p>
+      <details class="trial">
+        <summary>Compare BackgroundTasks and SQLite with one owner</summary>
+        <p>This separate FastAPI example compares the same two approaches with a 125-cent payment.
+          On macOS or Linux, <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/94150d4a4f01ca657d730815aee2ab5c4fa81ddc/README.md#what-happens-if-the-process-stops-after-fastapi-sends-202">review the code and setup</a>.
+          With Git and uv, run this in an empty private directory. Setup can download Python, the project and dependencies.</p>
+        <code class="command">uvx --isolated --python 3.14 --from "git+https://github.com/primitivesystemsdev/gh-fastapi-worker@94150d4a4f01ca657d730815aee2ab5c4fa81ddc" --with fastapi==0.168.3 primitive-fastapi-worker compare</code>
+        <p>The interrupted callback leaves no answer (<code>null</code>). The saved job goes from <code>pending</code> to <code>succeeded</code> with two invoices.
+          Here only one owner submitted a report. A second owner gets 404. The trial removes its queue on success.</p>
+        <p>Already use GitHub CLI? <a href="https://github.com/primitivesystemsdev/examples/tree/main/worker-pilot/fastapi#compare-backgroundtasks-with-a-saved-request">Check your extension</a> before running <code>gh fastapi-worker compare</code>.</p>
+      </details>
+      <p>For an editable version, <a href="https://github.com/primitivesystemsdev/fastapi-background-worker/blob/53fab26b27c87a469ee08419de9882491ff1a08d/README.md#try-a-restart">try the FastAPI starter</a>
+        or <a href="https://github.com/primitivesystemsdev/fastapi-background-worker/blob/53fab26b27c87a469ee08419de9882491ff1a08d/README.md#already-have-the-invoices-on-your-server">keep your existing invoice handlers</a>.</p>
+      <p>To keep one worker open for new jobs, <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/94150d4a4f01ca657d730815aee2ab5c4fa81ddc/README.md#wait-for-a-new-request">follow the foreground worker walkthrough</a>. It can take approved jobs for any owner in that queue.</p>
       <p>After a crash the worker repeats an unfinished calculation from the beginning. For a job that sends an email or takes a payment, protect that action against a second attempt.</p>
     </section>
   </main>
@@ -205,6 +258,31 @@ function replayStop(point, pickUp = false) {
     point,
     callback: replayApp(point, pickUp, false),
     durable: replayApp(point, pickUp, true),
+  };
+}
+
+// Replay the fixed, already approved invoice example. Each choice starts at the lost reply.
+function replayInvoice(choice = "check") {
+  if (!["check", "next", "recover"].includes(choice)) throw new TypeError("Unknown invoice choice");
+  const queue = [2, 1].map(owner => ({ owner, id: "march", state: "pending" }));
+  const [other, target] = queue;
+  const before = target.state;
+  const otherBefore = other.state;
+  if (choice === "next") queue[0].state = "succeeded";
+  if (choice === "recover") {
+    const approved = queue.find(row => row.owner === 1 && row.id === "march");
+    approved.state = "succeeded";
+  }
+  return {
+    id: target.id,
+    lostStatus: 202,
+    owner: target.owner,
+    before,
+    after: target.state,
+    minimumInvoices: target.state === "succeeded" ? 2 : null,
+    otherOwner: other.owner,
+    otherBefore,
+    otherAfter: other.state,
   };
 }
 
@@ -267,6 +345,24 @@ action.addEventListener("click", () => {
 });
 show();
 get("replay").hidden = false;
+
+function showInvoice(choice) {
+  const receipt = replayInvoice(choice);
+  get("invoice-states").textContent =
+    `Owner ${receipt.owner} · ${receipt.after} / Owner ${receipt.otherOwner} · ${receipt.otherAfter}`;
+  get("invoice-summary").textContent = choice === "check"
+    ? "Both requests are on disk. Check the original approval. No new POST is needed."
+    : receipt.minimumInvoices === null
+      ? "Owner 2 was first in line. Limiting a worker to one job still leaves owner 1 waiting."
+      : "Owner 1 matched the payment with two invoices. Owner 2’s request is untouched.";
+}
+
+for (const input of document.querySelectorAll('input[name="invoice"]')) {
+  input.checked = input.value === "check";
+  input.addEventListener("change", () => showInvoice(input.value));
+}
+showInvoice("check");
+get("invoice-replay").hidden = false;
 </script>
 </body>
 </html>
