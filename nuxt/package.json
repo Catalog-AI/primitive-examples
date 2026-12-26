@@ -4,6 +4,7 @@
   "type": "module",
   "engines": { "node": ">=24.20.0 <25" },
   "scripts": {
+    "dev": "npm run build && node demo.mjs",
     "build": "nuxt build",
     "test": "node --test audit.test.mjs"
   },

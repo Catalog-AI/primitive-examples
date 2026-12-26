@@ -2,6 +2,11 @@ import { jobs, owner, reserve, store } from "../../utils/audit";
 
 export default defineEventHandler(async (event) => {
   const session = owner(event);
+  // Another tab may have replaced this tab's session cookie since the lost reply.
+  const expected = getHeader(event, "x-audit-id");
+  if (expected !== undefined && !store(db => db.prepare(
+    "SELECT 1 FROM audits WHERE id = ? AND owner = ?",
+  ).get(expected, session))) throw createError({ statusCode: 404 });
   const row = reserve(session);
   if (!row.receipt) {
     // A repeat POST can start a first job if the first call never arrived.

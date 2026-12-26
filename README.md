@@ -204,7 +204,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Vercel Queues delivered a report ticket twice | [Check a saved CSV and commit one summary](examples/vercel-queues/README.md) |
 | A Vercel Workflow lost the receipt for a background job | [Retry the submit and wake a sleeping workflow locally](workflow-devkit/README.md) |
 | Two Nitro tasks return the same report | [Save separate SQLite requests and pick up the second after a restart](examples/nitro-reports/README.md) |
-| Recover a price audit after a Nuxt restart | [Save the receipt before HTTP 202 and keep the report private to one session](nuxt/README.md) |
+| Recover a price audit after a Nuxt restart | [Create a Nuxt app](nuxt/README.md#try-the-failure-locally) and recover a missing reply in the same session |
 | Run a background job from an Astro Action | [Start with Create Astro](astro/README.md#try-it-locally) and recover a missing link report without browser JavaScript |
 | Add a first worker to a Hono API | [Finish a stock report after the app exits](examples/stock-report/README.md) or [recover a lost SDK receipt](hono/README.md) |
 | Keep a CSV out of an LLM tool result | [Request a monthly export and reopen the receipt in another terminal](examples/llm-export/README.md) |
