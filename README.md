@@ -390,7 +390,7 @@ For a pinned copy, review the [1.0.4 plugin ZIP and SHA-256 checksum](https://gi
 
 In Codex, [try a restart with the First Worker plugin](docs/plugins.md#try-a-first-worker-in-codex). It adds one skill without connecting a server. The sample saves an invoice, exits and reads the total from a fresh process.
 
-**On serverless hosting?** [Save a forecast, close the tab and check it after signing in again](https://github.com/primitivesystemsdev/typescript-sdk/blob/02eaad1860cb02c4c36ae9aa2d4f7da8bdec3226/examples/forecast/next.md#reopen-the-forecast-in-react). The Next.js example uses PostgreSQL. Opening the result page never submits a job.
+**On serverless hosting?** [Save a forecast, close the tab and check it after signing in again](https://github.com/primitivesystemsdev/typescript-sdk/blob/7e56a8b20ae819c300c5425b9a6d51eed4f985be/examples/forecast/next.md#reopen-the-forecast-in-react). The Next.js example uses PostgreSQL. Opening the result page never submits a job.
 
 [Review the Node skill](skills/first-node-csv-worker/SKILL.md). Start with the editable TypeScript example, your own function or a CSV export. For Python, [try a Django task after commit](docs/plugins.md#try-a-first-django-worker) or [install the FastAPI skill](docs/plugins.md#try-a-first-fastapi-worker).
 

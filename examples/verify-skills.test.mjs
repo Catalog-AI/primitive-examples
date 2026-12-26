@@ -33,7 +33,9 @@ const ref127 = "ae46968be765a4577c1ed9eb2e9374cc815ded3f";
 const ref128 = "d60d3f115d0c3ddbb2736867ce381280052f75ac";
 const ref129 = "fceb35aa7c98e2a50b927c4b143e514a0c793ff1";
 const ref130 = "fb180ff9bdf385f9ad094418c2cef8fc50155b56";
-const guide130 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const guide130 = name => name === "first-node-csv-worker"
+  ? new URL("./fixtures/" + name + "-1.30.0.txt", import.meta.url)
+  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 // The Node guide was identical in 1.26.0 through 1.29.0.
 const guide129 = name => name === "first-node-csv-worker"
   ? new URL("./fixtures/" + name + "-1.29.0.txt", import.meta.url)

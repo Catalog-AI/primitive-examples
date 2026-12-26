@@ -40,7 +40,7 @@ Expect `"firstOnTimeSlots":3`. With a 60s deadline, two slots take up to 62s and
 
 ## Approve a forecast and check it later
 
-For bounded calculations without network access, [try two routes](https://github.com/primitivesystemsdev/typescript-sdk/blob/26b2590c2ea72b37516227078840dec8495040b0/examples/forecast/routes.md#run-it-offline). Run `sh examples/check-routes.sh` in a reviewed SDK checkout on macOS or Linux, Node 24.24+ on 24.x. Two approvals start one simulated job. Use auth and durable storage. Ask separately for reads, deployment and paid runs.
+For bounded calculations without network access, [try two routes](https://github.com/primitivesystemsdev/typescript-sdk/blob/7e56a8b20ae819c300c5425b9a6d51eed4f985be/examples/forecast/routes.md#run-it-offline). Run `sh examples/check-routes.sh` in a reviewed SDK checkout on macOS or Linux, Node 24.24+ on 24.x. Two approvals start one simulated job. Its 360-second reservation includes startup for both attempts. Use auth and durable storage. Ask separately for reads, deployment and paid runs.
 
 ## Forecast stock for a serverless app
 
