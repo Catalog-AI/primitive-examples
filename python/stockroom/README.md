@@ -6,6 +6,18 @@ weeks of sample sales. The Python calculation uses the same draws. It
 needs Python 3.11+ and the standard library. No Node install, account or
 network connection is needed to run it.
 
+To try this without cloning the repository, [download the worker ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/stockroom-weekly-v0.1.0)
+and follow its [short guide](../stockroom-weekly.md). On macOS or Linux,
+you can check the download from that folder with Python 3.11+.
+
+```sh
+python3 -I -c 'from pathlib import Path; import hashlib; print(hashlib.sha256(Path("stockroom-weekly.zip").read_bytes()).hexdigest())'
+```
+
+Compare the output with `a3a6f058d22b7ce02b5aee796c89d82f2895a68199a233735a92fa4ae4ff1f0a`
+before extracting it. Stop if they differ. The ZIP contains the Python
+source, worker, sample, guide and license. Use the checkout for the notebooks.
+
 Using Jupyter? [Compare four and ten weeks](../stockroom.ipynb) in a
 local Python kernel. Change the available stock to see how each gap
 changes. The notebook uses synthetic data and leaves the optional batch
