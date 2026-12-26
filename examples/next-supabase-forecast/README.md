@@ -8,7 +8,7 @@ Next.js handles the short requests. A Primitive job computes the forecast outsid
 
 Start with a local copy of the [Next.js starter](https://github.com/vercel/next.js/tree/217d3f3687a4137794e0b8e67ba0c5ac536ad9b3/examples/with-supabase) from the [Supabase quickstart](https://github.com/supabase/supabase/blob/98246072d25f51d0f61ce7e229fab00fab4fb0c0/apps/docs/content/guides/auth/quickstarts/nextjs.mdx). Its manifest tracks `next@latest`. This recipe targets **Next.js 16**, React 19 and Node 24.24+ on the 24.x line. Use the root `app/` layout with `@/*` mapped to `./*` and the existing `lib/supabase/server.ts` helper. Keep the recipe and SDK checkouts outside the app.
 
-Get [the pinned TypeScript SDK](https://github.com/primitivesystemsdev/typescript-sdk/tree/6f0586ea77de197dab23d154daca8577f0243c3f). From this recipe's directory, adjust the two paths and run the following commands.
+Get [the pinned TypeScript SDK](https://github.com/primitivesystemsdev/typescript-sdk/tree/fc89986f7a673adbba8b2076a2131806273d8d9f). From this recipe's directory, adjust the two paths and run the following commands.
 
 ```sh
 APP=/absolute/path/to/with-supabase
@@ -21,6 +21,15 @@ node --test lib/primitive-forecast/routes.test.mts
 Expect 18 added files. Setup reads local files and verifies the SDK source bytes against the pinned Git blobs. It only adds `app/forecasts`, `app/api/forecasts` and `lib/primitive-forecast`. It refuses existing destinations. It never installs dependencies, changes an environment file or applies SQL.
 
 The tests run the actual sample calculation and the route checks with fake users and handlers. They cover a changed account, signed-out user, unavailable auth service, cross-site POST and fresh sign-in. No credentials, database or hosted run are needed.
+
+## Update an earlier install
+
+If a valid 360-second quote was rejected, compare the two files below with the pinned SDK. The earlier example expected 240 seconds. Merge both fixes together and keep your app's settings, database and existing request IDs. The setup script only installs into fresh directories.
+
+- [forecast-proposal.mts](https://github.com/primitivesystemsdev/typescript-sdk/blob/fc89986f7a673adbba8b2076a2131806273d8d9f/examples/forecast-proposal.mts) checks the first quote.
+- [forecast-submit.mts](https://github.com/primitivesystemsdev/typescript-sdk/blob/fc89986f7a673adbba8b2076a2131806273d8d9f/examples/forecast-submit.mts) checks again before the claim.
+
+Both files belong in `lib/primitive-forecast/sdk/`. Reopen any earlier request by its saved link before considering another approval.
 
 ## Connect the app
 
@@ -53,9 +62,9 @@ Set `FORECAST_DATABASE_URL` to the primary's [transaction pooler connection](htt
 
 ### Choose the worker and price limit
 
-The hosted path requires an active `forecast` job. Review the pinned [job](https://github.com/primitivesystemsdev/typescript-sdk/blob/6f0586ea77de197dab23d154daca8577f0243c3f/examples/forecast/jobs/forecast.ts) and [offline bundle check](https://github.com/primitivesystemsdev/typescript-sdk/tree/6f0586ea77de197dab23d154daca8577f0243c3f/examples/forecast#check-the-bundle-before-you-deploy). Deploy the reviewed job separately to an isolated development project. Check the active version in [Jobs](https://primitivesystems.dev/console/jobs). The recipe expects 120 seconds per attempt and two attempts.
+The hosted path requires an active `forecast` job. Review the pinned [job](https://github.com/primitivesystemsdev/typescript-sdk/blob/fc89986f7a673adbba8b2076a2131806273d8d9f/examples/forecast/jobs/forecast.ts) and [offline bundle check](https://github.com/primitivesystemsdev/typescript-sdk/tree/fc89986f7a673adbba8b2076a2131806273d8d9f/examples/forecast#check-the-bundle-before-you-deploy). Deploy the reviewed job separately to an isolated development project. Check the active version in [Jobs](https://primitivesystems.dev/console/jobs). The recipe expects 120 seconds per attempt and two attempts.
 
-Copy the workspace, project, environment and active version IDs into the server settings. Give the quote and result key only `read`. Give the submission key `read,run` for that same target. Set `JOBS_API_URL` to the exact trusted API origin for these keys, with no path or trailing slash. The SDK needs this setting on the server. Set a per-request limit you accept. For example, 10000 micro-USD is $0.01. The default is zero. Each new quote creates a separate request, so use a project spending limit as well.
+Copy the workspace, project, environment and active version IDs into the server settings. Give the quote and result key only `read`. Give the submission key `read,run` for that same target. Set `JOBS_API_URL` to the exact trusted API origin for these keys, with no path or trailing slash. The SDK needs this setting on the server. Set a per-request limit you accept. The default is zero. For two 120-second attempts the estimate includes 60 seconds of overhead each. That gives 360 seconds and a maximum hold of 36000 micro-USD ($0.036000) at 100 micro-USD per second. Check the actual quote before approving. Each new quote creates a separate request, so use a project spending limit as well.
 
 ## Check it in two sessions
 
@@ -64,4 +73,4 @@ Copy the workspace, project, environment and active version IDs into the server 
 3. Only select **Approve forecast** if you intend to spend credit. One atomic Postgres update claims the request. Only the winning request can submit. The estimate reserves nothing. Price or version changes can still occur between the check and submission.
 4. Close the tab. Sign in as the same owner in another session on this host, open the saved link and select **Check result**. Read again after a few seconds if necessary. Expect 199 units. Try the link as another account and confirm no result is returned.
 
-If the approval reply is lost, keep the same link. A pending approval may still be in flight. A persistent `submission_unknown` may mean the job ran and used credit. [Reconcile it](https://github.com/primitivesystemsdev/typescript-sdk/blob/6f0586ea77de197dab23d154daca8577f0243c3f/examples/forecast/routes.md#before-spending-credit) before creating another request. Saved rows are never purged automatically. Set a retention policy before using real data.
+If the approval reply is lost, keep the same link. A pending approval may still be in flight. A persistent `submission_unknown` may mean the job ran and used credit. [Reconcile it](https://github.com/primitivesystemsdev/typescript-sdk/blob/fc89986f7a673adbba8b2076a2131806273d8d9f/examples/forecast/routes.md#before-spending-credit) before creating another request. Saved rows are never purged automatically. Set a retention policy before using real data.
