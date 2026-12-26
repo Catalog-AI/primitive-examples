@@ -34,29 +34,27 @@ Totals include waiting and running.
 
 ## Run the demo
 
-Pick one option. Each replays the table with a 60-second deadline and one to four slots, and starts no workers. Both need Node 24.24+ on 24.x or 26.15.1+ on 26.x.
+The two demos answer different questions. `where` checks where one 90-second report can finish after the tab closes. `size` replays the six shorter reports above. It tries one to four slots with a 60-second deadline for each report.
 
-**GitHub CLI extension.** On macOS or Linux, check `gh extension list` with your usual GitHub CLI login. If you see `primitivesystemsdev/gh-first-worker` at v1.3.0 (commit `9624a51b`), run this and skip npm.
+Use Node 24.24+ on 24.x or 26.15.1+ on 26.x. Pick one option.
+
+**GitHub CLI extension.** On macOS or Linux, check `gh extension list` for `primitivesystemsdev/gh-first-worker`. With [v1.9.0](https://github.com/primitivesystemsdev/gh-first-worker/blob/dc652674bf6190f712325d67b52545b72b95eea7/README.md#install) (`dc652674`) or later, run both commands.
 
 ```sh
+gh first-worker where --demo
 gh first-worker size 60000 4 --demo
 ```
 
-To install it, follow the [v1.3.0 README](https://github.com/primitivesystemsdev/gh-first-worker/blob/9624a51bcfe79a5efd374160d3b04df9bc71c23a/README.md). If you have an older version, keep it and use npm here.
+Already have an older version? Keep it. You can run `size` from v1.3.0 (`9624a51b`) onward. Use npm for any command you’re missing.
 
-**npm.** With npm 11 and Bash or Zsh, this downloads a zero-dependency CLI, which then uses no network.
-
-```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.32.0 --size 60000 4 --demo
-```
-
-Three slots meet all six deadlines. To decide where to run a single job, try `--where` with a 90-second report and no queue yet.
+**npm.** With npm 11 and Bash or Zsh, these commands download a zero-dependency CLI, which then uses no network.
 
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.32.0 --where --demo
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.32.0 --size 60000 4 --demo
 ```
 
-Expect `"path":"local_worker"`. For report A, try [your own seven answers](../examples/first-worker-package/README.md#where-should-a-90-second-report-run). If your request allows 45 seconds plus overhead and the job may stop with the request, set `mayRunInRequest` to `true`. The path becomes `inline`.
+For `size`, three slots meet all six deadlines. For `where`, expect `"path":"local_worker"`. For report A, try [your own seven answers](../examples/first-worker-package/README.md#where-should-a-90-second-report-run). If your request allows 45 seconds plus overhead and the job may stop with the request, set `mayRunInRequest` to `true`. The path becomes `inline`.
 
 If your queue already meets the deadline, set `existingQueueMeetsDeadline` to `true` and keep it. If it misses, replay your timings before replacing it. More slots may be enough.
 
@@ -70,7 +68,7 @@ Save a local `timings.csv` with two numbers per line. Keep private data out of s
 
 Each row is arrival, then run time without queue wait, in whole milliseconds. Measure arrivals from one common zero and keep them in order. Leave out headers, IDs, quotes, blank lines and leading zeros. Arrivals can be 0 to 86400000, and runs and the deadline 1 to 86400000. Use LF or CRLF. The limits are 10,000 rows, 256 KiB and 64 slots.
 
-**GitHub CLI extension.** With v1.3.0 installed, run this in the folder that holds the file. Skip the npm steps.
+**GitHub CLI extension.** With v1.3.0 or later installed, run this in the folder that holds the file. Skip the npm steps.
 
 ```sh
 gh first-worker size 60000 4 < timings.csv
