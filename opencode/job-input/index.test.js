@@ -8,6 +8,7 @@ import { checkJobInput, parseJobInput } from "primitive-background-job-examples/
 import packaged from "primitive-background-job-examples/server";
 import manifest from "primitive-background-job-examples/package.json" with { type: "json" };
 import worker from "../../examples/first-worker-package/manifest.json" with { type: "json" };
+import { choose } from "../../examples/worker-planner/placement.mjs";
 
 test("the Git package exposes the same tool and includes its shared checker", () => {
   assert.equal(packaged, plugin);
@@ -99,15 +100,18 @@ async function fixture(t) {
   t.after(() => rm(directory, { recursive: true, force: true }));
   const file = join(directory, sample);
   const permissions = [];
-  let tool;
+  let tool, chooser;
   const ctx = {
     location: { directory },
     session: { get: async () => ({ location: { directory } }) },
     permission: { assert: async (request) => permissions.push(request) },
     tool: {
       async transform(register) {
-        register({ add: (definition) => { tool = definition; } });
-        return { dispose: async () => { tool = undefined; } };
+        register({ add: (definition) => {
+          if (definition.name === "primitive_choose_worker") chooser = definition;
+          else tool = definition;
+        } });
+        return { dispose: async () => { tool = chooser = undefined; } };
       },
     },
   };
@@ -124,7 +128,7 @@ async function fixture(t) {
     signal: new AbortController().signal,
   };
   const run = async (args = {}) => (await tool.execute(args, call)).content;
-  return { file, ctx, permissions, run };
+  return { file, ctx, permissions, run, call, chooser };
 }
 
 test("checks the original bytes and never echoes keys, values or paths", async (t) => {
@@ -180,4 +184,80 @@ test("a missing file, symlink and hard link all return the same safe message", a
   await rm(file);
   await link(other, file);
   assert.equal(await run(), missing);
+});
+
+const facts = {
+  mayRunInRequest: false,
+  existingQueueMeetsDeadline: false,
+  mayRunInBrowser: false,
+  sharedPrivateDisk: false,
+  calculation: "standalone_typescript",
+  jobSize: "small",
+  data: "non_sensitive",
+};
+
+test("the worker chooser accepts only the seven described facts", async (t) => {
+  const { chooser } = await fixture(t);
+  const { properties, ...shape } = chooser.input;
+  assert.deepEqual(chooser.options, { codemode: false });
+  assert.deepEqual(shape, {
+    type: "object", required: Object.keys(facts), additionalProperties: false,
+  });
+  const rules = Object.entries(properties).map(([key, { description, ...rule }]) => {
+    assert.ok(description);
+    return [key, rule];
+  });
+  assert.deepEqual(Object.fromEntries(rules), {
+    mayRunInRequest: { type: "boolean" },
+    existingQueueMeetsDeadline: { type: "boolean" },
+    mayRunInBrowser: { type: "boolean" },
+    sharedPrivateDisk: { type: "boolean" },
+    calculation: { type: "string", enum: ["standalone_typescript", "other"] },
+    jobSize: { type: "string", enum: ["small", "large", "unknown"] },
+    data: { type: "string", enum: ["non_sensitive", "sensitive", "unknown"] },
+  });
+});
+
+test("chooses a path without host access, including for unknown facts", async (t) => {
+  const { ctx, call, chooser } = await fixture(t);
+  // Any use of these would now throw.
+  delete ctx.location;
+  delete ctx.session;
+  delete ctx.permission;
+  for (const [changes, path] of [
+    [{ existingQueueMeetsDeadline: true, mayRunInRequest: true }, "existing_queue"],
+    [{ mayRunInRequest: true }, "inline"],
+    [{ mayRunInBrowser: true }, "browser"],
+    [{ sharedPrivateDisk: true }, "local_worker"],
+    [{}, "compare_hosted"],
+    [{ calculation: "other" }, "database_queue"],
+    [{ jobSize: "large" }, "database_queue"],
+    [{ jobSize: "unknown" }, "database_queue"],
+    [{ data: "sensitive" }, "database_queue"],
+    [{ data: "unknown" }, "database_queue"],
+  ]) {
+    const input = { ...facts, ...changes };
+    const result = JSON.parse((await chooser.execute(input, call)).content);
+    assert.equal(result.path, path);
+    assert.deepEqual(Object.keys(result), ["path", "reason", "nextCheck", "guide"]);
+    assert.deepEqual(result, choose(input));
+  }
+});
+
+test("the worker chooser hides invalid input and respects cancellation", async (t) => {
+  const { call, chooser } = await fixture(t);
+  const { content: invalid } = await chooser.execute({}, call);
+  assert.match(invalid, /^Invalid input\./);
+  assert.doesNotMatch(invalid, /private|hidden/);
+  const { data, ...missing } = facts;
+  for (const input of [
+    undefined, null, [], "hidden", missing,
+    { ...facts, private: "hidden" },
+    { ...facts, data: "hidden" },
+    { ...facts, mayRunInRequest: "true" },
+    { ...missing, get data() { throw new Error("hidden"); } },
+  ]) assert.equal((await chooser.execute(input, call)).content, invalid);
+
+  const signal = AbortSignal.abort(new Error("stopped"));
+  await assert.rejects(chooser.execute(facts, { ...call, signal }), /stopped/);
 });
