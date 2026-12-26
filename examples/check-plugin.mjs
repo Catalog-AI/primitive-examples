@@ -364,13 +364,21 @@ for (const [dir, files] of [[root, allowed], [skills, cached]]) {
 }
 // OpenCode downloads every entry. Advertise only the implementation skills.
 // Each version includes the SHA-256 of every downloaded file, in listed order.
+// The guide ZIPs cap each uncompressed file, including the shared license.
+async function guideFile(path) {
+  const bytes = await readFile(new URL(path, skills));
+  assert.ok(bytes.length > 0 && bytes.length <= 32 * 1024,
+    path + " is " + bytes.length + " bytes. Guide ZIP entries must be 1 to 32768 bytes.");
+  return bytes;
+}
+await guideFile("LICENSE");
 const catalog = [];
 for (const name of workerSkills) {
   const files = ["SKILL.md"];
   if (name === "approved-job-receipt") files.push("references/acceptance.md");
   const digests = [];
   for (const file of files) {
-    digests.push(hash("sha256", await readFile(new URL(name + "/" + file, skills))));
+    digests.push(hash("sha256", await guideFile(name + "/" + file)));
   }
   catalog.push({ name, version: digests.join("."), files });
 }
