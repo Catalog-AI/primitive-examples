@@ -2,15 +2,21 @@
 
 A customer clicks **Export**, closes the tab and returns after a deploy. Their file should be there. Save the request and its owner before returning HTTP 202. Keep the same request ID on every retry.
 
-Keep quick work in the request. If a calculation blocks the event loop but can stop with the app, consider a [Node worker thread](#would-a-worker-thread-be-enough). If you already operate a job runner that meets the deadline, start there.
+**Already sent a request?** Skip setup and don't submit again. [Check the saved ID and original file](#did-my-request-save), [confirm the invoice POST](#recover-a-lost-http-reply) or [recover an older CSV](#save-a-csv-from-an-older-starter).
 
-**First time here?** [Run one invoice from a new folder](#start-without-a-function). You'll save it, close the terminal, then finish it with a separate Node process. Use a private machine with persistent local disk. If your host only has temporary storage, [choose where the worker will run](#where-will-the-worker-run) first.
+**What if a worker crashes after saving?** [Try the 100,000-row crash experiment](#try-a-worker-without-cloning-this-repository) locally. It creates no project.
 
-**Already sent a request?** Skip setup. [Check the saved ID and original file](#did-my-request-save) or [confirm the invoice POST](#recover-a-lost-http-reply) without submitting again.
+Keep quick work in the request. If a calculation blocks the event loop and can stop with the app, consider a [Node worker thread](#would-a-worker-thread-be-enough). If your current job runner meets the deadline, start there.
 
-**Already have a function?** [Run a TypeScript export once with GitHub CLI](#try-your-function-before-setup) in a temporary queue. To keep a worker, use [TypeScript or JavaScript](../examples/first-worker-package/README.md#run-a-function-from-your-app) or [Python with FastAPI](../python/first_worker/README.md#run-your-own-function).
+**Ready to add a worker?** Use a private machine with persistent local disk. For serverless or temporary storage, [choose where the worker will run](#where-will-the-worker-run) first.
 
-[Start a worker before the request](#start-a-worker-before-the-first-request) · [Try a forecast](worker-after-restart.md) · [Find a guide for your coding agent](plugins.md) · [Recover an older CSV](#save-a-csv-from-an-older-starter)
+- **No function yet.** [Save one invoice in a new folder](#start-without-a-function), close the terminal, then finish it with a separate Node process.
+- **Your own function.** [Try a TypeScript export with GitHub CLI](#try-your-function-before-setup) in a temporary queue. To keep a worker, use [TypeScript or JavaScript](../examples/first-worker-package/README.md#run-a-function-from-your-app) or [Python with FastAPI](../python/first_worker/README.md#run-your-own-function).
+- **New SvelteKit app.** [Add the worker page with `sv create`](../examples/own-function/sv/README.md#start-a-fresh-app).
+
+[Find the setup guide for your coding agent](plugins.md).
+
+[Start a worker before the request](#start-a-worker-before-the-first-request) · [Try a forecast](worker-after-restart.md)
 
 ## Start without a function
 
@@ -19,7 +25,7 @@ Try an editable TypeScript worker that totals three invoices in cents. Keep a su
 Already have `invoice-worker/`? Keep it and [check the original queue](#did-my-request-save). For a fresh trial, start in a private folder without it. npm downloads the CLI on first use.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.28.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.29.0 --init --example &&
 pwd -P
 ```
 
@@ -30,7 +36,7 @@ Stop if setup fails. Record the printed parent path. Run each command from there
 Start in the folder that contains `invoice-worker/`. Keep any serving worker stopped during manual pickup. Open `./invoice-worker/sample.json` to see the JSON array of amounts in cents. Leave the file unchanged, including its newline. Check the input without running the function. Expect `"ok":true` for `[50, 75, 125]`. This checks JSON and number precision. For example, `[-1]` is valid JSON but the report rejects negative amounts.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.28.0 --check-input < ./invoice-worker/sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.29.0 --check-input < ./invoice-worker/sample.json
 ```
 
 In `invoice-worker/`, review `report.mts` and `first-job/job.json`. Preview executes the function with your normal Node permissions and saves nothing to the queue.
@@ -52,6 +58,8 @@ node ./invoice-worker/first-job/worker.mjs confirm demo-1 < ./invoice-worker/sam
 ```
 
 [Read the JSON `status`](#did-my-request-save). Stop on any error or `conflict`, even with exit code 0. If you only wanted confirmation, stop here.
+
+On macOS, you can [watch this ID in xbar](../examples/own-function/xbar/README.md) after closing the terminal. The menu only checks the queue.
 
 For `pending`, close the terminal. In a new terminal, return to the path you saved and verify it with `pwd -P`. A different queue can have the same ID and input.
 
@@ -150,15 +158,15 @@ In those two-terminal examples, one worker takes the oldest job from a private q
 
 ## Try a worker without cloning this repository
 
-A worker saves a CSV and stops before acknowledging the job. Should the retry use the same request ID? This command tries both cases. Reuse the ID and you get one saved record. Change it and you get two records with identical CSVs.
+A worker saves a 100,000-row CSV and stops before acknowledging the job. Reuse the request ID on retry and you get one saved record. Change it and you get two with identical CSVs. This command tries both.
 
-Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Review the [command](../examples/first-worker.mjs) and [worker](../examples/worker-crash.mjs) first.
+Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Review the [command](../examples/first-worker.mjs) and [worker](../examples/worker-crash.mjs), then approve the download and run.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.28.0
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.29.0
 ```
 
-npm downloads the package on first use. The worker runs offline with temporary SQLite files and needs no account or API key. On a restricted runner, set `TMPDIR` (`TEMP` on Windows) to a writable local directory before starting npm. The exercise never submits a job or changes the app.
+npm may cache the package. The worker runs offline with temporary SQLite files and needs no account or API key. It never creates a project, submits a job or changes the app. On a restricted runner, set `TMPDIR` (`TEMP` on Windows) to a writable local directory before starting npm.
 
 For a script, append `--json`. Check for a zero exit code, `schemaVersion` 1 and two cases. Each should show the first attempt exiting with 42 and its retry exiting with 0. The two record counts should be 1 and 2. Treat a failed check as inconclusive.
 
