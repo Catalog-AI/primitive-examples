@@ -112,31 +112,74 @@ For repeated tests use `node --test examples/hosted-export.test.mjs` or `python3
 
 Start with the CSV saved by first-worker 0.33.0 or the [Python client](../python/README.md#verify-a-free-hosted-export-from-python). If you kept the JSON from stdout, save it beside the CSV as `receipt.json` in your private folder. Skip the receipt if you lost it. Never launch another job to recreate it. Only open the CSV if that launch exited 0 and printed `Saved the verified CSV in the current directory.` For browser downloads, [use the evidence inspector](retry-trace.md#can-i-check-a-saved-trial-after-it-expires).
 
-Use Bash or Zsh on macOS or Linux and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Set `examples` to the absolute path of the `examples/` folder in a reviewed checkout. The check alone needs just [sample-totals.mjs](../examples/sample-totals.mjs) and [check-job-input.mjs](../examples/check-job-input.mjs) side by side. If you only kept the confirmed CSV, omit `receipt.json`. Stop on any error.
+Use Bash or Zsh on macOS or Linux and Node 24.24+ on 24.x or 26.15.1+ on 26.x. The [14 KB ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/sample-totals-f9f7a805) contains [sample-totals.mjs](../examples/sample-totals.mjs) and [check-job-input.mjs](../examples/check-job-input.mjs) side by side. Read both, then choose one way to run them. If you only kept the confirmed CSV, omit `receipt.json`. Stop on any error.
+
+**Without a checkout**, open a terminal in the private folder that holds the confirmed `report.csv`. You need `curl`, `shasum` and `unzip`. This block downloads one ZIP from GitHub into a new `check/` folder and unpacks it only if the checksum matches.
+
+```sh
+test -f report.csv && mkdir -m 700 check && (
+  cd ./check &&
+  curl -qfsSL --proto '=https' --proto-redir '=https' -o sample-totals.zip https://github.com/primitivesystemsdev/examples/releases/download/sample-totals-f9f7a805/sample-totals.zip &&
+  printf '%s  %s\n' 'e84ada866bb63a5dc89f732224569002ea2867abcfb0c2497dd6ea1a38797c46' sample-totals.zip | shasum -a 256 -c - &&
+  unzip -n sample-totals.zip
+)
+```
+
+Expect `sample-totals.zip: OK` before the list of unpacked files. The download sends no CSV, receipt or job.
+
+If `check/` already exists, the block stops and leaves it unchanged. Reuse that folder only if you saw the `OK` line and `unzip` finished without an error. After any failure, run nothing from `check/`. Copy `report.csv` and any receipt to a new private folder and start this step there.
+
+Stay in the folder with `report.csv` and run the check. The ZIP’s README uses the same command.
+
+```sh
+totals=$(node check/sample-totals/sample-totals.mjs report.csv receipt.json)
+```
+
+**With a reviewed checkout**, this whole section can run offline. Start in the same private folder and set `examples` to the absolute path of the checkout’s `examples/` folder.
 
 ```sh
 examples=/absolute/path/to/checkout/examples
 totals=$(node "$examples/sample-totals.mjs" report.csv receipt.json)
 ```
 
-Expect `200 sample rows match, 1593 bytes, receipt fields match.` on stderr. The shell keeps the JSON array from stdout in `totals`. The checker labels fixtures and file-only checks separately. It compares every byte with the fixed sample and checks the receipt fields, including the CSV’s SHA-256. All runs produce identical bytes. A match can’t establish which run made them or prove deletion.
+Expect `200 sample rows match, 1593 bytes, receipt fields match.` on stderr. Without a receipt, the line ends with `no receipt checked.` The shell keeps the JSON array from stdout in `totals` until you close the terminal. To get it back in a new one, return to the private folder and repeat your check command. It only reads the files. The checker labels test fixtures separately. It compares every byte with the fixed sample and checks the receipt fields, including the CSV’s SHA-256. All runs produce identical bytes. A match can’t establish which run made them or prove deletion.
 
 ### How many totals exceed 1,000?
 
-The hosted receipt describes the export. To stage your own calculation you need a completed local request. Try the 200 verified totals as input. Keep a calculation this small inline in a real app.
+The hosted receipt covers the export. The next commands create the completed local request that staging needs. Try the 200 verified totals as input. Keep a calculation this small inline in a real app.
 
-Set `cli` as below, or use the absolute path to `examples/first-worker.mjs` in an installed copy of `@primitivesystemsdev/first-worker@0.33.0` if you only saved the two files.
+If you already checked the file with the ZIP, stay in the shell and folder with `totals` set. Choose one block to define `run_totals_worker`, a short name for the setup commands below. Nothing is installed globally.
+
+**Without a checkout**, use the published package with npm 11. The first call can download version 0.33.0 without asking, and later calls may contact npm again. Your code and input stay on your machine. To reuse a cached copy with no network, add `--offline` right after `npx`. An `ENOTCACHED` error means npm needs a download first.
+
+```sh
+run_totals_worker() {
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.33.0 "$@"
+}
+```
+
+**With a checkout**, call the local file. This uses no npm or network. You can also set `cli` to the absolute path of `examples/first-worker.mjs` in an installed copy of `@primitivesystemsdev/first-worker@0.33.0`.
 
 ```sh
 cli="$examples/first-worker.mjs"
+run_totals_worker() {
+  node "$cli" "$@"
+}
 ```
+
+The commands below run locally. Keep `--run-free-sample` out of them. That flag starts a hosted job.
+
+**In a new terminal**, define `run_totals_worker` again. For a checkout, set `examples` first. Then `cd` to the absolute path of `calculation/` and continue from the step you reached. You no longer need `totals` once `sample.json` holds the array.
 
 If you already tried saving a local request, reopen the original `calculation/` directory and check the path and disk. Skip to `confirm` below. For a new one, stay in the same shell on private, persistent local disk.
 
 ```sh
+: "${totals:?Run the 200-row check in this shell first}" &&
 mkdir -m 700 calculation && cd ./calculation &&
-printf '%s\n' "$totals" > sample.json
+printf '%s\n' "$totals" > sample.json && pwd -P
 ```
+
+Keep the printed path for a new terminal. If `calculation/` already exists, `mkdir` stops and leaves it unchanged. Check what it holds before you continue there.
 
 Save this as `report.mts` in `calculation/`. To try your own logic, replace the body with a pure calculation before setup. Keep it in one file with no imports.
 
@@ -150,7 +193,7 @@ export function summarize(totals: number[]) {
 Create the worker once.
 
 ```sh
-node "$cli" --init --from './report.mts#summarize'
+run_totals_worker --init --from './report.mts#summarize'
 ```
 
 Review `first-job/job.json` and your code. It runs with your permissions. Check the module and save once.
@@ -170,17 +213,17 @@ node first-job/worker.mjs work-checked demo-1 < sample.json
 node first-job/worker.mjs result-checked demo-1 < sample.json
 ```
 
-Expect `{"count":100,"total":150500}` for this example. Stage the calculation using the unchanged input.
+Expect `{"count":100,"total":150500}` for this example. Stage the calculation using the unchanged input. To stage again later, replace `review` with an unused name in each command.
 
 ```sh
-node "$cli" --stage-job demo-1 measure review < sample.json &&
+run_totals_worker --stage-job demo-1 measure review < sample.json &&
 cat review/jobs/*
 ```
 
 **Read all three files.** The staged job expects the array under `items`. If you trust the code, compare using the original array, including its newline.
 
 ```sh
-node "$cli" --compare-job review < sample.json
+run_totals_worker --compare-job review < sample.json
 ```
 
 Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. This [comparison](../examples/bring-a-job/README.md) checks one input locally. It uploads nothing and starts no trial.
