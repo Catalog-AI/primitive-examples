@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-lCndOUajxmjHyB/JHQfsprzmLNGemy4p98gkQJumLa8='; script-src 'sha256-cH+9Q2kv9Hzah2w/QVg/TA0Re9KEN/CNGpPCJ2Z1WEg='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-lCndOUajxmjHyB/JHQfsprzmLNGemy4p98gkQJumLa8='; script-src 'sha256-kNN2FQgtrsHRyuw6fXgVrcEW0qHjgH/n0rSt4O74qfo='">
   <title>Where should my background job run? | Primitive Systems</title>
   <meta name="description" content="Answer seven questions about a background job to see where it could run and what to check first.">
   <style>* { box-sizing: border-box }
@@ -187,6 +187,14 @@ li p { margin-top: .2rem; color: var(--quiet); font-size: .94rem; line-height: 1
           <p>Check the seven answers before you copy them. Your coding agent may share the text with a model provider.</p>
           <pre id="prompt"></pre>
           <p><a href="https://github.com/primitivesystemsdev/examples/tree/main/examples/worker-planner">See the worker planner on GitHub</a></p>
+        </details>
+
+        <details>
+          <summary>Check in a terminal</summary>
+          <p>Use Bash or Zsh on macOS or Linux with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x.</p>
+          <pre id="terminal"></pre>
+          <p>Expect <code>path</code> to be <code id="expected"></code>.</p>
+          <p>You can <a href="https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.32.0">review the CLI</a> before npm downloads it. The check runs locally and starts no job.</p>
         </details>
       </div>
 
@@ -441,6 +449,10 @@ function refresh() {
     JSON.stringify(facts, null, 2),
     "Explain the tradeoffs and suggest one local check using synthetic data. Ask before making changes, installing anything or sending data elsewhere.",
   ].join("\n\n");
+  // choose() accepted only fixed values, so this JSON cannot contain a single quote.
+  element("terminal").textContent =
+    `printf '%s\\n' '${JSON.stringify(facts)}' | npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.32.0 --where`;
+  element("expected").textContent = path;
 }
 
 function showExample(key) {
