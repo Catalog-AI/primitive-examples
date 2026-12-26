@@ -2,9 +2,11 @@
 
 import json
 import os
+import sqlite3
 import subprocess
 import sys
 import unittest
+from contextlib import closing
 from datetime import date, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -127,3 +129,42 @@ class StockroomTest(unittest.TestCase):
         result = reply["result"]
         result["mean"] = result.pop("meanHundredths") / 100
         self.assertEqual(result, TEN)
+
+    def test_export_only_the_saved_weekly_answer(self):
+        job, report = self.tmp / "PRIVATE app", self.tmp / "viewer"
+        self.command("-m", "stockroom", CSV, "--horizon", "10", "--batch", job)
+        revision = self.command("run_batch.py", "prepare", cwd=job)
+        self.command("run_batch.py", "approve", revision, cwd=job)
+        export = ("-m", "stockroom.result", job, revision, report)
+        database = job / "calculation.sqlite"
+        pending = database.read_bytes()
+        self.command(*export, fail=True)
+        self.assertFalse(report.exists())
+        self.assertEqual(database.read_bytes(), pending)
+
+        saved = json.loads(self.command("run_batch.py", "work", revision, cwd=job))
+        complete = database.read_bytes()
+        self.command(*export)
+        self.assertEqual([file.name for file in report.iterdir()], ["result.json"])
+        result = (report / "result.json").read_bytes()
+        self.assertEqual(json.loads(result), saved["result"])
+        self.command(*export, fail=True)
+        self.assertEqual((report / "result.json").read_bytes(), result)
+        self.assertEqual(database.read_bytes(), complete)
+
+        # A FastAPI project also pins the current revision in its session.
+        other = self.tmp / "other"
+        with closing(sqlite3.connect(database, isolation_level=None)) as db:
+            db.execute("CREATE TABLE demo_session AS SELECT 'changed' AS revision")
+            self.command(*export[:-1], other, fail=True)
+            db.execute("UPDATE demo_session SET revision=?", (revision,))
+            self.command(*export[:-1], self.tmp / "session")
+            for bad in (
+                "{",
+                json.dumps({**saved["result"], "privateCount": 3}),
+                json.dumps({**saved["result"], "p50": True}),
+            ):
+                db.execute("UPDATE demo SET answer=?", (bad,))
+                db.execute("UPDATE forecasts SET answer=?", (bad,))
+                self.command(*export[:-1], other, fail=True)
+        self.assertFalse(other.exists())
