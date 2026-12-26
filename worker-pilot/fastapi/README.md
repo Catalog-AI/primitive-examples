@@ -4,6 +4,8 @@ A client can read `202 Accepted` and still lose the work. FastAPI’s [Backgroun
 
 [Move the stop point in the replay](https://primitivesystemsdev.github.io/examples/fastapi/), or run the same two apps locally. Both forecast how often demand exceeds a stock of 300. Only one saves the request in SQLite before replying.
 
+Did the caller lose the 202 itself? [Try recovering just their invoice match](#recover-one-invoice-match-after-a-lost-202) while someone else has the same report ID.
+
 ## Run it without cloning
 
 Use macOS or Linux with [uv](https://docs.astral.sh/uv/guides/scripts/). We tested uv 0.11.21 with Python 3.14.
@@ -21,23 +23,57 @@ The first app returns 404 after the stop. The second still has a pending request
 Only the saved request survived the stop. A separate worker finished it.
 ```
 
-## Compare BackgroundTasks with a saved request
+## Recover one invoice match after a lost 202
 
-How few invoices explain a payment of 125 cents when the invoices are 50 and 75 cents? Try the same input through two FastAPI routes with GitHub CLI on macOS or Linux. Neither route opens a port.
+Two owners approved reports named `march` with the same 125-cent payment and invoices for 50 and 75 cents. Owner 2 queued first. FastAPI sent both replies, but owner 1 never received theirs. [Try the replay](https://primitivesystemsdev.github.io/examples/fastapi/#lost-202). Pick **Take the next job**, then **Pick owner 1**. Each choice starts from the same two pending reports.
 
-Check `gh extension list` first. For `primitivesystemsdev/gh-fastapi-worker` v1.2.0 (`a719222a`) or v1.1.0 (`6884c3a3`), skip installation. v1.0.0 still runs `demo`, `init` and `check`. Leave it and any other version or source in place and [use the single-file test](#run-it-without-cloning). For a new install, [review the extension](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/a719222ab94e42b4eafa2e36e28f0df45882bdf4/README.md#install).
+For the real FastAPI test on macOS or Linux, [review the v1.4.0 example](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/94150d4a4f01ca657d730815aee2ab5c4fa81ddc/README.md#recover-one-report-after-a-lost-202). In an empty private directory with Git and uv, run the following. Setup may download Python, the pinned project and dependencies.
 
 ```sh
-gh extension install primitivesystemsdev/gh-fastapi-worker --pin v1.2.0
+uvx --isolated --python 3.14 --from "git+https://github.com/primitivesystemsdev/gh-fastapi-worker@94150d4a4f01ca657d730815aee2ab5c4fa81ddc" --with fastapi==0.168.3 primitive-fastapi-worker recover
 ```
 
-With FastAPI and Pydantic 2 installed for a trusted `python3` on PATH, run the comparison.
+Already using GitHub CLI? Check `gh extension list` for `primitivesystemsdev/gh-fastapi-worker` v1.4.0 (`94150d4a`) and confirm `gh fastapi-worker --help` lists `recover`. With FastAPI and Pydantic 2 on a trusted `python3` (3.11–3.14 with SQLite), run `gh fastapi-worker recover`. For any other source or version, leave it in place and use the pinned uvx command.
+
+The trial approves two synthetic requests. It calls FastAPI over ASGI, discards owner 1’s reply and exits the submitting process before any worker runs. It needs no account, credentials or listening port. It never loads your app. The command takes no queue or owner arguments and removes its temporary SQLite queue on exit. Expect these fields.
+
+```json
+{
+  "id": "march",
+  "lostStatus": 202,
+  "owner": 1,
+  "before": "pending",
+  "after": "succeeded",
+  "minimumInvoices": 2,
+  "otherOwner": 2,
+  "otherBefore": "pending",
+  "otherAfter": "pending"
+}
+```
+
+The worker checks the original owner, ID, calculation revision and input digest before calling `work_request(1, "march")`. A fresh FastAPI process reads both receipts. Owner 1 gets a match with two invoices, without a second POST. Owner 2 must still be pending. A queue-wide worker limited to one job would have finished owner 2 first.
+
+**For a real lost reply**, use the [starter’s read-only receipt check](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/53fab26b27c87a469ee08419de9882491ff1a08d/README.md#finish-one-approved-report) with your app’s authenticated owner and original approved snapshot. Stop after checking. Read a completed result through the original authenticated GET. Picking up a pending job requires a separate decision by the operator, the matching calculation and no other worker running.
+
+## Compare BackgroundTasks with a saved request
+
+How few invoices explain a 125-cent payment when the invoices are 50 and 75 cents? Choose one way to compare two FastAPI routes on macOS or Linux. Neither opens a port.
+
+**With Git and uv**, [review the invoice example](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/94150d4a4f01ca657d730815aee2ab5c4fa81ddc/README.md#what-happens-if-the-process-stops-after-fastapi-sends-202) and run this in an empty private directory. uvx can download the pinned project, Python and dependencies into an isolated environment. No GitHub CLI extension is needed.
+
+```sh
+uvx --isolated --python 3.14 --from "git+https://github.com/primitivesystemsdev/gh-fastapi-worker@94150d4a4f01ca657d730815aee2ab5c4fa81ddc" --with fastapi==0.168.3 primitive-fastapi-worker compare
+```
+
+**With GitHub CLI**, check `gh extension list` first. For `compare`, use `primitivesystemsdev/gh-fastapi-worker` v1.4.0 (`94150d4a`), v1.3.0 (`85f12cf3`), v1.2.0 (`a719222a`) or v1.1.0 (`6884c3a3`). Leave other versions and sources in place and use uvx above. If the extension is absent and you want to keep it, [review the install steps](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/94150d4a4f01ca657d730815aee2ab5c4fa81ddc/README.md#install).
+
+With FastAPI and Pydantic 2 available to a trusted `python3` (3.11–3.14 with SQLite) on PATH, run
 
 ```sh
 gh fastapi-worker compare
 ```
 
-Use Python 3.11 through 3.14 with SQLite. If you need the packages, uv can supply an isolated environment for one run. Setup may download Python and dependencies.
+If you need the packages, uv can supply them for one run of the installed extension. Setup may download Python and dependencies.
 
 ```sh
 uv run --isolated --no-project --python 3.13 --with fastapi==0.168.3 -- gh fastapi-worker compare
@@ -51,15 +87,13 @@ The command calls FastAPI directly through ASGI. After confirming that the app s
 | Process stops after 202, before the callback calculates | `null` |
 | Request is saved before 202, then the process exits | `pending`, then `succeeded` with `minimumInvoices` of 2 |
 
-A different owner who asks for the saved job gets a 404. The extension's README explains [what happens after the 202](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/a719222ab94e42b4eafa2e36e28f0df45882bdf4/README.md#what-happens-if-the-process-stops-after-fastapi-sends-202).
+Only one owner submitted a report in this comparison. A different owner gets 404. The trial removes its temporary queue on success. For the stock forecast over a real socket, use the Uvicorn tests on this page.
 
-For the stock forecast over a real socket, use the Uvicorn tests on this page.
-
-Keep a short callback if losing the work is acceptable. To decide with a coding agent, [preview the BackgroundTasks skill](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/a719222ab94e42b4eafa2e36e28f0df45882bdf4/README.md#ask-a-coding-agent-about-backgroundtasks). To keep a job across restarts, [try the FastAPI router with SQLite](../../python/first_worker/README.md#add-a-worker-to-an-existing-fastapi-app).
+If you need the request to survive a restart, [try the editable FastAPI starter](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/53fab26b27c87a469ee08419de9882491ff1a08d/README.md#try-a-restart) or [keep your existing invoice handlers](https://github.com/primitivesystemsdev/fastapi-background-worker/blob/53fab26b27c87a469ee08419de9882491ff1a08d/README.md#already-have-the-invoices-on-your-server). Both need one persistent disk. For a short callback you can afford to lose, keep `BackgroundTasks`.
 
 ## Keep a worker waiting for requests
 
-In v1.2.0 you can copy the worker along with the router. For a new project, run these in an empty private directory before editing the files.
+With extension v1.2.0, v1.3.0 or v1.4.0 you can copy the worker along with the router. For a new project, run these in an empty private directory before editing the files.
 
 ```sh
 gh fastapi-worker init &&
@@ -72,7 +106,7 @@ The last two commands add and verify `run_worker.py`. Setup starts nothing. Stop
 
 The operator chooses when to run it. Use one worker per private queue on persistent local disk. It can take approved jobs from every owner in that queue. With `--max-jobs 1` it can wait indefinitely for new work.
 
-[Try it in two terminals](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/a719222ab94e42b4eafa2e36e28f0df45882bdf4/README.md#try-it-in-two-terminals).
+[Try it in two terminals](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/94150d4a4f01ca657d730815aee2ab5c4fa81ddc/README.md#try-it-in-two-terminals).
 
 ## Run the abrupt-stop test
 
@@ -120,10 +154,17 @@ Keep the old request. Approving again is unnecessary. A new worker starts an int
 - For a short task you can afford to lose, use a callback.
 - For a repeatable calculation on one persistent disk, save the request first and arrange for a worker to pick it up. The forecast demo uses a manual command. For pickup while a process stays open, [add the foreground worker](#keep-a-worker-waiting-for-requests).
 - If you need automatic retries or multiple machines, check what your existing queue supports.
+- No queue or persistent disk yet? [Try a hosted export on Primitive](https://primitivesystems.dev/try) or [check it from Python](../../python/README.md#verify-a-free-hosted-export-from-python). The worker saves a CSV, crashes and retries. Check for one write and 200 synthetic rows. This is a separate sample. Your FastAPI app and invoice data stay local.
 
 ## Build the replay offline
 
-The browser replay models three stop points without running Python or sending requests. From the repository root with Node.js installed, write it to a fresh directory and open the printed path.
+The browser models three stop points and the two-owner invoice queue. It runs no Python and sends no requests. From the repository root with Node.js installed, check the replay against the expected `recover` fields, including owner 2’s unchanged state. The tests also show who finishes if the worker simply takes the next job.
+
+```sh
+node --test worker-pilot/fastapi/restart.test.mjs
+```
+
+Build one file in a fresh directory and open the printed path.
 
 ```sh
 out=$(mktemp -d) &&

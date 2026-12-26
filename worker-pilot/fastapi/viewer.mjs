@@ -1,4 +1,4 @@
-import { replayStop } from "./restart.mjs";
+import { replayInvoice, replayStop } from "./restart.mjs";
 
 const get = id => document.getElementById(id);
 const pointsControl = document.querySelectorAll('input[name="point"]');
@@ -58,3 +58,21 @@ action.addEventListener("click", () => {
 });
 show();
 get("replay").hidden = false;
+
+function showInvoice(choice) {
+  const receipt = replayInvoice(choice);
+  get("invoice-states").textContent =
+    `Owner ${receipt.owner} · ${receipt.after} / Owner ${receipt.otherOwner} · ${receipt.otherAfter}`;
+  get("invoice-summary").textContent = choice === "check"
+    ? "Both requests are on disk. Check the original approval. No new POST is needed."
+    : receipt.minimumInvoices === null
+      ? "Owner 2 was first in line. Limiting a worker to one job still leaves owner 1 waiting."
+      : "Owner 1 matched the payment with two invoices. Owner 2’s request is untouched.";
+}
+
+for (const input of document.querySelectorAll('input[name="invoice"]')) {
+  input.checked = input.value === "check";
+  input.addEventListener("change", () => showInvoice(input.value));
+}
+showInvoice("check");
+get("invoice-replay").hidden = false;

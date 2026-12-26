@@ -62,6 +62,11 @@ button:hover { background: #00524d }
 .proof h2 { line-height: 1.18; letter-spacing: -.035em; margin-bottom: .9rem }
 .proof p { margin-bottom: .9rem }
 .example { font-weight: 700 }
+.trial { margin-block: 1.25rem; background: white; padding: 1rem; border-left: .25rem solid var(--teal) }
+.trial summary { cursor: pointer; font-weight: 700; color: var(--teal) }
+.trial[open] summary { margin-bottom: .75rem }
+.command { display: block; padding: .8rem; margin-bottom: .9rem; background: var(--paper); font-size: .9rem; user-select: all }
+.trial p:last-child { margin-bottom: 0 }
 footer { margin-top: 2.5rem; border-top: 1px solid var(--line); gap: .6rem }
 @media (max-width: 46rem) {
   header { gap: .7rem }
