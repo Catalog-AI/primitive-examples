@@ -6,6 +6,8 @@ Paste the URL into your MCP client. Opening it in a browser sends a GET request 
 
 Review the [connection and data policy](documentation-privacy.md) first. Use synthetic examples. Keep project secrets, real job inputs and customer records out of requests. Your editor or agent may have other tools and separate sign-in requirements.
 
+**First background job?** [Compare a browser preview with a saved forecast in VS Code](#does-my-forecast-need-a-background-job) using the local Worker Planner.
+
 ## How many workers would meet a deadline?
 
 The [local Worker Planner](../examples/worker-planner/README.md) is a separate stdio server. It replays six sample jobs or up to 128 arrival times and durations. Ask for the example with a 60-second deadline and up to four workers. Two workers miss one deadline by two seconds. Three finish all six on time.
@@ -256,6 +258,39 @@ That separate [SQLite template](https://github.com/primitivesystemsdev/node-back
 
 ## VS Code with Copilot or GitHub Copilot CLI
 
+### Does my forecast need a background job?
+
+Suppose a stock forecast takes 20 seconds and the request times out after five. Closing the tab can cancel a preview. Once the user clicks **Save**, the forecast must finish.
+
+The app has no queue or persistent disk. A standalone TypeScript function takes 2 KiB of synthetic JSON including the wrapper and returns 1 KiB. It runs in a browser and users can see the code and data.
+
+Use the local Worker Planner 1.1.0 with the Copilot harness in VS Code. The documentation server doesn’t offer this tool.
+
+1. Already connected? Skip to step 3. Otherwise [review, verify and unpack the unsigned bundle](../examples/worker-planner/README.md#connect-a-coding-agent). Run `node connect.mjs copilot` in the unpacked folder and review both paths.
+2. In a trusted local workspace, put the output in `.mcp.json` at the workspace root. If that file exists, merge only the `worker_planner` entry into `mcpServers`. Check for a name conflict first. Keep personal paths out of Git.
+3. Start a new session and check that `worker_planner` lists `choose_worker_placement`. Version 1.0.0 only compares worker counts.
+
+Your agent may send the prompt and replies to a model. Use only these synthetic facts.
+
+```text
+Call only choose_worker_placement on worker_planner. Don't read files or run commands.
+Use these facts for the preview.
+{"mayRunInRequest":false,"existingQueueMeetsDeadline":false,"mayRunInBrowser":true,"sharedPrivateDisk":false,"calculation":"standalone_typescript","jobSize":"small","data":"non_sensitive"}
+For the saved forecast, call it again changing only "mayRunInBrowser" to false.
+Explain the difference and give me the next local check for each. Stop there.
+```
+
+Check both calls in the tool history. If your client shows structured results, look for `path` and `nextCheck`.
+
+- **Preview** (`browser`). Try a Web Worker locally. Close the tab halfway through. Reopen it and check that starting over is acceptable.
+- **Save** (`compare_hosted`). Compare a worker polling your database with a hosted Primitive calculation. Keep ownership and request IDs in the app. [Try a smaller forecast locally](../examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app). Expect 623 stockouts in 10,000 trials and `"matchesSavedResult":true` for the standalone copy. That checks one input. Review limits and price before choosing a host.
+
+For your own job, [check the seven fields](../examples/worker-planner/README.md#choose-where-a-job-runs). Keep an existing queue that meets the deadline. Leave quick, cancellable work inline. If both processes can write to the same private directory on one machine’s persistent disk, try a local worker.
+
+Unsure whether the data is sensitive? Repeat the original **Save** call with `data` set to `unknown`. Expect a database queue. Check with a synthetic job that only its owner can read the result.
+
+To disconnect, remove only the entry you added and start a fresh session.
+
 ### Try one worker lookup in Copilot CLI
 
 If `/mcp search primitive-systems` finds nothing, check the [official MCP Registry entry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.Catalog-AI%2Fprimitive-systems/versions/latest). Copilot [searches GitHub’s registry or your organization’s catalog](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers). The catalogs can differ.
@@ -294,7 +329,7 @@ In VS Code, open **Chat: Open Customizations**, then **MCP Servers** for the act
 
 ## Gemini CLI
 
-To size a queue, [install the local Worker Planner extension](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/1d43c44bd6d880b7a59da4ef101ecd131601623b/README.md#install-for-a-project). It works without the documentation server.
+[Install Worker Planner 1.1.0 for a project](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/82195cfaa67fff044611c3f3b5786926f27185cf/README.md#install-for-a-project) to choose where a job runs or compare worker counts. Check `/mcp` for both tools. Version 1.0.0 only compares worker counts. Neither version needs the documentation server.
 
 To look up job limits and examples on the public documentation server, merge this entry into `.gemini/settings.json` for a project or `~/.gemini/settings.json` for your user. Gemini CLI uses `httpUrl` for streaming HTTP and `url` for SSE. Leave tool approvals enabled.
 
