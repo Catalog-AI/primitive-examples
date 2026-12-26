@@ -1,11 +1,12 @@
 {
   "name": "@primitivesystemsdev/first-worker",
-  "version": "0.30.0",
-  "description": "Run a Node.js background worker with SQLite. Save a job from a SvelteKit form or Fetch handler and check the result after a restart.",
+  "version": "0.31.0",
+  "description": "Run a Node.js background worker with SQLite. Save a job from Nuxt, SvelteKit or a Fetch handler and check the result after a restart.",
   "license": "MIT",
-  "keywords": ["background-jobs", "job-queue", "sqlite", "worker", "typescript", "nodejs", "background-worker", "fetch", "tanstack-intent", "sv-add", "sveltekit"],
+  "keywords": ["background-jobs", "job-queue", "sqlite", "worker", "typescript", "nodejs", "background-worker", "fetch", "tanstack-intent", "sv-add", "sveltekit", "nuxt"],
   "type": "module",
   "exports": {
+    "./nuxt": "./examples/first-worker-package/nuxt/index.mjs",
     "./sv": "./examples/own-function/sv/index.mjs",
     "./*": "./*"
   },
@@ -27,6 +28,9 @@
   },
   "files": [
     "skills/primitive-local-forecast/SKILL.md",
+    "examples/first-worker-package/nuxt/index.mjs",
+    "examples/first-worker-package/nuxt/server.js",
+    "examples/first-worker-package/nuxt/server.d.ts",
     "examples/first-worker.mjs",
     "examples/function-worker.mjs",
     "examples/own-function/serve.mjs",

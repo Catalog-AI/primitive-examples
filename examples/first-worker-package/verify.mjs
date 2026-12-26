@@ -20,6 +20,7 @@ const route = ["route.mjs", "route.d.mts", "route.test.mjs.template", "route.md"
 const bring = ["forecast.ts", "forecast-http.mjs.template", "forecast-sample.json", "sample.mjs", "stage.mjs", "replay.mjs", "check-entry.mjs", "check-preview.mjs"];
 const guide = "skills/primitive-local-forecast/SKILL.md";
 const files = [
+  ...["index.mjs", "server.js", "server.d.ts"].map(name => "examples/first-worker-package/nuxt/" + name),
   cli, "examples/function-worker.mjs", "examples/own-function/serve.mjs", "examples/first-job.md",
   "examples/function-client.mjs", "examples/function-client.d.mts",
   "examples/function-route.mjs.template", "examples/function-route.d.mts",
@@ -40,7 +41,8 @@ assert.equal(pkg.publishConfig.access, "public");
 assert.deepEqual(pkg.bin, { "primitive-first-worker": cli });
 assert.deepEqual(pkg.files.toSorted(), [...files, guide].toSorted());
 assert(pkg.keywords.includes("sv-add"));
-assert.deepEqual(pkg.exports, { "./sv": "./examples/own-function/sv/index.mjs", "./*": "./*" });
+assert.equal(JSON.parse(readFileSync(new URL("./nuxt/package.json", import.meta.url))).name, pkg.name);
+assert.deepEqual(pkg.exports, { "./nuxt": "./examples/first-worker-package/nuxt/index.mjs", "./sv": "./examples/own-function/sv/index.mjs", "./*": "./*" });
 assert.deepEqual(pkg.peerDependencies, { sv: "^1.12.1" });
 assert.deepEqual(pkg.peerDependenciesMeta, { sv: { optional: true } });
 for (const key of ["scripts", "dependencies", "devDependencies", "optionalDependencies"]) {
@@ -85,11 +87,12 @@ try {
   assert.deepEqual([...expected.keys()], [], "Missing archive files");
 
   run("npm", "install", "--offline", "--ignore-scripts", "--no-audit", "--no-fund", "--no-save", archive);
-  // The optional add-on must load without Svelte or a network install.
+  // Optional integrations do not install either framework.
   run(process.execPath, "--input-type=module", "-e", `
     import assert from "node:assert/strict";
     import addon from "@primitivesystemsdev/first-worker/sv";
     import { existsSync } from "node:fs";
+    assert(!existsSync("node_modules/nuxt"));
     assert.equal(addon.id, "first-worker");
     assert(!existsSync("node_modules/sv"));
     for (const path of ["examples/first-worker.mjs", "worker-pilot/replay.mjs", "package.json"]) {
@@ -129,6 +132,36 @@ try {
   const csv = join(dir, "first-export");
   assert.throws(() => summary(csv, "worker.mjs"), noCounts);
   assert(!readdirSync(csv).some(name => name.startsWith("first-export.sqlite")), "Summary created a CSV queue");
+  // Simulate Nitro registration. Import from the installed archive in a fresh
+  // Node process on each request, sharing just the generated worker's disk.
+  const nuxtReceipt = expression => JSON.parse(run(process.execPath, "--input-type=module", "-e", `
+    import assert from "node:assert/strict";
+    import { pathToFileURL } from "node:url";
+    import firstWorker from "@primitivesystemsdev/first-worker/nuxt";
+    const config = {};
+    firstWorker({}, { hook(name, fn) {
+      assert.equal(name, "nitro:config");
+      const disabled = { imports: false };
+      fn(disabled);
+      assert.equal(disabled.imports, false);
+      fn(config);
+    } });
+    const entries = config.imports.imports;
+    assert.deepEqual(entries.map(i => i.name), ["requestFirstExport", "readFirstExport"]);
+    assert.equal(entries[0].from, entries[1].from);
+    const { requestFirstExport, readFirstExport } = await import(pathToFileURL(entries[0].from));
+    console.log(JSON.stringify(await ${expression}));
+  `));
+  const read = 'readFirstExport("november", "2026-11")';
+  const requestExport = 'requestFirstExport("november", "2026-11")';
+  assert.deepEqual(nuxtReceipt(read), { status: "unknown" });
+  assert.deepEqual(nuxtReceipt('requestFirstExport("../bad", "2026-11")'), { status: "invalid" });
+  assert.throws(() => summary(csv, "worker.mjs"), noCounts);
+  assert.deepEqual(nuxtReceipt(requestExport), { status: "pending" });
+  assert.deepEqual(nuxtReceipt(requestExport), { status: "pending" });
+  assert.deepEqual(nuxtReceipt('readFirstExport("november", "2026-12")'), { status: "unknown" });
+  assert.deepEqual(nuxtReceipt('requestFirstExport("november", "2026-12")'), { status: "unknown" });
+  assert.deepEqual(nuxtReceipt(read), { status: "pending" });
   runIn(csv, "worker.mjs", "request", "november", "2026-11");
   assert.deepEqual(summary(csv, "worker.mjs"), { pending: 1, completed: 0 });
   const save = () => runIn(csv, "save-csv.mjs", "november", "2026-11", "november.csv");
@@ -136,6 +169,8 @@ try {
   assert.throws(save, noCounts);
   assert(!readdirSync(csv).includes("november.csv"));
   runIn(csv, "worker.mjs", "work", "november");
+  assert.deepEqual(nuxtReceipt(read), { status: "succeeded", rows: 100000 });
+  assert.deepEqual(nuxtReceipt(requestExport), { status: "succeeded", rows: 100000 });
   const download = JSON.parse(save());
   const expectedCsv = "0521686ea4ff8ff6890666933705c377ba11b5cbc4a9bc39f91a015d6b43b10e";
   assert.deepEqual(download, {

@@ -30,8 +30,8 @@ env:
   RELEASE_REPO: primitivesystemsdev/examples
   RELEASE_REPO_ID: '1502382555'
   PACKAGE: '@primitivesystemsdev/first-worker'
-  VERSION: '0.30.0'
-  ARCHIVE: primitivesystemsdev-first-worker-0.30.0.tgz
+  VERSION: '0.31.0'
+  ARCHIVE: primitivesystemsdev-first-worker-0.31.0.tgz
   NODE_VERSION: '24.24.0'
   NPM_VERSION: '11.21.3'
   MODE: ${{ inputs.mode }}
@@ -84,6 +84,9 @@ jobs:
           out="$RUNNER_TEMP/first-worker-output"
           mkdir "$stage" "$out"
           payload=(
+            examples/first-worker-package/nuxt/index.mjs
+            examples/first-worker-package/nuxt/server.js
+            examples/first-worker-package/nuxt/server.d.ts
             examples/first-worker.mjs
             examples/function-worker.mjs
             examples/own-function/serve.mjs
@@ -125,6 +128,7 @@ jobs:
             examples/first-export/jobs/csv-export.json
           )
           tooling=(
+            examples/first-worker-package/nuxt/package.json
             examples/first-worker-package/README.md
             examples/first-worker-package/forecast-skill.md
             examples/first-worker-package/manifest.json

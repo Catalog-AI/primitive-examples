@@ -57,9 +57,12 @@ test("the Git and npm packages ship the same worker runtime", () => {
   // The Git install adds the OpenCode plugin and the type for its input checker.
   const gitOnly = ["opencode/job-input/index.js", "examples/check-job-input.d.mts"];
   const runtime = manifest.files.filter(file => !gitOnly.includes(file));
-  // Only npm exposes the forecast guide and Svelte CLI add-on.
+  // Only npm exposes the forecast guide, Nuxt module and Svelte CLI add-on.
   const npmOnly = [
     "skills/primitive-local-forecast/SKILL.md",
+    "examples/first-worker-package/nuxt/index.mjs",
+    "examples/first-worker-package/nuxt/server.js",
+    "examples/first-worker-package/nuxt/server.d.ts",
     "examples/own-function/sv/index.mjs",
     "examples/own-function/sv/files/+page.svelte",
     "examples/own-function/sv/files/+page.server.js",
