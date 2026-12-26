@@ -8,7 +8,7 @@ Use this pattern when a Python server calls an existing TypeScript calculation. 
 
 Considering Primitive for this stock forecast? [Compare both calculations locally](#connect-a-development-project) before choosing where to run it.
 
-Have a Stockroom download or a CSV of weekly sales? [Check the forecast in Python](stockroom/README.md) and finish it in a separate process using only the standard library.
+Have a Stockroom download or a CSV of weekly sales? [Check the forecast in Python](stockroom/README.md) and finish it in a separate process using only the standard library. Compare delivery dates in [Jupyter](stockroom.ipynb) or [marimo](stockroom/README.md#how-many-weeks-can-you-wait-for-a-delivery).
 
 First background job in Python? [Run one batch from a ZIP](first_worker/README.md#run-a-batch-without-http) using just Python and SQLite. Close the terminal after approval and finish the batch in another.
 

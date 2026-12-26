@@ -6,6 +6,11 @@ weeks of sample sales. The Python calculation uses the same draws. It
 needs Python 3.11+ and the standard library. No Node install, account or
 network connection is needed to run it.
 
+Using Jupyter? [Compare four and ten weeks](../stockroom.ipynb) in a
+local Python kernel. Change the available stock to see how each gap
+changes. The notebook uses synthetic data and leaves the optional batch
+to a separate terminal.
+
 ## Start with the sample
 
 From the examples repository root in Bash or Zsh, run these commands.
@@ -41,6 +46,19 @@ Keep the replay unchanged. To try another horizon, run the sample again
 in the browser and save the new download. The [original Python inventory
 example](../README.md) simulates daily demand over 100,000 months. Its
 stockout count answers a different question.
+
+## How many weeks can you wait for a delivery?
+
+[Try the marimo notebook](https://molab.marimo.io/github/primitivesystemsdev/examples/blob/main/python/stockroom/lead_time.py/wasm)
+or [read the source](lead_time.py). The browser loads the notebook and
+runtime. The sliders use 12 precomputed sample forecasts.
+
+With 180 units available, the shop can cover three weeks at the 90th
+percentile. Change stock to 199 to cover four weeks or 484 to cover ten.
+Choose **Download replay** to take the selected forecast into Python.
+Use the browser download command above to recalculate it, or [save a
+request for a separate worker](#finish-in-another-python-process).
+Only the lead time changes the download.
 
 ## Use your weekly totals
 
