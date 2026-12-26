@@ -12,7 +12,9 @@ npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@
 
 Look for exit codes `[42, 0]`. The worker crashed, then succeeded on retry. Reusing the same request ID leaves one saved record. Changing the ID leaves two identical CSVs.
 
-[Save a report from a SvelteKit form](examples/own-function/sv/README.md#start-a-fresh-app) and read it after a restart. No persistent disk? [Try a private hosted export](https://primitivesystems.dev/try) with synthetic data on shared capacity.
+[Save a report from a SvelteKit form](examples/own-function/sv/README.md#start-a-fresh-app) and read it after a restart. If your app and worker share a persistent disk, [add a CSV worker to Nuxt 4](examples/first-worker-package/nuxt/README.md).
+
+No persistent disk? [Try a private hosted export](https://primitivesystems.dev/try) with synthetic data on shared capacity.
 
 [Pick a skill for your coding agent](https://primitivesystemsdev.github.io/examples/skills/) · [Use your own function](examples/first-worker-package/README.md#run-a-function-from-your-app) · [Start with Python](python/first_worker/README.md#run-a-batch-without-http)
 
