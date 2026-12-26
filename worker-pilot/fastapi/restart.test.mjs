@@ -1,7 +1,7 @@
 // Run: node --test worker-pilot/fastapi/restart.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
-import { replayStop } from "./restart.mjs";
+import { replayInvoice, replayStop } from "./restart.mjs";
 
 // point, pickUp, callback [starts, commits], durable [starts, commits, pickedUp]
 const cases = [
@@ -59,4 +59,19 @@ test("rejects invalid inputs", () => {
   for (const pickUp of [null, 0, 1, "true", {}]) {
     assert.throws(() => replayStop("accepted", pickUp), TypeError);
   }
+});
+
+// Pinned gh fastapi-worker v1.4.0 recover output, including the other owner's receipt.
+test("lost 202: recover only owner 1's march even though owner 2 queued first", () => {
+  const expected = {
+    id: "march", lostStatus: 202, owner: 1, before: "pending", after: "succeeded",
+    minimumInvoices: 2, otherOwner: 2, otherBefore: "pending", otherAfter: "pending",
+  };
+  assert.deepEqual(replayInvoice("recover"), expected);
+  assert.deepEqual(replayInvoice(), { ...expected, after: "pending", minimumInvoices: null });
+  assert.deepEqual(replayInvoice("next"), {
+    ...expected, after: "pending", minimumInvoices: null, otherAfter: "succeeded",
+  });
+  assert.deepEqual(replayInvoice("recover"), expected);
+  assert.throws(() => replayInvoice("march"), TypeError);
 });

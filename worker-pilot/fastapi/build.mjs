@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8").replaceAll("\r\n", "\n");
 const hash = text => createHash("sha256").update(text).digest("base64");
 const view = read("viewer.mjs");
-const imports = 'import { replayStop } from "./restart.mjs";\n';
+const imports = 'import { replayInvoice, replayStop } from "./restart.mjs";\n';
 if (!view.startsWith(imports)) throw new Error("Check the viewer imports.");
 const model = read("restart.mjs").replace(/^export function /gm, "function ");
 const code = ['"use strict";', model, view.slice(imports.length)].join("\n");

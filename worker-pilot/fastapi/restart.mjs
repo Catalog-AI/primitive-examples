@@ -25,3 +25,28 @@ export function replayStop(point, pickUp = false) {
     durable: replayApp(point, pickUp, true),
   };
 }
+
+// Replay the fixed, already approved invoice example. Each choice starts at the lost reply.
+export function replayInvoice(choice = "check") {
+  if (!["check", "next", "recover"].includes(choice)) throw new TypeError("Unknown invoice choice");
+  const queue = [2, 1].map(owner => ({ owner, id: "march", state: "pending" }));
+  const [other, target] = queue;
+  const before = target.state;
+  const otherBefore = other.state;
+  if (choice === "next") queue[0].state = "succeeded";
+  if (choice === "recover") {
+    const approved = queue.find(row => row.owner === 1 && row.id === "march");
+    approved.state = "succeeded";
+  }
+  return {
+    id: target.id,
+    lostStatus: 202,
+    owner: target.owner,
+    before,
+    after: target.state,
+    minimumInvoices: target.state === "succeeded" ? 2 : null,
+    otherOwner: other.owner,
+    otherBefore,
+    otherAfter: other.state,
+  };
+}
