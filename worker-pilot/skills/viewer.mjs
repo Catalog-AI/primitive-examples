@@ -138,6 +138,13 @@ function render(event) {
   for (const id of ["preview", "install", "list", "file"]) byId(id).textContent = selected[id];
   const published = zips.get(guide);
   const zip = published?.commit === commit && published.repo === owner + "/" + name ? published : undefined;
+  // The public catalog covers the five guides from this repo. Next.js ships separately.
+  const direct = zip?.repo === examplesZip.repo && ["codex", "claude-code"].includes(agent.value);
+  const command = "npx --workspaces=false --ignore-scripts skills@1.12.2 add https://primitivesystemsdev.github.io/examples/skills/";
+  byId("catalog").hidden = !direct;
+  byId("catalog-file").textContent = direct ? selected.file : "";
+  byId("browse").textContent = direct ? command + " --list" : "";
+  byId("add").textContent = direct ? command + " --skill " + guide + " --agent " + agent.value + " --copy" : "";
   activeZip = zip;
   const zipLink = byId("zip-url");
   byId("zip").hidden = !zip;

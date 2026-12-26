@@ -55,6 +55,15 @@
         </section>
         <div class="steps">
           <p class="system">Start in a project you trust. The commands below use a signed-in <a href="https://cli.github.com/manual/gh_skill">GitHub CLI</a> 2.94.0.</p>
+          <details id="catalog" class="packaged path" hidden>
+            <summary>Install from this page with npx</summary>
+            <p>Use an interactive terminal in a trusted project. Review the guide on GitHub first. These commands download the skills CLI and five small guide archives. The first lists the guides without installing them.</p>
+            <div class="terminal"><code id="browse"></code><button type="button" data-copy="browse" aria-label="Copy catalog preview command">Copy</button></div>
+            <p>Check for an existing copy at <code id="catalog-file"></code>. If the path is free, run the next command. Choose <strong>Project</strong> and confirm the copy. If offered <code>find-skills</code>, choose <strong>No</strong> to skip that extra skill. The CLI can save these preferences in your home folder.</p>
+            <div class="terminal"><code id="add"></code><button type="button" data-copy="add" aria-label="Copy npx install command">Copy</button></div>
+            <p>Check that file and <code>skills-lock.json</code> before opening a fresh session. If the prompt closes without a choice, the command can exit successfully without installing anything.</p>
+            <p>This URL follows the current catalog. For a specific commit use the GitHub CLI steps below. Choose one install method.</p>
+          </details>
           <details id="zip" class="packaged path" hidden>
             <summary>Download the guide without GitHub CLI</summary>
             <p><a id="zip-url"></a></p>
