@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-lCndOUajxmjHyB/JHQfsprzmLNGemy4p98gkQJumLa8='; script-src 'sha256-cH+9Q2kv9Hzah2w/QVg/TA0Re9KEN/CNGpPCJ2Z1WEg='">
+  <title>Where should my background job run? | Primitive Systems</title>
+  <meta name="description" content="Answer seven questions about a background job to see where it could run and what to check first.">
+  <style>* { box-sizing: border-box }
+[hidden] { display: none !important }
+:root {
+  color-scheme: light;
+  --ink: #161a18;
+  --quiet: #474e49;
+  --paper: #fbf6e8;
+  --field: #fffdf7;
+  --teal: #005c52;
+  --line: #c9c3b0;
+  --slab: Rockwell, "Rockwell Nova", "Roboto Slab", "Sitka Text", Georgia, serif;
+  font: 100%/1.5 "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+body { margin: auto; max-width: 74rem; padding: 0 clamp(1rem, 4vw, 3rem) 4rem; overflow-wrap: break-word }
+h1, h2, h3, p, ol, dl, dd, pre { margin: 0; padding: 0 }
+h1, h2, h3, legend, dt { font-family: var(--slab); font-weight: 700; text-wrap: balance }
+a { color: var(--teal); text-underline-offset: .18em; text-decoration-thickness: 1px }
+a:hover { text-decoration-thickness: 3px }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px }
+
+header { padding-block: 1rem }
+.source { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; color: var(--ink); font-weight: 600; text-decoration: none }
+.source:hover { text-decoration: underline }
+.accent-fill { fill: var(--teal) }
+
+.masthead { padding-bottom: 1.5rem }
+h1 { max-width: 18ch; font-size: clamp(2rem, 5vw, 3.4rem); line-height: 1.06; letter-spacing: -.025em }
+.intro { max-width: 62ch; margin-top: .8rem; font-size: 1.06rem }
+.path { display: none }
+.path text { fill: var(--ink); font-size: 13px }
+.path .ask { fill: var(--teal); font-weight: 700 }
+.ink-fill { fill: var(--ink) }
+.ink-line, .job-line, .cut, .stop { fill: none; stroke: var(--ink); stroke-width: 3 }
+.job-line { stroke: var(--teal); stroke-width: 5 }
+.cut { stroke-width: 1.5; stroke-dasharray: 4 4 }
+.stop { fill: var(--paper) }
+.notice { padding-block: .8rem; border-top: 3px solid var(--ink); font-weight: 600 }
+
+#chooser { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.25rem; padding-top: 1.25rem; border-top: 3px solid var(--ink) }
+label { display: block; font-weight: 600; line-height: 1.35 }
+select {
+  width: 100%; min-width: 0; min-height: 2.75rem; padding: .4rem .55rem;
+  font: inherit; color: var(--ink); background-color: var(--field);
+  border: 2px solid var(--ink); border-radius: 0; cursor: pointer;
+}
+select:hover { border-color: var(--teal) }
+.example label { margin-bottom: .35rem }
+
+.result { margin-top: 1rem; padding: clamp(1.1rem, 4vw, 1.75rem); color: var(--paper); background: var(--teal) }
+.result h2 { font-size: clamp(1.6rem, 3.2vw, 2.15rem); line-height: 1.12; letter-spacing: -.015em; scroll-margin-top: 2rem }
+#reason { margin-top: .7rem; font-size: 1.06rem }
+.result h3 { margin-top: 1.1rem; padding-top: .9rem; border-top: 1px solid; font-size: 1.06rem }
+#check { margin-top: .2rem }
+.next { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.3rem; margin-top: 1.3rem }
+.result a { display: inline-flex; max-width: 100%; align-items: center; min-height: 2.75rem; color: var(--paper) }
+.result #guide { padding: .5rem 1rem; color: var(--teal); background: var(--paper); font-weight: 700 }
+.result :focus-visible { outline-color: var(--paper) }
+
+details { border-bottom: 1px solid var(--line) }
+summary { padding-block: .8rem; font-weight: 600; cursor: pointer }
+details p { margin-bottom: .8rem }
+pre {
+  margin-bottom: .8rem; padding: .9rem; background: var(--field); border: 1px solid var(--line);
+  font: .9rem/1.5 ui-monospace, Menlo, Consolas, monospace;
+  white-space: pre-wrap; overflow-wrap: anywhere; user-select: all;
+}
+
+fieldset { min-inline-size: 0; margin: 0; padding: 0; border: 0 }
+legend { padding: 0 0 .7rem; font-size: 1.4rem; line-height: 1.2 }
+ol { list-style: none; counter-reset: question; border-bottom: 1px solid var(--line) }
+li { counter-increment: question; display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); gap: .6rem .7rem; padding-block: .95rem; border-top: 1px solid var(--line) }
+li::before { content: counter(question); color: var(--teal); font: 700 1.2rem/1.15 var(--slab) }
+li select { grid-column: 2 }
+li p { margin-top: .2rem; color: var(--quiet); font-size: .94rem; line-height: 1.42 }
+.return { padding-top: 1rem }
+.return a { display: inline-block; padding-block: .5rem }
+
+.notes { margin-top: 3rem; padding-top: 1.25rem; border-top: 3px solid var(--ink) }
+.notes h2 { font-size: 1.6rem; line-height: 1.2 }
+.notes dl { margin-block: 1rem 1.25rem; border-bottom: 1px solid var(--line) }
+.notes dl div { padding-block: .8rem; border-top: 1px solid var(--line) }
+.notes dd { max-width: 65ch }
+
+@media (min-width: 40rem) {
+  li { grid-template-columns: 1.5rem minmax(0, 1fr) 12.5rem; align-items: start; column-gap: .9rem }
+  li select { grid-column: 3 }
+  .notes dl div { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 1.5rem }
+}
+@media (min-width: 60rem) {
+  .masthead { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 3rem; align-items: end }
+  .path { display: block; width: 100%; height: auto }
+  #chooser { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 3rem; align-items: start }
+  .return { display: none }
+}
+@media (min-width: 60rem) and (min-height: 52rem) {
+  .answer { position: sticky; top: 1rem }
+  .answer:has(details[open]) { position: static }
+}
+@media (prefers-contrast: more) {
+  :root { --quiet: var(--ink); --line: var(--ink); --teal: #00433c }
+  a { text-decoration-thickness: 2px }
+}
+@media (forced-colors: active) {
+  .result { border: 3px solid CanvasText }
+  .result #guide { border: 2px solid LinkText }
+  .accent-fill, .ink-fill, .path text, .path .ask { fill: CanvasText }
+  .ink-line, .job-line, .cut, .stop { stroke: CanvasText }
+  .stop { fill: Canvas }
+  :focus-visible, .result :focus-visible { outline-color: Highlight }
+}
+</style>
+</head>
+<body>
+  <header>
+    <a class="source" href="https://github.com/primitivesystemsdev/examples">
+      <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true">
+        <path fill="currentColor" d="M2 4h26v6H2zm0 9h17v6H2zm0 9h8v6H2z"/>
+        <path class="accent-fill" d="M22 13h8v6h-8zM13 22h8v6h-8z"/>
+      </svg>Primitive Systems
+    </a>
+  </header>
+  <main>
+    <div class="masthead">
+      <div>
+        <h1>Where should my background job run?</h1>
+        <p class="intro">Start with a 90-second report and a 10-second request limit. Pick a different example or change the answers to match your app. No job runs. Your answers stay on this page.</p>
+      </div>
+      <svg class="path" viewBox="0 0 320 104" role="img" aria-label="A request ends when the app replies. The job it started keeps running after that.">
+        <path class="ink-line" d="M8 30H150"/>
+        <path class="cut" d="M150 40V100"/>
+        <path class="job-line" d="M56 30v26a12 12 0 0 0 12 12H300"/>
+        <circle class="ink-fill" cx="8" cy="30" r="6"/>
+        <circle class="stop" cx="150" cy="30" r="6"/>
+        <path class="accent-fill" d="M296 60h16v16h-16z"/>
+        <text x="2" y="15">Request</text>
+        <text x="150" y="15" text-anchor="middle">Reply</text>
+        <text x="304" y="52" text-anchor="middle">Done</text>
+        <text class="ask" x="162" y="94">Where does this run?</text>
+      </svg>
+    </div>
+
+    <noscript><p class="notice">The notes below explain the options without JavaScript.</p></noscript>
+
+    <div id="chooser" hidden>
+      <div class="answer">
+        <div class="example">
+          <label for="example">Start with an example</label>
+          <select id="example" autocomplete="off">
+            <option value="report" selected>90-second report, same server</option>
+            <option value="stateless">Same report, no shared disk</option>
+            <option value="queue">Existing queue, on time</option>
+            <option value="browser">Work that can stop with the tab</option>
+            <option value="short">Quick lookup, safe to cancel</option>
+            <option value="private">Sensitive report, separate machines</option>
+            <option value="custom">My own answers</option>
+          </select>
+        </div>
+
+        <section class="result" aria-label="Suggestion">
+          <div role="status" aria-atomic="true">
+            <h2 id="verdict" tabindex="-1"></h2>
+            <p id="reason"></p>
+            <h3>Try this first</h3>
+            <p id="check"></p>
+          </div>
+          <p class="next">
+            <a id="guide" href="https://github.com/primitivesystemsdev/examples/blob/main/docs/first-worker.md#where-will-the-worker-run">Read the guide</a>
+            <a id="handoff" href="https://github.com/primitivesystemsdev/examples/blob/main/docs/first-worker.md#will-the-job-finish-if-the-customer-never-retries" hidden>Test SQLite pickup</a>
+            <a id="trial" href="https://primitivesystems.dev/try" hidden>Review a hosted CSV trial</a>
+            <a href="https://primitivesystemsdev.github.io/examples/">Compare worker counts</a>
+          </p>
+        </section>
+
+        <details>
+          <summary>Take these answers to a coding agent</summary>
+          <p>Check the seven answers before you copy them. Your coding agent may share the text with a model provider.</p>
+          <pre id="prompt"></pre>
+          <p><a href="https://github.com/primitivesystemsdev/examples/tree/main/examples/worker-planner">See the worker planner on GitHub</a></p>
+        </details>
+      </div>
+
+      <fieldset>
+        <legend>Describe your job</legend>
+        <ol role="list">
+          <li>
+            <div>
+              <label for="existingQueueMeetsDeadline">Do you have a queue that meets the deadline?</label>
+              <p id="queue-help">Choose Yes only if the queue already handles this kind of job on time.</p>
+            </div>
+            <select id="existingQueueMeetsDeadline" aria-describedby="queue-help" autocomplete="off">
+              <option value="true">Yes</option>
+              <option value="false" selected>No</option>
+            </select>
+          </li>
+          <li>
+            <div>
+              <label for="mayRunInRequest">Can it finish inside the request?</label>
+              <p id="request-help">Yes if it fits the request’s time limit and it’s OK for the work to be canceled.</p>
+            </div>
+            <select id="mayRunInRequest" aria-describedby="request-help" autocomplete="off">
+              <option value="true">Yes</option>
+              <option value="false" selected>No</option>
+            </select>
+          </li>
+          <li>
+            <div>
+              <label for="mayRunInBrowser">Can it run in the user’s browser?</label>
+              <p id="browser-help">Yes if the code works in a browser, the user may see all the code and data, and the job may stop with the tab.</p>
+            </div>
+            <select id="mayRunInBrowser" aria-describedby="browser-help" autocomplete="off">
+              <option value="true">Yes</option>
+              <option value="false" selected>No</option>
+            </select>
+          </li>
+          <li>
+            <div>
+              <label for="sharedPrivateDisk">Can the app and worker share a disk?</label>
+              <p id="disk-help">Yes if both run on the same machine and can write to the same private directory on persistent local disk.</p>
+            </div>
+            <select id="sharedPrivateDisk" aria-describedby="disk-help" autocomplete="off">
+              <option value="true" selected>Yes</option>
+              <option value="false">No</option>
+            </select>
+          </li>
+          <li>
+            <div>
+              <label for="calculation">What kind of code is it?</label>
+              <p id="calculation-help">Standalone means JSON in and JSON out, with no side effects, files, network calls or native dependencies.</p>
+            </div>
+            <select id="calculation" aria-describedby="calculation-help" autocomplete="off">
+              <option value="standalone_typescript" selected>Standalone TypeScript</option>
+              <option value="other">Something else</option>
+            </select>
+          </li>
+          <li>
+            <div>
+              <label for="jobSize">How big is each job?</label>
+              <p id="size-help">Small means wrapped input up to 256 KiB, output up to 64 KiB, and comfortably under one hour per attempt.</p>
+            </div>
+            <select id="jobSize" aria-describedby="size-help" autocomplete="off">
+              <option value="small" selected>Small</option>
+              <option value="large">Large</option>
+              <option value="unknown">Not sure</option>
+            </select>
+          </li>
+          <li>
+            <div>
+              <label for="data">Is the data sensitive?</label>
+              <p id="data-help">Consider both the input and the output.</p>
+            </div>
+            <select id="data" aria-describedby="data-help" autocomplete="off">
+              <option value="non_sensitive" selected>Not sensitive</option>
+              <option value="sensitive">Sensitive</option>
+              <option value="unknown">Not sure</option>
+            </select>
+          </li>
+        </ol>
+        <p class="return"><a href="#verdict">See the suggestion · <span id="summary"></span></a></p>
+      </fieldset>
+    </div>
+
+    <section class="notes" aria-labelledby="notes-title">
+      <h2 id="notes-title">What changes the answer?</h2>
+      <dl>
+        <div>
+          <dt>Your existing queue</dt>
+          <dd>It already finishes this kind of job before the deadline.</dd>
+        </div>
+        <div>
+          <dt>The request</dt>
+          <dd>The work fits the time limit, and it’s OK if it gets canceled.</dd>
+        </div>
+        <div>
+          <dt>The user’s browser</dt>
+          <dd>That user may see all the code and data, and the job may stop when the tab closes.</dd>
+        </div>
+        <div>
+          <dt>A worker on the same machine</dt>
+          <dd>The app and worker can both write to one private directory that survives restarts.</dd>
+        </div>
+        <div>
+          <dt>A database or a hosted worker</dt>
+          <dd>A worker can claim requests from your database. For a small, self-contained TypeScript calculation with non-sensitive data, compare that setup with a hosted job. Check limits and cost before approving a run.</dd>
+        </div>
+      </dl>
+      <p><a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/first-worker.md#where-will-the-worker-run">Read more about where a worker can run</a></p>
+    </section>
+  </main>
+  <script type="module">const GUIDE = "https://github.com/primitivesystemsdev/examples/blob/main/docs/first-worker.md#";
+const YES_NO = [true, false];
+
+// Every fact is required. The caller states them. Nothing here inspects a project.
+const FACTS = {
+  mayRunInRequest: YES_NO, // Fits the request budget and may stop with the request.
+  existingQueueMeetsDeadline: YES_NO, // False if there is no queue.
+  mayRunInBrowser: YES_NO, // Safe in the browser. May stop with the tab.
+  sharedPrivateDisk: YES_NO, // App and worker share private, persistent local disk.
+  calculation: ["standalone_typescript", "other"], // Standalone: no network, files, native code or side effects.
+  jobSize: ["small", "large", "unknown"], // Small includes request wrappers, result size and runtime.
+  data: ["non_sensitive", "sensitive", "unknown"],
+};
+const KEYS = Object.keys(FACTS);
+const INVALID_INPUT =
+  `Invalid input. Provide exactly these fields: ${KEYS.map((key) => `${key} (${FACTS[key].join(", ")})`).join("; ")}.`;
+
+const ROUTES = {
+  inline: {
+    reason: "Keep the work in the request. It fits the time budget and can stop with the request.",
+    nextCheck: "Run your largest expected input locally while a second request is in flight. Both should finish on time.",
+    guide: "would-a-worker-thread-be-enough",
+  },
+  existing_queue: {
+    reason: "Keep the queue you already run. It meets the deadline.",
+    nextCheck: "In local development, stop the worker, save one synthetic job and start the worker again. It should finish the job without a second submission.",
+    guide: "choose-where-the-job-runs",
+  },
+  browser: {
+    reason: "Use a Web Worker in the browser. Closing the tab can stop the work. Confirm the user may see both the code and the data.",
+    nextCheck: "Run it locally with synthetic data, close the tab midway and reopen the page. Check that starting over is acceptable and gives the expected result.",
+    guide: "where-will-the-worker-run",
+  },
+  local_worker: {
+    reason: "Keep the queue in a private directory on persistent local disk that both processes can write to. Save the request and its owner before returning 202. Run the worker in a separate process.",
+    nextCheck: "Save one synthetic job locally, stop the app and start the worker. Restart the app and expect one result under the original ID.",
+    guide: "where-will-the-worker-run",
+  },
+  database_queue: {
+    reason: "Save the request and its owner in a durable database. A worker can claim jobs from that table. Check that the worker can handle the data, size and dependencies.",
+    nextCheck: "Save a synthetic job in a local test database. Stop the app, run a worker and check that only the owner can read the result.",
+    guide: "will-the-job-finish-if-the-customer-never-retries",
+  },
+  compare_hosted: {
+    reason: "Compare a hosted Primitive job with a worker that polls your database. You have a small, non-sensitive TypeScript calculation. Keep ownership and request IDs in your app. Uploading code or data needs separate approval.",
+    nextCheck: "Run a synthetic input locally in the app and in a standalone process. Compare results and check current limits and price before choosing a host.",
+    guide: "take-the-finished-calculation-to-a-serverless-app",
+  },
+};
+
+function check(condition) {
+  if (!condition) throw new TypeError(INVALID_INPUT);
+}
+
+// Reads the property descriptor so that accessors are rejected, not run.
+function readFact(input, key) {
+  const property = Object.getOwnPropertyDescriptor(input, key);
+  check(property?.enumerable && Object.hasOwn(property, "value"));
+  check(FACTS[key].includes(property.value));
+  return property.value;
+}
+
+function readInput(input) {
+  try {
+    check([Object.prototype, null].includes(Object.getPrototypeOf(input)));
+    check(Reflect.ownKeys(input).length === KEYS.length);
+    return Object.fromEntries(KEYS.map((key) => [key, readFact(input, key)]));
+  } catch {
+    // Drop the original error: a hostile object could put its own text there.
+    throw new TypeError(INVALID_INPUT);
+  }
+}
+
+// Preserve a working queue. Consider hosting only when the stated constraints fit.
+function selectPath(facts) {
+  if (facts.existingQueueMeetsDeadline) return "existing_queue";
+  if (facts.mayRunInRequest) return "inline";
+  if (facts.mayRunInBrowser) return "browser";
+  if (facts.sharedPrivateDisk) return "local_worker";
+  const canCompareHosted = facts.calculation === "standalone_typescript" &&
+    facts.jobSize === "small" && facts.data === "non_sensitive";
+  return canCompareHosted ? "compare_hosted" : "database_queue";
+}
+
+function choose(input) {
+  const path = selectPath(readInput(input));
+  const { reason, nextCheck, guide } = ROUTES[path];
+  return { path, reason, nextCheck, guide: GUIDE + guide };
+}
+
+function describePlacement({ reason, nextCheck, guide }) {
+  return [reason, nextCheck, guide].join("\n");
+}
+
+
+const element = id => document.getElementById(id);
+const example = element("example");
+const report = {
+  existingQueueMeetsDeadline: false,
+  mayRunInRequest: false,
+  mayRunInBrowser: false,
+  sharedPrivateDisk: true,
+  calculation: "standalone_typescript",
+  jobSize: "small",
+  data: "non_sensitive",
+};
+const fields = Object.keys(report);
+const examples = {
+  report,
+  stateless: { ...report, sharedPrivateDisk: false },
+  queue: { ...report, existingQueueMeetsDeadline: true },
+  browser: { ...report, mayRunInBrowser: true, sharedPrivateDisk: false },
+  private: { ...report, sharedPrivateDisk: false, data: "sensitive" },
+  short: { ...report, mayRunInRequest: true },
+};
+const choices = {
+  existing_queue: ["Reuse the queue", "Check your queue"],
+  inline: ["Keep it in the request", "Check the request budget"],
+  browser: ["Use a Web Worker", "Try a stock forecast"],
+  local_worker: ["Run a local worker", "Try a local queue"],
+  database_queue: ["Use a database queue", "Test job pickup"],
+  compare_hosted: ["Compare two worker options", "Check the hosted limits"],
+};
+
+function refresh() {
+  const facts = Object.fromEntries(fields.map(key => {
+    const value = element(key).value;
+    return [key, value === "true" ? true : value === "false" ? false : value];
+  }));
+  const { path, reason, nextCheck, guide } = choose(facts);
+  const [title, label] = choices[path];
+  element("verdict").textContent = title;
+  element("reason").textContent = reason;
+  element("check").textContent = nextCheck;
+  element("guide").textContent = label;
+  element("guide").href = guide;
+  element("trial").hidden = path !== "compare_hosted";
+  element("handoff").hidden = path !== "local_worker";
+  element("summary").textContent = title;
+  element("prompt").textContent = [
+    "Where could this job run? If Worker Planner 1.1.0 is already connected, use only choose_worker_placement with these facts.",
+    JSON.stringify(facts, null, 2),
+    "Explain the tradeoffs and suggest one local check using synthetic data. Ask before making changes, installing anything or sending data elsewhere.",
+  ].join("\n\n");
+}
+
+function showExample(key) {
+  if (!Object.hasOwn(examples, key)) return;
+  example.value = key;
+  for (const field of fields) element(field).value = String(examples[key][field]);
+  refresh();
+}
+
+// A link can carry a preset, never someone's answers.
+function linkPreset(key) {
+  try {
+    const url = new URL(location.href);
+    url.hash = key;
+    history.replaceState(null, "", url);
+  } catch {
+    // An offline file may not have access to the History API.
+  }
+}
+
+example.addEventListener("change", () => {
+  showExample(example.value);
+  linkPreset(example.value === "custom" ? "" : example.value);
+});
+for (const field of fields) {
+  element(field).addEventListener("change", () => {
+    example.value = "custom";
+    linkPreset("");
+    refresh();
+  });
+}
+window.addEventListener("hashchange", () => showExample(location.hash.slice(1)));
+const initial = location.hash.slice(1);
+showExample(Object.hasOwn(examples, initial) ? initial : "report");
+element("chooser").hidden = false;
+</script>
+</body>
+</html>
