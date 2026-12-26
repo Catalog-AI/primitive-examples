@@ -3,6 +3,8 @@
 Save a request in SQLite, let the caller exit and finish the job in a
 separate Node process. Start with the small example below or
 [use a function you already have](#run-a-function-from-your-app).
+Using SvelteKit? [Try the community add-on](https://github.com/primitivesystemsdev/examples/blob/main/examples/own-function/sv/README.md#start-a-fresh-app)
+to save a report from a form and read it after a restart.
 For a web app, [return 202 and check the result after the server restarts](#return-202-for-your-own-function).
 
 The app and worker share one private disk that must survive restarts, such as

@@ -1,6 +1,6 @@
 import { dev } from "$app/env";
 import { error, fail } from "@sveltejs/kit";
-import { invoice } from "./invoice.server.js";
+import { invoice, workerState } from "./invoice.server.js";
 
 function localOnly() {
   if (!dev) error(404);
@@ -8,7 +8,7 @@ function localOnly() {
 
 export function load() {
   localOnly();
-  return {};
+  return { worker: workerState() };
 }
 
 async function respond(save = false) {

@@ -55,10 +55,17 @@ test("the Git package exposes the same tool and includes its shared checker", ()
 test("the Git and npm packages ship the same worker runtime", () => {
   assert.equal(manifest.bin["primitive-first-worker"], worker.bin["primitive-first-worker"]);
   // The Git install adds the OpenCode plugin and the type for its input checker.
-  // Only the npm package advertises a guide to tools that discover installed skills.
   const gitOnly = ["opencode/job-input/index.js", "examples/check-job-input.d.mts"];
   const runtime = manifest.files.filter(file => !gitOnly.includes(file));
-  assert.deepEqual(worker.files.toSorted(), [...runtime, "skills/primitive-local-forecast/SKILL.md"].toSorted());
+  // Only npm exposes the forecast guide and Svelte CLI add-on.
+  const npmOnly = [
+    "skills/primitive-local-forecast/SKILL.md",
+    "examples/own-function/sv/index.mjs",
+    "examples/own-function/sv/files/+page.svelte",
+    "examples/own-function/sv/files/+page.server.js",
+    "examples/own-function/sv/files/invoice.server.js",
+  ];
+  assert.deepEqual(worker.files.toSorted(), [...runtime, ...npmOnly].toSorted());
 });
 
 test("the installed server can use the checked value without reopening the sample", () => {

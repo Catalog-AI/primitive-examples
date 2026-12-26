@@ -25,6 +25,8 @@ const files = [
   "examples/function-route.mjs.template", "examples/function-route.d.mts",
   "examples/check-job-input.mjs", "examples/worker-crash.mjs", "examples/hosted-export.mjs",
   "worker-pilot/size.mjs", "worker-pilot/replay.mjs", "worker-pilot/scenarios.mjs",
+  ...["index.mjs", "files/+page.svelte", "files/+page.server.js", "files/invoice.server.js"]
+    .map(name => "examples/own-function/sv/" + name),
   ...starter.map(name => "examples/first-export/" + name),
   ...route.map(name => "examples/invoice-job/" + name),
   ...bring.map(name => "examples/bring-a-job/" + name),
@@ -37,7 +39,11 @@ assert.equal(pkg.engines.node, ">=24.24.0 <25 || >=26.15.1 <27");
 assert.equal(pkg.publishConfig.access, "public");
 assert.deepEqual(pkg.bin, { "primitive-first-worker": cli });
 assert.deepEqual(pkg.files.toSorted(), [...files, guide].toSorted());
-for (const key of ["scripts", "dependencies", "devDependencies", "optionalDependencies", "peerDependencies"]) {
+assert(pkg.keywords.includes("sv-add"));
+assert.deepEqual(pkg.exports, { "./sv": "./examples/own-function/sv/index.mjs", "./*": "./*" });
+assert.deepEqual(pkg.peerDependencies, { sv: "^1.12.1" });
+assert.deepEqual(pkg.peerDependenciesMeta, { sv: { optional: true } });
+for (const key of ["scripts", "dependencies", "devDependencies", "optionalDependencies"]) {
   assert(!(key in pkg), "Unexpected " + key);
 }
 
@@ -79,6 +85,17 @@ try {
   assert.deepEqual([...expected.keys()], [], "Missing archive files");
 
   run("npm", "install", "--offline", "--ignore-scripts", "--no-audit", "--no-fund", "--no-save", archive);
+  // The optional add-on must load without Svelte or a network install.
+  run(process.execPath, "--input-type=module", "-e", `
+    import assert from "node:assert/strict";
+    import addon from "@primitivesystemsdev/first-worker/sv";
+    import { existsSync } from "node:fs";
+    assert.equal(addon.id, "first-worker");
+    assert(!existsSync("node_modules/sv"));
+    for (const path of ["examples/first-worker.mjs", "worker-pilot/replay.mjs", "package.json"]) {
+      assert(existsSync(new URL(import.meta.resolve("@primitivesystemsdev/first-worker/" + path))));
+    }
+  `);
   const bin = join(dir, "node_modules/.bin/primitive-first-worker");
   const result = JSON.parse(run(bin, "--json"));
   assert.equal(result.csvsEqual, true);
