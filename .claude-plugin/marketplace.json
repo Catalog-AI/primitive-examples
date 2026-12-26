@@ -33,8 +33,8 @@
     {
       "name": "worker-planner",
       "source": "./plugins/worker-planner",
-      "description": "How many workers can finish six reports in a minute? Compare queue waits and missed deadlines locally using the example or your own timings.",
-      "version": "1.0.0"
+      "description": "Choose where to run a background job and how many workers a queue needs. Check wait times and deadlines locally without starting a job.",
+      "version": "1.1.0"
     }
   ],
   "metadata": {

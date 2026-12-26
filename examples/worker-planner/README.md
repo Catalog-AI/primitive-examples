@@ -7,7 +7,7 @@ A monthly report has to finish after the user closes the tab. Where should it ru
 | Where should it run? | `choose_worker_placement` | [Try a local worker on one machine](#choose-where-a-job-runs) |
 | How many workers? | `compare_worker_counts` | [The six sample reports need three workers to finish in a minute](#try-the-example) |
 
-The placement tool needs version 1.1.0, [built from source](#build-from-source). The v1.0.0 downloads below only compare worker counts.
+[Download version 1.1.0](#use-the-desktop-bundle) or [build it from source](#build-from-source). The [1.0.0 bundle](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.0.0) still works for sizing.
 
 With two workers, the slowest report takes 62 seconds from arrival to finish. A third brings the slowest result down to 45. If the deadline were 44 seconds, adding workers wouldn't help. One job takes 45 seconds on its own.
 
@@ -15,52 +15,52 @@ The sizing tool compares one to 64 workers using [Primitive’s queue replay](ht
 
 [Connect Codex, Claude Code, Copilot or Zed](#connect-a-coding-agent) · [MCP Registry listing](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.primitivesystemsdev%2Fworker-planner/versions/latest)
 
-Using Gemini CLI? [Install the planner for one project](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/1d43c44bd6d880b7a59da4ef101ecd131601623b/README.md#install-for-a-project) and ask how many workers can finish all six reports in a minute. That extension stays at v1.0.0 and only does sizing.
+Using Gemini CLI? [Install the planner for one project](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/1d43c44bd6d880b7a59da4ef101ecd131601623b/README.md#install-for-a-project) and ask how many workers can finish all six reports in a minute. Those steps use the v1.0.0 extension for sizing.
 
 ## Use the desktop bundle
 
-[Download the MCPB file](https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.0.0/primitive-worker-planner-1.0.0.mcpb). It’s an unsigned bundle with a local Node.js server and its chart. It needs Node 22.24.0 or newer. Review the files and verify the download before installing. On macOS, compare the first column with the hash below.
+[Download the MCPB file](https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.1.0/primitive-worker-planner-1.1.0.mcpb). It’s an unsigned bundle with a local Node.js server and its chart. It needs Node 22.24.0 or newer. Review the files and verify the download before installing. On macOS, compare the first column with the hash below.
 
 ```sh
-shasum -a 256 primitive-worker-planner-1.0.0.mcpb
-# 6e8b5e505669ff35285cb6877cafb4976b41493fc2b847b5a08c8afd9347cbc6
+shasum -a 256 primitive-worker-planner-1.1.0.mcpb
+# 263888267bb92a86da938d2a453cbdac29f14d873654fedb6bf7c8592ee84b12
 ```
 
-In [Claude Desktop](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop), open **Settings → Desktop app → Extensions → Manage → Advanced settings → Install Extension**. Select the file if your organization allows it. Leave any signature requirements in place. Once installed, skip to [the example](#try-the-example).
+In [Claude Desktop](https://support.claude.com/en/articles/10949351-getting-started-with-local-mcp-servers-on-claude-desktop), open **Settings → Desktop app → Extensions → Manage → Advanced settings → Install Extension**. Select the file if your organization allows it. Leave any signature requirements in place. Once installed, [choose where a job runs](#choose-where-a-job-runs) or [compare worker counts](#try-the-example).
 
 ## Connect a coding agent
 
 In Claude Code you can [install the Worker Planner plugin](../../plugins/worker-planner/README.md) for one project. It upgrades separately, so check which tools your installed version lists. Choose either the plugin or the manual steps below.
 
-You can use the [published bundle](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.0.0) without cloning the repo or installing npm packages. Use Bash or Zsh on macOS or Linux, Node 22.24.0 or newer, curl and unzip. Keep the files on the machine where the agent runs.
+You can use the [published bundle](https://github.com/primitivesystemsdev/examples/releases/tag/worker-planner-v1.1.0) without cloning the repo or installing npm packages. Use Bash or Zsh on macOS or Linux, Node 22.24.0 or newer, curl and unzip. Keep the files on the machine where the agent runs.
 
-Review [the helper](connect.mjs) and [the server](server.mjs) first. Those links show the current source. If you use the download, review its v1.0.0 files before running them. The bundle is unsigned. Follow your organization's installation policy. The downloaded helper checks the server and chart against version 1.0.0 and prints settings. It never edits your configuration or starts the server.
+Review [the helper](https://github.com/primitivesystemsdev/examples/blob/d477fc27abf4fe3a719aa46ff08e6ecc3e96d075/examples/worker-planner/connect.mjs) and [the server](https://github.com/primitivesystemsdev/examples/blob/d477fc27abf4fe3a719aa46ff08e6ecc3e96d075/examples/worker-planner/server.mjs) first. The bundle is unsigned. Follow your organization's installation policy. The downloaded helper checks the server and chart against version 1.1.0 and prints settings. It never edits your configuration or starts the server.
 
 Agreeing to install or connect the server is separate from approving a tool call. Neither one approves a deployment.
 
 ### Get the files
 
-Start in a private directory where you can leave the new folder in place. Stop if any command fails. If you already [built from source](#build-from-source), [skip to the client commands](#print-one-configuration) and append `dist` to your command from `examples/worker-planner`. The 1.1.0 helper lists both tools in the Codex, Copilot and Zed permissions. The downloaded v1.0.0 helper lists only `compare_worker_counts`.
+Start in a private directory where you can leave the new folder in place. Stop if any command fails. If you already [built from source](#build-from-source), [skip to the client commands](#print-one-configuration) and append `dist` to your command from `examples/worker-planner`. The 1.1.0 helper lists both tools in the Codex, Copilot and Zed permissions.
 
 ```sh
 (
   set -e
   umask 077
-  mkdir worker-planner-1.0.0 || exit 1
-  cd worker-planner-1.0.0 || exit 1
-  file=primitive-worker-planner-1.0.0.mcpb
+  mkdir worker-planner-1.1.0 || exit 1
+  cd worker-planner-1.1.0 || exit 1
+  file=primitive-worker-planner-1.1.0.mcpb
   curl -qfsSL --proto '=https' --proto-redir '=https' -o "$file" \
-    "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.0.0/$file"
+    "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.1.0/$file"
   curl -qfsSL --proto '=https' --proto-redir '=https' -o connect.mjs \
-    https://raw.githubusercontent.com/primitivesystemsdev/examples/9e5b7812d46d878c9d2cd9e518e807b25ec561d5/examples/worker-planner/connect.mjs
+    https://raw.githubusercontent.com/primitivesystemsdev/examples/d477fc27abf4fe3a719aa46ff08e6ecc3e96d075/examples/worker-planner/connect.mjs
   check_files() {
     if command -v sha256sum >/dev/null; then sha256sum -c -
     else shasum -a 256 -c -
     fi
   }
   printf '%s\n' \
-    '6e8b5e505669ff35285cb6877cafb4976b41493fc2b847b5a08c8afd9347cbc6  primitive-worker-planner-1.0.0.mcpb' \
-    'ae273c02b4780fb11d8a70b11c4751e0362f95fe0568c9cc65bbed345f2f5d79  connect.mjs' | check_files || exit 1
+    '263888267bb92a86da938d2a453cbdac29f14d873654fedb6bf7c8592ee84b12  primitive-worker-planner-1.1.0.mcpb' \
+    '51a938da6a75c7218629579745c4321ea802017e9e371cbb25df708ccd634373  connect.mjs' | check_files || exit 1
   unzip -qn "$file"
   pwd -P
 )
@@ -68,7 +68,7 @@ Start in a private directory where you can leave the new folder in place. Stop i
 
 ### Print one configuration
 
-From the new `worker-planner-1.0.0` folder, run one command. Review the absolute paths in the output. Keep these personal paths out of Git.
+From the new `worker-planner-1.1.0` folder, run one command. If you already have 1.0.0, keep the old folder until the host lists both tools from the new one. Review the absolute paths in the output. Keep these personal paths out of Git.
 
 | Client | Command | Where to use the output |
 | --- | --- | --- |
@@ -77,15 +77,15 @@ From the new `worker-planner-1.0.0` folder, run one command. Review the absolute
 | [VS Code with Copilot](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) | `node connect.mjs copilot` | For a private workspace use `.mcp.json` at the workspace root. The Copilot harness reads the `mcpServers` object. |
 | [Zed Agent](https://zed.dev/docs/ai/mcp#as-custom-servers) | `node connect.mjs zed` | [Add the local server and profile](#try-the-six-reports-in-zed) in your user settings. |
 
-Preserve existing settings. For Claude Code and Copilot, merge just the `worker_planner` entry into `mcpServers`. If that name already exists, check what it runs first. Keep one copy in each client. Start a fresh session and review any approval requests.
+Preserve existing settings. For Claude Code and Copilot, merge just the `worker_planner` entry into `mcpServers`. If that name already exists, check what it runs first. Keep one copy in each client and review any approval requests.
 
-[Try the example](#try-the-example). Expand the tool call to check that the agent actually used `compare_worker_counts`. To disconnect, close the session and remove only the entry you added. If you move the files or update Node, print the paths again.
+Start a new session. Check that the host lists both `compare_worker_counts` and `choose_worker_placement`. [Try the report](#choose-where-a-job-runs) and expand the tool call to check which server answered. To disconnect, close the session and remove only the entry you added. If you move the files or update Node, print the paths again.
 
 ### Try the six reports in Zed
 
 In the command palette, open **zed: open settings file**. In your user settings, merge only `context_servers.worker_planner` and `agent.profiles.worker_planner`. Stop if either name is taken. Saving can start Node locally. Zed can forward configured servers to external agents.
 
-In **Settings → AI → MCP Servers**, check that `worker_planner` is active. In a Zed Agent thread, [cycle profiles](https://zed.dev/docs/ai/agent-profiles#switch-profiles) to **Worker Planner** to change just that thread. The v1.0.0 profile selects only the comparison tool. The 1.1.0 profile selects both. Your approval rules still apply.
+In **Settings → AI → MCP Servers**, check that `worker_planner` is active. In a Zed Agent thread, [cycle profiles](https://zed.dev/docs/ai/agent-profiles#switch-profiles) to **Worker Planner** to change just that thread. The Worker Planner profile selects both tools. Your approval rules still apply.
 
 > Use `worker_planner` to call `compare_worker_counts` with `{"source":"example","deadlineMs":60000,"maxWorkers":4}`. How many workers finish every report on time?
 
