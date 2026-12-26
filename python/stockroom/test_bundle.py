@@ -25,13 +25,16 @@ EXPECTED = [
     "first_worker/BATCH.md",
     "first_worker/__init__.py",
     "first_worker/__main__.py",
+    "first_worker/app.py",
     "first_worker/bundle_batch.py",
     "first_worker/calculation.py",
     "first_worker/example_model.py",
     "first_worker/local.py",
     "first_worker/run_batch.py",
+    "forecast_routes.py",
     "forecasts.py",
     "inventory_api.py",
+    "stockroom/FASTAPI.md",
     "stockroom/__main__.py",
     "stockroom/model.py",
     "stockroom/weeks.csv",
@@ -71,6 +74,31 @@ class BundleTest(unittest.TestCase):
                 name = info.filename.removeprefix("stockroom-weekly/")
                 source = (PYTHON / ("stockroom-weekly.md" if name == "README.md" else name)).read_bytes()
                 self.assertEqual(archive.read(info), source)
+
+    def test_fastapi_folder_from_zip_uses_only_the_selected_counts(self):
+        with ZipFile(io.BytesIO(bundle.build())) as archive:
+            archive.extractall(self.tmp)
+        root, app = self.tmp / "stockroom-weekly", self.tmp / "new app"
+        csv = self.tmp / "private shop.csv"
+        csv.write_text("week,units\n2026-02-02,0\n2026-02-09,12\n2026-02-16,0\n2026-02-23,34\n")
+        args = ("stockroom", csv, "--horizon", "10", "--fastapi", app)
+        output = self.run_module(*args, cwd=root)
+        self.assertNotIn(csv.name, output)
+        self.assertEqual(stat.S_IMODE(app.stat().st_mode), 0o700)
+        for name in ("forecast_routes.py", "first_worker/app.py"):
+            self.assertEqual((app / name).read_bytes(), (PYTHON / name).read_bytes())
+        self.assertEqual((app / "README.md").read_bytes(), (PYTHON / "stockroom/FASTAPI.md").read_bytes())
+        self.assertIn("first_worker/model.py", (app / ".gitignore").read_text().splitlines())
+        self.assertFalse((app / "run_batch.py").exists())
+        self.assertFalse((app / "calculation.sqlite").exists())
+        model = (app / "first_worker/model.py").read_bytes()
+        source = (PYTHON / "stockroom/model.py").read_bytes() + b"\nINPUT = "
+        self.assertTrue(model.startswith(source))
+        self.assertEqual(json.loads(model[len(source):]), {
+            "history": [0, 12, 0, 34], "horizon": 10, "seed": 7, "trials": 5000,
+        })
+        self.run_module(*args, cwd=root, fail=True)
+        self.assertEqual((app / "first_worker/model.py").read_bytes(), model)
 
     def test_reject_symlinked_source(self):
         for name in bundle.FILES | {"stockroom-weekly.md"}:

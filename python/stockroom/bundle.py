@@ -14,6 +14,7 @@ FOLDER = "stockroom-weekly/"
 FILES = {
     "LICENSE", "first_worker/__init__.py", "first_worker/bundle_batch.py",
     *SOURCES.values(),
+    "forecast_routes.py", "first_worker/app.py", "stockroom/FASTAPI.md",
     "stockroom/__main__.py", "stockroom/model.py", "stockroom/weeks.csv",
 }
 

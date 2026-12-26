@@ -1,11 +1,13 @@
 # Stockroom weekly forecast
 
-Simulate future sales from weekly counts. You need Python 3.11+. There is
-nothing to install, and these commands use no network.
+Simulate future sales from weekly counts. With Python 3.11+ you can
+run the model and SQLite worker offline using the standard library.
+The [optional FastAPI server](#run-a-weekly-forecast-after-fastapi-stops)
+needs two additional packages.
 
 ## Extract into a new folder
 
-[Download the ZIP and verify its checksum](https://github.com/primitivesystemsdev/examples/releases/tag/stockroom-weekly-v0.1.0).
+[Download the ZIP and verify its checksum](https://github.com/primitivesystemsdev/examples/releases/tag/stockroom-weekly-v0.2.0).
 If you already extracted it, enter `stockroom-weekly/` and start with the sample.
 To extract a new copy, start in the download folder in Bash or Zsh on macOS
 or Linux. If `my-stockroom` exists, choose a fresh folder.
@@ -48,6 +50,29 @@ Both formats require regular UTF-8 files of at most 16,384 bytes.
 ```sh
 python3 -EBS -m stockroom "$HOME/private/weeks.csv" --horizon 10
 ```
+
+## Run a weekly forecast after FastAPI stops
+
+Choose this path if you want an API to approve the job and a separate
+worker to finish it. If you only need the terminal, [use a batch](#save-a-request-and-run-it-yourself).
+
+From `stockroom-weekly/` on macOS or Linux with SQLite, run this once for
+a new ten-week forecast. The `--fastapi` option needs version 0.2.0 or later.
+
+```sh
+python3 -EBS -m stockroom stockroom/weeks.csv --horizon 10 --fastapi "$HOME/weekly-api" &&
+  cd "$HOME/weekly-api"
+```
+
+The command creates a private folder with the calculation and the exact
+counts and settings. Nothing is approved or running. To stage your own
+case, start in a fresh folder with your CSV path and options, or use the
+downloaded JSON path without options.
+
+Review `first_worker/model.py` and follow [the generated README](stockroom/FASTAPI.md)
+to approve, stop the server, finish the job and check its receipt.
+Only the server needs FastAPI and Uvicorn. To resume an existing job, use
+its original folder and revision. Never stage another copy to recover it.
 
 ## Save a request and run it yourself
 

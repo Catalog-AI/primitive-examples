@@ -105,6 +105,14 @@ class StockroomTest(unittest.TestCase):
             self.command("-m", "stockroom", fifo, "--batch", folder, fail=True)
         self.assertFalse(folder.exists())
 
+    def test_fastapi_rejects_invalid_input_and_multiple_destinations(self):
+        csv, folder = self.tmp / "PRIVATE.csv", self.tmp / "new"
+        csv.write_text("week,units\n2026-03-02,1\n")
+        self.command("-m", "stockroom", csv, "--fastapi", folder, fail=True)
+        for flag in ("--fastapi", "--batch"):
+            self.command("-m", "stockroom", CSV, "--fastapi", folder, flag, folder, fail=True)
+        self.assertFalse(folder.exists())
+
     def test_batch_runs_without_the_download(self):
         file, folder = self.tmp / "forecast-replay.json", self.tmp / "project"
         file.write_text(json.dumps(browser(TEN)))

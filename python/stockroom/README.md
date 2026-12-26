@@ -6,7 +6,7 @@ weeks of sample sales. The Python calculation uses the same draws. It
 needs Python 3.11+ and the standard library. No Node install, account or
 network connection is needed to run it.
 
-To try this without cloning the repository, [download the worker ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/stockroom-weekly-v0.1.0)
+To try this without cloning the repository, [download the worker ZIP](https://github.com/primitivesystemsdev/examples/releases/tag/stockroom-weekly-v0.2.0)
 and follow its [short guide](../stockroom-weekly.md). On macOS or Linux,
 you can check the download from that folder with Python 3.11+.
 
@@ -14,7 +14,7 @@ you can check the download from that folder with Python 3.11+.
 python3 -I -c 'from pathlib import Path; import hashlib; print(hashlib.sha256(Path("stockroom-weekly.zip").read_bytes()).hexdigest())'
 ```
 
-Compare the output with `a3a6f058d22b7ce02b5aee796c89d82f2895a68199a233735a92fa4ae4ff1f0a`
+Compare the output with `b80ab5a22ad02eed1131368e1a1abcff8fcfd72f7488e3c1f6ce0684b9872430`
 before extracting it. Stop if they differ. The ZIP contains the Python
 source, worker, sample, guide and license. Use the checkout for the notebooks
 and the optional Streamlit app.
@@ -92,6 +92,27 @@ and a regular file of at most 16,384 bytes.
 The [SDK converter](https://github.com/primitivesystemsdev/typescript-sdk/blob/eb05ca440bdd3fa66c356e2449219ffe247e791e/examples/forecast/weekly-counts.mts)
 uses the same settings for CSV files. Use `--horizon` from 1 to 104, `--trials`
 from 100 to 20,000 and `--seed` from 0 to 4294967295. Nothing is uploaded.
+
+## Hand a weekly forecast to FastAPI
+
+From `python/` in this checkout or `stockroom-weekly/` in the new ZIP,
+create a private project with one command. Staging uses the standard
+library. It copies the validated counts
+and settings, without starting a server, approving work or opening a queue.
+
+```sh
+python3 -EBS -m stockroom stockroom/weeks.csv --horizon 10 --fastapi "$HOME/weekly-api"
+```
+
+Replace `stockroom/weeks.csv` with the path to [your CSV](#use-your-weekly-totals),
+such as `"$HOME/private/weeks.csv"`. For a browser replay, use the JSON path
+and omit `--horizon 10`. Use a new folder for each new request.
+
+Open `$HOME/weekly-api/README.md` for the [approval and restart steps](FASTAPI.md).
+Only the server needs FastAPI and Uvicorn. If you have the original v0.1.0
+ZIP, use [`--batch`](#finish-in-another-python-process). For a new FastAPI
+project, use the 0.2.0 ZIP or this checkout.
+Each folder has its own queue. Resume approved work in the original folder.
 
 ## Compare an on-time delivery with a delay in Streamlit
 
