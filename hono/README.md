@@ -1,6 +1,6 @@
 # Add a first background job to a Hono API
 
-How much work would queue up if a service handled 70 requests per minute? Submit that one number, return HTTP 202 and collect a capacity report later. The HTTP handler never runs the simulation.
+How much work would queue up if a service handled 70 requests per minute? Submit that one number, return HTTP 202 and collect a capacity report later. The HTTP handler never runs the simulation. [Mount the route in an existing Hono server](#connect-an-existing-server) or try it locally first.
 
 To finish a report on the same machine after your app exits, [queue a saved stock count and download the private result](../examples/stock-report/README.md). That example uses a separate Node process and the local npm CLI.
 
@@ -59,25 +59,29 @@ Run `npm test` to replay the documented responses through Hono and check the rea
 
 ## Connect an existing server
 
-[app.ts](app.ts) is the service adapter. Mount it in a Node Hono application with a trusted session lookup. The identity must come from your authentication system. Keep the project key on the server. The demo's simulated identity and loopback provider belong only in tests.
+Already using the [Node.js starter](https://github.com/honojs/starter/tree/7e2c3ed0a71a5ba47c9914288f1238d14d46570f/templates/nodejs) from `create-hono --template nodejs`? Keep its server and routes. The [template flag](https://github.com/honojs/create-hono/blob/10b308dd8fc8a1838b911bae0df977d4859ad989/src/index.ts#L34-L46) accepts platform names. You can skip scaffolding a second app.
+
+1. Keep your Hono 5 dependency. The [demo](package.json) also uses `@primitivesystemsdev/sdk@0.2.0` and `zod@4.6.7`. Add those dependencies if missing.
+2. Choose an unused `src/capacity/` directory. Copy [app.ts](app.ts) to `src/capacity/app.ts` and [jobs/capacity.ts](jobs/capacity.ts) to `src/capacity/jobs/capacity.ts`.
+3. In the copied adapter only, change `"./jobs/capacity.ts"` to `"./jobs/capacity.js"`. The starter's `npm run build` emits JavaScript. If you run TypeScript directly like the standalone demo, keep the adapter unchanged and use `.ts` for the local imports below.
+4. In `src/app.ts`, add the imports and mount the route on the existing `app` before `export default app`. Replace the session import with your own server-side lookup. Set `CAPACITY_DB` to a private, persistent file outside the checkout. Keep `JOBS_API_KEY` on the server.
 
 ```ts
 import { DatabaseSync } from "node:sqlite";
-import { Hono } from "hono";
-import { capacityApi } from "./app.ts";
-import { activeUserId } from "./your-session.ts";
+import { capacityApi } from "./capacity/app.js";
+import { activeUserId } from "./your-session.js";
 
-const app = new Hono();
 app.route("/capacity", capacityApi({
-  db: new DatabaseSync("capacity.sqlite"),
+  db: new DatabaseSync(process.env.CAPACITY_DB!),
   authenticate: activeUserId, // (request: Request) => Promise<string | null>
   apiKey: process.env.JOBS_API_KEY!,
   baseUrl: "https://primitivesystems.dev",
   target: "my-project/development/capacity-v1",
 }));
-export default app;
 ```
 
-For hosted execution, [install the signed CLI separately](../docs/validate-typescript.md). The lockfile includes the pinned bundler. Keep development and platform-specific optional dependencies installed. From this directory, run `"$CLI" validate jobs/capacity.ts --json` with the absolute CLI path. Review [the manifest](jobs/capacity.json), [pricing](https://primitivesystems.dev/pricing), deployment plan and active job version before submitting work. Use a dedicated project key with only read and run permissions. Set a stable target for one project, environment and calculation revision. Reconcile unfinished requests before switching any of them.
+Use the starter’s `npm run build` to check the imports without starting the server or submitting a job. Keep the demo’s simulated identity and loopback provider in tests.
+
+For hosted execution, [install the signed CLI separately](../docs/validate-typescript.md). The lockfile includes the pinned bundler. Keep development and platform-specific optional dependencies installed. From this repository’s `hono/` directory, run `"$CLI" validate jobs/capacity.ts --json` with the absolute CLI path. Review [the manifest](jobs/capacity.json), [pricing](https://primitivesystems.dev/pricing), deployment plan and active job version before submitting work. Use a dedicated project key with only read and run permissions. Set a stable target for one project, environment and calculation revision. Reconcile unfinished requests before switching any of them.
 
 Keep SQLite on durable local storage for a single server. For replicas, use a shared database with equivalent uniqueness and conditional writes. Recheck membership on every request, protect cookie-based POSTs against CSRF, enforce quotas and set retention for saved requests. The input is one integer from 1 to 100. The job receives no user ID, credentials or traffic history.

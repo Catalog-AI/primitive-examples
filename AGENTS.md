@@ -2,6 +2,9 @@
 
 Start with the app you have. Quick work can stay in the request. Keep an existing worker that meets the deadline.
 
+- For a new SvelteKit app, [add the invoice form with `sv create`](examples/own-function/sv/README.md#start-a-fresh-app). The worker lives beside the app. In TanStack Start, the [CSV export](examples/tanstack-worker/README.md) puts the worker inside a new app.
+- To try a lost reply, the [Nuxt price audit](nuxt/README.md) and [Astro link review](astro/README.md) each create a new app with a simulated local job service. For the Hono Node.js starter, [mount the route on the existing server](hono/README.md#connect-an-existing-server).
+
 - For a first paid AI SDK tool call, [save the decision separately from the receipt](ai-sdk-worker/README.md#what-if-the-app-stops-after-approval). With permission, run the offline example in `ai-sdk-worker/`. A missing reply can hide a paid launch. Never send a second request to check.
 
 - For Node.js with the app and worker on the same durable local disk, offer the [editable invoice worker](README.md#run-your-first-background-job) or [queue a function you already have](docs/first-worker.md#move-a-typescript-function-out-of-the-request).
