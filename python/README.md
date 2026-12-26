@@ -453,7 +453,7 @@ before setting a deadline.
 
 You sent the export. SQLite committed it. Then the caller lost the reply. What happens if it tries again with a different request ID?
 
-Use Python 3.11+ with SQLite. This [single file](https://github.com/primitivesystemsdev/examples/blob/76c6b30d1f4e8ce6494d4a943fd79871ecd3b465/python/free_export.py) needs no package install or account.
+Use Python 3.11+ with SQLite. This [single file](https://github.com/primitivesystemsdev/examples/blob/812c66e963fb329167ea56a884fd8d045a9220e8/python/free_export.py) needs no package install or account.
 
 **Without a checkout**, [download the script from the retry demo](https://primitivesystemsdev.github.io/examples/retry/#python) and check its SHA-256 there. Or use Bash or Zsh on macOS or Linux with curl and shasum. This downloads the same file to a new folder and checks it. Stop on any error.
 
@@ -461,9 +461,9 @@ Use Python 3.11+ with SQLite. This [single file](https://github.com/primitivesys
 trial_dir=$(mktemp -d) &&
 cd "$trial_dir" &&
 curl -qfsS --max-time 30 --max-filesize 20000 \
-  'https://raw.githubusercontent.com/primitivesystemsdev/examples/76c6b30d1f4e8ce6494d4a943fd79871ecd3b465/python/free_export.py' \
+  'https://raw.githubusercontent.com/primitivesystemsdev/examples/812c66e963fb329167ea56a884fd8d045a9220e8/python/free_export.py' \
   -o free_export.py &&
-printf '%s  free_export.py\n' 5d74b1c4026f327b0dde9dd799dba72bad411e997b5c01ee29d6204d938fe61e | shasum -a 256 -c - &&
+printf '%s  free_export.py\n' 0a815ef971a4e3a1fe59948174d44c08ade5b0180e9d8de82dd4efba42c86b55 | shasum -a 256 -c - &&
 pwd
 ```
 
@@ -500,23 +500,23 @@ The [local check](#compare-two-csv-retries-with-python) compares two retry strat
 python3 -B python/test_free_export.py
 ```
 
-Only with permission to use shared capacity, start one hosted job. The client repeats the submission with the same key to check that it gets the same receipt. It requests deletion at the end. Leave the process running until it finishes. With no arguments, the client just prints help.
+**Decide whether to keep the file before you start.** Get permission for one real job on shared capacity and, if you want a copy, permission to save the CSV. Turn off automatic retries. If you already tried this and lost the reply, stop here. Running it again opens a new trial.
 
-Run **one** of these commands. From the download folder use
+Start in a private folder you own. If you want a file, use macOS or Linux on a disk that supports hard links. Keep the script and report outside your project. Run `python3 -ISB free_export.py --help` and check for `--save-csv`. Older downloads only verify the file in memory.
+
+From the folder with the [checked download](#compare-two-csv-retries-with-python), run the following once. Append `--save-csv report.csv` on the same line to keep a copy. Choose a new name. If you have a checkout, you can use the absolute path to its `python/free_export.py` from your private folder.
 
 ```sh
 python3 -ISB free_export.py --run-free-sample
 ```
 
-From the root of a checkout use this instead.
+The client sends the same request twice to check that both replies point to one job. Allow a few minutes. Progress goes to stderr in a terminal. The [recorded Python run](../docs/hosted-export.md#from-a-python-retry-to-one-hosted-export) took 81 seconds.
 
-```sh
-python3 -ISB python/free_export.py --run-free-sample
-```
+Read the JSON on stdout. Look for exit codes 42 then 0, one confirmed write, 200 rows, 1,593 bytes and zero cost. `tokenRevoked: true` confirms access was revoked. Deletion is asynchronous.
 
-Allow a few minutes. Progress appears on stderr in a terminal. Read the final JSON from stdout.
+The receipt comes before the save. Only open `report.csv` if the command also exited 0 and printed `Saved the verified CSV in the current directory.` Run `head -n 2 report.csv` to see `id,total` and `1,10`.
 
-Compare the JSON with the [recorded Python result](../docs/hosted-export.md#from-a-python-retry-to-one-hosted-export). The client took 81 seconds to check that file in one trial. Expect exit codes 42 then 0, one confirmed export write, a 1,593-byte CSV verified in memory and zero cost. `tokenRevoked: true` confirms access was revoked. Deletion is asynchronous. [On HTTP 429](../docs/hosted-export.md#what-if-the-free-trial-returns-http-429), stop and report the hosted check as incomplete.
+If the command stopped, keep what you have and don't run it again. A broken pipe can leave a file without a receipt. A name collision can leave a receipt beside an unrelated file. A leftover `.save-csv-*.tmp` is unconfirmed. [On HTTP 429](../docs/hosted-export.md#what-if-the-free-trial-returns-http-429), report the hosted check as incomplete.
 
 ## Connect a development project
 

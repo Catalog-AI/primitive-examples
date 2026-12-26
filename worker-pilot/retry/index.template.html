@@ -72,7 +72,7 @@
     <section class="explain" id="python">
       <h2>Replay a CSV write in Python</h2>
       <p>The page above models 100,000 rows in memory. This script saves a smaller export of 200 rows in SQLite, discards the reply and retries the write. Use Python 3.11+ with SQLite. No package install or account required.</p>
-      <p><a href="https://github.com/primitivesystemsdev/examples/blob/76c6b30d1f4e8ce6494d4a943fd79871ecd3b465/python/free_export.py">Review the script</a>, then <a download="free_export.py" href="data:application/octet-stream;base64,PYTHON_BASE64">download free_export.py</a> into an empty folder.</p>
+      <p><a href="https://github.com/primitivesystemsdev/examples/blob/812c66e963fb329167ea56a884fd8d045a9220e8/python/free_export.py">Review the script</a>, then <a download="free_export.py" href="data:application/octet-stream;base64,PYTHON_BASE64">download free_export.py</a> into an empty folder.</p>
       <details>
         <summary>Verify the download</summary>
         <p>Run <code>shasum -a 256 free_export.py</code> on macOS or <code>sha256sum free_export.py</code> on Linux. Stop if the SHA-256 differs.</p>
@@ -81,7 +81,7 @@
       <p>From that folder, run the local check. It uses temporary files and sends nothing.</p>
       <pre><code>python3 -ISB free_export.py --check-local</code></pre>
       <p>With the same request ID, expect <code>"sameIdWrites": 1</code>. With a new ID, expect <code>"changedIdWrites": 2</code>.</p>
-      <p>Want to see what happens when the worker exits after writing those 200 rows? <a href="https://github.com/primitivesystemsdev/examples/blob/main/python/README.md#verify-a-free-hosted-export-from-python">Check the file on Primitive</a>. That separate step sends one synthetic job to shared capacity. Get permission first.</p>
+      <p>Want to keep the 200 rows from a hosted retry? Choose whether to save a file before starting the trial. <a href="https://github.com/primitivesystemsdev/examples/blob/main/python/README.md#verify-a-free-hosted-export-from-python">Check the file on Primitive</a>. That separate step sends one synthetic job to shared capacity. Get permission first.</p>
     </section>
     <section class="explain">
       <h2>Run the 100,000-row worker in Node.js</h2>

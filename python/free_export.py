@@ -20,8 +20,12 @@ EXPECTED_CSV = ("id,total\n" + "".join(f"{i},{i * 10}\n" for i in range(1, 201))
 OFFLINE_NOTE = (
     "Offline by default. Use --check-local to retry a synthetic CSV write in temporary SQLite files. "
     "With permission, --run-free-sample sends one 200-row synthetic job to Primitive, verifies "
-    "the download and requests trial deletion."
+    "the download and requests trial deletion. Append --save-csv report.csv to keep the verified CSV. "
+    "Saving needs macOS or Linux, local hard links, a folder that only you can write to and a new .csv "
+    "name without a path. Start the name with an ASCII letter or digit and use only ASCII letters, "
+    "digits, dots, underscores and hyphens, up to 128 characters."
 )
+CSV_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,123}\.csv")
 
 
 # Messages are fixed strings plus an HTTP status or poll count. Paths, IDs, the token,
@@ -115,8 +119,20 @@ def progress(text):
         print(text, file=sys.stderr, flush=True)
 
 
+def warn(text):
+    """Print one line to stderr. A closed stderr must not stop a save or send text to stdout."""
+    with contextlib.suppress(Exception):
+        sys.stderr.write(text + "\n")
+        sys.stderr.flush()
+
+
 def run_free_sample(send=None, wait=None, clock=time.monotonic, show=None):
     """Run one hosted sample and return checks that contain no IDs and no token."""
+    return run_free_sample_with_csv(send, wait, clock, show)[0]
+
+
+def run_free_sample_with_csv(send=None, wait=None, clock=time.monotonic, show=None):
+    """Return the printable checks and the verified bytes, only after token revocation."""
     send, wait = send or https_send, wait or time.sleep
     token, routes = None, {JOB}
 
@@ -227,7 +243,7 @@ def run_free_sample(send=None, wait=None, clock=time.monotonic, show=None):
             "rows": 200, "attempts": codes, "replayMatched": True, "writes": 1, "bytes": len(data),
             "sha256": sha256, "anonymousStatus": denied, "costMicroUsd": 0, **timing,
             "elapsedMs": round((clock() - start) * 1000),
-        }
+        }, data
 
     start, error, result = clock(), None, None
     try:
@@ -250,7 +266,47 @@ def run_free_sample(send=None, wait=None, clock=time.monotonic, show=None):
     if error:
         error.revoked = revoked
         raise error
-    return {**result, "deletionRequested": True, "tokenRevoked": True}
+    receipt, data = result
+    return {**receipt, "deletionRequested": True, "tokenRevoked": True}, data
+
+
+def destination_problem(name):
+    """Check the folder and CSV name without creating anything. Return a fixed message or None."""
+    if sys.platform not in ("darwin", "linux"):
+        return "Saving a CSV requires macOS or Linux."
+    try:
+        os.getcwd()  # Fails if the folder was deleted.
+        folder = os.stat(".")
+        private = folder.st_uid == os.geteuid() and not folder.st_mode & 0o022
+        if not private or not os.access(".", os.W_OK | os.X_OK):
+            return "Saving a CSV requires a writable folder that you own and no one else can write to."
+    except OSError:
+        return "Cannot check this folder."
+    try:
+        os.lstat(name)  # Finds dangling links too.
+    except FileNotFoundError:
+        return None
+    except OSError:
+        return "Cannot check the CSV name."
+    return "The CSV name is already in use."
+
+
+def save_csv(name, data):
+    """Write a private temporary file, then link it. The link fails if the name is taken."""
+    temp = f".save-csv-{uuid.uuid4()}.tmp"
+    fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    try:
+        with open(fd, "wb") as file:
+            if file.write(data) != len(data):
+                raise OSError("Incomplete CSV")
+            file.flush()
+            os.fsync(file.fileno())
+        os.link(temp, name)
+    finally:
+        try:
+            os.unlink(temp)
+        except OSError:
+            warn("A private .save-csv-*.tmp file may remain in this directory.")
 
 
 def open_export_db(path):
@@ -300,15 +356,47 @@ def main(argv=None):
         except (Exception, KeyboardInterrupt):
             print("Local check incomplete. Nothing was sent. Temporary files may remain.", file=sys.stderr)
             return 1
-    if args != ["--run-free-sample"]:
+    saving = (len(args) == 3 and args[:2] == ["--run-free-sample", "--save-csv"]
+              and CSV_NAME.fullmatch(args[2]) is not None)
+    if args != ["--run-free-sample"] and not saving:
         print(OFFLINE_NOTE)
         return 0 if args in ([], ["-h"], ["--help"]) else 2
     try:
-        print(json.dumps(run_free_sample(show=progress), indent=2))
-        return 0
-    except Exception as error:
-        print(failure_message(error), file=sys.stderr)
+        problem = destination_problem(args[2]) if saving else None
+        if problem:
+            warn(problem + " No request was sent.")
+            return 1
+        receipt, data = run_free_sample_with_csv(show=progress)
+    except (Exception, KeyboardInterrupt) as error:
+        warn(failure_message(error))
         return 1
+
+    code = 0
+    try:
+        # Flush now, so a broken pipe or full disk is reported before the save.
+        text = json.dumps(receipt, indent=2) + "\n"
+        if sys.stdout.write(text) != len(text):
+            raise OSError("Incomplete receipt")
+        sys.stdout.flush()
+    except (Exception, KeyboardInterrupt) as error:
+        code, stopped = 1, isinstance(error, KeyboardInterrupt)
+        # Discard buffered text so Python does not fail again when it flushes at exit.
+        with contextlib.suppress(Exception), open(os.devnull, "wb") as sink:
+            os.dup2(sink.fileno(), sys.stdout.fileno())
+        warn("Hosted verification succeeded but the JSON receipt may be missing or incomplete. Do not rerun."
+             + (" No CSV was saved." if saving and stopped else ""))
+        if stopped:
+            return code
+    if saving:
+        try:
+            save_csv(args[2], data)
+            warn("Saved the verified CSV in the current directory.")
+        except (Exception, KeyboardInterrupt):
+            warn("Hosted verification succeeded but the CSV save was not confirmed. Do not trust a file with "
+                 "that name. Check for a leftover .save-csv-*.tmp file. Do not rerun the command. "
+                 "It would open another trial.")
+            return 1
+    return code
 
 
 if __name__ == "__main__":
