@@ -4,9 +4,9 @@ const byId = id => document.getElementById(id);
 // Published ZIPs and their digests. Update them together, separately from revision.
 const examplesZip = {
   repo: "primitivesystemsdev/examples",
-  commit: "fb180ff9bdf385f9ad094418c2cef8fc50155b56",
-  tag: "skills-v1.30.0",
-  version: "1.30.0",
+  commit: "99ba210e9deef9ef9806b7b00c817ae5c70b77cf",
+  tag: "skills-v1.31.0",
+  version: "1.31.0",
 };
 const nextZip = {
   repo: "primitivesystemsdev/nextjs-background-jobs",
@@ -15,7 +15,7 @@ const nextZip = {
   version: "0b067c9b",
 };
 const zips = new Map([
-  ["first-node-csv-worker", { ...examplesZip, sha: "fe99291e53c8a351ca1dd941fb14ad0795e092a44d0ac73188b21f37b45bc5b4" }],
+  ["first-node-csv-worker", { ...examplesZip, sha: "d8392c0f188f484d00f4e9a995c0f3d5685c9c6e5552e5c61277ad50f6cf1afb" }],
   ["first-fastapi-worker", { ...examplesZip, sha: "3629e7d0c814ea700d89b84469e7e3e7b80259fda58a62f91cc51d0a1df1eadf" }],
   ["first-django-worker", { ...examplesZip, sha: "adbb6ed9093a3cec5f9608a2e8c6319ad8872909e1262af36ac6392f0b74c603" }],
   ["first-pydantic-ai-worker", { ...examplesZip, sha: "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c" }],
@@ -33,7 +33,7 @@ const examples = {
     other: {
       question: "I need a result after closing this tab. How can our serverless Node.js app start a forecast when I approve it and show me that job’s result later? Approving twice must not start a second job. Check our current setup and show me a plan before changing anything.",
       text: "Try the App Router recipe in an SDK checkout",
-      link: "https://github.com/primitivesystemsdev/typescript-sdk/blob/e36514e1fe23608e99a56f7c64cb691dae4d4efe/examples/forecast/next.md",
+      link: "https://github.com/primitivesystemsdev/typescript-sdk/blob/7e56a8b20ae819c300c5425b9a6d51eed4f985be/examples/forecast/next.md",
       ask: "Ask about a serverless app",
       topic: "serverless",
     },
