@@ -921,7 +921,7 @@ With NestJS, [finish one approved invoice from a standalone command](../examples
 
 Using Croner? [Recover both 1 a.m. reports after a worker restart](../examples/hourly-reports/README.md). Each report has its own UTC end time, even when the same hour appears twice on the clock.
 
-Using node-cron? [Recover two requests after the scheduler loses both replies](../examples/invoice-node-cron/README.md). A timeout tells you the caller stopped waiting. The worker may already have both jobs on disk.
+Using node-cron? [Recover two invoices after both `execute()` calls reject](../examples/invoice-node-cron/README.md). Run `npm run handoff` in the example, close the terminal and check which requests reached SQLite before running either job.
 
 ## See what happens when the worker stops
 

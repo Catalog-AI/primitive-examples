@@ -1,72 +1,53 @@
-# Recover a saved job after node-cron loses the reply
+# Recover two invoices after node-cron loses the replies
 
-A billing task asks a worker for October's invoice total. The scheduler
-exits before the caller gets a receipt. Was the request saved? Check with
-`confirm` and the original input before you do anything else.
+Both `execute()` calls rejected. Is it safe to send the invoices again?
+Check each ID with the original input first. The scheduler can die after
+SQLite has already saved both requests.
 
-Run this with Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11.
-Run from `examples/invoice-node-cron/`. Installation fetches node-cron 4.6.1
-and first-worker 0.19.2. The test runs locally with synthetic amounts and
-needs no account, server or credentials.
+## Run the check
+
+Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. From
+`examples/invoice-node-cron/`, install node-cron 4.6.2 and first-worker
+0.19.2, then run the local test with synthetic amounts. No account,
+server or credentials required.
 
 ```sh
 npm ci --ignore-scripts --no-audit --no-fund &&
 npm test
 ```
 
-Expect a pause of about five seconds, then two totals of 250 and no pending
-jobs. The test removes its temporary directory when it finishes.
+Expect both calls to reject on daemon exit 42. The test confirms each
+request, finishes both jobs and checks for two totals of 250. It removes
+its temporary directory.
 
-## What the test does
+## Recover the two invoices yourself
 
-1. Two manual `execute()` calls run in one node-cron background process.
-   Each calls `request` in a new Node process with a different month as its
-   ID. SQLite saves both requests. The [test task](./submit.mjs.fixture)
-   deliberately exits with code 42 before either reply gets back.
-2. The [caller](./recover.test.mjs) lists both pending IDs, then runs
-   `confirm` for each month with the original bytes. Both return `pending`.
-   Confirming saves nothing and runs no calculation.
-3. One more `confirm` changes an October amount and returns `conflict`.
-   The original bytes still match the saved request.
-4. A fresh process runs `work-next --id` for each month. Another reads
-   each saved `result`. The final `summary` shows two completed jobs and
-   none pending.
-
-We reproduced the missing rejection in node-cron and [sent a fix](https://github.com/node-cron/node-cron/pull/654),
-merged as [`206c655`](https://github.com/node-cron/node-cron/commit/206c655d1f59c3329915332e8ed6bad7efa0d468).
-It rejects outstanding calls when the background process exits unexpectedly.
-node-cron 4.6.1 predates that commit, so a missing reply can still leave a
-caller waiting. The `executeTimeout` here bounds the wait at five seconds.
-An error or timeout doesn't tell you whether a request was saved, and it
-won't cancel a saved job.
-
-## Try one handoff by hand
-
-In terminal 1, start from this directory and create a fresh private folder.
-If setup fails, stop.
+In terminal 1, run the same [handoff](./handoff.mjs) and stop before
+either calculation runs. The [demo task](./submit.mjs.fixture) deliberately
+exits after saving October and November. Only the two manual calls submit
+work. Keep the forced exit out of your real task.
 
 ```sh
-mkdir billing-demo && cd billing-demo &&
-node ../node_modules/@primitivesystemsdev/first-worker/examples/first-worker.mjs --init --example &&
-cd invoice-worker && pwd -P
+npm run handoff &&
+cd billing-demo/invoice-worker && pwd -P
 ```
 
-Copy the printed path. Save October once. Then close terminal 1 and pretend you never saw the reply.
+Copy the printed path and close terminal 1. The demo refuses to reuse
+an existing `billing-demo` folder. To resume, return to your original
+worker instead of submitting again.
 
-```sh
-node first-job/worker.mjs request october < sample.json
-```
-
-Open terminal 2. Substitute the printed path and confirm the same file.
+In terminal 2, substitute that path. Both invoices use the same sample
+amounts. Each `confirm` checks a different ID without saving or running it.
 
 ```sh
 cd '/PASTE/THE/PRINTED/PATH' &&
-node first-job/worker.mjs confirm october < sample.json
+node first-job/worker.mjs confirm october < sample.json &&
+node first-job/worker.mjs confirm november < sample.json
 ```
 
-**Read `status` before the next command.**
+**Read each status before continuing.**
 
-- `pending` means this exact input is saved. Continue below.
+- `pending` means this exact input is saved. Continue for this ID.
 - `succeeded` means the job already finished. Run only the `result` command.
 - `conflict` means the saved input or job definition differs. Stop here,
   even though the command exits with code 0. Check the original request
@@ -75,14 +56,39 @@ node first-job/worker.mjs confirm october < sample.json
   `work-next` alone. Restore the original queue if it's missing, then
   confirm again. Check that queue before deciding to submit again.
 
-After `pending`, pick up October by name.
+After `pending` for October, finish just that invoice.
 
 ```sh
 node first-job/worker.mjs work-next --id october &&
-node first-job/worker.mjs result october
+node first-job/worker.mjs result october &&
+node first-job/worker.mjs summary
 ```
 
-Expect `{"count":3,"total":250}`.
+Expect `{"count":3,"total":250}`. November is still pending. If its
+input also matched, finish it separately.
+
+```sh
+node first-job/worker.mjs work-next --id november &&
+node first-job/worker.mjs result november &&
+node first-job/worker.mjs summary
+```
+
+The summary now shows two completed jobs and none pending. You can
+reopen either result after closing the terminal. The local demo keeps
+the queue under `billing-demo` until you remove that folder.
+
+## What changed in node-cron
+
+[node-cron 4.6.2](https://github.com/node-cron/node-cron/releases/tag/v4.6.2)
+includes [the fix for outstanding calls](https://github.com/node-cron/node-cron/pull/654).
+Both callers now get the daemon error. The five-second `executeTimeout`
+remains a fallback. The [test](./recover.test.mjs) fails if either call
+hits that timeout. It also changes one amount and checks for a conflict.
+
+To reproduce the previous behavior, run the install and test in the
+[4.6.1 example pinned before the fix shipped](https://github.com/primitivesystemsdev/examples/tree/8a39bad837d649c8550605461152f8693b97733f/examples/invoice-node-cron).
+One call can wait until the timeout. Neither rejection nor timeout
+cancels an invoice already on disk.
 
 ## Use it with your node-cron task
 
@@ -97,9 +103,8 @@ package leaves them unchanged. Finish their pending jobs with the original
 worker and generate a new one for new requests.
 
 Keep external side effects out of the calculation because a worker can
-repeat it after an interruption. The forced exit is for this test only.
-Wall-clock scheduling and recovery of a half-finished payment are outside
-this test.
+repeat it after an interruption. This checks manual calls only. Handle
+real scheduling and payment recovery separately.
 
 For a quick sum, call the function directly. Use this handoff when the
 caller needs to leave and another process will finish the work.

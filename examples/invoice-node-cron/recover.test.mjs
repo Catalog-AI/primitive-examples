@@ -1,46 +1,23 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { createTask } from 'node-cron';
 
 test('confirm both saved invoices after the scheduler stops replying', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'cron-invoices-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const installer = fileURLToPath(
-    import.meta.resolve('@primitivesystemsdev/first-worker/examples/first-worker.mjs')
+  const demo = fileURLToPath(new URL('handoff.mjs', import.meta.url));
+  const run = () => execFileSync(process.execPath, [demo], {
+    cwd: root, encoding: 'utf8', timeout: 20000, stdio: 'pipe'
+  });
+  assert.match(run(), /Both execute\(\) calls rejected on daemon exit 42/);
+  assert.throws(run, (error) =>
+    error.status === 1 && error.stderr.includes('No new requests sent')
   );
-  execFileSync(process.execPath, [installer, '--init', '--example'], {
-    cwd: root, timeout: 5000
-  });
-  const cwd = join(root, 'invoice-worker');
-  const entry = join(cwd, 'submit.mjs');
-  copyFileSync(new URL('submit.mjs.fixture', import.meta.url), entry);
-
-  // Only the two manual calls enqueue work. Bound the wait for a missing reply.
-  // node-cron 4.6.1 predates the merged fix in node-cron/node-cron#654.
-  const errors = [];
-  const task = createTask('0 0 1 1 *', entry, {
-    executeTimeout: 5000,
-    logger: { ...console, error: (error) => errors.push(error) }
-  });
-  let exitError;
-  task.once('task:failed', ({ error }) => { exitError = error; });
-  try {
-    await task.start();
-    const calls = await Promise.allSettled([task.execute(), task.execute()]);
-    assert.match(exitError?.message, /daemon exited unexpectedly \(code 42,/);
-    assert.deepEqual(errors, [exitError]);
-    for (const call of calls) {
-      assert.equal(call.status, 'rejected');
-      assert.match(call.reason.message, /daemon exited unexpectedly|Execution timeout/);
-    }
-  } finally {
-    await task.destroy();
-  }
+  const cwd = join(root, 'billing-demo', 'invoice-worker');
 
   // Each command starts a fresh process. The queue on disk survives them all.
   const worker = (args, input = '') => JSON.parse(execFileSync(
@@ -70,7 +47,7 @@ test('confirm both saved invoices after the scheduler stops replying', async (t)
     assert.deepEqual(worker(['result', id]), { count: 3, total: 250 });
   }
   assert.deepEqual(worker(['summary']), { pending: 0, completed: 2 });
-  t.diagnostic('Daemon exited with code 42 as planned. Confirm matched both saved requests.');
+  t.diagnostic('Both calls rejected on daemon exit 42. Confirm matched both saved requests.');
   t.diagnostic('A changed amount returned conflict. The saved October request still matched.');
   t.diagnostic('October and November each total 250. No pending jobs remain.');
 });
