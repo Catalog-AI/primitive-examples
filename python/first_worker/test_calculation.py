@@ -5,12 +5,16 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import venv
+from io import BytesIO
 from pathlib import Path
 from unittest.mock import Mock, patch
+from zipfile import ZipFile
 
 from inventory_api import Stopped
 
 from . import calculation, scaffold
+from .bundle_batch import FOLDER, build
 
 
 class CalculationTest(unittest.TestCase):
@@ -85,6 +89,45 @@ print(revision)
         (project / "first_worker/model.py").write_text('raise RuntimeError("no replay")')
         for action in ("status", "work"):
             self.assertEqual(json.loads(self.invoke(project, script, action, revision)), expected)
+
+    def test_private_batch_with_an_existing_environment(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        with ZipFile(BytesIO(build())) as archive:
+            archive.extractall(root)
+        project = root / FOLDER
+        (project / "first_worker/model.py").write_text(
+            "from private_totals import total_minutes\n"
+            "INPUT = [30, 45, 75]\n"
+            "def calculate(entries): return {'minutes': total_minutes(entries)}\n"
+        )
+        # Give only the trusted worker a tiny synthetic package. No pip or network.
+        env = root / "existing app"
+        venv.EnvBuilder(with_pip=False, symlinks=sys.platform != "win32").create(env)
+        python = env / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
+        site = subprocess.check_output(
+            [python, "-IBc", "import sysconfig; print(sysconfig.get_path('purelib'))"],
+            text=True, timeout=10,
+        )
+        dependency = Path(site.strip()) / "private_totals.py"
+        self.assertTrue(dependency.resolve().is_relative_to(env.resolve()))
+        dependency.write_text("def total_minutes(entries): return sum(entries)\n")
+
+        script = "run_batch.py"
+        revision = self.invoke(project, script, "prepare")
+        self.invoke(project, script, "approve", revision)
+        self.invoke(project, script, "work", revision, code=1)  # -S hides the package.
+        self.assertEqual(
+            json.loads(self.invoke(project, script, "status", revision))["state"], "pending"
+        )
+        subprocess.run(
+            [python, "-EBs", script, "work", revision], cwd=project, check=True,
+            stdout=subprocess.DEVNULL, timeout=10,
+        )
+        dependency.unlink()  # The original worker and its reply are gone.
+        self.assertEqual(
+            json.loads(self.invoke(project, script, "status", revision)),
+            {"state": "succeeded", "revision": revision, "result": {"minutes": 150}},
+        )
 
     def test_changed_batch_and_completed_replay(self):
         project = self.project()

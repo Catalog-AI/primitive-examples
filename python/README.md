@@ -10,7 +10,7 @@ Considering Primitive for this stock forecast? [Compare both calculations locall
 
 Have a Stockroom download or a CSV of weekly sales? [Check the forecast in Python](stockroom/README.md) and finish it in a separate process using only the standard library. Compare delivery dates in [Jupyter](stockroom.ipynb) or [marimo](stockroom/README.md#how-many-weeks-can-you-wait-for-a-delivery). To see the shortfall for your own CSV, [run the Streamlit planner](stockroom/README.md#compare-an-on-time-delivery-with-a-delay-in-streamlit).
 
-First background job in Python? [Run one batch from a ZIP](first_worker/README.md#run-a-batch-without-http) using just Python and SQLite. Close the terminal after approval and finish the batch in another.
+First background job in Python? [Run one batch from a ZIP](first_worker/README.md#run-a-batch-without-http) using just Python and SQLite. Or [try your own function with the packages you already use](first_worker/README.md#try-an-existing-function-with-its-python-packages) and recover the result after closing the terminal.
 
 Checking the first export? [Retry a CSV write after losing the reply](#compare-two-csv-retries-with-python) or [compare delivery time with a deadline in Jupyter](#did-my-first-export-meet-its-deadline).
 

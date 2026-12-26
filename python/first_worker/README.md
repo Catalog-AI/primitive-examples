@@ -22,7 +22,7 @@ If the page stays open, [stream the job status with FastAPI](https://github.com/
 
 The template and the forecast use Python 3.11+ and SQLite on one machine. Use persistent disk for requests you want to keep. No account or queue service is needed.
 
-- **First Python job without a server?** [Download the sample ZIP](#run-a-batch-without-http) and run one batch with just Python and SQLite.
+- **First Python job without a server?** [Download the sample ZIP](#run-a-batch-without-http) and run one batch with just Python and SQLite. Or [try your existing function with its packages](#try-an-existing-function-with-its-python-packages).
 - **Already have FastAPI and sign-in?** [Mount a router in your app](#add-a-worker-to-an-existing-fastapi-app). Use your own owner and approval checks.
 - **Already have handlers and approved invoice rows?** [Keep your routes and queue the report after commit](#already-have-the-approved-invoices-on-your-server).
 - **Using the Full Stack FastAPI Template?** [Add a report for a signed-in user](full-stack-fastapi.md) and verify a second user cannot read it.
@@ -329,6 +329,58 @@ Save [run_batch.py](run_batch.py) beside `first_worker/` in `my-worker/`,
 review it and the timesheet, and enter `my-worker/`. If you started
 FastAPI there, keep using the [API commands](#use-the-fastapi-endpoints).
 
+#### Try an existing function with its Python packages
+
+For the timesheet, [skip to preparation](#prepare-and-approve-one-batch).
+For your own calculation, use a fresh folder from the [ZIP step](#run-a-batch-without-http).
+Keep it outside your app, source control and synced directories. No server
+or package installation is needed.
+
+**Your Python code runs with your permissions, without a sandbox.** Review
+the function, imports, top-level code and environment. Use synthetic input.
+A crash can repeat work. Leave out payments, messages and other side effects.
+
+If you need installed packages, activate your trusted virtual environment
+and save its Python path. Check the printed path points into that environment.
+Keep the path as printed, even if it's a symlink.
+
+```sh
+worker_python=$(python3 -ISB -c 'import sys; print(sys.executable)') &&
+  printf '%s\n' "$worker_python"
+```
+
+In a local editor, replace the private `first_worker/model.py` with your
+function and helpers, one `INPUT` and a `calculate` wrapper. For example,
+if you already use Pydantic 2, these entries should total 150 minutes.
+
+```python
+from pydantic import PositiveInt, validate_call
+
+
+@validate_call
+def total_minutes(entries: list[PositiveInt]) -> int:
+    return sum(entries)
+
+
+INPUT = [30, 45, 75]
+
+
+def calculate(entries):
+    return {"minutes": total_minutes(entries)}
+```
+
+If the function is already installed in your environment, replace the imports
+and function definition with your reviewed import, such as
+`from private_totals import total_minutes`. Keep `INPUT` and `calculate`.
+Avoid importing your app's entry point. For a [standard-library example](BATCH.md#use-your-own-calculation),
+try counting timeouts.
+
+Return 1–24 named integer totals. The worker checks `first_worker/model.py`
+and `first_worker/local.py` for changes. It cannot check your interpreter
+or installed packages. Keep those unchanged until the job finishes.
+
+#### Prepare and approve one batch
+
 Use one private folder on persistent disk per batch and one worker.
 Only the worker imports the model. Prepare once.
 
@@ -349,24 +401,38 @@ you verified that exact approval, run
 saved revision. This links an existing acceptance. Stop on failure.
 Never approve again to recover a reply.
 
-For `pending`, confirm the previous worker has stopped before you run another.
-For `succeeded`, set the revision and run only the `status` line. Stop for any other state.
-Replace `SAVED_REVISION` with the original revision.
+For `pending` or `succeeded`, check the original revision first. Replace
+`SAVED_REVISION` with the value you saved. Stop for any other state.
 
 ```sh
 revision=SAVED_REVISION
-python3 -EBS run_batch.py work "$revision" &&
 python3 -EBS run_batch.py status "$revision"
 ```
 
-Expect `succeeded` with 75 minutes, 13,500 cents and one duplicate.
-`receipt` can still say `pending` after the answer is saved. `status` returns
-that answer without importing the model again, and `work` reuses it. A stop
-before saving can repeat the calculation, so keep it free of side effects.
+`status` can recover a saved answer even if `receipt` still says `pending`.
+For `succeeded`, read the result and stop. Only if still `pending` and the
+previous worker has stopped, choose **one** pickup command.
 
-Keep `calculation.sqlite` with the original code. For your own
-[standard-library calculation](CALCULATION.md#use-a-different-calculation),
-edit `first_worker/model.py` in a fresh project before `prepare`.
+For the timesheet or a standard-library function, run
+`python3 -EBS run_batch.py work "$revision"`.
+
+For installed packages, restore `worker_python` to the saved absolute path
+if you opened a new shell. Lowercase `-s` skips the user site but allows
+the virtual environment's packages. Uppercase `-S` hides them.
+
+```sh
+"$worker_python" -EBs run_batch.py work "$revision"
+```
+
+If the reply disappears, repeat the `status` command. Reading a saved
+answer needs no application packages. Expect 75 minutes, 13,500 cents
+and one duplicate for the timesheet, or `{"minutes": 150}` for the Pydantic
+example. If you see `Calculation failed or returned invalid totals`, check
+the interpreter, flags and return values before retrying pending work.
+
+Keep `calculation.sqlite` with the original files for recovery. Once the
+answer matches, you can [add a router to your app](#add-a-worker-to-an-existing-fastapi-app)
+for repeated requests. The trial stays separate.
 
 ### Use the FastAPI endpoints
 
