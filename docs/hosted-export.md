@@ -5,7 +5,17 @@ The worker saves an export and crashes before it can acknowledge the request. Di
 - **[Try both retries in your browser](https://primitivesystemsdev.github.io/examples/retry/).** The page models two ways to retry a write in memory. Download a synthetic CSV or rewind to the crash.
 - **Check locally.** [Try the same crash with two different retry policies](first-worker.md#try-a-worker-without-cloning-this-repository). With a stable request ID the retry leaves one record. A new ID leaves two. The exercise runs offline after npm downloads the package.
 - **[Replay a CSV write in Python](../python/README.md#compare-two-csv-retries-with-python).** Use the same 200-row CSV as the hosted sample. Each attempt opens a new SQLite connection. Use Python 3.11+ with SQLite. The check runs offline.
-- **Check on [Primitive Systems](https://primitivesystems.dev/try).** One free job uses 200 synthetic rows. The client checks the write count and the private download, then requests deletion of the trial. [See how long the Python check took](#from-a-python-retry-to-one-hosted-export). No signup, wallet or project key is required.
+- **Check on [Primitive Systems](https://primitivesystems.dev/try).** The hosted command uses 200 synthetic rows. It checks the write count and the private download, then requests deletion of the trial. [See how long the Python check took](#from-a-python-retry-to-one-hosted-export). No signup, wallet or project key is required.
+
+## Keep the CSV or recover a lost reply
+
+**In the browser**, use [Try](https://primitivesystems.dev/try) if you want to keep the file. If a reply goes missing, choose **Check trial again** in the same tab. Follow the existing run if you see it. If you can’t tell which run is yours, stop. **Retry same request** with the original row count can start a job if the first request never arrived. Use it only while the request is valid and you still have approval to start that job.
+
+After success, choose **Verify & download** and **Export evidence** before the trial expires or you delete it. Keep both files private. You can [check them offline after expiry](retry-trace.md#can-i-check-a-saved-trial-after-it-expires). A receipt can’t restore a missing CSV.
+
+**In Node or Python**, let cleanup finish. These example clients request deletion. If a command exits without a result, stop. Running it again opens a new trial.
+
+**In your own API client**, keep the original trial token in memory and send it only to `https://primitivesystems.dev`. Use the run ID from the 202 receipt with `GET /v1/runs/{id}`. If the receipt went missing, use the trial ID with `GET /v1/trials/{id}` and check `runs`. Stop if you lost the token, access expired or the run is ambiguous.
 
 ## Try the export without cloning the repo
 
@@ -71,8 +81,8 @@ For repeated tests use `node --test examples/hosted-export.test.mjs` or `python3
 ## What the client checks
 
 1. `POST /v1/trials` creates a trial. Verify the charge is zero and the trial has capacity. Keep its ID separate from the run ID. Send the token only as a Bearer credential to the same HTTPS origin.
-2. `POST /v1/jobs/worker-crash/runs` sends `{"input":{"rows":200}}` with a fresh `Idempotency-Key`. Repeating the same submission with that key should recover the original run, even after a lost response.
-3. Poll `GET /v1/runs/{id}`. A 202 means accepted. Wait for `status` to reach `succeeded` before verifying the result. The progress percentage may still be zero.
+2. Save a fresh `Idempotency-Key` before sending `{"input":{"rows":200}}` to `POST /v1/jobs/worker-crash/runs`. Keep the run ID from the 202 receipt. The client deliberately repeats the request with the same trial, key and body to verify replay. Once you have an ID, recovery only needs reads.
+3. A 202 means accepted. Poll `GET /v1/runs/{id}` until the run finishes. Verify the result only if `status` is `succeeded`. The progress percentage may still be zero.
 4. Read `GET /v1/runs/{id}/evidence`. The worker commits and exits 42. The retry reuses the same write record and exits 0. Require one confirmed write, complete coverage and no missing evidence.
 5. Fetch `/v1/artifacts/{id}/download` with the artifact ID. Check that an anonymous request is denied. Verify the private response against its byte count and SHA-256. Compare the entire fixed CSV, including the heading, IDs 1 through 200 in order, each total equal to ten times its ID and a final LF. For your own data, [check against a trusted source](csv-completeness.md).
 6. `DELETE /v1/trials/{id}` requests cleanup using the trial ID. A 401 on a subsequent read confirms the token has stopped working. Physical deletion is asynchronous.
