@@ -182,6 +182,7 @@ test("a lost status check after refresh leaves only Check status enabled", { tim
 test("an unsuccessful reply is never submitted again", { timeout: 5_000 }, async () => {
   for (const [put, get, message] of [
     [reply(401), reply(401), /Sign in again/],
+    [reply(403), reply(403), /access is restored/],
     [reply(409), Response.json({ ...receipt, month: "2026-12" }), /different month/],
     [reply(500), reply(500), /unexpected-status/],
   ]) {

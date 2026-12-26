@@ -31,6 +31,7 @@ Keep the key and month in the signed-in user’s export history before sending P
 | 200, different month | Stop. This key belongs to another export. |
 | 404 | The original save is unconfirmed. Check the account, key and database. Only repeat the same PUT if starting new work is acceptable. |
 | 401 | Sign in as the original user and check again. |
+| 403 | The [permission check](README.md#mount-the-router) denied access. After access is restored, GET the original key without submitting again. |
 | 503 | Wait at least the `Retry-After` seconds before checking again. |
 | No reply | Keep the key and month. Check again later. |
 
