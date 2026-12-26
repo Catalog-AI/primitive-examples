@@ -1,10 +1,16 @@
 {
   "name": "@primitivesystemsdev/first-worker",
-  "version": "0.28.0",
-  "description": "Create a Node.js background worker, a SQLite queue and a Fetch handler for a TypeScript or JavaScript function. Return 202 and check the result after a restart.",
+  "version": "0.29.0",
+  "description": "Run a Node.js background worker with SQLite. Save a job from a SvelteKit form or Fetch handler and check the result after a restart.",
   "license": "MIT",
-  "keywords": ["background-jobs", "job-queue", "sqlite", "worker", "typescript", "nodejs", "background-worker", "fetch", "tanstack-intent"],
+  "keywords": ["background-jobs", "job-queue", "sqlite", "worker", "typescript", "nodejs", "background-worker", "fetch", "tanstack-intent", "sv-add", "sveltekit"],
   "type": "module",
+  "exports": {
+    "./sv": "./examples/own-function/sv/index.mjs",
+    "./*": "./*"
+  },
+  "peerDependencies": { "sv": "^1.12.1" },
+  "peerDependenciesMeta": { "sv": { "optional": true } },
   "bin": {
     "primitive-first-worker": "examples/first-worker.mjs"
   },
@@ -24,6 +30,10 @@
     "examples/first-worker.mjs",
     "examples/function-worker.mjs",
     "examples/own-function/serve.mjs",
+    "examples/own-function/sv/index.mjs",
+    "examples/own-function/sv/files/+page.svelte",
+    "examples/own-function/sv/files/+page.server.js",
+    "examples/own-function/sv/files/invoice.server.js",
     "examples/function-client.mjs",
     "examples/function-client.d.mts",
     "examples/function-route.mjs.template",

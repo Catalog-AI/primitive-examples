@@ -1,12 +1,13 @@
 // A dry run of the add-on callbacks and a real local worker. No Svelte install.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import addon from "./index.mjs";
+import { workerState } from "./files/invoice.server.js";
 
 test("install once, save in one process and read in another", t => {
   const root = mkdtempSync(join(tmpdir(), "kit report "));
@@ -35,11 +36,21 @@ test("install once, save in one process and read in another", t => {
       }
     }
   });
-  assert.throws(install, /sibling/);
+  const checkKit = version => addon.setup({
+    cwd, isKit: true, directory: { kitRoutes: "src/routes" },
+    dependencyVersion: name => name === "@sveltejs/kit" ? version : undefined,
+    unsupported: reason => assert.fail(reason)
+  });
+  assert.throws(() => checkKit("2.0.0"), /SvelteKit 3/);
+  checkKit("3.7.0");
+  const sibling = join(root, "invoice-worker");
+  writeFileSync(sibling, "occupied");
+  assert.throws(install, /existing invoice-worker/);
+  assert.equal(readFileSync(sibling, "utf8"), "occupied");
+  rmSync(sibling);
   const node = (dir, ...args) => execFileSync(process.execPath, args, {
     cwd: dir, encoding: "utf8", timeout: 30_000,
   });
-  node(root, fileURLToPath(new URL("../../first-worker.mjs", import.meta.url)), "--init", "--example");
   install();
   assert.throws(install, /unused/);
   assert.deepEqual(additions, [["@types/node", "^24.0.0"]]);
@@ -49,6 +60,11 @@ test("install once, save in one process and read in another", t => {
     import { invoice } from "./src/routes/first-worker/invoice.server.js";
     console.log(JSON.stringify(await invoice(process.argv[1] === "save")));
   `, action));
+  assert.equal(workerState(cwd), "missing");
+  assert.equal(visit("save").ok, false);
+  assert(!existsSync(sibling));
+  node(root, fileURLToPath(new URL("../../first-worker.mjs", import.meta.url)), "--init", "--example");
+  assert.equal(workerState(cwd), "ready");
   assert.equal(visit("check").ok, false);
   assert.equal(visit("save").ok, true); // Lose the first reply.
   assert.match(visit("save").message, /Waiting/);
