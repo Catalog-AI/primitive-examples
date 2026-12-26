@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weekly units sold</title>
+<script src="grist-plugin-api.js"></script>
+<style>
+  :root { color-scheme: light dark; font: 15px/1.5 system-ui, sans-serif }
+  body { max-width: 40rem; margin: auto; padding: 1rem }
+  h1 { font-size: 1.2rem; margin: 0 }
+  p { margin: .6rem 0 }
+  strong { font-size: 1.8rem; font-variant-numeric: tabular-nums }
+  a { display: inline-block; background: #116347; color: white; padding: .5rem .9rem;
+      border-radius: .4rem; font-weight: 600; text-decoration: none }
+  a:focus-visible { outline: 3px solid #289ff5; outline-offset: 3px }
+</style>
+<h1>Weekly units sold</h1>
+<p id="notice" role="status">Map the day and units columns for one product.</p>
+<section id="result" hidden>
+  <strong id="latest"></strong>
+  <p id="change"></p>
+  <a id="download" download="weeks.csv">Save weekly CSV</a>
+</section>
+
+<script>
+const notice = document.querySelector("#notice");
+const result = document.querySelector("#result");
+const download = document.querySelector("#download");
+const day = 86400;
+const firstDay = Date.parse("0001-01-01") / 1000;
+const lastDay = Date.parse("9999-12-31") / 1000;
+const iso = seconds => new Date(seconds * 1000).toISOString().slice(0, 10);
+
+function weekly(rows) {
+  const days = rows.map(({Date: stamp, Units}) => {
+    if (!Array.isArray(stamp) || stamp.length !== 2 || stamp[0] !== "d" ||
+        !Number.isSafeInteger(stamp[1]) || stamp[1] % day ||
+        stamp[1] < firstDay || stamp[1] > lastDay) {
+      throw new Error("Choose a Date column with one complete calendar day per row.");
+    }
+    if (!Number.isInteger(Units) || Units < 0 || Units > 1000000) {
+      throw new Error(`Check units on ${iso(stamp[1])}. Use whole counts from 0 to 1,000,000.`);
+    }
+    return {time: stamp[1], units: Units};
+  }).sort((a, b) => a.time - b.time);
+
+  const weeks = [];
+  for (const [i, row] of days.entries()) {
+    if (i === 0 && new Date(row.time * 1000).getUTCDay() !== 1) {
+      throw new Error("Start the selected range on a Monday.");
+    }
+    if (i && days[i - 1].time === row.time) {
+      throw new Error(`Duplicate day ${iso(row.time)}. Use one total per day.`);
+    }
+    if (i && days[i - 1].time + day !== row.time) {
+      throw new Error(`Missing ${iso(days[i - 1].time + day)}. Check the source before filling a gap.`);
+    }
+    if (i % 7 === 0) weeks.push({monday: iso(row.time), units: 0});
+    const week = weeks[weeks.length - 1];
+    week.units += row.units;
+    if (week.units > 1000000) throw new Error(`Week of ${week.monday} exceeds 1,000,000 units.`);
+  }
+  if (days.length % 7) throw new Error("End the selected range on a Sunday.");
+  if (weeks.length < 4) throw new Error("Select at least four complete weeks.");
+  return weeks;
+}
+
+function clearResult(message) {
+  result.hidden = true;
+  document.querySelector("#latest").textContent = "";
+  document.querySelector("#change").textContent = "";
+  if (download.hasAttribute("href")) URL.revokeObjectURL(download.href);
+  download.removeAttribute("href");
+  notice.textContent = message;
+}
+
+let canRead = true;
+grist.onOptions((options, settings) => {
+  canRead = ["read table", "full"].includes(settings.accessLevel);
+  if (!canRead) clearResult("Select Read selected table access to calculate totals.");
+});
+
+grist.onRecords((records, mappings) => {
+  if (!canRead) return;
+  clearResult("Map the day and units columns for one product.");
+  if (!mappings?.Date || !mappings.Units) return;
+  if (records.length > 3640) {
+    notice.textContent = "Select at most 520 complete weeks.";
+    return;
+  }
+  try {
+    const weeks = weekly(grist.mapColumnNames(records, {mappings}));
+    const latest = weeks[weeks.length - 1];
+    const previous = weeks[weeks.length - 2].units;
+    const change = previous ? (latest.units - previous) / previous * 100 : null;
+    const csv = ["week,units", ...weeks.map(w => `${w.monday},${w.units}`)].join("\n") + "\n";
+    notice.textContent = `${weeks.length} weeks · Mondays from ${weeks[0].monday} to ${latest.monday}`;
+    document.querySelector("#latest").textContent = `${latest.units} units in the final week`;
+    document.querySelector("#change").textContent = change === null
+      ? "Previous week had zero units. Percentage change is undefined."
+      : `${change > 0 ? "+" : ""}${change.toFixed(1)}% from the previous week (${previous} units).`;
+    download.href = URL.createObjectURL(new Blob([csv], {type: "text/csv;charset=utf-8"}));
+    result.hidden = false;
+  } catch (error) {
+    clearResult(error.message);
+  }
+}, {keepEncoded: true, cellFormat: "typed"});
+
+grist.ready({
+  requiredAccess: "read table",
+  columns: [
+    {name: "Date", title: "Day", type: "Date", strictType: true},
+    {name: "Units", title: "Units sold", type: "Numeric,Int", strictType: true},
+  ],
+});
+</script>
+</html>
