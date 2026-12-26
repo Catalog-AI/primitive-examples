@@ -10,6 +10,9 @@ uses its underlying SQLite worker directly. It leaves `TASKS` alone.
 The staff member approves a calculation on a saved review. The helper
 reads amounts and ownership from that row. It never moves money.
 
+Need a CSV from Django admin? [Finish just the selected matches and
+export their counts with django-import-export](CSV.md).
+
 ## Try it in a development copy
 
 Use Django 6.1.4, CPython 3.12–3.14, the default database and standard
