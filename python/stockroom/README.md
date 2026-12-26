@@ -114,6 +114,36 @@ ZIP, use [`--batch`](#finish-in-another-python-process). For a new FastAPI
 project, use the 0.2.0 ZIP or this checkout.
 Each folder has its own queue. Resume approved work in the original folder.
 
+## Reopen a finished forecast in Streamlit
+
+After the API and worker have stopped, you can still display the result.
+Check that `python3 -EBS -m first_worker receipt` in the original project
+shows `succeeded` and the revision you approved. Stop if either differs.
+
+From `python/` in this checkout, replace `SAVED_REVISION` with that original
+revision. The project can come from the ZIP. For a [CLI batch](#finish-in-another-python-process),
+substitute its folder for `$HOME/weekly-api`.
+
+```sh
+python3 -EBS -m stockroom.result "$HOME/weekly-api" SAVED_REVISION "$HOME/weekly-view"
+```
+
+The [exporter](result.py) checks the receipt in read-only mode and writes
+just six numbers to `result.json` in a new private folder. Save the reviewed
+[Streamlit viewer as `main.py`](https://github.com/primitivesystemsdev/pythonguis-examples/blob/fbf05f698140394955043e863c3c79556e487f44/streamlit/demos/background-result/main.py)
+beside that file. Keep the database, model and CSV in their original
+locations. Using the Streamlit 1.69.0 environment [below](#compare-an-on-time-delivery-with-a-delay-in-streamlit), run
+
+```sh
+cd "$HOME/weekly-view" &&
+python3 -m streamlit run main.py --server.address 127.0.0.1 \
+  --browser.gatherUsageStats false --server.enableAgentApi false --server.headless true
+```
+
+Open the local URL. The ten-week sample shows `p90` 484 and
+`meanHundredths` 46294, a mean of 462.94 units. Anyone who reaches the
+page sees this snapshot. Keep it local. A new forecast needs a new export.
+
 ## Compare an on-time delivery with a delay in Streamlit
 
 [The planner](planner.py) runs on a Streamlit server. Use your own machine
