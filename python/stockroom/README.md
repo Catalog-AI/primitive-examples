@@ -23,6 +23,9 @@ local Python kernel. Change the available stock to see how each gap
 changes. The notebook uses synthetic data and leaves the optional batch
 to a separate terminal.
 
+Tracking daily sales in Grist? [Check for missing days and save weekly
+totals](grist/README.md) before running the forecast.
+
 ## Start with the sample
 
 From the examples repository root in Bash or Zsh, run these commands.
