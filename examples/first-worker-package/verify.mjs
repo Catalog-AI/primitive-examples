@@ -19,7 +19,9 @@ const starter = [
 const route = ["route.mjs", "route.d.mts", "route.test.mjs.template", "route.md"];
 const bring = ["forecast.ts", "forecast-http.mjs.template", "forecast-sample.json", "sample.mjs", "stage.mjs", "replay.mjs", "check-entry.mjs", "check-preview.mjs"];
 const guide = "skills/primitive-local-forecast/SKILL.md";
+const plugin = "opencode/job-input/index.js";
 const files = [
+  plugin,
   ...["index.mjs", "server.js", "server.d.ts"].map(name => "examples/first-worker-package/nuxt/" + name),
   cli, "examples/function-worker.mjs", "examples/own-function/serve.mjs", "examples/first-job.md",
   "examples/function-client.mjs", "examples/function-client.d.mts",
@@ -42,10 +44,14 @@ assert.equal(pkg.publishConfig.access, "public");
 assert.deepEqual(pkg.bin, { "primitive-first-worker": cli });
 assert.deepEqual(pkg.files.toSorted(), [...files, guide].toSorted());
 assert(pkg.keywords.includes("sv-add"));
+assert(pkg.keywords.includes("opencode-plugin"));
 assert.equal(JSON.parse(readFileSync(new URL("./nuxt/package.json", import.meta.url))).name, pkg.name);
-assert.deepEqual(pkg.exports, { "./nuxt": "./examples/first-worker-package/nuxt/index.mjs", "./sv": "./examples/own-function/sv/index.mjs", "./*": "./*" });
-assert.deepEqual(pkg.peerDependencies, { sv: "^1.12.1" });
-assert.deepEqual(pkg.peerDependenciesMeta, { sv: { optional: true } });
+assert.deepEqual(pkg.exports, {
+  "./nuxt": "./examples/first-worker-package/nuxt/index.mjs", "./sv": "./examples/own-function/sv/index.mjs",
+  "./server": "./" + plugin, "./*": "./*",
+});
+assert.deepEqual(pkg.peerDependencies, { sv: "^1.12.1", "@opencode/plugin": "^2.6.7" });
+assert.deepEqual(pkg.peerDependenciesMeta, { sv: { optional: true }, "@opencode/plugin": { optional: true } });
 for (const key of ["scripts", "dependencies", "devDependencies", "optionalDependencies"]) {
   assert(!(key in pkg), "Unexpected " + key);
 }
@@ -88,7 +94,7 @@ try {
   assert.deepEqual([...expected.keys()], [], "Missing archive files");
 
   run("npm", "install", "--offline", "--ignore-scripts", "--no-audit", "--no-fund", "--no-save", archive);
-  // Optional integrations do not install either framework.
+  // Optional integrations do not install their frameworks.
   run(process.execPath, "--input-type=module", "-e", `
     import assert from "node:assert/strict";
     import addon from "@primitivesystemsdev/first-worker/sv";
@@ -100,6 +106,43 @@ try {
       assert(existsSync(new URL(import.meta.resolve("@primitivesystemsdev/first-worker/" + path))));
     }
   `);
+  // Register the installed OpenCode plugin with a host that offers only tool registration.
+  run(process.execPath, "--input-type=module", "-e", `
+    import assert from "node:assert/strict";
+    import { existsSync } from "node:fs";
+    import { resolve } from "node:path";
+    import { pathToFileURL } from "node:url";
+    import plugin from "@primitivesystemsdev/first-worker/server";
+    assert(!existsSync("node_modules/@opencode"));
+    assert.equal(import.meta.resolve("@primitivesystemsdev/first-worker/server"),
+      pathToFileURL(resolve("node_modules/@primitivesystemsdev/first-worker/opencode/job-input/index.js")).href);
+    const tools = new Map();
+    const dispose = await plugin.setup({ tool: { async transform(register) {
+      register({ add: tool => tools.set(tool.name, tool) });
+      return { dispose: async () => tools.clear() };
+    } } });
+    assert.deepEqual([...tools.keys()].sort(), ["primitive_check_job_input", "primitive_choose_worker"]);
+    const facts = {
+      mayRunInRequest: false, existingQueueMeetsDeadline: false, mayRunInBrowser: false,
+      sharedPrivateDisk: false, calculation: "standalone_typescript", jobSize: "small", data: "unknown",
+    };
+    const call = {
+      sessionID: "session", agent: "build", messageID: "message", id: "call",
+      signal: new AbortController().signal,
+    };
+    for (const [changes, path] of [
+      [{ sharedPrivateDisk: true }, "local_worker"],
+      [{ existingQueueMeetsDeadline: true }, "existing_queue"],
+      [{}, "database_queue"],
+    ]) {
+      const { content } = await tools.get("primitive_choose_worker").execute({ ...facts, ...changes }, call);
+      assert.equal(JSON.parse(content).path, path);
+    }
+    await dispose();
+    assert.equal(tools.size, 0);
+  `);
+  // From here on, any command that loads the optional plugin exits 97 and fails its check.
+  writeFileSync(join(dir, "node_modules", pkg.name, plugin), "process.exit(97);\n");
   const bin = join(dir, "node_modules/.bin/primitive-first-worker");
   const result = JSON.parse(run(bin, "--json"));
   assert.equal(result.csvsEqual, true);

@@ -30,8 +30,8 @@ env:
   RELEASE_REPO: primitivesystemsdev/examples
   RELEASE_REPO_ID: '1502382555'
   PACKAGE: '@primitivesystemsdev/first-worker'
-  VERSION: '0.33.0'
-  ARCHIVE: primitivesystemsdev-first-worker-0.33.0.tgz
+  VERSION: '0.34.0'
+  ARCHIVE: primitivesystemsdev-first-worker-0.34.0.tgz
   NODE_VERSION: '24.24.0'
   NPM_VERSION: '11.21.3'
   MODE: ${{ inputs.mode }}
@@ -84,6 +84,7 @@ jobs:
           out="$RUNNER_TEMP/first-worker-output"
           mkdir "$stage" "$out"
           payload=(
+            opencode/job-input/index.js
             examples/first-worker-package/nuxt/index.mjs
             examples/first-worker-package/nuxt/server.js
             examples/first-worker-package/nuxt/server.d.ts
