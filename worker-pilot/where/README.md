@@ -10,6 +10,18 @@ Change one answer at a time.
 
 The page uses the same [decision function](../../examples/worker-planner/placement.mjs) as the [Worker Planner MCP server](../../examples/worker-planner/README.md#choose-where-a-job-runs). It starts no jobs and sends no answers. Only the named examples have links. If you copy the seven answers to a coding agent, review them first.
 
+## Check the answer in a terminal
+
+Open **Check in a terminal** on the page to copy a command with your current answers. Use Bash or Zsh on macOS or Linux with npm 11 and Node 24.24+ on 24.x or 26.15.1+ on 26.x. The 90-second report on one server gives you this command.
+
+```sh
+printf '%s\n' '{"existingQueueMeetsDeadline":false,"mayRunInRequest":false,"mayRunInBrowser":false,"sharedPrivateDisk":true,"calculation":"standalone_typescript","jobSize":"small","data":"non_sensitive"}' | npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.32.0 --where
+```
+
+Expect `path` to be `local_worker`. Change `sharedPrivateDisk` to `false` and expect `compare_hosted`.
+
+You can [review the CLI](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.32.0) before npm downloads it. The check runs locally and starts no job.
+
 ## Can the report survive a restart?
 
 Start at the root of a trusted checkout on macOS or Linux. Use Bash or Zsh with Node 24.24+ on 24.x or 26.15.1+ on 26.x. The commands below run offline. Keep the same shell open and stop on any error.

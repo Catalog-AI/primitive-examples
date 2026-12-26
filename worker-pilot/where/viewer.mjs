@@ -49,6 +49,10 @@ function refresh() {
     JSON.stringify(facts, null, 2),
     "Explain the tradeoffs and suggest one local check using synthetic data. Ask before making changes, installing anything or sending data elsewhere.",
   ].join("\n\n");
+  // choose() accepted only fixed values, so this JSON cannot contain a single quote.
+  element("terminal").textContent =
+    `printf '%s\\n' '${JSON.stringify(facts)}' | npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.32.0 --where`;
+  element("expected").textContent = path;
 }
 
 function showExample(key) {
