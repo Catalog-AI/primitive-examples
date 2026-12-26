@@ -28,6 +28,8 @@ test("the Git package exposes the same tool and includes its shared checker", ()
     "examples/invoice-job/route.test.mjs.template",
     "examples/invoice-job/route.md",
     "examples/hosted-export.mjs",
+    "worker-pilot/where.mjs",
+    "examples/worker-planner/placement.mjs",
     "worker-pilot/size.mjs",
     "worker-pilot/replay.mjs",
     "worker-pilot/scenarios.mjs",

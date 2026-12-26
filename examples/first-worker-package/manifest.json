@@ -1,6 +1,6 @@
 {
   "name": "@primitivesystemsdev/first-worker",
-  "version": "0.31.0",
+  "version": "0.32.0",
   "description": "Run a Node.js background worker with SQLite. Save a job from Nuxt, SvelteKit or a Fetch handler and check the result after a restart.",
   "license": "MIT",
   "keywords": ["background-jobs", "job-queue", "sqlite", "worker", "typescript", "nodejs", "background-worker", "fetch", "tanstack-intent", "sv-add", "sveltekit", "nuxt"],
@@ -50,6 +50,8 @@
     "examples/check-job-input.mjs",
     "examples/worker-crash.mjs",
     "examples/hosted-export.mjs",
+    "worker-pilot/where.mjs",
+    "examples/worker-planner/placement.mjs",
     "worker-pilot/size.mjs",
     "worker-pilot/replay.mjs",
     "worker-pilot/scenarios.mjs",
