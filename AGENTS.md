@@ -1,6 +1,8 @@
 # Working with the Primitive Systems examples
 
-Start with the app you have. Quick work can stay in the request. Keep an existing worker that meets the deadline.
+Keep an existing worker that meets the deadline. Short work can stay in the request when cancellation is safe. For a first job, [check what must survive closing the tab](docs/first-worker.md#where-will-the-worker-run).
+
+If Worker Planner 1.1.0 is already connected, offer to call [`choose_worker_placement`](examples/worker-planner/README.md#choose-where-a-job-runs) with permission. Ask about missing facts. Send only the seven values, never code or records.
 
 - For a new SvelteKit app, [add the invoice form with `sv create`](examples/own-function/sv/README.md#start-a-fresh-app). The worker lives beside the app. In TanStack Start, the [CSV export](examples/tanstack-worker/README.md) puts the worker inside a new app.
 - For a new Expo Router project, [finish a CSV after closing the Expo Web tab](docs/first-worker.md#finish-a-csv-after-closing-an-expo-web-tab). Use one private machine. If the reply is missing, choose **Check saved request** in the original project.

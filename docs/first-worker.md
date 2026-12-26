@@ -187,10 +187,10 @@ The app saves an invoice and drops the reply. The same ID goes from `pending` to
 
 ## Where will the worker run?
 
-Can the calculation stop when the customer closes the tab?
+[Keep your existing queue](https://primitivesystemsdev.github.io/examples/where/#queue) if it meets the deadline. Otherwise, can the calculation stop when the customer closes the tab?
 
-- **Yes.** [Run a stock forecast in a Next.js Web Worker](https://primitive-stockroom.vercel.app/) or [open the template](https://github.com/primitivesystemsdev/nextjs-web-worker). The 5,000 trials run off the browser’s main thread. Closing the tab stops the worker. With browser storage enabled, you can reopen the sample and run it again from the beginning.
-- **No, and the app and worker share one machine.** Download the completed forecast and [follow the handoff](https://github.com/primitivesystemsdev/nextjs-web-worker/blob/d20eaa2fff662dc99d7b9a5b12764626544741b4/WORKER.md) to queue the same input in SQLite. Keep the queue on private, persistent local disk. A separate worker process must pick up the request.
+- **Yes.** If the code and data are safe to share, [run a stock forecast in a Next.js Web Worker](https://primitive-stockroom.vercel.app/) or [open the template](https://github.com/primitivesystemsdev/nextjs-web-worker). The 5,000 trials run off the browser’s main thread. Closing the tab stops the worker. With browser storage enabled, you can reopen the sample and run it again from the beginning.
+- **No, and both processes share a machine with persistent storage.** Both need write access to the same private directory. [Test SQLite pickup](#will-the-job-finish-if-the-customer-never-retries) or download the forecast and [follow the handoff](https://github.com/primitivesystemsdev/nextjs-web-worker/blob/d20eaa2fff662dc99d7b9a5b12764626544741b4/WORKER.md) to queue the same input in SQLite.
 - **No, and the app only has temporary storage.** A local queue can disappear between requests. [Save the request and its owner in PostgreSQL](plugins.md#can-a-forecast-finish-after-the-tab-closes). A hosted Primitive job runs a separately deployed TypeScript bundle without network access. [Check the limits and cost](#choose-where-the-job-runs) before approving a run.
 
 | What you have | First test |
@@ -923,7 +923,7 @@ If keeping the app responsive is enough, a thread may solve the problem. If you 
 
 Pause the worker, submit an export and close the client after the server accepts it. A new worker should find the pending job on its own. Repeating the request first can recreate a missing job and make the test pass.
 
-With Node 24.24+ on the 24.x line, run this from the examples repository root.
+From the root of this checkout, try the [SQLite worker](../examples/first-export/worker.mjs) with Node 24.24+ on 24.x. It needs no packages or network access.
 
 ```sh
 node --test examples/verify-pickup.test.mjs
