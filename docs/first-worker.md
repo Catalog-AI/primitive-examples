@@ -12,6 +12,7 @@ Keep quick work in the request. If a calculation blocks the event loop and can s
 
 - **No function yet.** [Save one invoice in a new folder](#start-without-a-function), close the terminal, then finish it with a separate Node process.
 - **Your own function.** [Try a TypeScript export with GitHub CLI](#try-your-function-before-setup) in a temporary queue. To keep a worker, use [TypeScript or JavaScript](../examples/first-worker-package/README.md#run-a-function-from-your-app) or [Python with FastAPI](../python/first_worker/README.md#run-your-own-function).
+- **Existing Nuxt 4 app.** [Add the local module](../examples/first-worker-package/nuxt/README.md) to save a CSV request from a Nitro route. Nuxt and the worker need the same persistent disk.
 - **New SvelteKit app.** [Add the worker page with `sv create`](../examples/own-function/sv/README.md#start-a-fresh-app).
 
 [Find the setup guide for your coding agent](plugins.md).
@@ -199,6 +200,7 @@ Can the calculation stop when the customer closes the tab?
 | A blank folder and Node.js | [Generate a TypeScript worker](#start-without-a-function) and [test its HTTP handler](#recover-a-lost-http-reply) or [save a request from the CLI](#save-an-invoice-request). |
 | A Node app on one machine with persistent disk | [Save a TypeScript request](#move-a-typescript-function-out-of-the-request), stop the caller and start the worker. On a VPS, keep one worker running with [systemd](../examples/own-function/systemd/README.md) or [PM2](../examples/own-function/pm2/README.md). |
 | A new SvelteKit app | [Include the worker with `sv create`](../examples/own-function/sv/README.md#start-a-fresh-app), save a report and stop Vite before finishing it |
+| Nuxt 4 | [Finish a CSV export after Nuxt stops](../examples/first-worker-package/nuxt/README.md#try-one-export-locally). Without a shared disk, [practice recovering a lost receipt offline](../nuxt/README.md#recover-a-csv-receipt-without-a-shared-disk) before you [choose where the job runs](#choose-where-the-job-runs). |
 | Epic Stack | [Check a forecast after a lost reply](../worker-pilot/stock/README.md#test-a-lost-reply) or [stop the app and finish the job from a separate process](https://github.com/primitivesystemsdev/epic-stack-with-primitive/blob/1f20cf6b0897892623cc7aa2791b94a9e1c6dd5f/README.md#try-it-locally). |
 | A Hono app on Node with persistent disk | [Return 202 for a forecast and read it in another process](../examples/hono-forecast/README.md) |
 | Existing web app on Render | [Save one invoice on a private service](../examples/invoice-job/render/README.md). Use a paid disk and a second request to check the result after a restart. |
