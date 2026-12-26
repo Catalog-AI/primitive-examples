@@ -41,7 +41,7 @@ Start in a private directory where you can leave the new folder in place. Stop i
   curl -qfsSL --proto '=https' --proto-redir '=https' -o "$file" \
     "https://github.com/primitivesystemsdev/examples/releases/download/worker-planner-v1.0.0/$file"
   curl -qfsSL --proto '=https' --proto-redir '=https' -o connect.mjs \
-    https://raw.githubusercontent.com/primitivesystemsdev/examples/main/examples/worker-planner/connect.mjs
+    https://raw.githubusercontent.com/primitivesystemsdev/examples/9e5b7812d46d878c9d2cd9e518e807b25ec561d5/examples/worker-planner/connect.mjs
   check_files() {
     if command -v sha256sum >/dev/null; then sha256sum -c -
     else shasum -a 256 -c -
