@@ -250,7 +250,7 @@ test("--init and trial commands refuse a workspace redirect without writing to e
 test("trial commands reject missing arguments, option mixing and extra operands before dispatch", (t) => {
   const { script, log, marker } = withHostedMock(t);
   const help = run(t, ["--help"], script).stdout;
-  assert.match(help, /--stage-job COMPLETED_ID JOB_NAME NEW_DIRECTORY \[--timeout-seconds N\] < sample\.json/);
+  assert.match(help, /--stage-job COMPLETED_ID JOB_NAME NEW_DIRECTORY \[--name LABEL\] \[--timeout-seconds N\] < sample\.json/);
   assert.match(help, /--compare-job DIRECTORY \[--timeout-seconds N\] < sample\.json\n +Review/);
   assert.match(help, /--check-preview DIRECTORY VALIDATE_JSON PREVIEW_JSON/);
   assert.match(help, /--check-entry \[\.\/path\/to\/file\.mts#exportName\]\n +Optional/);
@@ -262,6 +262,10 @@ test("trial commands reject missing arguments, option mixing and extra operands 
     ["--check-preview", "out", "a", "b", "extra"],
     ["--compare-job", "out", "--timeout-seconds"],
     ["--stage-job", "x", "quote", "out", "--max-credit-micro-usd", "10000"],
+    ["--stage-job", "x", "quote", "out", "--name"], ["--stage-job", "x", "quote", "out", "--name", "v/2"],
+    ["--stage-job", "x", "quote", "out", "--name", "v2", "--name", "v3"],
+    ["--stage-job", "x", "quote", "out", "--timeout-seconds", "120", "--name", "v2"],
+    ["--compare-job", "out", "--name", "v2"],
     ["--compare-job", "out", "--timeout-seconds", "60", "--timeout-seconds", "70"],
     ["--check-preview", "out", "a", "b", "--max-credit-micro-usd", "10000", "--timeout-seconds", "60"],
     ["--check-entry", "./report.ts#report", "--timeout-seconds", "60"],
@@ -335,6 +339,44 @@ throw new Error("${canary}");
   assert.match(check(1, spec), /package or alias/);
   assert.deepEqual(readdirSync(cwd).sort(), ["first-job", "report.ts"]);
   assert.deepEqual(readdirSync(join(cwd, "first-job")), ["job.json"]);
+});
+
+test("--stage-job uses only the named queue for a shared ID and input", t => {
+  const cwd = tempDir(t);
+  const input = '{"units":4}';
+  const run = (args, status = 0, bytes = input) => {
+    const child = spawnSync(process.execPath, args, {
+      cwd, env: {}, input: bytes, encoding: "utf8", timeout: 15_000,
+    });
+    assert.equal(child.status, status, child.stderr);
+    return status ? child.stderr : child.stdout;
+  };
+  function finish(label, factor) {
+    const name = label ? ["--name", label, "--separate-state"] : [];
+    const worker = label ? "first-job-v2/worker.mjs" : "first-job/worker.mjs";
+    const file = label ? "./updated.ts" : "./initial.ts";
+    writeFileSync(join(cwd, file), `export const price = ({units}: {units: number}) => units * ${factor};`);
+    run([command, "--init", "--from", file + "#price", ...name]);
+    if (label) run([worker, "prepare-state"]);
+    run([worker, "request", "order-1"]);
+    return JSON.parse(run([worker, "work-checked", "order-1"])).sha256;
+  }
+  const original = finish("", 5);
+  const updated = finish("v2", 9);
+  assert.notEqual(original, updated);
+  const queues = () => ["first-job/requests.sqlite", "first-job-v2/state/requests.sqlite"]
+    .map(path => readFileSync(join(cwd, path)));
+  const before = queues();
+  const stage = [command, "--stage-job", "order-1", "measure", "review", "--name"];
+  const timeout = ["--timeout-seconds", "120"];
+  assert.match(run([...stage, "missing"], 1), /first-job-missing/);
+  assert.match(run([...stage, "v2"], 1, input + "\n"), /Confirm a completed request in first-job-v2/);
+  assert.ok(!existsSync(join(cwd, "review")));
+  assert.match(run([...stage, "v2", ...timeout]), /locally from first-job-v2\//);
+  assert.equal(JSON.parse(readFileSync(join(cwd, "review/comparison.json"))).resultSha256, updated);
+  assert.deepEqual(readFileSync(join(cwd, "review/jobs/calculation.ts")), readFileSync(join(cwd, "updated.ts")));
+  assert.equal(JSON.parse(run([command, "--compare-job", "review", ...timeout])).matchesSavedResult, true);
+  assert.deepEqual(queues(), before);
 });
 
 test("--stage-job refuses a linked app worker", { skip: process.platform === "win32" }, (t) => {

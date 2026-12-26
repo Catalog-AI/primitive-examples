@@ -255,7 +255,7 @@ test("require the staged timeout on replay before loading the calculation", t =>
     [limit("3600"), 3600, [[], limit("30"), limit("3599")]],
   ]) {
     assert.equal(f.make(true, input, flags),
-      "Staged jobs/measure.ts locally. Inspect all three job files before running them.\n");
+      "Staged jobs/measure.ts locally from first-job/. Inspect all three job files before running them.\n");
     const contents = files();
     staged.push(contents);
     const [comparison, , , wrapper, manifest] = contents;

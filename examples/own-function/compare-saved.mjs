@@ -1,10 +1,10 @@
-// In the trusted app that owns first-job/, after reviewing src/latency.ts and its imports:
+// In the trusted app that owns the queue, after reviewing src/latency.ts and its imports:
 //   node compare-saved.mjs sample-1 latency < sample.json
 // Only for pure, return-only jobs. The job runs with your filesystem permissions.
 import assert from "node:assert/strict";
 import { hash } from "node:crypto";
 import { once } from "node:events";
-import { readFileSync, realpathSync, statSync } from "node:fs";
+import { lstatSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { pathToFileURL } from "node:url";
@@ -22,11 +22,37 @@ function file(path) {
 
 // Read just the selected receipt, including the input bytes the worker used.
 // Never invoke work-next. A different, older request could be waiting.
-/** @param {string} id */
-function saved(id) {
-  const db = new DatabaseSync(file("first-job/requests.sqlite"), { readOnly: true });
+/** @param {string} queue @param {string} id */
+function saved(queue, id) {
+  const binding = JSON.parse(readFileSync(file(join(queue, "job.json")), "utf8"));
+  const definition = JSON.stringify(binding);
+  const state = join(queue, "state");
+  const separate = binding.state === "separate";
+  const folder = lstatSync(state, { throwIfNoEntry: false });
+  if (separate) {
+    assert.equal(binding.queue, queue);
+    assert(folder?.isDirectory());
+    // Match the worker's fixed layout. Never fall back to a database beside the mount.
+    for (const suffix of ["-journal", "-wal", "-shm", ""]) {
+      const name = "requests.sqlite" + suffix;
+      assert(!lstatSync(join(queue, name), { throwIfNoEntry: false }));
+      const item = lstatSync(join(state, name), { throwIfNoEntry: false });
+      if (item) assert(item.isFile());
+    }
+  } else {
+    assert(binding.state === undefined && binding.queue === undefined && !folder);
+  }
+
+  const path = file(join(separate ? state : queue, "requests.sqlite"));
+  const db = new DatabaseSync(path, { readOnly: true });
   try {
-    return db.prepare("SELECT binding, input, result, sha256 FROM requests WHERE id = ?").get(id);
+    if (separate) {
+      const header = db.prepare("SELECT binding FROM worker WHERE slot = 1").get();
+      assert.equal(header?.binding, definition);
+    }
+    const row = db.prepare("SELECT binding, input, result, sha256 FROM requests WHERE id = ?").get(id);
+    assert(row && row.binding === definition);
+    return { binding, row };
   } finally {
     db.close();
   }
@@ -98,15 +124,18 @@ async function runOnce(entry, limits, input) {
 }
 
 async function compare() {
-  let message = "Usage: node compare-saved.mjs REQUEST_ID JOB_NAME < sample.json";
+  let message = "Usage: node compare-saved.mjs REQUEST_ID JOB_NAME [--name LABEL] < sample.json";
   try {
-    const [id, name] = process.argv.slice(2);
-    assert(process.argv.length === 4 && !process.stdin.isTTY);
+    const [id, name, ...options] = process.argv.slice(2);
+    assert(id && name && !process.stdin.isTTY);
+    assert(!options.length || (options.length === 2 && options[0] === "--name" &&
+      /^[a-z0-9][a-z0-9-]{0,31}$/.test(options[1])));
+    const queue = options.length ? `first-job-${options[1]}` : "first-job";
     assert(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(id) && /^[a-z][a-z0-9_-]{0,62}$/.test(name));
 
-    message = "Check that this request succeeded in first-job/ and its saved receipt is intact.";
-    const row = saved(id);
-    assert(typeof row?.result === "string" && hash("sha256", row.result) === row.sha256);
+    message = `Check that this request succeeded in ${queue}/ with its original job.json and storage.`;
+    const { binding, row } = saved(queue, id);
+    assert(typeof row.result === "string" && hash("sha256", row.result) === row.sha256);
 
     message = "Provide the exact saved input, including whitespace.";
     assert(typeof row.input === "string");
@@ -121,8 +150,6 @@ async function compare() {
     const input = JSON.parse(row.input);
 
     message = "Check the original job.json and restore the reviewed TypeScript function.";
-    const binding = JSON.parse(readFileSync(file("first-job/job.json"), "utf8"));
-    assert.equal(row.binding, JSON.stringify(binding));
     assert(/^\.\/(?:[A-Za-z0-9_-][\w. -]*\/)*[A-Za-z0-9_-][\w. -]*\.ts#[\w$]+$/.test(binding.spec));
     assert(!binding.spec.split("/").includes("node_modules") && !binding.spec.includes(".d.ts#"));
     const source = file(binding.spec.split("#")[0]);
@@ -137,10 +164,10 @@ async function compare() {
 
     message = "Check the SDK import, limits, input parser and pure return value. Avoid logging and side effects.";
     const result = await runOnce(entry, limits, input);
-    message = "The SDK result differs from the saved JSON. Compare the implementations before moving this work.";
+    message = `The SDK result differs from the saved JSON in ${queue}/. Check the function imported by the SDK job.`;
     assert.equal(result, row.result);
     console.log(JSON.stringify({
-      mode: "local", matchesSavedResult: true, bytes: Buffer.byteLength(result), sha256: row.sha256,
+      mode: "local", queue, matchesSavedResult: true, bytes: Buffer.byteLength(result), sha256: row.sha256,
     }));
   } catch {
     console.error(message);

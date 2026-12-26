@@ -335,7 +335,7 @@ try {
   refused(stage, '{"a":2, "b":3}', "identical input bytes");
   // Staging needs an unused path, so this also proves the refusal left nothing behind.
   assert.equal(local(bin, stage, original).toString(),
-    "Staged jobs/measure.ts locally. Inspect all three job files before running them.\n");
+    "Staged jobs/measure.ts locally from first-job/. Inspect all three job files before running them.\n");
   assert.deepEqual(JSON.parse(local(bin, ["--compare-job", "review"], original)), {
     mode: "local", matchesSavedResult: true, job: "measure",
   });
@@ -350,6 +350,19 @@ try {
     undefined, "VALIDATE_JSON is missing or unreadable.");
   assert(readFileSync(join(staging, saved[0])).equals(queued), "Staging changed the queue");
   assert.deepEqual(summary(staging, job), { pending: 0, completed: 1 });
+  // Pick up the same ID in a named queue without staging the earlier calculation.
+  const otherCode = "export const multiply = ({ a, b }: {a: number, b: number}) => a * b;";
+  writeFileSync(join(staging, "multiply.ts"), otherCode);
+  local(bin, ["--init", "--from", "./multiply.ts#multiply", "--name", "v2"]);
+  const otherWorker = "first-job-v2/worker.mjs";
+  local(process.execPath, [otherWorker, "request", "total-1"], original);
+  local(process.execPath, [otherWorker, "work-checked", "total-1"], original);
+  const namedStage = ["--stage-job", "total-1", "measure", "v2-review", "--name"];
+  refused([...namedStage, "missing"], original, "first-job-missing");
+  assert.match(local(bin, [...namedStage, "v2"], original).toString(), /locally from first-job-v2\//);
+  assert.equal(readFileSync(join(staging, "v2-review/jobs/calculation.ts"), "utf8"), otherCode);
+  assert.equal(JSON.parse(local(bin, ["--compare-job", "v2-review"], original)).matchesSavedResult, true);
+  assert(readFileSync(join(staging, saved[0])).equals(queued), "Named staging changed the original queue");
   // CommonJS apps can stage an ESM TypeScript file without renaming it or changing package type.
   const common = join(dir, "common");
   mkdirSync(common, { mode: 0o700 });
