@@ -10,6 +10,7 @@ import ssl
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -372,6 +373,119 @@ class FreeExportTest(unittest.TestCase):
                 self.assertEqual(fe.main(argv), 0 if argv in ([], ["--help"]) else 2)
                 check.assert_not_called()
                 send.assert_not_called()
+
+
+@unittest.skipUnless(sys.platform in ("darwin", "linux"), "CSV saving requires macOS or Linux")
+class SaveCsvTest(unittest.TestCase):
+    flags = ["--run-free-sample", "--save-csv"]
+    target = "report.csv"
+
+    def setUp(self):
+        folder = self.enterContext(tempfile.TemporaryDirectory())
+        self.enterContext(contextlib.chdir(folder))
+
+    def invoke(self, args, *faults, on_flush=None, short=False):
+        service = FakeService(self, *faults)
+        out, err = io.StringIO(), io.StringIO()
+        observations, flushed = [], []
+        if short:
+            write = out.write
+            out.write = lambda text: write(text[:12])
+
+        def send(*args, **kwargs):
+            observations.append((out.getvalue(), os.listdir()))
+            return service.send(*args, **kwargs)
+
+        def flush():
+            if out.getvalue() and not flushed:
+                flushed.append((out.getvalue(), list(service.events), os.listdir()))
+                if on_flush:
+                    on_flush()
+
+        with mock.patch.object(fe, "https_send", send), mock.patch.object(fe.time, "sleep"), \
+                mock.patch.object(out, "flush", flush), contextlib.redirect_stdout(out), \
+                contextlib.redirect_stderr(err):
+            code = fe.main(args)
+        text, message = out.getvalue(), err.getvalue()
+        for private in (TRIAL, RUN, SECRET, FILE, VERSION, os.getcwd(), "id,total"):
+            self.assertNotIn(private, text + message)
+        self.assertEqual(observations, [("", [])] * len(service.events))
+        self.assertLessEqual(service.events.count("POST /v1/trials"), 1)
+        self.assertLessEqual(service.events.count(f"POST {JOB}"), 2)
+        if service.events and not faults:
+            self.assertEqual(service.events, [
+                "POST /v1/trials", f"POST {JOB}", f"POST {JOB}", f"GET {RUN_PATH}", f"GET {RUN_PATH}",
+                f"GET {RUN_PATH}/evidence", f"GET {DOWNLOAD}", f"GET {DOWNLOAD}", *CLEANUP])
+            if text and not short:
+                self.assertEqual(flushed, [(text, service.events, [])])
+                result = json.loads(text)
+                self.assertIs(type(result.pop("elapsedMs")), int)
+                self.assertEqual(result, {
+                    "backend": "fixture", "rows": 200, "attempts": [42, 0], "replayMatched": True,
+                    "writes": 1, "bytes": 1593, "sha256": DIGEST, "anonymousStatus": 401,
+                    "costMicroUsd": 0, "queueMs": 12, "executionMs": 340,
+                    "deletionRequested": True, "tokenRevoked": True})
+        return code, text, message, service.events
+
+    def test_reject_before_any_request(self):
+        Path(self.target).write_bytes(b"keep")
+        Path("dir.csv").mkdir()
+        os.symlink(self.target, "link.csv")
+        os.symlink("absent", "dangling.csv")
+        names = ("", "bad", "_a.csv", "-a.csv", ".a.csv", "a b.csv", "a.CSV", "a.csv\n",
+                 "a/b.csv", "a\\b.csv", "é.csv", "a" * 125 + ".csv", self.target, "dir.csv",
+                 "link.csv", "dangling.csv", os.path.abspath("new.csv"))
+        save = ["--save-csv", "new.csv"]
+        for args in [self.flags, save, ["--check-local", *save], [*save, "--run-free-sample"],
+                     [*self.flags, "new.csv", *save], *[self.flags + [name] for name in names]]:
+            with self.subTest(args=args):
+                code, _, _, events = self.invoke(args)
+                self.assertNotEqual(code, 0)
+                self.assertFalse(events)
+        self.assertEqual(Path(self.target).read_bytes(), b"keep")
+        self.assertCountEqual(os.listdir(), [self.target, "dir.csv", "link.csv", "dangling.csv"])
+
+    def test_private_csv_after_receipt(self):
+        name = "9-A._" + "a" * 119 + ".csv"  # 128 characters.
+        code, text, _, events = self.invoke(self.flags + [name])
+        self.assertEqual(code, 0)
+        self.assertTrue(events)
+        self.assertTrue(text)
+        self.assertEqual(os.listdir(), [name])
+        self.assertEqual(Path(name).read_bytes(), CSV)
+        self.assertEqual(os.stat(name).st_mode & 0o777, 0o600)
+
+    def test_no_receipt_or_file_without_verification(self):
+        for fault in ("admission", "public", "corrupt", "total", "cleanup-limit", "revocation"):
+            with self.subTest(fault=fault):
+                code, text, _, events = self.invoke(self.flags + [self.target], fault)
+                self.assertEqual((code, text, os.listdir()), (1, "", []))
+                self.assertEqual(events.count("POST /v1/trials"), 1)
+
+    def test_late_collision_keeps_receipt_and_existing_file(self):
+        path = Path(self.target)
+        code, text, message, _ = self.invoke(
+            self.flags + [self.target], on_flush=lambda: path.write_bytes(b"keep"))
+        self.assertEqual(code, 1)
+        self.assertTrue(text)
+        self.assertIn("Do not rerun", message)
+        self.assertEqual(os.listdir(), [self.target])
+        self.assertEqual(path.read_bytes(), b"keep")
+
+    def test_lost_output_is_reported_and_interrupt_stops_the_save(self):
+        for fault in (KeyboardInterrupt, BrokenPipeError, None):
+            with self.subTest(fault=fault):
+                fail = mock.Mock(side_effect=fault(SECRET)) if fault else None
+                code, _, message, _ = self.invoke(
+                    self.flags + [self.target], on_flush=fail, short=fault is None)
+                self.assertEqual(code, 1)
+                self.assertIn("Do not rerun", message)
+                if fail:
+                    fail.assert_called_once_with()
+                if fault is not KeyboardInterrupt:
+                    self.assertEqual(Path(self.target).read_bytes(), CSV)
+                    Path(self.target).unlink()
+                self.assertFalse(os.listdir())
 
 
 if __name__ == "__main__":
