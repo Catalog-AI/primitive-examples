@@ -1,6 +1,6 @@
 ---
 name: first-node-csv-worker
-description: Add a first Node.js background worker. Try serverless TypeScript approval and status routes or a local CSV export. Return HTTP 202, recover a lost reply or test a function in VS Code.
+description: Choose or add a first Node.js background worker for a slow report. Try CSV or serverless TypeScript. Return HTTP 202, recover lost replies or test in VS Code.
 ---
 
 # Run a Node.js calculation or CSV export after a restart
@@ -15,85 +15,81 @@ description: Add a first Node.js background worker. Try serverless TypeScript ap
 - Hosted → ask before reading status. A missing receipt stays unresolved.
 - Container replacement → [check saved jobs first](#check-for-saved-jobs-first).
 
-**First request? Choose one path.**
-- No function yet → [test a CSV retry](#try-a-csv-retry-before-changing-the-project), then [create an invoice worker](#start-with-an-editable-typescript-example).
-- Own function, persistent disk → [finish a synthetic request](#use-an-existing-typescript-or-javascript-function) before adding a [route](#return-202-from-your-own-server).
+Use private disk and synthetic input. Get approval for downloads, writes and execution. Stop on errors. Never overwrite files. Bash/Zsh, npm 11 for `npx`, patched Node 24.24+ (24.x) or 26.15.1+ (26.x). Keep 0.6.x on Node 24. CLI upgrades leave workers unchanged.
+
+**First job?** Keep a queue that meets the deadline. Fix slow queries first. Stay inline if work fits and can safely stop.
+
+A 90s report must outlive a 10s request and a closed tab. No queue? Ask if app and worker share private writable local disk across restarts. With permission to download and run, check only these facts locally. No code or records.
+```sh
+printf '%s' '{"existingQueueMeetsDeadline":false,"mayRunInRequest":false,"mayRunInBrowser":false,"sharedPrivateDisk":true,"calculation":"other","jobSize":"unknown","data":"unknown"}' | npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.32.0 --where
+```
+Expect `local_worker`, or `database_queue` if `sharedPrivateDisk` is false. Explain `path` and offer `nextCheck`. Nothing queued. Save owner and approved input once before HTTP 202. On generated function routes, GET the same revision as that owner.
+
+**Pick one path.**
+- Local → [confirm one invoice after exit](#start-with-an-editable-typescript-example) or [test a CSV retry](#try-a-csv-retry-before-changing-the-project).
+- Own function, persistent disk → [try synthetic input](#use-an-existing-typescript-or-javascript-function) before a [route](#return-202-from-your-own-server).
 - Nuxt 4, one persistent disk → [save a CSV](https://github.com/primitivesystemsdev/examples/blob/5a14157aa8a60c5d115cb29691ea2cd6b1a05e2e/examples/first-worker-package/nuxt/README.md). Enforce app authorization and schedule a separate worker.
-- Serverless → [approve a job](#approve-a-forecast-and-check-it-later) or [compare locally](#forecast-stock-for-a-serverless-app).
-- VS Code without npm → [run a local job](#run-a-first-typescript-worker-in-vs-code).
-
-Reuse existing workers. Keep quick work inline and fix slow queries first. Use private disk and synthetic input. Get permission for downloads, writes and execution. Stop on errors. Never overwrite files.
-
-Bash or Zsh. Node 24.24+ on 24.x or 26.15.1+ on 26.x. Use npm 11 for `npx`. Patch Node before opening old queues. Use patched Node 24 for 0.6.x. CLI upgrades leave old workers unchanged.
+- Serverless → [test approval](#approve-a-forecast-and-check-it-later) or [compare locally](#forecast-stock-for-a-serverless-app).
+- [VS Code without npm](#run-a-first-typescript-worker-in-vs-code).
 
 ## Try a CSV retry before changing the project
 
-[Review the CLI and worker](https://github.com/primitivesystemsdev/examples/tree/1d1fb6fd23f0f93c1a188e724cdc2ba904f9549c/examples). Ask before downloading and running. This trial retries a synthetic CSV save after a crash. SQLite is temporary. npm may cache the package.
-
+[Review the CLI and worker](https://github.com/primitivesystemsdev/examples/tree/1d1fb6fd23f0f93c1a188e724cdc2ba904f9549c/examples). With permission, download and retry a synthetic CSV save after a crash. SQLite is temporary. npm may cache the CLI.
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.29.0 --json
 ```
-
-Or run `node examples/first-worker.mjs --json` in the reviewed checkout. Require exit 0, `schemaVersion: 1`, `csvsEqual: true`, exits `[42, 0]` twice and 100,000 rows each. Reusing the ID leaves one record, changing it leaves two. Stop on mismatch.
+Or use `node examples/first-worker.mjs --json` in the reviewed checkout. Require exit 0, `schemaVersion: 1`, `csvsEqual: true`, exits `[42, 0]` twice and 100,000 rows each. Same ID leaves one record, changed ID two. Stop on mismatch.
 
 ## Decide how many jobs must overlap
 
-Get permission to download the CLI and replay six reports.
-
+Ask to download the CLI and replay six reports.
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.26.0 --size 60000 4 --demo
 ```
-
 Expect `"firstOnTimeSlots":3`. For a 60s deadline, two slots take up to 62s, three 45s. Slots cannot fix `lateEvenWithoutWaiting`. [Replay your timings](https://github.com/primitivesystemsdev/examples/blob/main/docs/how-many-background-workers.md#use-your-own-timings) and load-test with headroom. One worker per SQLite queue. Concurrency needs exclusive claims.
 
 ## Approve a forecast and check it later
 
-For bounded jobs without network access, [test approval and status](https://github.com/primitivesystemsdev/typescript-sdk/blob/7e56a8b20ae819c300c5425b9a6d51eed4f985be/examples/forecast/routes.md#run-it-offline) via `sh examples/check-routes.sh` in a reviewed SDK checkout (macOS/Linux, Node 24.24+ on 24.x). Two approvals start one simulated job. The 360-second reservation includes both startups. Require auth and durable storage. Ask separately for reads, deployment and paid runs.
+For bounded offline jobs, [test approval and status](https://github.com/primitivesystemsdev/typescript-sdk/blob/7e56a8b20ae819c300c5425b9a6d51eed4f985be/examples/forecast/routes.md#run-it-offline) via `sh examples/check-routes.sh` in a reviewed SDK checkout (macOS/Linux, Node 24.24+ on 24.x). Two approvals start one simulated job. The 360s hold includes both startups. Require auth and durable storage. Ask separately for reads, deployment and paid runs.
 
 ## Forecast stock for a serverless app
 
-Use one private local folder. Record `pwd -P`. Stop if `forecast-worker/` exists. Serverless disk can lose the queue.
-
+Private local folder only. Record `pwd -P`. Stop if `forecast-worker/` exists. Serverless disk can lose jobs.
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.26.0 --init --forecast &&
 cat forecast-worker/forecast.ts forecast-worker/sample.json forecast-worker/package.json forecast-worker/first-job/job.json
 ```
-
 Review files. Ask before saving and running `forecast.ts`.
-
 ```sh
 node forecast-worker/first-job/worker.mjs request demo-1 < forecast-worker/sample.json &&
 node forecast-worker/first-job/worker.mjs work-next --id demo-1 &&
 node forecast-worker/first-job/worker.mjs result demo-1
 ```
-
 Expect `{"trials":10000,"stockouts":623,"totalShortfall":9774}`. Lost reply? [Confirm](#did-the-request-save) **inside** the original `forecast-worker/`.
 
 ### Compare a staged copy offline
 
-Ask before staging. Stop if `forecast-worker/review/` exists. Staging runs read-only `confirm` locally. No upload.
-
+Ask to stage locally. Stop if `forecast-worker/review/` exists. Read-only `confirm`, no upload.
 ```sh
 (cd ./forecast-worker &&
   npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.26.0 --stage-job demo-1 measure review < sample.json) &&
 cat forecast-worker/review/jobs/*
 ```
-
-Review all three files. Get permission to compare from the parent with your privileges and a 30s limit.
+Review all three files. Ask to compare from the parent with your privileges (30s limit).
 
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.26.0 --compare-job forecast-worker/review < forecast-worker/sample.json
 ```
 
-Require `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. Keep each fresh `review/` private and out of Git. Stage beside `first-job/` with completed ID and exact bytes. For `first-job-v2/`, [select that queue](#recover-or-change-the-function).
+Require `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. Keep each new `review/` private and outside Git. Stage beside `first-job/` with completed ID and exact bytes. For `first-job-v2/`, [select it](#recover-or-change-the-function).
 - Use the default worker with one pure named export in a standalone `.ts` or `.mts` file. [Check first](#use-an-existing-typescript-or-javascript-function). Top-level list? [Compare the invoice](#compare-the-invoice-offline).
-- Check [field and list limits](https://github.com/primitivesystemsdev/examples/blob/6e89650ff8ce32c79c467f0f4fddc86494b13dc4/examples/bring-a-job/README.md#check-the-input-and-result). Allow 256 KiB each way locally. Hosted UTF-8 JSON limits are 64 KiB per staged result and 256 KiB per request including `input` and any `items` wrapper.
+- Check [field and list limits](https://github.com/primitivesystemsdev/examples/blob/6e89650ff8ce32c79c467f0f4fddc86494b13dc4/examples/bring-a-job/README.md#check-the-input-and-result). Local 256 KiB each way. Hosted UTF-8 JSON allows 64 KiB per staged result, 256 KiB per request including `input` and any `items` wrapper.
 
 One match covers one sample. Tighten and test parser and schema. [Estimate the hold](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#take-a-finished-calculation-to-a-serverless-app). Estimates expire and set no cap. Get separate deployment and spending approvals. Submit once. Check existing runs. New keys can cost money.
 
 ## Run a first TypeScript worker in VS Code
 
-**Already saved or unsure?** Reopen the original `invoice-worker/` with `sample.json` unchanged through its final newline. Use `primitive-confirm` (step 3) or run `node first-job/worker.mjs confirm editor-demo --input-file sample.json` there. Never save to check.
+**Saved or unsure?** Reopen the original `invoice-worker/` with exact `sample.json` bytes including newline. Use `primitive-confirm` (3) or `node first-job/worker.mjs confirm editor-demo --input-file sample.json` there. Never save to check.
 
 On macOS/Linux put Node on VS Code’s `PATH`. Check `gh extension list`. If missing, [review the extension](https://github.com/primitivesystemsdev/gh-first-worker/tree/v1.2.0) and ask before downloading and installing.
 
@@ -101,16 +97,16 @@ On macOS/Linux put Node on VS Code’s `PATH`. Check `gh extension list`. If mis
 gh extension install primitivesystemsdev/gh-first-worker --pin v1.2.0
 ```
 
-Skip if installed at v1.2.0 (`e8d89355`). Ask before changing versions or writing files. Run once in a new, empty private folder.
+Skip if v1.2.0 (`e8d89355`) installed. Ask before version changes or writes. Run once in a new empty private folder.
 
 ```sh
 gh first-worker invoice --vscode
 ```
 
 Open `invoice-worker/`. Review `report.mts`, `first-job/job.json`, `sample.json` and all five `primitive-` tasks. Use **Tasks: Run Task** manually. No `serve` or automation. Use `editor-demo`, never `demo-1`.
-1. `primitive-preview` runs without saving. Ask before execution. Expect `{"count":3,"total":250}`.
-2. `primitive-save` queues exact `sample.json` bytes. Get separate approval, save once and expect `pending`. Reopen this folder after closing VS Code.
-3. `primitive-confirm` only reads. Require `editor-demo` and `pending` before pickup. On `succeeded`, skip to step 5. Stop on error or `conflict` (exit 0).
+1. Ask to run `primitive-preview`. No save. Expect `{"count":3,"total":250}`.
+2. With separate approval `primitive-save` queues exact `sample.json` bytes once. Expect `pending`. Close VS Code and reopen this folder.
+3. Read-only `primitive-confirm` must show `editor-demo` and `pending` for pickup. On `succeeded` skip to 5. Stop on error or `conflict` (exit 0).
 4. `primitive-run-saved` has no timeout. Run with approval and no active pickup. Expect `succeeded`.
 5. `primitive-read-saved` should print `{"count":3,"total":250}`.
 
@@ -123,7 +119,7 @@ npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@
 pwd -P
 ```
 
-Stop on failure. Keep ID and printed parent path. Run each block there. Review `report.mts`, `first-job/job.json` and `sample.json` (50, 75, 125 cents) inside `invoice-worker/`. [Test HTTP](#return-http-202) or leave the worker stopped for CLI. Check input. Ask before running code.
+Stop on failure. Keep ID and printed parent. Run there. In `invoice-worker/` review `report.mts`, `first-job/job.json` and `sample.json` (50, 75, 125 cents). [Test HTTP](#return-http-202) or leave the worker stopped for CLI. Ask to check input and run code.
 
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.26.0 --check-input < invoice-worker/sample.json
@@ -134,7 +130,7 @@ node invoice-worker/first-job/worker.mjs check-module &&
 node invoice-worker/first-job/worker.mjs preview < invoice-worker/sample.json
 ```
 
-Require `ok: true`, `loaded` and `{"count":3,"total":250}`. With save approval run once. Expect `{"id":"demo-1","status":"pending"}`, then close the terminal.
+Require `ok: true`, `loaded` and `{"count":3,"total":250}`. With approval save once. Expect `{"id":"demo-1","status":"pending"}`, then close the terminal.
 
 ```sh
 node invoice-worker/first-job/worker.mjs request demo-1 < invoice-worker/sample.json
@@ -142,7 +138,7 @@ node invoice-worker/first-job/worker.mjs request demo-1 < invoice-worker/sample.
 
 ### Confirm a missed invoice reply
 
-Verify `pwd -P` matches the saved parent and check the original disk or volume. Stop if unsure. Queues can share ID and bytes. Confirm the saved ID and exact input including whitespace. Run alone (0.11.0+).
+Verify original disk or volume and saved parent (`pwd -P`). Stop if unsure. Queues can share ID and bytes. Confirm saved ID and exact input including whitespace. Run alone (0.11.0+).
 
 ```sh
 node invoice-worker/first-job/worker.mjs confirm demo-1 < invoice-worker/sample.json
@@ -161,7 +157,7 @@ Both lines recheck bytes and job definition. After timeout, failure or lost repl
 
 ### Compare the invoice offline
 
-After `demo-1` succeeds, preserve worker, queue and `sample.json` including newline. Never repeat setup or save. From the saved parent, stop if `invoice-worker/review/` exists. Ask before downloading the CLI and writing that folder. Staging runs read-only `confirm` without upload.
+After `demo-1` succeeds keep worker, queue and `sample.json` including newline. Never repeat setup or save. From saved parent stop if `invoice-worker/review/` exists. Ask to download CLI and write there. Read-only `confirm`, no upload.
 
 ```sh
 (cd ./invoice-worker &&
@@ -169,13 +165,13 @@ After `demo-1` succeeds, preserve worker, queue and `sample.json` including newl
 cat invoice-worker/review/jobs/*
 ```
 
-Stop on error. Read all three files. Match `calculation.ts` to reviewed `report.mts`. Require `measure.json` to accept only an `items` array of 1–1,000 numbers and `measure.ts` to check it and pass `input.items`. In `invoice-worker/review/comparison.json`, verify `"inputEnvelope":"items"` and `inputSha256` against saved `sample.json`. Ask separately before executing with your privileges (30s limit).
+Stop on error. Review all three files. Match `calculation.ts` to reviewed `report.mts`. Require `measure.json` to allow only an `items` array of 1–1,000 numbers and `measure.ts` to check it and pass `input.items`. In `invoice-worker/review/comparison.json` verify `"inputEnvelope":"items"` and `inputSha256` against saved `sample.json`. Ask separately to run with your privileges (30s limit).
 
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.26.0 --compare-job invoice-worker/review < invoice-worker/sample.json
 ```
 
-Require `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. On error, stop and keep the files. Keep `invoice-worker/review/` private and out of Git.
+Require `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. Stop on error. Retain `invoice-worker/review/` privately outside Git.
 
 ### Return HTTP 202
 
@@ -201,9 +197,9 @@ Older handlers may return `404` even for saved work. Keep old URLs on their orig
 
 ## Use an existing TypeScript or JavaScript function
 
-Use pure named ESM exports (async OK) with explicit extensions, no `tsconfig` aliases. In CommonJS use `.mts`. Limit JSON to 256 KiB each way. Check `pwd -P` inside the package.
+Pure named ESM exports only (async OK). Use extensions, no `tsconfig` aliases. Use `.mts` in CommonJS. JSON ≤256 KiB each way. Check `pwd -P` in the package.
 
-Existing `first-job/`? Skip setup. Preserve files, dependencies and queue. Inspect `job.json`. Never copy in a handler. [New job, new label](#recover-or-change-the-function). Prepare small synthetic `sample.json` with known answer. Substitute path (forward slashes) and export.
+Existing `first-job/`? Skip setup. Keep files, dependencies and queue. Check `job.json`. Never copy in a handler. [New job, new label](#recover-or-change-the-function). Use small synthetic `sample.json` with known answer. Substitute path (forward slashes) and export.
 
 **[GitHub CLI](#run-a-first-typescript-worker-in-vs-code) extension v1.2.0** checks standalone `.ts` or `.mts` without execution, import resolution or writes. For `.mjs` skip to local setup.
 
@@ -213,15 +209,15 @@ gh first-worker check './src/report.mts#buildReport'
 
 Stop on error. Ask before writing with `gh first-worker init './src/report.mts#buildReport'`. Skip npm setup. Run [`check-module` and `preview`](#check-the-input-and-preview-the-result) before saving.
 
-**Considering hosting?** Ask before downloading the CLI to check a standalone `.ts` or `.mts` file before setup. Optional for local work.
+**Hosting?** Ask to download the CLI and check standalone `.ts` or `.mts` before setup. Optional locally.
 
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.26.0 --check-entry './src/report.mts#buildReport'
 ```
 
-This links without execution, dependency loading or queue access. Omit the path only for saved entries. Stop on error. For runtime imports work locally or isolate and recheck. Passing excludes static runtime imports and re-exports. Check callability, dynamic imports, `require()`, paths and side effects.
+Links without execution, dependency loading or queue access. Omit paths only for saved entries. Stop on error. Isolate runtime imports and recheck or stay local. Passing excludes static runtime imports and re-exports. Check callability, dynamic imports, `require()`, paths and side effects.
 
-Local `--from` accepts `.mjs` and Node-loadable imports too. Ask before CLI download and writes. Create once in the package. Keep the handler unmounted.
+Local `--from` also allows `.mjs` and Node-loadable imports. Ask to download and write. Create once in the package. Keep handler unmounted.
 
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.26.0 --init --from './src/report.mts#buildReport'
@@ -229,19 +225,19 @@ npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@
 
 ## Check the input and preview the result
 
-Check the path, export and SHA-256 in `first-job/job.json`. Only the entry is pinned. Keep dependencies stable and SQLite private. Require `ok: true` and validate fields separately.
+Verify path, export and SHA-256 in `first-job/job.json`. Only the entry is pinned. Keep dependencies stable and SQLite private. Require `ok: true`. Check fields separately.
 
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.26.0 --check-input < sample.json
 ```
 
-Get permission to run reviewed code and imports with your privileges. Avoid secrets, network and side effects. Logs may leak data. Preview has no timeout or receipt. On 0.15.0+, require exit 0 and `{"status":"loaded"}` before saving.
+Ask to run reviewed code and imports with your privileges. Avoid secrets, network and side effects. Logs may leak data. Preview has no timeout or receipt. On 0.15.0+ require exit 0 and `{"status":"loaded"}` before saving.
 
 ```sh
 node first-job/worker.mjs check-module
 ```
 
-Imports the entry without calling it or opening SQLite. Later imports can fail. Before 0.15.0, [check manually](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-job.md#check-the-module-before-saving-a-request) with the `job.json` path and export. Expect exit 0 without `loaded`. For alias failures finish pending work, switch to relative paths with extensions and recheck helpers. Changed entry? [New worker](#recover-or-change-the-function).
+Imports without calling the entry or opening SQLite. Later imports can fail. Before 0.15.0 [check manually](https://github.com/primitivesystemsdev/examples/blob/main/examples/first-job.md#check-the-module-before-saving-a-request) using `job.json` path and export. Expect exit 0 without `loaded`. Alias failure? Finish pending work, use relative paths with extensions and recheck helpers. Changed entry? [New worker](#recover-or-change-the-function).
 
 ```sh
 node first-job/worker.mjs preview < sample.json
