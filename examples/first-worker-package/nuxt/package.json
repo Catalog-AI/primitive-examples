@@ -1,0 +1,7 @@
+{
+  "name": "@primitivesystemsdev/first-worker",
+  "private": true,
+  "type": "module",
+  "description": "Queue and check a CSV export in SQLite.",
+  "exports": { "./nuxt": "./index.mjs" }
+}
