@@ -514,7 +514,7 @@ The client sends the same request twice to check that both replies point to one 
 
 Read the JSON on stdout. Look for exit codes 42 then 0, one confirmed write, 200 rows, 1,593 bytes and zero cost. `tokenRevoked: true` confirms access was revoked. Deletion is asynchronous.
 
-The receipt comes before the save. Only open `report.csv` if the command also exited 0 and printed `Saved the verified CSV in the current directory.` Run `head -n 2 report.csv` to see `id,total` and `1,10`.
+The receipt comes before the save. Only open `report.csv` if the command also exited 0 and printed `Saved the verified CSV in the current directory.` Run `head -n 2 report.csv` to see `id,total` and `1,10`. If you also have Node, [check all 200 rows against the receipt and try a calculation offline](../docs/hosted-export.md#check-all-200-rows-and-stage-your-own-calculation-offline).
 
 If the command stopped, keep what you have and don't run it again. A broken pipe can leave a file without a receipt. A name collision can leave a receipt beside an unrelated file. A leftover `.save-csv-*.tmp` is unconfirmed. [On HTTP 429](../docs/hosted-export.md#what-if-the-free-trial-returns-http-429), report the hosted check as incomplete.
 

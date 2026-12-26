@@ -529,6 +529,44 @@ test("--save-csv keeps the verified bytes privately after cleanup", { skip: !sav
   assert.deepEqual(readFileSync(result.output), Buffer.from(original));
 });
 
+test("use a saved sample as local input only after checking the whole file and receipt", { skip: !saveSupported }, (t) => {
+  const { status, cwd, stdout, output } = runCli(t);
+  assert.equal(status, 0);
+  const script = fileURLToPath(new URL("./sample-totals.mjs", import.meta.url));
+  const check = (...args) => spawnSync(process.execPath, [script, name, ...args],
+    { cwd, env: {}, encoding: "utf8", timeout: 10_000 });
+  const path = join(cwd, "receipt.json");
+  const totals = Array.from({ length: 200 }, (_, i) => (i + 1) * 10);
+  writeFileSync(path, stdout);
+  const pair = check("receipt.json");
+  assert.equal(pair.status, 0, pair.stderr);
+  assert.match(pair.stderr, /fixture receipt matches/);
+  assert.deepEqual(JSON.parse(pair.stdout), totals);
+  const alone = check();
+  assert.match(alone.stderr, /no receipt checked/);
+  assert.equal(alone.stdout, pair.stdout);
+  const { backend, ...receipt } = JSON.parse(stdout);
+  writeFileSync(path, JSON.stringify({ ...receipt, queueMs: 0, executionMs: 1 }));
+  const timed = check("receipt.json");
+  assert.equal(timed.status, 0, timed.stderr);
+  assert.match(timed.stderr, /receipt fields match/);
+
+  function reject(text) {
+    writeFileSync(path, text);
+    const result = check("receipt.json");
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+  }
+  reject(stdout.replace(digest, "0".repeat(64)));
+  reject(JSON.stringify({ ...receipt, tokenRevoked: false }));
+  reject('{"writes":2,' + stdout.slice(1));
+  // An altered last row can still match the length, first lines and a rewritten receipt.
+  const changed = original.replace("200,2000", "200,2001");
+  writeFileSync(output, changed);
+  reject(JSON.stringify({ ...receipt, sha256: createHash("sha256").update(changed).digest("hex") }));
+  assert.equal(check().status, 1);
+});
+
 test("--save-csv prints the hosted receipt before linking the CSV", { skip: !saveSupported }, (t) => {
   const result = runCli(t, "interrupt");
   assert.equal(result.status, 86);

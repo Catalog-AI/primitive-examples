@@ -13,7 +13,7 @@ The worker saves an export and crashes before it can acknowledge the request. Di
 
 After success, choose **Verify & download** and **Export evidence** before the trial expires or you delete it. Keep both files private. You can [check them offline after expiry](retry-trace.md#can-i-check-a-saved-trial-after-it-expires). A receipt can’t restore a missing CSV.
 
-**With the npm command**, decide before launch whether to [save the CSV](#try-the-export-without-cloning-the-repo). Once cleanup runs, a receipt can’t reopen the hosted file.
+**With the [Python client](../python/README.md#verify-a-free-hosted-export-from-python) or npm command**, decide before launch whether to [save the CSV](#try-the-export-without-cloning-the-repo). Once cleanup runs, a receipt can’t reopen the hosted file.
 
 Already launched the sample? If the reply is missing, cleanup is incomplete or you’re unsure what happened, stop. Another launch can start a second job.
 
@@ -88,15 +88,13 @@ Open the file locally.
 head -n 2 report.csv
 ```
 
-The first two lines are `id,total` and `1,10`. All 200 rows are synthetic.
+The first two lines are `id,total` and `1,10`. [Check all 200 synthetic rows and stage your own calculation offline](#check-all-200-rows-and-stage-your-own-calculation-offline).
 
 If the save goes wrong, keep what you have and don’t launch again.
 
 - **A successful hosted receipt with a save error** means the service completed its check but the CLI couldn’t save the file. If another file took the name at the last moment, the CLI leaves that file unchanged.
 - **Broken stdout** can lose the JSON and still leave a saved CSV. Keep any error messages. Don’t start another trial.
 - **An abrupt interruption** may leave a `.save-csv-*.tmp` file. Don’t treat it as a verified CSV.
-
-For your own function, [compare a saved calculation with a deployable job](../examples/bring-a-job/README.md) on your machine before you upload code.
 
 **If the command stops without that JSON**, stop too. Report the hosted check as unconfirmed and don't launch it again.
 
@@ -109,6 +107,83 @@ On failure, check stderr. If a trial started and the client could not confirm to
 If you prefer [Python 3.11+](../python/README.md#verify-a-free-hosted-export-from-python), the standard library client can run the same hosted exercise. With `--check-local` it checks only the SQLite writes on your machine. From a checkout, `node examples/hosted-export.mjs` prints the [source client’s](../examples/hosted-export.mjs) instructions without contacting the service. The source client doesn’t accept `--save-csv`. A hosted launch from either client starts its own trial, so use one only in place of the npm command.
 
 For repeated tests use `node --test examples/hosted-export.test.mjs` or `python3 -B python/test_free_export.py` from the repo root. Both simulate the service offline.
+
+## Check all 200 rows and stage your own calculation offline
+
+Start with the CSV saved by first-worker 0.33.0 or the [Python client](../python/README.md#verify-a-free-hosted-export-from-python). If you kept the JSON from stdout, save it beside the CSV as `receipt.json` in your private folder. Skip the receipt if you lost it. Never launch another job to recreate it. Only open the CSV if that launch exited 0 and printed `Saved the verified CSV in the current directory.` For browser downloads, [use the evidence inspector](retry-trace.md#can-i-check-a-saved-trial-after-it-expires).
+
+Use Bash or Zsh on macOS or Linux and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Set `examples` to the absolute path of the `examples/` folder in a reviewed checkout. The check alone needs just [sample-totals.mjs](../examples/sample-totals.mjs) and [check-job-input.mjs](../examples/check-job-input.mjs) side by side. If you only kept the confirmed CSV, omit `receipt.json`. Stop on any error.
+
+```sh
+examples=/absolute/path/to/checkout/examples
+totals=$(node "$examples/sample-totals.mjs" report.csv receipt.json)
+```
+
+Expect `200 sample rows match, 1593 bytes, receipt fields match.` on stderr. The shell keeps the JSON array from stdout in `totals`. The checker labels fixtures and file-only checks separately. It compares every byte with the fixed sample and checks the receipt fields, including the CSV’s SHA-256. All runs produce identical bytes. A match can’t establish which run made them or prove deletion.
+
+### How many totals exceed 1,000?
+
+The hosted receipt describes the export. To stage your own calculation you need a completed local request. Try the 200 verified totals as input. Keep a calculation this small inline in a real app.
+
+Set `cli` as below, or use the absolute path to `examples/first-worker.mjs` in an installed copy of `@primitivesystemsdev/first-worker@0.33.0` if you only saved the two files.
+
+```sh
+cli="$examples/first-worker.mjs"
+```
+
+If you already tried saving a local request, reopen the original `calculation/` directory and check the path and disk. Skip to `confirm` below. For a new one, stay in the same shell on private, persistent local disk.
+
+```sh
+mkdir -m 700 calculation && cd ./calculation &&
+printf '%s\n' "$totals" > sample.json
+```
+
+Save this as `report.mts` in `calculation/`. To try your own logic, replace the body with a pure calculation before setup. Keep it in one file with no imports.
+
+```ts
+export function summarize(totals: number[]) {
+  const large = totals.filter(n => n > 1000);
+  return { count: large.length, total: large.reduce((sum, n) => sum + n, 0) };
+}
+```
+
+Create the worker once.
+
+```sh
+node "$cli" --init --from './report.mts#summarize'
+```
+
+Review `first-job/job.json` and your code. It runs with your permissions. Check the module and save once.
+
+```sh
+node first-job/worker.mjs check-module &&
+node first-job/worker.mjs request demo-1 < sample.json
+```
+
+Missed the reply? Run `node first-job/worker.mjs confirm demo-1 < sample.json`. Stop on `conflict` even with exit code 0, or on an unknown status. For `pending` with no other worker running, run the first command. After `succeeded`, read the result with the second.
+
+```sh
+node first-job/worker.mjs work-checked demo-1 < sample.json
+```
+
+```sh
+node first-job/worker.mjs result-checked demo-1 < sample.json
+```
+
+Expect `{"count":100,"total":150500}` for this example. Stage the calculation using the unchanged input.
+
+```sh
+node "$cli" --stage-job demo-1 measure review < sample.json &&
+cat review/jobs/*
+```
+
+**Read all three files.** The staged job expects the array under `items`. If you trust the code, compare using the original array, including its newline.
+
+```sh
+node "$cli" --compare-job review < sample.json
+```
+
+Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. This [comparison](../examples/bring-a-job/README.md) checks one input locally. It uploads nothing and starts no trial.
 
 ## What the client checks
 
