@@ -4,6 +4,7 @@
   "type": "module",
   "engines": { "node": ">=24.20.0 <25" },
   "scripts": {
+    "dev": "npm run build && npm start",
     "build": "astro build",
     "test": "node check.mjs",
     "start": "node serve.mjs"

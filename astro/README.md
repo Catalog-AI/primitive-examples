@@ -4,15 +4,29 @@ An editor wants to find two related articles that have no link between them. A f
 
 ## Try it locally
 
-Start at the root of a fresh examples checkout. Use Node 24.20.0 or later on the 24.x line and npm 11. The install fetches packages and replaces `astro/node_modules`. If you already have an older copy, keep your changes and use a separate clean checkout to try this version. No account, key, payment or hosted job is needed.
+Use Node 24.20+ on the 24.x line and npm 11. This local review needs no account, key or credit.
+
+<!-- ASTRO:REMOVE:START -->
+To create a new app, start outside any npm workspace with `astro-link-report` unused. [Create Astro](https://github.com/withastro/astro/tree/main/packages/create-astro) downloads this [community template](https://github.com/primitivesystemsdev/examples/tree/main/astro) from GitHub.
 
 ```sh
-cd astro
-npm ci --ignore-scripts --include=dev --include=optional
-npm run build
-npm test
-npm start
+npm create astro@5.3.3 astro-link-report -- --template primitivesystemsdev/examples/astro --no-install --no-git --skip-houston &&
+  cd astro-link-report
 ```
+
+Already in a checkout of the examples repository? Skip creation and run `cd astro` from the repository root.
+
+<!-- ASTRO:REMOVE:END -->
+Create Astro removes the `private` flag when it names your app. If you generated the app, add `"private": true` back to `package.json` to prevent accidental npm publication.
+
+From the app directory, install the locked dependencies and start the review. The install downloads packages and replaces local `node_modules`.
+
+```sh
+npm ci --ignore-scripts --include=dev --include=optional &&
+  npm run dev
+```
+
+`npm run dev` builds once and starts [the local server](serve.mjs), which supplies the job service to the Action. Restart it after edits. To check the app without starting the interactive demo, run `npm run build && npm test`.
 
 1. Open the printed loopback URL. Select **Start link review**. The local HTTP service starts a job and deliberately drops its first reply.
 2. Select **Browse articles**, then **Return to link review**. GET requests never submit work. You should still see **Recover this request**.
@@ -29,7 +43,7 @@ The [test](check.mjs) submits the compiled form over loopback using the real SDK
 
 ### Preview the upload offline
 
-This optional step needs macOS or Linux on x64 or arm64. The install above includes the pinned builder and platform binary. Follow the [signed 0.2.0 installation guide](https://primitivesystems.dev/docs/install) in a separate `tool/` project next to `astro/`. Keep the archive SDK with the CLI there and the npm SDK in the app. Skip `init`. From `astro/` with no account configuration, check the existing worker.
+This optional step needs macOS or Linux on x64 or arm64. The install above includes the pinned builder and platform binary. Follow the [signed 0.2.0 installation guide](https://primitivesystems.dev/docs/install) in a separate `tool/` project next to the app directory. Keep the archive SDK with the CLI there and the npm SDK in the app. Skip `init`. From the app directory with no account configuration, check the existing worker.
 
 ```sh
 ../tool/node_modules/.bin/primitivectl validate jobs/link-review.ts --json
