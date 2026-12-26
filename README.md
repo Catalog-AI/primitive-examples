@@ -1,18 +1,57 @@
 # Primitive Systems · TypeScript background jobs for web apps
 
-A 90-second report hits a 10-second request limit. [How can the report finish after the customer closes the tab?](https://primitivesystemsdev.github.io/examples/where/#report)
+**Already sent a request?** [Reopen the November export](#reopen-the-november-export) or [confirm your function or invoice](docs/first-worker.md#did-my-request-save) in the original queue. Don't resubmit.
 
-On one machine with a private, persistent disk, save the request and its owner before returning HTTP 202. [Finish a forecast after the caller exits](worker-pilot/where/README.md#can-the-report-survive-a-restart) with Node and no extra packages. [Check a standalone copy](worker-pilot/where/README.md#no-shared-disk-in-production) if your app can’t share storage with the worker.
+A CSV export takes 90 seconds. Your endpoint times out after 10. [How does the customer get the file after closing the tab?](https://primitivesystemsdev.github.io/examples/where/#report)
 
-**Already have a local request ID?** [Check the original queue](docs/first-worker.md#did-my-request-save). Don't resubmit.
+Save the request and its owner before returning HTTP 202. A separate worker builds the file. When the customer comes back, check ownership before returning the status or the download.
 
-**What if the worker crashes after saving a 100,000-row CSV?** Try it locally with Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. npm downloads the CLI. The check uses temporary SQLite files and needs no project or account.
+## Close the terminal before your CSV is ready
+
+Keep your existing queue if it meets the deadline. For a first worker, try SQLite if both processes can write to the same private, persistent disk on one machine. Otherwise [check where the job can run with `--where`](docs/first-worker.md#where-should-a-90-second-report-run).
+
+This [single-user example](examples/first-export/README.md) runs quickly with synthetic data. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11 on macOS or Linux with local hard links. Start in an empty private folder outside your app. npm downloads the CLI. No account needed.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.30.0 --json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.32.0 --init >/dev/null &&
+cd ./first-export &&
+pwd -P
 ```
 
-Look for exit codes `[42, 0]`. The worker crashed, then succeeded on retry. Reusing the same request ID leaves one saved record. Changing the ID leaves two identical CSVs.
+If setup fails, stop here. Save the path printed by `pwd`. Review [the worker](examples/first-export/worker.mjs) and [CSV saver](examples/first-export/save-csv.mjs), then save once.
+
+```sh
+node worker.mjs request november 2026-11
+```
+
+Expect `{"id":"november","month":"2026-11","status":"pending"}`. Close the terminal.
+
+### Reopen the November export
+
+Even if you missed the reply, open a new terminal in the original `first-export/`. Check `pwd -P` against the saved path and verify the disk holding `first-export.sqlite`. Another queue can have the same ID and month.
+
+```sh
+node worker.mjs status november
+```
+
+Check the ID (`november`) and month (`2026-11`). Stop on errors or a mismatch. If the status is `succeeded`, go straight to the download. Run this only for `pending` with no active worker.
+
+```sh
+node worker.mjs work november
+```
+
+Lost the reply? Check status again. After `succeeded`, save and open the file.
+
+```sh
+node save-csv.mjs november 2026-11 november.csv &&
+head -n 2 november.csv
+```
+
+Expect a `saved` receipt for 100,000 rows and 2,377,880 bytes, then the header and `alice,2026-11,0,0`. The saver verifies the month, size and SHA-256. If the file exists, use a fresh name for another copy.
+
+[See how Express returns 202 and serves the CSV](examples/express-export/README.md#keep-the-worker). With Node alone, [finish a forecast after the caller exits](worker-pilot/where/README.md#can-the-report-survive-a-restart) and [check a standalone copy](worker-pilot/where/README.md#no-shared-disk-in-production).
+
+**Just exploring?** [`--where --demo`](examples/first-worker-package/README.md#where-should-a-90-second-report-run) suggests `local_worker` for a sample report. [`--json`](examples/first-worker-package/README.md#test-a-crash-without-creating-a-project) simulates a crash and retry. Reusing the ID saves one record. Changing it saves two. Neither demo keeps a queue.
 
 [Save a report from a SvelteKit form](examples/own-function/sv/README.md#start-a-fresh-app) and read it after a restart. If your app and worker share a persistent disk, [add a CSV worker to Nuxt 4](examples/first-worker-package/nuxt/README.md).
 
