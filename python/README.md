@@ -8,6 +8,8 @@ Use this pattern when a Python server calls an existing TypeScript calculation. 
 
 Considering Primitive for this stock forecast? [Compare both calculations locally](#connect-a-development-project) before choosing where to run it.
 
+Have a Stockroom download or a CSV of weekly sales? [Check the forecast in Python](stockroom/README.md) and finish it in a separate process using only the standard library.
+
 First background job in Python? [Run one batch from a ZIP](first_worker/README.md#run-a-batch-without-http) using just Python and SQLite. Close the terminal after approval and finish the batch in another.
 
 Checking the first export? [Retry a CSV write after losing the reply](#compare-two-csv-retries-with-python) or [compare delivery time with a deadline in Jupyter](#did-my-first-export-meet-its-deadline).
