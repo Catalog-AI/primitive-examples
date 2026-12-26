@@ -18,15 +18,24 @@ description: Add a first Node.js background worker. Try serverless TypeScript ap
 - Container replacement, [check saved jobs](#check-for-saved-jobs-first) first
 
 **Starting fresh?**
-
 - VS Code without npm, [run a local job](#run-a-first-typescript-worker-in-vs-code)
 - Own function and private persistent disk, [create a worker](#use-an-existing-typescript-or-javascript-function) and finish a synthetic request before adding a [route](#return-202-from-your-own-server)
 - Serverless, [approve a job](#approve-a-forecast-and-check-it-later) or [compare locally](#forecast-stock-for-a-serverless-app)
-- No function, try [invoices](#start-with-an-editable-typescript-example) or a [CSV retry](#try-a-csv-retry-before-changing-the-project)
+- No function, try a [CSV retry](#try-a-csv-retry-before-changing-the-project) before creating [an invoice worker](#start-with-an-editable-typescript-example)
 
 Reuse existing workers. Keep quick work inline and fix slow queries first. Use private disk and synthetic input. Get permission for downloads, writes and execution. Stop on errors. Never overwrite files.
 
 Bash or Zsh. Node 24.24+ on 24.x or 26.15.1+ on 26.x. Use npm 11 for `npx`. Patch Node before opening old queues. Use patched Node 24 for 0.6.x. CLI upgrades leave old workers unchanged.
+
+## Try a CSV retry before changing the project
+
+For a fresh trial, [review the CLI and worker](https://github.com/primitivesystemsdev/examples/tree/1d1fb6fd23f0f93c1a188e724cdc2ba904f9549c/examples) and ask before downloading and running them. The worker saves a synthetic CSV, stops before acknowledging it, then retries. It uses temporary SQLite files and leaves no project. npm can cache the package.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.29.0 --json
+```
+
+Or run `node examples/first-worker.mjs --json` from the reviewed checkout. Require exit 0, `schemaVersion: 1`, `csvsEqual: true` and two cases with exits `[42, 0]`. Both produce the same 100,000 rows. Reusing the ID leaves one record, changing it leaves two. Stop on mismatch.
 
 ## Decide how many jobs must overlap
 
@@ -466,19 +475,9 @@ node first-job/worker.mjs result-checked demo-1 < sample.json
 
 Require `succeeded` and `{"count":3,"total":250}`. On failure stop and use the table. Never prepare another queue for recovery.
 
-## Try a CSV retry before changing the project
-
-Review [the CLI and worker](https://github.com/primitivesystemsdev/examples/tree/f6091cc0523f41dd62e0afd3568bc727bd47fd4a/examples). Get download approval and use synthetic data.
-
-```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.26.0 --json
-```
-
-Or in a reviewed checkout, set `cli="$PWD/examples/first-worker.mjs"` and run `node "$cli" --json`. Require exit 0, `schemaVersion: 1`, `csvsEqual: true` and two cases with exits `[42, 0]` (crash after commit, then success). Reusing the ID saves one record, changing it saves two. Stop on mismatch.
-
 ## Create the worker only when requested
 
-Review `examples/first-export/` first. With permission, use a private folder outside workspace patterns with no `first-export/`. Preserve partial folders. For a checkout start with `node "$cli" --init &&`.
+Review [the starter](https://github.com/primitivesystemsdev/examples/tree/f6091cc0523f41dd62e0afd3568bc727bd47fd4a/examples/first-export) first. With permission, use a private folder outside workspace patterns with no `first-export/`. Preserve partial folders.
 
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.26.0 --init &&
