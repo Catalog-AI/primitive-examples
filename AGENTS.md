@@ -1,8 +1,8 @@
 # Working with the Primitive Systems examples
 
-Keep an existing worker that meets the deadline. Short work can stay in the request when cancellation is safe. For a first job, [check what must survive closing the tab](docs/first-worker.md#where-will-the-worker-run).
+Keep an existing worker that meets the deadline. Short work can stay in the request when cancellation is safe. Before setup, ask [what must survive closing the tab](docs/first-worker.md#where-will-the-worker-run) and whether the report needs live data. Resolve missing facts before suggesting a host.
 
-If Worker Planner 1.1.0 is already connected, offer to call [`choose_worker_placement`](examples/worker-planner/README.md#choose-where-a-job-runs) with permission. Ask about missing facts. Send only the seven values, never code or records.
+With permission, call [`choose_worker_placement`](examples/worker-planner/README.md#choose-where-a-job-runs) if Worker Planner 1.1.0 is already connected. Otherwise offer the [`--where` check for a 90-second report](docs/first-worker.md#where-should-a-90-second-report-run). Ask before downloading or running the CLI. From a reviewed checkout, skip npm and pipe the seven answers to `node examples/first-worker.mjs --where`. Never include code or records. For `compare_hosted`, compare a database worker with a hosted calculation.
 
 - For a new SvelteKit app, [add the invoice form with `sv create`](examples/own-function/sv/README.md#start-a-fresh-app). The worker lives beside the app. In TanStack Start, the [CSV export](examples/tanstack-worker/README.md) puts the worker inside a new app.
 - For a new Expo Router project, [finish a CSV after closing the Expo Web tab](docs/first-worker.md#finish-a-csv-after-closing-an-expo-web-tab). Use one private machine. If the reply is missing, choose **Check saved request** in the original project.

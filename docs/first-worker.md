@@ -4,11 +4,28 @@ A customer clicks **Export**, closes the tab and returns after a deploy. Their f
 
 **Already sent a request?** Skip setup and don't submit again. [Check the saved ID and original file](#did-my-request-save), [confirm the invoice POST](#recover-a-lost-http-reply) or [recover an older CSV](#save-a-csv-from-an-older-starter).
 
+## Where should a 90-second report run?
+
+Keep your existing queue if it meets the deadline. Short work can stay in the request if cancellation is safe. If a calculation blocks the event loop and can stop with the app, consider a [Node worker thread](#would-a-worker-thread-be-enough).
+
+The request times out after 10 seconds. You have PostgreSQL but no queue or shared disk. Can you read everything up front?
+
+Try these [seven answers](../examples/first-worker-package/README.md#where-should-a-90-second-report-run) for a small, self-contained TypeScript calculation with non-sensitive input and output. Leave out code and records. Resolve any unknowns before choosing a host.
+
+Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, npm 11 and Bash or Zsh. npm may download the CLI on first use. The check runs locally. Read `path` and `nextCheck`.
+
+```sh
+printf '%s' '{"existingQueueMeetsDeadline":false,"mayRunInRequest":false,"mayRunInBrowser":false,"sharedPrivateDisk":false,"calculation":"standalone_typescript","jobSize":"small","data":"non_sensitive"}' |
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.32.0 --where
+```
+
+- **Yes.** Expect `compare_hosted`. A [worker you run](../queue-bridge/postgres/README.md) can claim requests directly from PostgreSQL. A [hosted Primitive job](#choose-where-the-job-runs) takes a JSON snapshot and runs without network access. [Compare results locally](#take-the-finished-calculation-to-a-serverless-app) on the same synthetic input before choosing.
+- **No, the calculation queries live data.** Change `calculation` to `"other"` and rerun. Expect `database_queue`. In local development, save one test request, stop the app and check that a worker with database access can finish it.
+- **Shared disk instead?** If both processes can write to one private directory on the same machine’s persistent disk, set `sharedPrivateDisk` to `true` and rerun. Expect `local_worker`. [Test SQLite pickup](#will-the-job-finish-if-the-customer-never-retries).
+
 **What if a worker crashes after saving?** [Try the 100,000-row crash experiment](#try-a-worker-without-cloning-this-repository) locally. It creates no project.
 
-Keep quick work in the request. If a calculation blocks the event loop and can stop with the app, consider a [Node worker thread](#would-a-worker-thread-be-enough). If your current job runner meets the deadline, start there.
-
-**Ready to add a worker?** Use a private machine with persistent local disk. For serverless or temporary storage, [choose where the worker will run](#where-will-the-worker-run) first.
+**Ready to add a local worker?** Use one machine with private, persistent storage. For other setups, [choose where the worker will run](#where-will-the-worker-run).
 
 - **No function yet.** [Save one invoice in a new folder](#start-without-a-function), close the terminal, then finish it with a separate Node process.
 - **Your own function.** [Try a TypeScript export with GitHub CLI](#try-your-function-before-setup) in a temporary queue. To keep a worker, use [TypeScript or JavaScript](../examples/first-worker-package/README.md#run-a-function-from-your-app) or [Python with FastAPI](../python/first_worker/README.md#run-your-own-function).
