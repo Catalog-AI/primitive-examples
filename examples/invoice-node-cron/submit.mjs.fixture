@@ -1,4 +1,4 @@
-// Test fixture. Only run in the disposable daemon created by recover.test.mjs.
+// Test fixture. Only run in the disposable daemon created by handoff.mjs.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 

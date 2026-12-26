@@ -6,10 +6,11 @@
     "node": ">=24.24.0 <25 || >=26.15.1 <27"
   },
   "scripts": {
+    "handoff": "node handoff.mjs",
     "test": "node --test recover.test.mjs"
   },
   "dependencies": {
     "@primitivesystemsdev/first-worker": "0.19.2",
-    "node-cron": "4.6.1"
+    "node-cron": "4.6.2"
   }
 }
