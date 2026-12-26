@@ -1,4 +1,9 @@
 import test from "node:test";
+import { spawnSync } from "node:child_process";
+import { lstatSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, readlinkSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { failureMessage, runFreeSample } from "./hosted-export.mjs";
@@ -20,7 +25,7 @@ const original =
 const digest =
   "276d2b32265d750026b009ccb6ae35e79b2d5d275381799a22b6e488c1182179";
 const response = (value, status = 200) => Response.json(value, { status });
-function service(fault) {
+function service(fault, polls = 0) {
   // These substitutions have a valid byte count and advertised checksum.
   const csv =
     fault === "total"
@@ -33,8 +38,7 @@ function service(fault) {
   const digest = createHash("sha256").update(csv).digest("hex");
   const events = [];
   let last,
-    deleted = false,
-    polls = 0;
+    deleted = false;
   return {
     events,
     wait: async () => {},
@@ -438,3 +442,139 @@ test("leave unchecked backend and timing fields out of the result", async () => 
   assert.equal(result.executionMs, 12);
   assert.doesNotMatch(JSON.stringify(result), /sample-secret/);
 });
+
+// Run the actual CLI against the simulated service, starting at its successful poll.
+const saveSupported = ["darwin", "linux"].includes(process.platform);
+const name = "sample-2026.csv";
+function runCli(t, fault, save = true) {
+  const dir = mkdtempSync(join(tmpdir(), "hosted sample "));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const cwd = join(dir, "private");
+  mkdirSync(cwd, { mode: 0o700 });
+  const fixture = join(dir, "fixture.mjs");
+  const log = join(dir, "requests");
+  writeFileSync(fixture, `
+    import assert from "node:assert/strict";
+    import { createHash } from "node:crypto";
+    import { appendFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
+    const { trial, run, file, receipt, original, fault, name, log, recheck } =
+      ${JSON.stringify({ trial, run, file, receipt, original, fault, name, log, recheck })};
+    const response = ${response};
+    const mock = (${service})(fault, 1);
+    if (fault === "interrupt") {
+      const { default: fs } = await import("node:fs");
+      const { syncBuiltinESMExports } = await import("node:module");
+      fs.linkSync = () => process.exit(86);
+      syncBuiltinESMExports();
+    }
+    if (fault === "pipe") {
+      process.stdout.write = () => {
+        process.nextTick(() => process.stdout.emit("error", new Error("EPIPE")));
+        return false;
+      };
+    }
+    globalThis.fetch = async (url, options) => {
+      const reply = await mock.request(url, options);
+      const event = mock.events.at(-1);
+      appendFileSync(log, event + "\\n");
+      assert.deepEqual(readdirSync("."), []);
+      if (event === recheck && fault === "race") writeFileSync(name, "keep", { flag: "wx" });
+      if (event === recheck && fault === "link") symlinkSync("missing", name);
+      return reply;
+    };
+  `);
+  const script = fileURLToPath(new URL("./first-worker.mjs", import.meta.url));
+  const args = ["--import", pathToFileURL(fixture).href, script, "--run-free-sample"];
+  if (save) args.push("--save-csv", name);
+  const result = spawnSync(process.execPath, args, { cwd, env: {}, encoding: "utf8", timeout: 10_000 });
+  assert.ifError(result.error);
+  const { status, stdout, stderr } = result;
+  for (const hidden of [trial, run, file, receipt.versionId, "sample-secret", "id,total", name, cwd])
+    assert.ok(!(stdout + stderr).includes(hidden), hidden);
+  const events = readFileSync(log, "utf8").trim().split("\n");
+  return { status, stdout, stderr, events, cwd, output: join(cwd, name) };
+}
+
+const verifiedEvents = [admit, submit, submit, poll, evidence, download, download, remove, recheck];
+function checkReceipt(stdout) {
+  const value = JSON.parse(stdout);
+  assert.ok(Number.isSafeInteger(value.elapsedMs));
+  assert.deepEqual(value, {
+    backend: "fixture", rows: 200, attempts: [42, 0], replayMatched: true,
+    writes: 1, bytes: 1593, sha256: digest, anonymousStatus: 401, costMicroUsd: 0,
+    elapsedMs: value.elapsedMs, deletionRequested: true, tokenRevoked: true,
+  });
+}
+
+test("the hosted CLI still leaves only a JSON receipt by default", (t) => {
+  const result = runCli(t, undefined, false);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stderr, "");
+  checkReceipt(result.stdout);
+  assert.deepEqual(result.events, verifiedEvents);
+  assert.deepEqual(readdirSync(result.cwd), []);
+});
+
+test("--save-csv keeps the verified bytes privately after cleanup", { skip: !saveSupported }, (t) => {
+  const result = runCli(t);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stderr, /Saved the verified CSV/);
+  checkReceipt(result.stdout);
+  assert.deepEqual(result.events, verifiedEvents);
+  assert.deepEqual(readdirSync(result.cwd), [name]);
+  const file = lstatSync(result.output);
+  assert.ok(file.isFile());
+  assert.equal(file.mode & 0o777, 0o600);
+  assert.equal(file.nlink, 1);
+  assert.deepEqual(readFileSync(result.output), Buffer.from(original));
+});
+
+test("--save-csv prints the hosted receipt before linking the CSV", { skip: !saveSupported }, (t) => {
+  const result = runCli(t, "interrupt");
+  assert.equal(result.status, 86);
+  checkReceipt(result.stdout);
+  assert.doesNotMatch(result.stderr, /Saved the verified CSV/);
+  assert.deepEqual(result.events, verifiedEvents);
+  assert.ok(!readdirSync(result.cwd).includes(name));
+});
+
+test("--save-csv reports a closed receipt pipe and still saves the file", { skip: !saveSupported }, (t) => {
+  const result = runCli(t, "pipe");
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, "");
+  assert.match(result.stderr, /receipt could not be written.*Do not rerun/);
+  assert.match(result.stderr, /Saved the verified CSV/);
+  assert.deepEqual(result.events, verifiedEvents);
+  assert.deepEqual(readFileSync(result.output), Buffer.from(original));
+});
+
+for (const [fault, type] of [["race", "file"], ["link", "symlink"]]) {
+  test("--save-csv keeps the receipt when another process creates a " + type, { skip: !saveSupported }, (t) => {
+    const result = runCli(t, fault);
+    assert.equal(result.status, 1);
+    checkReceipt(result.stdout);
+    assert.match(result.stderr, /Hosted verification succeeded.*could not be saved.*Do not rerun/);
+    assert.deepEqual(result.events, verifiedEvents);
+    assert.deepEqual(readdirSync(result.cwd), [name]);
+    if (fault === "link") assert.equal(readlinkSync(result.output), "missing");
+    else assert.equal(readFileSync(result.output, "utf8"), "keep");
+  });
+}
+
+for (const [fault, reason] of [
+  ["admission", /HTTP 429/], ["public", /Private download check failed/],
+  ["corrupt", /integrity check failed/], ["total", /Unexpected CSV rows/],
+  ["cleanup-limit", /Cleanup remains unconfirmed/], ["revocation", /Token revocation not confirmed/],
+]) {
+  test("--save-csv leaves nothing after " + fault, { skip: !saveSupported }, (t) => {
+    const result = runCli(t, fault);
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, reason);
+    assert.deepEqual(readdirSync(result.cwd), []);
+    if (fault === "admission") assert.deepEqual(result.events, [admit]);
+    else if (fault === "cleanup-limit") assert.deepEqual(result.events, verifiedEvents.slice(0, -1));
+    else if (fault === "public") assert.deepEqual(result.events, [...verifiedEvents.slice(0, 6), remove, recheck]);
+    else assert.deepEqual(result.events, verifiedEvents);
+  });
+}

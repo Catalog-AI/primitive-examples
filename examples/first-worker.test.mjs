@@ -793,7 +793,7 @@ test("--init refuses to write through an existing directory link", { skip: proce
 test("--help discloses what the hosted sample does", (t) => {
   const { script } = withHostedMock(t);
   const help = run(t, ["--help"], script).stdout.replace(/\s+/g, " ");
-  for (const part of ["--run-free-sample", "real job on primitivesystems.dev", "200 synthetic rows", "shared, limited capacity", "explicit approval", "requests cleanup"]) {
+  for (const part of ["--run-free-sample [--save-csv NEW_FILE]", "Do not run the trial again", "real job on primitivesystems.dev", "200 synthetic rows", "shared, limited capacity", "explicit approval", "requests cleanup"]) {
     assert.ok(help.includes(part), part);
   }
 });
@@ -818,16 +818,50 @@ test("offline options never import the hosted client", (t) => {
   assert.equal(existsSync(log), false);
 });
 
-test("--run-free-sample with anything else runs nothing", (t) => {
+test("--run-free-sample rejects all other combinations without importing the hosted client", (t) => {
   const { script, marker, log } = withHostedMock(t);
   const flag = "--run-free-sample";
   const combinations = ["--json", "--check-input", "--init", "--help", flag, canary, ""].flatMap((other) => [[flag, other], [other, flag]]);
-  for (const args of [...combinations, [flag + "=true"], [flag + " "]]) {
+  const save = "--save-csv";
+  const file = canary + ".csv";
+  const invalidNames = ["", "../" + file, "/" + file, "dir/" + file, "dir\\" + file, ".hidden.csv",
+    "--help.csv", "a b.csv", file + "\n", canary, "a".repeat(125) + ".csv"];
+  for (const args of [
+    ...combinations, [flag + "=true"], [flag + " "], [save, file], [save, file, flag],
+    [flag, save], [flag, save, file, "--separate-state"], [flag, save, file, flag],
+    [flag, save, file, save, file], ["--json", save, file], ["--init", save, file],
+    ...invalidNames.map(name => [flag, save, name]),
+  ]) {
     const result = run(t, args, script);
     assert.equal(result.status, 2);
     assert.equal(result.stdout, "");
     assert.match(result.stderr, /^Unexpected arguments/);
   }
+  assert.equal(existsSync(log), false);
+  assert.equal(existsSync(marker), false);
+});
+
+test("--save-csv checks the destination before importing the hosted client", {
+  skip: !["darwin", "linux"].includes(process.platform),
+}, (t) => {
+  const { script, log, marker } = withHostedMock(t);
+  const cwd = realpathSync(tempDir(t));
+  writeFileSync(join(cwd, "existing.csv"), "keep");
+  mkdirSync(join(cwd, "directory.csv"));
+  symlinkSync("existing.csv", join(cwd, "link.csv"));
+  symlinkSync("missing", join(cwd, "dangling.csv"));
+  for (const name of ["existing.csv", "directory.csv", "link.csv", "dangling.csv", "moved.csv"]) {
+    const env = name === "moved.csv" ? { npm_lifecycle_event: "npx", INIT_CWD: join(cwd, "elsewhere") } : {};
+    const result = spawnSync(process.execPath, [script, "--run-free-sample", "--save-csv", name], {
+      cwd, env, encoding: "utf8", timeout: 10_000,
+    });
+    assert.equal(result.status, 1, result.stderr);
+    assert.equal(result.stdout, "");
+    assert.match(result.stderr, name === "moved.csv" ? /--workspaces=false/ : /No request was sent/);
+    assert.ok(!result.stderr.includes(name));
+  }
+  assert.deepEqual(readdirSync(cwd).sort(), ["dangling.csv", "directory.csv", "existing.csv", "link.csv"]);
+  assert.equal(readFileSync(join(cwd, "existing.csv"), "utf8"), "keep");
   assert.equal(existsSync(log), false);
   assert.equal(existsSync(marker), false);
 });

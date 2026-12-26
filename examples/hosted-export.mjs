@@ -91,7 +91,7 @@ export function failureMessage(error, { workerCli = false } = {}) {
         : "Cleanup remains unconfirmed.";
   if (status === 429 || (known && error.cleanupLimited)) {
     const offline = workerCli
-      ? "Replace the hosted flag with --json in the same first-worker command to check SQLite retries locally. Expect one record with the same request ID and two with a changed ID. "
+      ? "Replace the hosted flag with --json and omit any --save-csv option and filename to check SQLite retries locally. Expect one record with the same request ID and two with a changed ID. "
       : "From the examples repository root, run node examples/check.mjs for the local SQLite proof, or node --test examples/hosted-export.test.mjs for simulated API checks. ";
     return (
       "Free trial verification incomplete (HTTP 429). A request or capacity limit was reached. " +
@@ -116,7 +116,13 @@ export function terminalProgress(text) {
   if (process.stderr.isTTY) writeSync(2, text + "\n");
 }
 
-export async function runFreeSample({ request = fetch, wait = pause, progress } = {}) {
+export async function runFreeSample(options) {
+  return (await runFreeSampleWithCsv(options)).receipt;
+}
+
+// Keep the downloaded bytes separate from the printable receipt. Release
+// neither until all checks, including token revocation, have passed.
+export async function runFreeSampleWithCsv({ request = fetch, wait = pause, progress } = {}) {
   async function report(text) {
     try {
       await progress?.(text);
@@ -177,7 +183,7 @@ export async function runFreeSample({ request = fetch, wait = pause, progress } 
   }
   bearer = trial.token;
   const trialPath = "/v1/trials/" + trial.id;
-  let result, failure;
+  let result, verifiedCsv, failure;
   const start = Date.now();
   try {
     requireCheck(
@@ -277,6 +283,7 @@ export async function runFreeSample({ request = fetch, wait = pause, progress } 
     // A worker can publish the right hash for the wrong rows. For this
     // deterministic sample the entire expected report is known up front.
     requireCheck(bytes.equals(expectedCsv), "Unexpected CSV rows");
+    verifiedCsv = bytes;
     const timing = (value) => (isCount(value, 0, 1e9) ? value : undefined);
     result = {
       backend: trial.backend === "fixture" ? "fixture" : undefined,
@@ -316,7 +323,10 @@ export async function runFreeSample({ request = fetch, wait = pause, progress } 
   }
   bearer = undefined;
   if (failure) throw Object.assign(failure, { revoked });
-  return { ...result, deletionRequested: true, tokenRevoked: true };
+  return {
+    receipt: { ...result, deletionRequested: true, tokenRevoked: true },
+    csv: verifiedCsv,
+  };
 }
 
 if (
