@@ -1,4 +1,4 @@
-// Needs a dist/ build that matches release 1.0.0. Tests change only temporary copies.
+// Needs a dist/ build that matches release 1.1.0. Tests change only temporary copies.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
@@ -18,7 +18,7 @@ const node = realpathSync.native(process.execPath);
 
 const usage = "Usage: node connect.mjs codex|claude|copilot|zed [directory]\n";
 const badPath = "connect: Invalid or unsupported path.\n";
-const badFiles = "connect: Both files must match release 1.0.0 and be regular files with no links.\n";
+const badFiles = "connect: Both files must match release 1.1.0 and be regular files with no links.\n";
 
 function bundle(t, name = "bundle") {
   const base = mkdtempSync(join(tmpdir(), "worker-planner-"));
@@ -57,14 +57,14 @@ test("prints only the requested configuration", t => {
     "[mcp_servers.worker_planner]",
     `command = ${quote(node)}`,
     `args = [${quote(server)}]`,
-    'enabled_tools = ["compare_worker_counts"]',
+    'enabled_tools = ["compare_worker_counts", "choose_worker_placement"]',
     "",
   ].join("\n"));
   assert.deepEqual(JSON.parse(accepted(["claude", dir])), {
     mcpServers: { worker_planner: { command: node, args: [server] } },
   });
   assert.deepEqual(JSON.parse(accepted(["copilot", dir])), {
-    mcpServers: { worker_planner: { type: "stdio", command: node, args: [server], tools: ["compare_worker_counts"] } },
+    mcpServers: { worker_planner: { type: "stdio", command: node, args: [server], tools: ["compare_worker_counts", "choose_worker_placement"] } },
   });
   const zed = JSON.parse(accepted(["zed", dir]));
   assert.deepEqual(zed.context_servers, {
@@ -74,7 +74,7 @@ test("prints only the requested configuration", t => {
     name: "Worker Planner",
     tools: {},
     enable_all_context_servers: false,
-    context_servers: { worker_planner: { tools: { compare_worker_counts: true } } },
+    context_servers: { worker_planner: { tools: { compare_worker_counts: true, choose_worker_placement: true } } },
   } } });
 });
 

@@ -8,6 +8,7 @@ import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
 
 const name = "compare_worker_counts";
+const placementName = "choose_worker_placement";
 const uri = "ui://primitive-worker-planner/comparison.html";
 const server = join(import.meta.dirname, "dist/server.mjs");
 const uiSupport = { extensions: { "io.modelcontextprotocol/ui": { mimeTypes: [RESOURCE_MIME_TYPE] } } };
@@ -66,17 +67,17 @@ async function expectPlan(client, { input, summary, rows }) {
   return text;
 }
 
-async function expectRefused(client, input) {
-  const result = await client.callTool({ name, arguments: input });
+async function expectRefused(client, input, tool = name) {
+  const result = await client.callTool({ name: tool, arguments: input });
   const label = JSON.stringify(input).slice(0, 120);
   assert.equal(result.isError, true, label);
   assert.equal(result.structuredContent, undefined, label);
 }
 
-test("a UI client gets one tool, one offline view and independent results", { timeout: 30_000 }, () =>
+test("a UI client gets both tools, one offline view and independent results", { timeout: 30_000 }, () =>
   session(uiSupport, async client => {
     const { tools } = await client.listTools();
-    assert.deepEqual(tools.map(tool => tool.name), [name]);
+    assert.deepEqual(tools.map(tool => tool.name), [name, placementName]);
     const { annotations, outputSchema, _meta } = tools[0];
     assert.equal(_meta?.ui?.resourceUri, uri);
     assert.equal(outputSchema?.additionalProperties, false);
@@ -114,8 +115,79 @@ test("a UI client gets one tool, one offline view and independent results", { ti
 test("a client without UI support gets the same plan as text and data", { timeout: 30_000 }, () =>
   session({}, async client => {
     const { tools } = await client.listTools();
-    assert.deepEqual(tools.map(tool => tool.name), [name]);
+    assert.deepEqual(tools.map(tool => tool.name), [name, placementName]);
     await expectRefused(client, {});
     await expectPlan(client, impossible);
     await expectPlan(client, sample);
   }));
+
+const facts = {
+  mayRunInRequest: false, existingQueueMeetsDeadline: false, mayRunInBrowser: false, sharedPrivateDisk: false,
+  calculation: "standalone_typescript", jobSize: "small", data: "non_sensitive",
+};
+const notHosted = { calculation: "other", jobSize: "unknown", data: "sensitive" };
+const placements = [ // Changes to facts, then the expected path. Several true facts check the order.
+  [{ existingQueueMeetsDeadline: true, mayRunInRequest: true, mayRunInBrowser: true, sharedPrivateDisk: true }, "existing_queue"],
+  [{ mayRunInRequest: true, mayRunInBrowser: true, sharedPrivateDisk: true }, "inline"],
+  [{ mayRunInBrowser: true, sharedPrivateDisk: true }, "browser"],
+  [{ sharedPrivateDisk: true }, "local_worker"],
+  [{}, "compare_hosted"],
+  [{ ...notHosted, existingQueueMeetsDeadline: true }, "existing_queue"],
+  [{ ...notHosted, mayRunInRequest: true }, "inline"],
+  [{ ...notHosted, mayRunInBrowser: true }, "browser"],
+  [{ ...notHosted, sharedPrivateDisk: true }, "local_worker"],
+  ...[{ calculation: "other" }, { jobSize: "large" }, { jobSize: "unknown" }, { data: "sensitive" }, { data: "unknown" }]
+    .map(change => [change, "database_queue"]),
+];
+
+async function expectPlacement(client, input, path) {
+  const { isError, content, structuredContent } = await client.callTool({ name: placementName, arguments: input });
+  const label = JSON.stringify(input);
+  assert.ok(!isError, label);
+  assert.deepEqual(content.map(item => item.type), ["text"]);
+  const { text } = content[0];
+  const { reason, nextCheck, guide } = structuredContent;
+  assert.deepEqual(structuredContent, { path, reason, nextCheck, guide }, label);
+  for (const value of [reason, nextCheck, guide]) assert.ok(value.trim() && text.includes(value), label);
+  assert.match(guide, /^https:\/\/github\.com\/primitivesystemsdev\/examples\/blob\/main\/docs\/first-worker\.md#[a-z0-9-]+$/);
+  assert.match(text, /\n/);
+  // "inline" and "browser" are also ordinary words, so check only the unmistakable path names.
+  assert.doesNotMatch(text, /existing_queue|local_worker|database_queue|compare_hosted/);
+  return { content, structuredContent };
+}
+
+test("placement uses only declared facts and is identical with and without UI support", { timeout: 60_000 }, async () => {
+  const seen = [];
+  for (const capabilities of [uiSupport, {}]) {
+    await session(capabilities, async client => {
+      const { tools } = await client.listTools();
+      const tool = tools.find(tool => tool.name === placementName);
+      assert.deepEqual(tool.annotations,
+        { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false });
+      assert.doesNotMatch(JSON.stringify(tool._meta ?? {}), /ui/); // No view is attached.
+      assert.equal(tool.inputSchema.additionalProperties, false);
+      assert.deepEqual(tool.inputSchema.required.toSorted(), Object.keys(facts).toSorted());
+      const disk = tool.inputSchema.properties.sharedPrivateDisk.description;
+      assert.match(disk, /private directory/);
+      assert.match(disk, /both write/);
+      assert.match(disk, /persistent local disk/);
+      assert.equal(tool.outputSchema?.additionalProperties, false);
+
+      const answers = [];
+      for (const [change, path] of placements) {
+        answers.push(await expectPlacement(client, { ...facts, ...change }, path));
+      }
+
+      const changes = Object.entries(facts).flatMap(([key, value]) =>
+        [undefined, null, typeof value === "boolean" ? String(value) : true].map(bad => ({ [key]: bad })));
+      for (const change of [
+        ...changes, { calculation: "unknown" }, { jobSize: "medium" }, { data: "public" }, { note: "text" },
+      ]) await expectRefused(client, { ...facts, ...change }, placementName);
+
+      // Refused calls do not change a later answer.
+      assert.deepEqual(await expectPlacement(client, { ...facts, ...placements[0][0] }, placements[0][1]), answers[0]);
+      seen.push({ tool, answers });
+    });
+  }
+  assert.deepEqual(seen[0], seen[1]);
+});
