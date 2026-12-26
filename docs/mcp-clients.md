@@ -10,7 +10,7 @@ Review the [connection and data policy](documentation-privacy.md) first. Use syn
 
 The [local Worker Planner](../examples/worker-planner/README.md) is a separate stdio server. It replays six sample jobs or up to 128 arrival times and durations. Ask for the example with a 60-second deadline and up to four workers. Two workers miss one deadline by two seconds. Three finish all six on time.
 
-[Print a configuration for Codex, Claude Code or Copilot](../examples/worker-planner/README.md#connect-a-coding-agent) from the unsigned bundle. The tool returns text and a chart for hosts that support MCP Apps. Use only timings you can share with the host. For private inputs, [use the terminal](how-many-background-workers.md#use-your-own-timings).
+[Print a configuration for Codex, Claude Code, Copilot or Zed](../examples/worker-planner/README.md#connect-a-coding-agent) from the unsigned bundle. The tool returns text and a chart for hosts that support MCP Apps. Use only timings you can share with the host. For private inputs, [use the terminal](how-many-background-workers.md#use-your-own-timings).
 
 ## Test a first Node.js worker without MCP
 
@@ -294,7 +294,9 @@ In VS Code, open **Chat: Open Customizations**, then **MCP Servers** for the act
 
 ## Gemini CLI
 
-Merge this entry into `.gemini/settings.json` for a project or `~/.gemini/settings.json` for your user. Gemini CLI uses `httpUrl` for streaming HTTP and `url` for SSE. Leave tool approvals enabled.
+To size a queue, [install the local Worker Planner extension](https://github.com/primitivesystemsdev/primitive-worker-planner/blob/1d43c44bd6d880b7a59da4ef101ecd131601623b/README.md#install-for-a-project). It works without the documentation server.
+
+To look up job limits and examples on the public documentation server, merge this entry into `.gemini/settings.json` for a project or `~/.gemini/settings.json` for your user. Gemini CLI uses `httpUrl` for streaming HTTP and `url` for SSE. Leave tool approvals enabled.
 
 ```json
 {

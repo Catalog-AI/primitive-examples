@@ -16,7 +16,7 @@ const files = ["server.mjs", "comparison.html"];
 const windows = process.platform === "win32";
 const node = realpathSync.native(process.execPath);
 
-const usage = "Usage: node connect.mjs codex|claude|copilot [directory]\n";
+const usage = "Usage: node connect.mjs codex|claude|copilot|zed [directory]\n";
 const badPath = "connect: Invalid or unsupported path.\n";
 const badFiles = "connect: Both files must match release 1.0.0 and be regular files with no links.\n";
 
@@ -66,6 +66,16 @@ test("prints only the requested configuration", t => {
   assert.deepEqual(JSON.parse(accepted(["copilot", dir])), {
     mcpServers: { worker_planner: { type: "stdio", command: node, args: [server], tools: ["compare_worker_counts"] } },
   });
+  const zed = JSON.parse(accepted(["zed", dir]));
+  assert.deepEqual(zed.context_servers, {
+    worker_planner: { command: node, args: [server], remote: false },
+  });
+  assert.deepEqual(zed.agent, { profiles: { worker_planner: {
+    name: "Worker Planner",
+    tools: {},
+    enable_all_context_servers: false,
+    context_servers: { worker_planner: { tools: { compare_worker_counts: true } } },
+  } } });
 });
 
 test("resolves the current, relative and linked directory", t => {
@@ -129,6 +139,7 @@ for (const [name, change] of Object.entries(changes)) {
       const dir = bundle(t);
       change(join(dir, file));
       refused(["codex", dir], badFiles);
+      refused(["zed", dir], badFiles);
     }
   });
 }

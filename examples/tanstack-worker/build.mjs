@@ -6,7 +6,7 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 const addOn = {
   id: 'first-export',
   name: 'SQLite CSV worker',
-  version: '0.2.0',
+  version: '0.3.0',
   description: 'Pick up a local Node export after restart and check the saved file in TanStack Start.',
   license: 'MIT',
   type: 'add-on',
@@ -22,13 +22,15 @@ const addOn = {
   packageAdditions: {
     scripts: {
       worker: 'cd first-export && node worker.mjs',
+      'save:csv': 'cd first-export && node save-csv.mjs',
       'test:worker': 'node --test --test-concurrency=1 first-export/worker.check.mjs first-export/status.check.mjs',
     },
   },
   files: {
     'first-export/LICENSE': read('../../LICENSE'),
     'first-export/README.md': read('worker.md'),
-    'first-export/_dot_gitignore': 'first-export.sqlite*\n*.csv\nnode_modules/\n.env*\n.primitivectl/\n',
+    'first-export/_dot_gitignore': 'first-export.sqlite*\n*.csv\n.save-csv-*.tmp\nnode_modules/\n.env*\n.primitivectl/\n',
+    'first-export/save-csv.mjs': read('../first-export/save-csv.mjs'),
     'first-export/status.check.mjs': read('status.check.mjs'),
     'first-export/status.server.ts': read('status.server.ts'),
     'first-export/worker.check.mjs': read('../first-export/worker.test.mjs'),

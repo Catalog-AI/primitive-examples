@@ -17,7 +17,17 @@ node --run worker -- status november
 
 `status` shows whether the request is pending or succeeded. `work november` finishes only that request, even if another ID was queued first. It reports 100,000 rows and 2,377,880 bytes. The last command reads the receipt again.
 
-If you are unsure whether a command finished, run it again with the same ID. Two workers can both compute the CSV, but only one result is saved. Reusing an ID with a different month fails.
+If the reply is lost, check `status november` first. Only run `work november` again if it is pending. Two workers can both compute the CSV, but only one result is saved. Reusing an ID with a different month fails.
+
+## Save the finished CSV
+
+On macOS or Linux, use a local disk with hard link support. From the app root, run
+
+```sh
+node --run save:csv -- november 2026-11 november.csv
+```
+
+The command reads the saved result, checks its month, size and SHA-256 against the receipt, then writes a new `first-export/november.csv`. It leaves the queue and any existing file alone. If you missed the reply, check for the file first. To get another copy, change only the filename.
 
 ## Pick up work without an ID
 
@@ -51,11 +61,11 @@ The page checks only the ID `november` and tells you what to run next.
 ```sh
 node --run worker -- request november-2 2026-11 &&
 node --run worker -- work november-2 &&
-node --run worker -- csv november-2 > first-export/november-2.csv
+node --run save:csv -- november-2 2026-11 november-2.csv
 ```
 
 The page will still check only `november`. Do not delete the database to clear the message if others use it, because it holds their requests too.
 
-Everything is saved in `first-export/first-export.sqlite`. Keep that local directory private and persistent.
+The queue and results live in `first-export/first-export.sqlite`. CSV copies sit beside it. Keep that local directory private and persistent.
 
 Keep this exercise on your machine. Remove the demo route before deployment. Real reports need authentication, ownership checks on each request and read, private storage and a retention policy.
