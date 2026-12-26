@@ -178,6 +178,12 @@ The app saves an invoice and drops the reply. The same ID goes from `pending` to
 
 ## Where will the worker run?
 
+Can the calculation stop when the customer closes the tab?
+
+- **Yes.** [Run a stock forecast in a Next.js Web Worker](https://primitive-stockroom.vercel.app/) or [open the template](https://github.com/primitivesystemsdev/nextjs-web-worker). The 5,000 trials run off the browser’s main thread. Closing the tab stops the worker. With browser storage enabled, you can reopen the sample and run it again from the beginning.
+- **No, and the app and worker share one machine.** Download the completed forecast and [follow the handoff](https://github.com/primitivesystemsdev/nextjs-web-worker/blob/d20eaa2fff662dc99d7b9a5b12764626544741b4/WORKER.md) to queue the same input in SQLite. Keep the queue on private, persistent local disk. A separate worker process must pick up the request.
+- **No, and the app only has temporary storage.** A local queue can disappear between requests. [Save the request and its owner in PostgreSQL](plugins.md#can-a-forecast-finish-after-the-tab-closes). A hosted Primitive job runs a separately deployed TypeScript bundle without network access. [Check the limits and cost](#choose-where-the-job-runs) before approving a run.
+
 | What you have | First test |
 | --- | --- |
 | A busy period and a deadline | [Compare worker counts](how-many-background-workers.md) before running more jobs in parallel |
@@ -198,9 +204,7 @@ The app saves an invoice and drops the reply. The same ID goes from `pending` to
 | A serverless route and a long, self-contained TypeScript calculation | [Try a stock forecast](../examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app) or finish your own calculation locally. Then [stage and compare a standalone job](#take-the-finished-calculation-to-a-serverless-app). [Check the hosted limits](#choose-where-the-job-runs). With approval, [run a free export](hosted-export.md#try-the-export-without-cloning-the-repo) and verify the file after a retry. |
 | A job that has to query a live database or call an API while it runs | [Choose a networked runtime](compare.md). Time the reads separately before moving the calculation. |
 
-A local SQLite queue needs the app and worker on one machine, sharing the same private, durable local disk. It cannot recover requests from a discarded serverless filesystem. A hosted Primitive job runs a separately deployed bundle.
-
-By default the queue sits beside the generated code. If you choose `--separate-state`, mount the same persistent local volume at `first-job/state/` for both the app and the worker. Run `prepare-state` once for a new queue, never to recover a request. Keep existing queues with their original workers. An older worker can silently open a different database beside its code. [Follow the volume steps](../examples/first-worker-package/README.md#keep-the-queue-on-a-docker-volume) before saving anything.
+By default the SQLite queue sits beside the generated code. If you choose `--separate-state`, mount the same persistent local volume at `first-job/state/` for both the app and the worker. Run `prepare-state` once for a new queue, never to recover a request. Keep existing queues with their original workers. An older worker can silently open a different database beside its code. [Follow the volume steps](../examples/first-worker-package/README.md#keep-the-queue-on-a-docker-volume) before saving anything.
 
 For Node.js, check `node --version` in both the app and worker. [On Node 26, upgrade to 26.15.1 or a later 26.x patch before accepting JSON](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability). Restart both processes. Keep your generated files, queue and request IDs in place. Reinstalling the CLI does not update a running app.
 

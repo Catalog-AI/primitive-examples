@@ -123,6 +123,7 @@ function assertPage(hash, [guide, , repository, commit], client) {
   assert.equal(get("repository").textContent, repository);
   assert.equal(get("commit").textContent, commit);
   assert.equal(get("source").href, expected.source);
+  assert.equal(get("browser-demo").hidden, !["first-node-csv-worker", "first-nextjs-export"].includes(guide));
   assert.equal(get("shared").hidden, !expected.file.startsWith(".agents/"));
   const [, , folder] = clientRows.find(([id]) => id === client);
   for (const id of ["approval-files", "zip-checks-note"]) assert.equal(get(id).hidden, guide !== approval);
@@ -301,7 +302,7 @@ test("switches FastAPI questions, keeps the choice across agents and resets afte
   }
 });
 
-const recipe = "https://github.com/primitivesystemsdev/typescript-sdk/blob/6f0586ea77de197dab23d154daca8577f0243c3f/examples/forecast/next.md";
+const recipe = "https://github.com/primitivesystemsdev/typescript-sdk/blob/e36514e1fe23608e99a56f7c64cb691dae4d4efe/examples/forecast/next.md";
 
 test("offers a serverless question on the Node.js guide without changing its setup or URL", async () => {
   const node = "first-node-csv-worker";
@@ -361,6 +362,15 @@ test("links the serverless recipe without scripts and in the README", () => {
   const readme = readFileSync(new URL("README.md", import.meta.url), "utf8");
   const guide = "skills/first-node-csv-worker/SKILL.md";
   assert(readme.includes(`(${recipe})`));
+  assert(items[0].includes('href="https://github.com/primitivesystemsdev/nextjs-web-worker"'));
+  const [, demo] = page.match(/<p id="browser-demo" class="path" hidden>([\s\S]*?)<\/p>/);
+  for (const link of [
+    "https://primitive-stockroom.vercel.app/",
+    "https://github.com/primitivesystemsdev/nextjs-web-worker/blob/d20eaa2fff662dc99d7b9a5b12764626544741b4/WORKER.md",
+  ]) {
+    assert(demo.includes(`href="${link}"`));
+    assert(readme.includes(`(${link})`));
+  }
   assert(readme.includes(`(https://github.com/${examplesRepo}/blob/${pin}/${guide}#approve-a-forecast-and-check-it-later)`));
   assert.match(readFileSync(new URL(`../../${guide}`, import.meta.url), "utf8"), /^## Approve a forecast and check it later$/m);
 });

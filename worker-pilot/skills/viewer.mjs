@@ -33,7 +33,7 @@ const examples = {
     other: {
       question: "I need a result after closing this tab. How can our serverless Node.js app start a forecast when I approve it and show me that job’s result later? Approving twice must not start a second job. Check our current setup and show me a plan before changing anything.",
       text: "Try the App Router recipe in an SDK checkout",
-      link: "https://github.com/primitivesystemsdev/typescript-sdk/blob/6f0586ea77de197dab23d154daca8577f0243c3f/examples/forecast/next.md",
+      link: "https://github.com/primitivesystemsdev/typescript-sdk/blob/e36514e1fe23608e99a56f7c64cb691dae4d4efe/examples/forecast/next.md",
       ask: "Ask about a serverless app",
       topic: "serverless",
     },
@@ -124,6 +124,7 @@ function render(event) {
   byId("shared").hidden = !selected.file.startsWith(".agents/");
   byId("name").textContent = guide;
   byId("summary").textContent = example.summary;
+  byId("browser-demo").hidden = guide !== "first-node-csv-worker" && guide !== "first-nextjs-export";
   const fastapi = guide === "first-fastapi-worker";
   byId("fastapi-demo").hidden = !fastapi;
   // Node.js and FastAPI share these controls.
