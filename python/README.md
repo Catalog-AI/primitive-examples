@@ -6,6 +6,8 @@ Save the stock revision and a private request key in the app database **before**
 
 Use this pattern when a Python server calls an existing TypeScript calculation. For small models, run them locally. For work that needs Python libraries, a GPU or live database access, use a worker with those capabilities. [FastAPI's background tasks](https://fastapi.tiangolo.com/tutorial/background-tasks/#caveat) work well for small tasks in the serving process. Primitive runs isolated JavaScript and TypeScript with [bounded JSON and no outbound network](https://primitivesystems.dev/limits).
 
+Considering Primitive for this stock forecast? [Compare both calculations locally](#connect-a-development-project) before choosing where to run it.
+
 First background job in Python? [Run one batch from a ZIP](first_worker/README.md#run-a-batch-without-http) using just Python and SQLite. Close the terminal after approval and finish the batch in another.
 
 Checking the first export? [Retry a CSV write after losing the reply](#compare-two-csv-retries-with-python) or [compare delivery time with a deadline in Jupyter](#did-my-first-export-meet-its-deadline).
@@ -514,25 +516,73 @@ Compare the JSON with the [recorded Python result](../docs/hosted-export.md#from
 
 ## Connect a development project
 
-You need a verified account, an eligible development project, and permission to deploy there. The Python client only calls an already deployed job. A developer prepares that job once with the [signed CLI and SDK](https://primitivesystems.dev/docs/install) in the examples repository root. Use Node 24.20+ on the 24.x line. Keep `JOBS_API_KEY` unset in the CLI shell. Replace `PROJECT_ID` with the ID from [Settings](https://primitivesystems.dev/console/settings). Approve only your own device request.
+### Compare the forecast before uploading anything
+
+The [Python calculation](first_worker/local.py) and [TypeScript job](../jobs/inventory.ts) start each of 100,000 simulated months with 300 units. Seed 41 gives both the same daily demand. Primitive runs the TypeScript job. Python stays in your app. Keep any existing invoice or forecast queue. A local approval covers only the local calculation.
+
+From this repository’s root, [test recovery with Python alone](#reproduce-the-lost-reply-offline). That test uses a simulated reply. For a direct comparison, review [the job check](../examples/check-inventory.mjs). Use Python 3.11+ with SQLite, Node 24.24+ on the 24.x line and npm 11. Install the [signed SDK and CLI](https://primitivesystems.dev/docs/install#signed) in a clean checkout first. Setup downloads packages. The job imports `@primitivesystems/sdk` and `zod`. Installing only the npm server client leaves those imports unresolved.
+
+Once installed, run this offline from the repository root in Bash or Zsh. It needs no account or key.
 
 ```sh
+python3 -ISB - <<'PY'
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path("python").resolve(strict=True)))
+from first_worker.local import calculate
+
+local = calculate(300)
+job = subprocess.check_output(["node", "examples/check-inventory.mjs"], timeout=30)
+if json.loads(job) != local:
+    raise SystemExit("Forecast mismatch. Check the input and both calculations.")
+print(json.dumps(local, sort_keys=True))
+PY
+```
+
+Expect 49,415 stockouts and a total shortfall of 1,319,085 units. This checks one input. Editing your local Python function leaves the TypeScript job untouched. Stop here if the local worker meets your needs.
+
+### Deploy the reviewed job in development
+
+Use a verified account, an eligible development project and permission to deploy. Start in a private shell with a new `inventory-upload` CLI profile. Use a different profile name throughout if you already have one. Stop if the project already has an `inventory` job. Replace `PROJECT_ID` throughout with the ID from [Settings](https://primitivesystems.dev/console/settings).
+
+```sh
+unset JOBS_API_KEY JOBS_WEB_URL
 p=./node_modules/.bin/primitivectl
 export JOBS_API_URL=https://primitivesystems.dev
-$p login --project PROJECT_ID --environment development --scopes read,run,deploy
-$p doctor --connect --json
-$p validate jobs/inventory.ts --json
-$p deploy --dry-run jobs/inventory.ts --json
+$p login --profile inventory-upload --project PROJECT_ID --environment development --scopes read,deploy --json
 ```
 
-Review the upload list, project, environment, digest, 120-second timeout and two attempts. The next command activates a version in development. Only after approval, replace `DEPLOY_PLAN_ID` with the plan from `deploy --dry-run`.
+Open the verification URL from login. A pending login exits with code 1 and can leave an older grant active. Approve only your own device request after checking the project, development environment and exactly the `read` and `deploy` scopes. For a pending login, replace `OP_ID` with its `operationId` and resume in the same shell and profile while the status is `pending`. Continue only on `approved` (exit 0). Check the grant expiry. Stop on denial, expiry or any other error.
 
 ```sh
-$p deploy --apply DEPLOY_PLAN_ID --json
-$p jobs --json
+$p resume OP_ID --profile inventory-upload --wait 90 --json
 ```
 
-Check that the active `inventory` version matches the reviewed deploy response. Use `workspaceId` and `projectId` from the connected doctor output and `versionId` from deployment. Store them as `INVENTORY_WORKSPACE`, `INVENTORY_PROJECT` and `INVENTORY_VERSION` in your app configuration. Issue a **separate Read and run** development server key in Settings and inject it as `JOBS_API_KEY` into the app server only. Never store the key in this checkout, a browser or an app database. Rotate it before expiry.
+After approval, [check the connected CLI](https://primitivesystems.dev/docs/cli). Confirm the exact workspace, project, development environment and scopes before continuing.
+
+```sh
+$p doctor --connect --profile inventory-upload --project PROJECT_ID --environment development --json
+```
+
+Validate and preview the existing inventory job. Skip starter generation.
+
+```sh
+$p validate jobs/inventory.ts --profile inventory-upload --project PROJECT_ID --environment development --json &&
+  $p deploy --dry-run jobs/inventory.ts --profile inventory-upload --project PROJECT_ID --environment development --json
+```
+
+Both previews build locally. Ignore the plan and suggested command from `validate`. In the deployment preview, review the destination, files, digest, 120-second timeout and two attempts. The estimate covers 360 seconds including overhead. Stay in the same directory and profile. Preview again if you change files or the 15-minute plan expires. The next command activates a version in development. Only after approval, replace `DEPLOY_PLAN_ID` with the plan from `deploy --dry-run`.
+
+```sh
+$p deploy --apply DEPLOY_PLAN_ID --profile inventory-upload --project PROJECT_ID --environment development --json
+```
+
+Expect `status` to be `active`. Confirm the digest matches the preview. In [Jobs](https://primitivesystems.dev/console/jobs), check that `inventory` is active at the returned `versionId` in the same development project. Stop on any mismatch or uncertain reply. Activating a version does not run it.
+
+Store `workspaceId` and `projectId` from doctor and `versionId` from deployment as `INVENTORY_WORKSPACE`, `INVENTORY_PROJECT` and `INVENTORY_VERSION`. Issue a **separate Read and run** development server key in Settings and inject it as `JOBS_API_KEY` into the app server only. Never store the key in this checkout, a browser or an app database. Rotate it before expiry.
 
 ### Check the hold without submitting work
 
@@ -553,7 +603,7 @@ quote = api.estimate()
 print(quote)
 ```
 
-Expect `reservedSeconds` of 360. Each of two possible attempts allows 120 seconds and 60 seconds of overhead. At the [prepaid rate](https://primitivesystems.dev/pricing) of 100 microdollars per second, `maxCreditMicroUsd` of 36000 means a hold of $0.036. A hold is a reservation. Final usage depends on billable attempts, including the minimum. If the project uses included time the quoted credit amount can be zero while seconds are still consumed. Check the current plan and limits before proceeding.
+Stop if the estimate fails or `available` is false. Expect `reservedSeconds` of 360. Each of two possible attempts allows 120 seconds and 60 seconds of overhead. At the [prepaid rate](https://primitivesystems.dev/pricing) of 100 microdollars per second, `maxCreditMicroUsd` of 36000 means a hold of $0.036. A hold is a reservation. Final usage depends on billable attempts, including the minimum. If the project uses included time the quoted credit amount can be zero while seconds are still consumed. Check the current plan and limits before proceeding.
 
 ### Attach the router to an existing app
 
@@ -573,12 +623,14 @@ app.include_router(forecast_routes(
 ))
 ```
 
-In the **trusted inventory write** path, record committed stock once per change, including ownership transfers. Use a globally unique item ID. Both IDs below come from your app's authorized records. Return the revision to the owner for approval.
+In the **trusted inventory write** path, record committed stock once per change, including ownership transfers. Use a globally unique item ID. Both IDs must be stable positive integers below `2**63` from your app's authorized records. For UUID users, look up the corresponding integer ID on the server. Return the revision to the owner for approval.
 
 ```python
 with closing(connect(database)) as db:
     revision = record_stock(db, owner_id, item_id, units=300, target=target)
 ```
+
+Only after a separate approval to spend credit, POST `/forecasts/{revision}` as that owner with no body. For a 202, follow [the saved status URL](#how-do-i-poll-after-fastapi-returns-202). If the response goes missing, GET the same path. If the reply says `unconfirmed`, the server returns 409 or the receipt is missing, stop and check [Runs](https://primitivesystems.dev/console/runs). Show a result only on `succeeded`.
 
 A POST can spend workspace credit. Keep the same revision on retry. Creating a new revision makes a new request key. Never call `record_stock` from a retry handler. The sample stops retries after one hour. The service can still accept a retry as the **first** submission when the original request never arrived. If an earlier hold used up the balance, a same-key retry can still recover that run. The service enforces budget on a new submission.
 
