@@ -35,7 +35,9 @@ const ref129 = "fceb35aa7c98e2a50b927c4b143e514a0c793ff1";
 const ref130 = "fb180ff9bdf385f9ad094418c2cef8fc50155b56";
 const ref131 = "99ba210e9deef9ef9806b7b00c817ae5c70b77cf";
 const ref132 = "0ed9f8dd3c554dc2d35420c3a279f4fceecbd982";
-const guide132 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
+const guide132 = name => ["first-fastapi-worker", "first-node-csv-worker"].includes(name)
+  ? new URL("./fixtures/" + name + "-1.32.0.txt", import.meta.url)
+  : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const guide131 = name => ["first-fastapi-worker", "first-node-csv-worker"].includes(name)
   ? new URL("./fixtures/" + name + "-1.31.0.txt", import.meta.url)
   : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
