@@ -1,0 +1,112 @@
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+:root {
+  color-scheme: light;
+  --ink: #161a18;
+  --quiet: #474e49;
+  --paper: #fbf6e8;
+  --field: #fffdf7;
+  --teal: #005c52;
+  --line: #c9c3b0;
+  --slab: Rockwell, "Rockwell Nova", "Roboto Slab", "Sitka Text", Georgia, serif;
+  font: 100%/1.5 "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+body { margin: auto; max-width: 74rem; padding: 0 clamp(1rem, 4vw, 3rem) 4rem; overflow-wrap: break-word }
+h1, h2, h3, p, ol, dl, dd, pre { margin: 0; padding: 0 }
+h1, h2, h3, legend, dt { font-family: var(--slab); font-weight: 700; text-wrap: balance }
+a { color: var(--teal); text-underline-offset: .18em; text-decoration-thickness: 1px }
+a:hover { text-decoration-thickness: 3px }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px }
+
+header { padding-block: 1rem }
+.source { display: inline-flex; align-items: center; gap: .5rem; min-height: 2.75rem; color: var(--ink); font-weight: 600; text-decoration: none }
+.source:hover { text-decoration: underline }
+.accent-fill { fill: var(--teal) }
+
+.masthead { padding-bottom: 1.5rem }
+h1 { max-width: 18ch; font-size: clamp(2rem, 5vw, 3.4rem); line-height: 1.06; letter-spacing: -.025em }
+.intro { max-width: 62ch; margin-top: .8rem; font-size: 1.06rem }
+.path { display: none }
+.path text { fill: var(--ink); font-size: 13px }
+.path .ask { fill: var(--teal); font-weight: 700 }
+.ink-fill { fill: var(--ink) }
+.ink-line, .job-line, .cut, .stop { fill: none; stroke: var(--ink); stroke-width: 3 }
+.job-line { stroke: var(--teal); stroke-width: 5 }
+.cut { stroke-width: 1.5; stroke-dasharray: 4 4 }
+.stop { fill: var(--paper) }
+.notice { padding-block: .8rem; border-top: 3px solid var(--ink); font-weight: 600 }
+
+#chooser { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.25rem; padding-top: 1.25rem; border-top: 3px solid var(--ink) }
+label { display: block; font-weight: 600; line-height: 1.35 }
+select {
+  width: 100%; min-width: 0; min-height: 2.75rem; padding: .4rem .55rem;
+  font: inherit; color: var(--ink); background-color: var(--field);
+  border: 2px solid var(--ink); border-radius: 0; cursor: pointer;
+}
+select:hover { border-color: var(--teal) }
+.example label { margin-bottom: .35rem }
+
+.result { margin-top: 1rem; padding: clamp(1.1rem, 4vw, 1.75rem); color: var(--paper); background: var(--teal) }
+.result h2 { font-size: clamp(1.6rem, 3.2vw, 2.15rem); line-height: 1.12; letter-spacing: -.015em; scroll-margin-top: 2rem }
+#reason { margin-top: .7rem; font-size: 1.06rem }
+.result h3 { margin-top: 1.1rem; padding-top: .9rem; border-top: 1px solid; font-size: 1.06rem }
+#check { margin-top: .2rem }
+.next { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.3rem; margin-top: 1.3rem }
+.result a { display: inline-flex; max-width: 100%; align-items: center; min-height: 2.75rem; color: var(--paper) }
+.result #guide { padding: .5rem 1rem; color: var(--teal); background: var(--paper); font-weight: 700 }
+.result :focus-visible { outline-color: var(--paper) }
+
+details { border-bottom: 1px solid var(--line) }
+summary { padding-block: .8rem; font-weight: 600; cursor: pointer }
+details p { margin-bottom: .8rem }
+pre {
+  margin-bottom: .8rem; padding: .9rem; background: var(--field); border: 1px solid var(--line);
+  font: .9rem/1.5 ui-monospace, Menlo, Consolas, monospace;
+  white-space: pre-wrap; overflow-wrap: anywhere; user-select: all;
+}
+
+fieldset { min-inline-size: 0; margin: 0; padding: 0; border: 0 }
+legend { padding: 0 0 .7rem; font-size: 1.4rem; line-height: 1.2 }
+ol { list-style: none; counter-reset: question; border-bottom: 1px solid var(--line) }
+li { counter-increment: question; display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); gap: .6rem .7rem; padding-block: .95rem; border-top: 1px solid var(--line) }
+li::before { content: counter(question); color: var(--teal); font: 700 1.2rem/1.15 var(--slab) }
+li select { grid-column: 2 }
+li p { margin-top: .2rem; color: var(--quiet); font-size: .94rem; line-height: 1.42 }
+.return { padding-top: 1rem }
+.return a { display: inline-block; padding-block: .5rem }
+
+.notes { margin-top: 3rem; padding-top: 1.25rem; border-top: 3px solid var(--ink) }
+.notes h2 { font-size: 1.6rem; line-height: 1.2 }
+.notes dl { margin-block: 1rem 1.25rem; border-bottom: 1px solid var(--line) }
+.notes dl div { padding-block: .8rem; border-top: 1px solid var(--line) }
+.notes dd { max-width: 65ch }
+
+@media (min-width: 40rem) {
+  li { grid-template-columns: 1.5rem minmax(0, 1fr) 12.5rem; align-items: start; column-gap: .9rem }
+  li select { grid-column: 3 }
+  .notes dl div { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 1.5rem }
+}
+@media (min-width: 60rem) {
+  .masthead { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 3rem; align-items: end }
+  .path { display: block; width: 100%; height: auto }
+  #chooser { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 3rem; align-items: start }
+  .return { display: none }
+}
+@media (min-width: 60rem) and (min-height: 52rem) {
+  .answer { position: sticky; top: 1rem }
+  .answer:has(details[open]) { position: static }
+}
+@media (prefers-contrast: more) {
+  :root { --quiet: var(--ink); --line: var(--ink); --teal: #00433c }
+  a { text-decoration-thickness: 2px }
+}
+@media (forced-colors: active) {
+  .result { border: 3px solid CanvasText }
+  .result #guide { border: 2px solid LinkText }
+  .accent-fill, .ink-fill, .path text, .path .ask { fill: CanvasText }
+  .ink-line, .job-line, .cut, .stop { stroke: CanvasText }
+  .stop { fill: Canvas }
+  :focus-visible, .result :focus-visible { outline-color: Highlight }
+}

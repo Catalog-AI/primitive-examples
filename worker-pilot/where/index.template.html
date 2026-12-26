@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-STYLE_HASH'; script-src 'sha256-SCRIPT_HASH'">
+  <title>Where should my background job run? | Primitive Systems</title>
+  <meta name="description" content="Answer seven questions about a background job to see where it could run and what to check first.">
+  <style>/* STYLES */</style>
+</head>
+<body>
+  <header>
+    <a class="source" href="https://github.com/primitivesystemsdev/examples">
+      <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true">
+        <path fill="currentColor" d="M2 4h26v6H2zm0 9h17v6H2zm0 9h8v6H2z"/>
+        <path class="accent-fill" d="M22 13h8v6h-8zM13 22h8v6h-8z"/>
+      </svg>Primitive Systems
+    </a>
+  </header>
+  <main>
+    <div class="masthead">
+      <div>
+        <h1>Where should my background job run?</h1>
+        <p class="intro">Start with a 90-second report and a 10-second request limit. Pick a different example or change the answers to match your app. No job runs. Your answers stay on this page.</p>
+      </div>
+      <svg class="path" viewBox="0 0 320 104" role="img" aria-label="A request ends when the app replies. The job it started keeps running after that.">
+        <path class="ink-line" d="M8 30H150"/>
+        <path class="cut" d="M150 40V100"/>
+        <path class="job-line" d="M56 30v26a12 12 0 0 0 12 12H300"/>
+        <circle class="ink-fill" cx="8" cy="30" r="6"/>
+        <circle class="stop" cx="150" cy="30" r="6"/>
+        <path class="accent-fill" d="M296 60h16v16h-16z"/>
+        <text x="2" y="15">Request</text>
+        <text x="150" y="15" text-anchor="middle">Reply</text>
+        <text x="304" y="52" text-anchor="middle">Done</text>
+        <text class="ask" x="162" y="94">Where does this run?</text>
+      </svg>
+    </div>
+
+    <noscript><p class="notice">The notes below explain the options without JavaScript.</p></noscript>
+
+    <div id="chooser" hidden>
+      <div class="answer">
+        <div class="example">
+          <label for="example">Start with an example</label>
+          <select id="example" autocomplete="off">
+            <option value="report" selected>90-second report, same server</option>
+            <option value="stateless">Same report, no shared disk</option>
+            <option value="queue">Existing queue, on time</option>
+            <option value="browser">Work that can stop with the tab</option>
+            <option value="short">Quick lookup, safe to cancel</option>
+            <option value="private">Sensitive report, separate machines</option>
+            <option value="custom">My own answers</option>
+          </select>
+        </div>
+
+        <section class="result" aria-label="Suggestion">
+          <div role="status" aria-atomic="true">
+            <h2 id="verdict" tabindex="-1"></h2>
+            <p id="reason"></p>
+            <h3>Try this first</h3>
+            <p id="check"></p>
+          </div>
+          <p class="next">
+            <a id="guide" href="https://github.com/primitivesystemsdev/examples/blob/main/docs/first-worker.md#where-will-the-worker-run">Read the guide</a>
+            <a id="handoff" href="https://github.com/primitivesystemsdev/examples/blob/main/docs/first-worker.md#will-the-job-finish-if-the-customer-never-retries" hidden>Test SQLite pickup</a>
+            <a id="trial" href="https://primitivesystems.dev/try" hidden>Review a hosted CSV trial</a>
+            <a href="https://primitivesystemsdev.github.io/examples/">Compare worker counts</a>
+          </p>
+        </section>
+
+        <details>
+          <summary>Take these answers to a coding agent</summary>
+          <p>Check the seven answers before you copy them. Your coding agent may share the text with a model provider.</p>
+          <pre id="prompt"></pre>
+          <p><a href="https://github.com/primitivesystemsdev/examples/tree/main/examples/worker-planner">See the worker planner on GitHub</a></p>
+        </details>
+      </div>
+
+      <fieldset>
+        <legend>Describe your job</legend>
+        <ol role="list">
+          <li>
+            <div>
+              <label for="existingQueueMeetsDeadline">Do you have a queue that meets the deadline?</label>
+              <p id="queue-help">Choose Yes only if the queue already handles this kind of job on time.</p>
+            </div>
+            <select id="existingQueueMeetsDeadline" aria-describedby="queue-help" autocomplete="off">
+              <option value="true">Yes</option>
+              <option value="false" selected>No</option>
+            </select>
+          </li>
+          <li>
+            <div>
+              <label for="mayRunInRequest">Can it finish inside the request?</label>
+              <p id="request-help">Yes if it fits the request’s time limit and it’s OK for the work to be canceled.</p>
+            </div>
+            <select id="mayRunInRequest" aria-describedby="request-help" autocomplete="off">
+              <option value="true">Yes</option>
+              <option value="false" selected>No</option>
+            </select>
+          </li>
+          <li>
+            <div>
+              <label for="mayRunInBrowser">Can it run in the user’s browser?</label>
+              <p id="browser-help">Yes if the code works in a browser, the user may see all the code and data, and the job may stop with the tab.</p>
+            </div>
+            <select id="mayRunInBrowser" aria-describedby="browser-help" autocomplete="off">
+              <option value="true">Yes</option>
+              <option value="false" selected>No</option>
+            </select>
+          </li>
+          <li>
+            <div>
+              <label for="sharedPrivateDisk">Can the app and worker share a disk?</label>
+              <p id="disk-help">Yes if both run on the same machine and can write to the same private directory on persistent local disk.</p>
+            </div>
+            <select id="sharedPrivateDisk" aria-describedby="disk-help" autocomplete="off">
+              <option value="true" selected>Yes</option>
+              <option value="false">No</option>
+            </select>
+          </li>
+          <li>
+            <div>
+              <label for="calculation">What kind of code is it?</label>
+              <p id="calculation-help">Standalone means JSON in and JSON out, with no side effects, files, network calls or native dependencies.</p>
+            </div>
+            <select id="calculation" aria-describedby="calculation-help" autocomplete="off">
+              <option value="standalone_typescript" selected>Standalone TypeScript</option>
+              <option value="other">Something else</option>
+            </select>
+          </li>
+          <li>
+            <div>
+              <label for="jobSize">How big is each job?</label>
+              <p id="size-help">Small means wrapped input up to 256 KiB, output up to 64 KiB, and comfortably under one hour per attempt.</p>
+            </div>
+            <select id="jobSize" aria-describedby="size-help" autocomplete="off">
+              <option value="small" selected>Small</option>
+              <option value="large">Large</option>
+              <option value="unknown">Not sure</option>
+            </select>
+          </li>
+          <li>
+            <div>
+              <label for="data">Is the data sensitive?</label>
+              <p id="data-help">Consider both the input and the output.</p>
+            </div>
+            <select id="data" aria-describedby="data-help" autocomplete="off">
+              <option value="non_sensitive" selected>Not sensitive</option>
+              <option value="sensitive">Sensitive</option>
+              <option value="unknown">Not sure</option>
+            </select>
+          </li>
+        </ol>
+        <p class="return"><a href="#verdict">See the suggestion · <span id="summary"></span></a></p>
+      </fieldset>
+    </div>
+
+    <section class="notes" aria-labelledby="notes-title">
+      <h2 id="notes-title">What changes the answer?</h2>
+      <dl>
+        <div>
+          <dt>Your existing queue</dt>
+          <dd>It already finishes this kind of job before the deadline.</dd>
+        </div>
+        <div>
+          <dt>The request</dt>
+          <dd>The work fits the time limit, and it’s OK if it gets canceled.</dd>
+        </div>
+        <div>
+          <dt>The user’s browser</dt>
+          <dd>That user may see all the code and data, and the job may stop when the tab closes.</dd>
+        </div>
+        <div>
+          <dt>A worker on the same machine</dt>
+          <dd>The app and worker can both write to one private directory that survives restarts.</dd>
+        </div>
+        <div>
+          <dt>A database or a hosted worker</dt>
+          <dd>A worker can claim requests from your database. For a small, self-contained TypeScript calculation with non-sensitive data, compare that setup with a hosted job. Check limits and cost before approving a run.</dd>
+        </div>
+      </dl>
+      <p><a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/first-worker.md#where-will-the-worker-run">Read more about where a worker can run</a></p>
+    </section>
+  </main>
+  <script type="module">/* SCRIPT */</script>
+</body>
+</html>
