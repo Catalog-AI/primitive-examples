@@ -19,7 +19,7 @@ for (const name of ["SCRIPT_HASH", "STYLE_HASH", "/* STYLES */", "/* SCRIPT */",
 }
 // When updating the client, review the pinned source and update its digest together.
 const pythonHash = createHash("sha256").update(python).digest("hex");
-if (pythonHash !== "5d74b1c4026f327b0dde9dd799dba72bad411e997b5c01ee29d6204d938fe61e") {
+if (pythonHash !== "0a815ef971a4e3a1fe59948174d44c08ade5b0180e9d8de82dd4efba42c86b55") {
   throw new Error("Update the Python review link and checksum for this download.");
 }
 const pins = template.match(/\/blob\/[0-9a-f]{40}\/python\/free_export\.py"/g);
