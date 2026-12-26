@@ -11,9 +11,11 @@ Six report requests arrive within ten seconds. The longest takes 45 seconds to r
 | E | 10 s | 10 s |
 | F | 10 s | 15 s |
 
+Not sure you need a queue at all? [Start with one report](https://primitivesystemsdev.github.io/examples/where/#report) and change the answers to match your app. The replay below only compares how many jobs to run at once.
+
 [Try two or three slots in a browser](https://primitivesystemsdev.github.io/examples/) or [build an offline copy](../worker-pilot/guide/README.md). Both use the same FIFO calculation as the CLI.
 
-To compare these workers inside a chat, [run the local MCP App](../examples/worker-planner/README.md). Try the example with a deadline of 44,000 ms. Report A runs for 45 seconds even when it starts immediately. A larger pool alone can’t fix that.
+To compare these workers inside a chat, [run the local MCP App](../examples/worker-planner/README.md). Try the example with a deadline of 44,000 ms. Report A runs for 45 seconds even when it starts immediately. A larger pool alone can’t fix that. Shorten or split that job, or change its deadline.
 
 ## Follow report F
 
@@ -45,8 +47,18 @@ To install it, follow the [v1.3.0 README](https://github.com/primitivesystemsdev
 **npm.** With npm 11 and Bash or Zsh, this downloads a zero-dependency CLI, which then uses no network.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.26.0 --size 60000 4 --demo
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.32.0 --size 60000 4 --demo
 ```
+
+Three slots meet all six deadlines. To decide where to run a single job, try `--where` with a 90-second report and no queue yet.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.32.0 --where --demo
+```
+
+Expect `"path":"local_worker"`. For report A, try [your own seven answers](../examples/first-worker-package/README.md#where-should-a-90-second-report-run). If your request allows 45 seconds plus overhead and the job may stop with the request, set `mayRunInRequest` to `true`. The path becomes `inline`.
+
+If your queue already meets the deadline, set `existingQueueMeetsDeadline` to `true` and keep it. If it misses, replay your timings before replacing it. More slots may be enough.
 
 ## Try a real export
 
@@ -70,7 +82,7 @@ gh first-worker size 60000 4 < timings.csv
 size_dir=$(mktemp -d "$HOME/queue-replay.XXXXXXXX") &&
 cd "$size_dir" &&
 printf '%s\n' '{"private":true}' > package.json &&
-npm install --ignore-scripts --no-save --no-audit --no-fund --workspaces=false @primitivesystemsdev/first-worker@0.26.0
+npm install --ignore-scripts --no-save --no-audit --no-fund --workspaces=false @primitivesystemsdev/first-worker@0.32.0
 ```
 
 Check the install with the demo data on stdin. Expect the same JSON as the demo.
