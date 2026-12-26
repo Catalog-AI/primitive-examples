@@ -1,0 +1,40 @@
+{
+  "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+  "skills": [
+    {
+      "name": "first-node-csv-worker",
+      "description": "Add a first Node.js background worker. Try serverless TypeScript approval and status routes or a local CSV export. Return HTTP 202, recover a lost reply or test a function in VS Code.",
+      "type": "archive",
+      "url": "./first-node-csv-worker-86ffd96bcca7ed1845089329e039e294625f66813c36899d3d42d544c1654917.zip",
+      "digest": "sha256:86ffd96bcca7ed1845089329e039e294625f66813c36899d3d42d544c1654917"
+    },
+    {
+      "name": "first-fastapi-worker",
+      "description": "Compare FastAPI BackgroundTasks with a first background worker for a report that must survive a restart. Test what happens to FastAPI background tasks on deploy. Try a SQLite job, an approved payment or a PDF download. Includes the Full Stack FastAPI Template, NiceGUI and a long-running task in Streamlit.",
+      "type": "archive",
+      "url": "./first-fastapi-worker-919281ee01abf96577b77366936e860922deae2f2b49faa1f4e9040577abc66f.zip",
+      "digest": "sha256:919281ee01abf96577b77366936e860922deae2f2b49faa1f4e9040577abc66f"
+    },
+    {
+      "name": "first-django-worker",
+      "description": "Add a first long calculation behind a Django request with Django Tasks. Use when enqueue() still blocks the response, when asking if Django 6 includes a worker or needs Celery, or when a task must wait for commit, survive a restart or recover a lost reply.",
+      "type": "archive",
+      "url": "./first-django-worker-d20ba9e40dd2a5dcb0122805d7c30a0aeaaf8bcc4dca1e9f5e22075d8662bdcc.zip",
+      "digest": "sha256:d20ba9e40dd2a5dcb0122805d7c30a0aeaaf8bcc4dca1e9f5e22075d8662bdcc"
+    },
+    {
+      "name": "approved-job-receipt",
+      "description": "Add a first long calculation to a Vercel AI SDK tool in a TypeScript app, with human approval, one job per approved action, and a result the owner can read after the chat closes. Recover a saved approval after a restart or a missing submission reply.",
+      "type": "archive",
+      "url": "./approved-job-receipt-d18190da94299345576d27694b237748b6a8265237a040a06ca1c3521765bde3.zip",
+      "digest": "sha256:d18190da94299345576d27694b237748b6a8265237a040a06ca1c3521765bde3"
+    },
+    {
+      "name": "first-pydantic-ai-worker",
+      "description": "Move a long calculation out of a Python Pydantic AI tool. Save one approved request, run it in a worker and let a new chat read the result or resume a deferred tool call after a restart.",
+      "type": "archive",
+      "url": "./first-pydantic-ai-worker-0964d6bb77c738e30703b64aacf443373360b61e37d1af5c5f5b2d291bf73614.zip",
+      "digest": "sha256:0964d6bb77c738e30703b64aacf443373360b61e37d1af5c5f5b2d291bf73614"
+    }
+  ]
+}
