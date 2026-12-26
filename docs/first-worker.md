@@ -200,6 +200,7 @@ Can the calculation stop when the customer closes the tab?
 | A blank folder and Node.js | [Generate a TypeScript worker](#start-without-a-function) and [test its HTTP handler](#recover-a-lost-http-reply) or [save a request from the CLI](#save-an-invoice-request). |
 | A Node app on one machine with persistent disk | [Save a TypeScript request](#move-a-typescript-function-out-of-the-request), stop the caller and start the worker. On a VPS, keep one worker running with [systemd](../examples/own-function/systemd/README.md) or [PM2](../examples/own-function/pm2/README.md). |
 | A new SvelteKit app | [Include the worker with `sv create`](../examples/own-function/sv/README.md#start-a-fresh-app), save a report and stop Vite before finishing it |
+| A new Expo Web app | [Close the tab before the worker starts](#finish-a-csv-after-closing-an-expo-web-tab) and reopen the same export |
 | Nuxt 4 | [Finish a CSV export after Nuxt stops](../examples/first-worker-package/nuxt/README.md#try-one-export-locally). Without a shared disk, [practice recovering a lost receipt offline](../nuxt/README.md#recover-a-csv-receipt-without-a-shared-disk) before you [choose where the job runs](#choose-where-the-job-runs). |
 | Epic Stack | [Check a forecast after a lost reply](../worker-pilot/stock/README.md#test-a-lost-reply) or [stop the app and finish the job from a separate process](https://github.com/primitivesystemsdev/epic-stack-with-primitive/blob/1f20cf6b0897892623cc7aa2791b94a9e1c6dd5f/README.md#try-it-locally). |
 | A Hono app on Node with persistent disk | [Return 202 for a forecast and read it in another process](../examples/hono-forecast/README.md) |
@@ -220,6 +221,23 @@ By default the SQLite queue sits beside the generated code. If you choose `--sep
 For Node.js, check `node --version` in both the app and worker. [On Node 26, upgrade to 26.15.1 or a later 26.x patch before accepting JSON](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability). Restart both processes. Keep your generated files, queue and request IDs in place. Reinstalling the CLI does not update a running app.
 
 Did you start with first-worker 0.6.x? Finish those requests on patched Node 24 with the original files. Keep that queue for old IDs. To start new work on Node 26, use a fresh directory or a new queue name with 0.7.0 or later. The SDK walkthroughs still use Node 24.
+
+### Finish a CSV after closing an Expo Web tab
+
+Try this single-user demo on a private Mac or Linux machine with npm and Node 24.24+ on 24.x or 26.15.1+ on 26.x. Expo Router and a separate Node worker share a local SQLite file. There’s no sign-in.
+
+```sh
+npx create-expo@5.1.11 reports --template https://github.com/primitivesystemsdev/examples/tree/c15745160e0fda7f6123ab2d53bb0d35e7144de3/expo
+cd reports
+npm run web
+```
+
+1. Use the local web URL and skip the Expo Go QR code. Leave Expo running.
+2. In a second terminal in `reports`, run `npm run setup:worker` once.
+3. Choose **Check saved request**, then **Save request**. If the reply goes missing, choose **Check saved request** again.
+4. Once you see **Saved**, close the tab. Run `npm run work:november` in the second terminal. Reopen the page to see 100,000 rows.
+
+[Verify the local CSV](../expo/README.md#run-on-expo-web). Without a shared disk, [try a separate 200-row hosted export](hosted-export.md#try-the-export-without-cloning-the-repo) only with approval.
 
 ## Try a Python worker
 

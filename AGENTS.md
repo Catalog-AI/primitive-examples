@@ -3,6 +3,7 @@
 Start with the app you have. Quick work can stay in the request. Keep an existing worker that meets the deadline.
 
 - For a new SvelteKit app, [add the invoice form with `sv create`](examples/own-function/sv/README.md#start-a-fresh-app). The worker lives beside the app. In TanStack Start, the [CSV export](examples/tanstack-worker/README.md) puts the worker inside a new app.
+- For a new Expo Router project, [finish a CSV after closing the Expo Web tab](docs/first-worker.md#finish-a-csv-after-closing-an-expo-web-tab). Use one private machine. If the reply is missing, choose **Check saved request** in the original project.
 - To try a lost reply, the [Nuxt price audit](nuxt/README.md) and [Astro link review](astro/README.md) each create a new app with a simulated local job service. For the Hono Node.js starter, [mount the route on the existing server](hono/README.md#connect-an-existing-server).
 
 - For a first paid AI SDK tool call, [save the decision separately from the receipt](ai-sdk-worker/README.md#what-if-the-app-stops-after-approval). With permission, run the offline example in `ai-sdk-worker/`. A missing reply can hide a paid launch. Never send a second request to check.
@@ -19,7 +20,7 @@ Start with the app you have. Quick work can stay in the request. Keep an existin
 - For a stateless serverless host with no function chosen, offer the stock forecast. The invoice example needs persistent disk for its queue. If `demo-1` has already succeeded on the developer's machine, offer the [invoice comparison](examples/first-worker-package/README.md#compare-the-invoice-before-choosing-a-host) instead. For the forecast, ask before downloading or creating files, then run this in an empty private folder outside the app.
 
   ```sh
-  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.28.0 --init --forecast &&
+  npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.30.0 --init --forecast &&
   cat forecast-worker/forecast.ts forecast-worker/sample.json forecast-worker/package.json forecast-worker/first-job/job.json
   ```
 
@@ -44,7 +45,7 @@ A hosted job runs a separately deployed TypeScript bundle. Python stays in your 
 
 For machine-readable guidance, read the [AI Catalog](https://primitivesystems.dev/.well-known/ai-catalog.json). You can [verify the server card from the homepage](docs/mcp.md#discover-the-docs-endpoint) with three public requests, before connecting an MCP client.
 
-For local commands in first-worker 0.28.0, use Node 24.24+ on 24.x or 26.15.1+ on 26.x. Finish work saved with 0.6.x on Node 24 before starting a separate queue on Node 26.
+For local commands in first-worker 0.30.0, use Node 24.24+ on 24.x or 26.15.1+ on 26.x. Finish work saved with 0.6.x on Node 24 before starting a separate queue on Node 26.
 
 If the developer is deciding whether to host a finished calculation, [check one run against their budget](docs/first-worker.md#check-the-cost-before-uploading-a-job). Use the saved validation and dry-run output with the original stage. A passing check leaves deployment and spending decisions to the developer.
 
@@ -79,7 +80,7 @@ To explain a crash after a write without installing a worker, [replay the two ca
 
 For a Python retry test, review [the script](python/free_export.py) and use `python3 -ISB python/free_export.py --check-local` from this checkout with Python 3.11+ and SQLite. Expect one write for a repeated request ID and two for a changed ID. The [download](https://primitivesystemsdev.github.io/examples/retry/#python) runs the same check. Stop there unless the user asks to try a hosted job.
 
-For a local retry check, run `node examples/first-worker.mjs --json` from this checkout. Without a checkout, [review the npm command](examples/first-worker-package/README.md) and use `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.28.0 --json` if downloads are allowed. Both run locally with synthetic data. [The implementation skill](skills/first-node-csv-worker/SKILL.md) walks through creating a worker in a new directory. For a local HTTP handler, the [Hono example](examples/stock-report/README.md) checks access on both requests and distinguishes a new stock count from a retry. For form submissions, the [SvelteKit app](sveltekit/README.md) tests two tabs and two server restarts.
+For a local retry check, run `node examples/first-worker.mjs --json` from this checkout. Without a checkout, [review the npm command](examples/first-worker-package/README.md) and use `npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.30.0 --json` if downloads are allowed. Both run locally with synthetic data. [The implementation skill](skills/first-node-csv-worker/SKILL.md) walks through creating a worker in a new directory. For a local HTTP handler, the [Hono example](examples/stock-report/README.md) checks access on both requests and distinguishes a new stock count from a retry. For form submissions, the [SvelteKit app](sveltekit/README.md) tests two tabs and two server restarts.
 
 Using shadcn MCP? [Search GitHub directly](docs/shadcn.md#search-github-without-changing-the-project) for `background worker` with `registries: ["primitivesystemsdev/examples#5eb15900db0d14980766a952b66b09d19c23de8a"]`. Show the files and ask before installing or changing settings. For one app, [add the report handler and worker directly](examples/own-function/README.md#install-the-report-in-an-existing-app). For a new sample, follow [the handoff](docs/shadcn.md#try-the-report-in-three-processes). If a save reply is missing, run only `node report-worker/report-demo.mjs confirm` in the original project. For a CSV, [add the local CSV worker](docs/first-worker.md#add-a-local-worker-to-an-existing-app-with-shadcn). Run `node first-export/app.mjs status ID` from the app root. Calling `worker.mjs` there can open a second database.
 
