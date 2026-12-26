@@ -16,7 +16,12 @@ python3 -I -c 'from pathlib import Path; import hashlib; print(hashlib.sha256(Pa
 
 Compare the output with `a3a6f058d22b7ce02b5aee796c89d82f2895a68199a233735a92fa4ae4ff1f0a`
 before extracting it. Stop if they differ. The ZIP contains the Python
-source, worker, sample, guide and license. Use the checkout for the notebooks.
+source, worker, sample, guide and license. Use the checkout for the notebooks
+and the optional Streamlit app.
+
+Have a CSV? [Try the weekly planner in your browser](https://primitive-stockroom.vercel.app/weekly/)
+or [compare two delivery dates in Streamlit](#compare-an-on-time-delivery-with-a-delay-in-streamlit).
+Both start with the same 12 weeks of sales.
 
 Using Jupyter? [Compare four and ten weeks](../stockroom.ipynb) in a
 local Python kernel. Change the available stock to see how each gap
@@ -87,6 +92,54 @@ and a regular file of at most 16,384 bytes.
 The [SDK converter](https://github.com/primitivesystemsdev/typescript-sdk/blob/eb05ca440bdd3fa66c356e2449219ffe247e791e/examples/forecast/weekly-counts.mts)
 uses the same settings for CSV files. Use `--horizon` from 1 to 104, `--trials`
 from 100 to 20,000 and `--seed` from 0 to 4294967295. Nothing is uploaded.
+
+## Compare an on-time delivery with a delay in Streamlit
+
+[The planner](planner.py) runs on a Streamlit server. Use your own machine
+for both the server and browser. Widget values go to that server and
+anyone who can reach it can see results from the same file. Keep the port
+private. Avoid shared machines, tunnels and hosted deployments.
+
+From `python/` with Python 3.11+ in a virtual environment, start with the
+synthetic sample. The command binds to loopback and disables usage
+reporting and the agent API.
+
+```sh
+python3 -m pip install streamlit==1.69.0 &&
+python3 -m streamlit run stockroom/planner.py --server.address 127.0.0.1 \
+  --browser.gatherUsageStats false --server.enableAgentApi false --server.headless true
+```
+
+Open the printed local URL. With 180 available, pushing delivery from four
+to ten weeks changes the shortfall from 19 to 304 units. Set availability
+to 200 and compare again. The shortfalls become 0 and 284. Check incoming
+orders before using the estimate.
+
+To use [your weekly totals](#use-your-weekly-totals), stop Streamlit with
+Ctrl+C. Choose an absolute path on local disk outside the checkout. The
+server reads it on each rerun. There is no upload widget.
+
+```sh
+weekly_csv="$HOME/private/weeks.csv"
+python3 -m streamlit run stockroom/planner.py --server.address 127.0.0.1 \
+  --browser.gatherUsageStats false --server.enableAgentApi false --server.headless true \
+  -- --csv "$weekly_csv"
+```
+
+For your CSV, enter available stock after commitments. Enter `0` if none
+is available. Changing the delivery times keeps your entry. Changing the
+file path or contents clears it on the next rerun.
+
+To save the later forecast, copy the displayed command and stop Streamlit.
+Run it once in the same terminal with the file and `weekly_csv` unchanged.
+If that folder already exists, choose a fresh destination.
+The [CLI](__main__.py) reads the file again and writes a private copy of
+the counts and settings. In that new folder review `first_worker/model.py`,
+then continue at `prepare` [below](#finish-in-another-python-process).
+Skip the sample staging command. Nothing runs automatically.
+
+Run the [app tests](test_planner.py) with
+`python3 -m unittest stockroom.test_planner` from `python/`.
 
 ## Finish in another Python process
 
