@@ -35,6 +35,8 @@ const ref129 = "fceb35aa7c98e2a50b927c4b143e514a0c793ff1";
 const ref130 = "fb180ff9bdf385f9ad094418c2cef8fc50155b56";
 const ref131 = "99ba210e9deef9ef9806b7b00c817ae5c70b77cf";
 const ref132 = "0ed9f8dd3c554dc2d35420c3a279f4fceecbd982";
+const ref133 = "cc412ece945e0d97b95ef4268c59c0c6e9ca9896";
+const guide133 = name => new URL("../skills/" + name + "/SKILL.md", import.meta.url);
 const guide132 = name => ["first-fastapi-worker", "first-node-csv-worker"].includes(name)
   ? new URL("./fixtures/" + name + "-1.32.0.txt", import.meta.url)
   : new URL("../skills/" + name + "/SKILL.md", import.meta.url);
@@ -298,10 +300,10 @@ test("verify the current worker source separately from older pinned installs", t
   assert.notEqual(run().status, 0);
 });
 
-test("the 1.12.0 through 1.32.0 Node guides need explicit pins for sync and Copilot", t => {
+test("the 1.12.0 through 1.33.0 Node guides need explicit pins for sync and Copilot", t => {
   const docs = readFileSync(new URL("../docs/plugins.md", import.meta.url), "utf8");
   for (const mode of ["--synced-worker", "--copilot-worker"]) {
-    assert.ok(docs.includes(mode + " " + ref132));
+    assert.ok(docs.includes(mode + " " + ref133));
   }
   checkWorkerPin(t, ref112, guide112, guide113, "1ed345a439d3a9a6c214d6c1344e9a8114b6febd1a250aaf2da241c7f6c8ea78");
   checkWorkerPin(t, ref113, guide113, guide112, "96f471306a84274e0f6eeebf8ea674b7f47c4e3b2af4c8479178818f567fa295");
@@ -324,6 +326,7 @@ test("the 1.12.0 through 1.32.0 Node guides need explicit pins for sync and Copi
   checkWorkerPin(t, ref130, guide130, guide129, "7410cec58a572d469f20a830da5b67de50855a1820f9273566ddda3e92630168");
   checkWorkerPin(t, ref131, guide131, guide130, "0fc2a8ffd482a62ed50943398546200f27f15c09ac6569034cebf388b81d4151");
   checkWorkerPin(t, ref132, guide132, guide131, "c5d3cc463fbc14706673dfe9007892569948a243d6bb6dd118ffb6b5d18210cd");
+  checkWorkerPin(t, ref133, guide133, guide132, "32f2ac582142448949f73de68e7d20a4ebfe5d4f6088da4ff2fcdf539a885bdd");
 });
 
 function checkWorkerPin(t, ref, guide, other, computedHash) {
@@ -367,7 +370,7 @@ test("check the declared source, sync lock and actual worker copy independently"
   const pkg = JSON.parse(section.match(/^\x60{3}json\n([\s\S]+?)\n\x60{3}/m)[1]);
   const [{ source }] = pkg.skills;
   const ref = "68d77cadbb8e95343736f5e047e7ab6310befa3d";
-  assert.equal(pkg.skills[0].ref, ref132);
+  assert.equal(pkg.skills[0].ref, ref133);
   // Exercise the previous default even after the documentation moves forward.
   pkg.skills[0].ref = ref;
   const row = {
@@ -508,7 +511,11 @@ test("Copilot accepts the reviewed offline ZIP layout and rejects a changed or l
   cpSync(guide132(name), join(project, path, "SKILL.md"));
   assert.notEqual(listed(ref131).status, 0);
   assert.equal(listed(ref132).status, 0);
-  assert.notEqual(listed("skills-v1.32.0").status, 0, "A ZIP cannot stand in for a GitHub CLI tag");
+  assert.notEqual(listed(ref133).status, 0);
+  cpSync(guide133(name), join(project, path, "SKILL.md"));
+  assert.notEqual(listed(ref132).status, 0);
+  assert.equal(listed(ref133).status, 0);
+  assert.notEqual(listed("skills-v1.33.0").status, 0, "A ZIP cannot stand in for a GitHub CLI tag");
   assert.notEqual(listed(ref114).status, 0);
   cpSync(guide114(name), join(project, path, "SKILL.md"));
   assert.equal(listed(ref114).status, 0);
@@ -851,6 +858,7 @@ const releasedGuides = new Map([
   [ref130, ["1.30.0", guide130]],
   [ref131, ["1.31.0", guide131]],
   [ref132, ["1.32.0", guide132]],
+  [ref133, ["1.33.0", guide133]],
 ]);
 
 const githubGuides = [
@@ -922,6 +930,10 @@ const githubGuides = [
   ["first-fastapi-worker", ref132, "85b20ee53eb1beb8418af81777a4a9d6e38f5479", guide131("first-fastapi-worker")],
   ["first-node-csv-worker", ref132, "07c26f20fbaf23f2fe393ab9d76d5e453d6e0b3d", guide131("first-node-csv-worker")],
   ["first-pydantic-ai-worker", ref132, "c4aa441fe6d289bb00f5d7f2a0f35eaf5fc51121"],
+  ["first-django-worker", ref133, "ec18050a4a379b1accade0b05fce6098b0ca99b0", guide115("first-django-worker")],
+  ["first-fastapi-worker", ref133, "e0ef39fbb65354b0701cb2e86f1b72ac18574d1d", guide132("first-fastapi-worker")],
+  ["first-node-csv-worker", ref133, "be157a7372fea049271161299735854e859d72f0", guide132("first-node-csv-worker")],
+  ["first-pydantic-ai-worker", ref133, "c4aa441fe6d289bb00f5d7f2a0f35eaf5fc51121"],
 ];
 
 for (const [name, rev, tree, previous] of githubGuides) {
@@ -937,7 +949,7 @@ for (const [name, rev, tree, previous] of githubGuides) {
     const pinned = githubInstall(name, path, rev, tree, true);
     const tagged = githubInstall(name, path, tag, tree, false);
     assert.notEqual(run(selected).status, 0, "A raw source file is not a GitHub install");
-    if (rev !== ref132) {
+    if (rev !== ref133) {
       const earlier = name === "first-node-csv-worker" ? '"$skill@' + rev + '"' : rev + "/skills/" + name;
       assert.ok(guide.includes(earlier) || guide.includes('"' + selected + '"'));
     } else {
@@ -1159,6 +1171,22 @@ test("both approval files also verify at 1.32.0 with the original acceptance che
   installReceipt(project, pinned);
   const pin = () => run(receipt + "@" + ref132);
   const tag = () => run(receipt + "@skills-v1.32.0");
+  assert.equal(pin().status, 0);
+  assert.notEqual(tag().status, 0);
+  installReceipt(project, tagged);
+  assert.equal(tag().status, 0);
+  assert.notEqual(pin().status, 0);
+  writeFileSync(join(project, ".claude", "skills", receipt, "references", "acceptance.md"), "changed");
+  assert.notEqual(tag().status, 0);
+});
+
+test("both approval files also verify at 1.33.0 with the original acceptance checks", t => {
+  const { project, run } = check(t, "codex", "claude-code");
+  const pinned = githubInstall(receipt, receiptSource, ref133, receiptTree, true);
+  const tagged = githubInstall(receipt, receiptSource, "refs/tags/skills-v1.33.0", receiptTree, false);
+  installReceipt(project, pinned);
+  const pin = () => run(receipt + "@" + ref133);
+  const tag = () => run(receipt + "@skills-v1.33.0");
   assert.equal(pin().status, 0);
   assert.notEqual(tag().status, 0);
   installReceipt(project, tagged);

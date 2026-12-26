@@ -415,20 +415,20 @@ Using Factory Droid or sharing a skill across checkouts? [Pin the worker guide i
 | Get a forecast after a Pydantic AI chat closes | [`first-pydantic-ai-worker`](skills/first-pydantic-ai-worker/SKILL.md) |
 | Check whether the job started after you approved a Vercel AI SDK tool | [`approved-job-receipt`](skills/approved-job-receipt/SKILL.md) |
 
-Start in an empty private folder. You need Git, npm 11 and Node 24.24+ on 24.x. Read the [pinned guides](https://github.com/primitivesystemsdev/examples/tree/0ed9f8dd3c554dc2d35420c3a279f4fceecbd982/skills) first. The table links point to the latest guides. Check what the pinned copy asks your agent to do before giving it access to tools.
+Start in an empty private folder. You need Git, npm 11 and Node 24.24+ on 24.x. Read the [pinned guides](https://github.com/primitivesystemsdev/examples/tree/cc412ece945e0d97b95ef4268c59c0c6e9ca9896/skills) first. The table links point to the latest guides. Check what the pinned copy asks your agent to do before giving it access to tools.
 
 To see all eight guides without installing one, run the command below. It downloads the CLI and repository. Both commands disable CLI usage telemetry. The installer can still send a security audit request.
 
 ```sh
 npx --workspaces=false --ignore-scripts skills@1.12.2 \
-  add primitivesystemsdev/examples@0ed9f8dd3c554dc2d35420c3a279f4fceecbd982 --list --no-telemetry
+  add primitivesystemsdev/examples@cc412ece945e0d97b95ef4268c59c0c6e9ca9896 --list --no-telemetry
 ```
 
 Look under **First Worker** for `first-node-csv-worker`, `first-fastapi-worker`, `first-django-worker`, `first-pydantic-ai-worker` or `approved-job-receipt`. To install one, set `skill` below to its exact name.
 
 ```sh
 skill=first-node-csv-worker
-rev=0ed9f8dd3c554dc2d35420c3a279f4fceecbd982
+rev=cc412ece945e0d97b95ef4268c59c0c6e9ca9896
 npx --workspaces=false --ignore-scripts skills@1.12.2 add "primitivesystemsdev/examples@$rev" \
   --skill "$skill" --agent codex --copy --no-telemetry
 ```
