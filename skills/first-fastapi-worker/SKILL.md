@@ -1,11 +1,14 @@
 ---
 name: first-fastapi-worker
-description: Choose between FastAPI background tasks, inline work and a worker that can resume after restart. Use for a callback lost on deploy, an approved payment, a PDF download, a SQLite job or a new FastAPI report route. Includes the Full Stack FastAPI Template and NiceGUI.
+description: Compare FastAPI BackgroundTasks with a first background worker for a report that must survive a restart. Test what happens to FastAPI background tasks on deploy. Try a SQLite job, an approved payment or a PDF download. Includes the Full Stack FastAPI Template, NiceGUI and a long-running task in Streamlit.
 ---
 
 # Finish a FastAPI calculation after the server stops
 
-**Already have a job or lost the reply?** Skip setup. With `report_jobs`, GET the original path as the same owner. Match `id`, `revision` and `inputSha256` to the approval. Stop on a missing or mismatched receipt. Never create a replacement queue or approve again to recover a reply. For the terminal ZIP with `run_batch.py`, [recover the batch](#recover-a-batch-reply). For FastAPI stock or fixed batches, [recover in the original project](#recover-without-a-second-request).
+**Already have a job or lost the reply?** Skip setup and demos. For an app using `report_jobs`, GET the original path as the same signed-in owner. For the v1.2.0 or v1.3.0 terminal sample, restore the saved absolute `REPORT_DB` and [read the original `march` receipt](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/85f12cf39281877a81163e333a1587f39a518a07/README.md#read-the-sample-receipt) from the same project. Match `id`, `revision` and `inputSha256` to the approval. Stop on a missing or mismatched receipt. Keep the original release. Never create a replacement queue, resubmit or approve again to recover a reply.
+
+For the terminal ZIP with `run_batch.py`, [recover the batch](#recover-a-batch-reply). For FastAPI stock or fixed batches, [recover in the original project](#recover-without-a-second-request).
+
 FastAPI background tasks run in the app process, so a deploy can interrupt them. Keep quick work in the request. Use `BackgroundTasks` for a short callback you can afford to lose. [Compare what survives an abrupt stop](https://primitivesystemsdev.github.io/examples/fastapi/) or [test it locally](#compare-backgroundtasks-locally).
 
 Reuse an existing worker if it fits. Choose this local worker only for a pure calculation that can repeat after a crash. The app and worker need the same persistent disk on one machine. For a PDF download in an existing app, [use the saved invoice report](#build-an-invoice-pdf).
@@ -17,8 +20,9 @@ Choose one path before downloading anything.
 - **New app** — [edit a starter](#start-an-editable-app) and test a lost reply without opening a port.
 - **NiceGUI** — [reopen an invoice match](https://github.com/primitivesystemsdev/fastapi-background-worker/tree/e7f457261dff3d25f323044002b9c7bf89a3338c/nicegui_match) after the UI exits. The test uses NiceGUI 4.2.0, simulated sessions and two owners with the same payment key. Use the linked starter checkout. The wheel and Copier project omit the panel.
 - **Full Stack FastAPI Template** — [keep its sign-in and test two users](#use-the-full-stack-fastapi-template).
-- **Other authenticated app** — [mount a router](#add-a-worker-to-an-existing-fastapi-app) for different inputs on each request, with an optional GitHub CLI setup.
+- **First invoice match** — [try a local worker](#add-a-worker-to-an-existing-fastapi-app) with uvx or GitHub CLI, or mount its router in an authenticated app.
 - **Stored invoices** — [queue a batch after commit](#add-a-worker-to-an-existing-fastapi-app) from your existing handlers.
+- **Streamlit with a weekly CSV** — [compare two delivery dates](https://github.com/primitivesystemsdev/examples/blob/e8eae548cdc149db37161f39e7c05f79df351b52/python/stockroom/README.md#compare-an-on-time-delivery-with-a-delay-in-streamlit) before adding a worker. Get permission to download code, install Streamlit, read the file and open a local server. The planner queues nothing. Stop if the comparison is enough. If a job needs to finish after Streamlit stops, review the separate worker and get approval first.
 - **One batch without HTTP** — [use Python and SQLite](#try-one-batch-without-http) without uv, a checkout or package installs.
 - **One fixed batch over HTTP** — [run your own function](#run-your-own-function) returning named integer totals.
 - **Forecast, stock PDF, standalone run or callback trial.** [Run the stock sample](#run-the-stock-forecast), optionally [testing BackgroundTasks](#test-backgroundtasks).
@@ -27,7 +31,7 @@ Use Python 3.11+ with SQLite. Some steps use uv for dependencies. The wheel comm
 
 ### Compare BackgroundTasks locally
 
-With permission, run this in an empty directory. Use a trusted `python3` with FastAPI and Pydantic 2, and [check the extension](#add-a-worker-to-an-existing-fastapi-app) for v1.1.0. Stop before `init`. On v1.0.0, keep the installation and use the [browser example](https://primitivesystemsdev.github.io/examples/fastapi/).
+With permission, run this in an empty directory. Use a trusted `python3` with FastAPI and Pydantic 2, and [check the extension](#add-a-worker-to-an-existing-fastapi-app) for v1.1.0, v1.2.0 or v1.3.0. Stop before `init`. Without a matching installation, use the [browser example](https://primitivesystemsdev.github.io/examples/fastapi/).
 
 ```sh
 gh fastapi-worker compare
@@ -67,21 +71,31 @@ Expect the approved user to recover `pending`, then `succeeded` with `minimumInv
 
 ### Add a worker to an existing FastAPI app
 
-Choose GitHub CLI or the wheel for setup. If `report_jobs/` already exists, keep it with its original queue and skip setup.
+If `report_jobs/` exists, keep it with the original queue and skip setup. For a new trial on macOS or Linux, choose one demo. Both save `march`, finish it in another process and remove the temporary queue. Expect `pending`, then `succeeded` with `minimumInvoices` of 2.
 
-**Already use GitHub CLI?** On macOS or Linux with `env -S` and `python3` 3.11 to 3.14 with SQLite, review the [v1.1.0 extension](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/6884c3a3a791dfec690b877f6d0dbb6b59f70b2f/README.md). Run `gh extension list`. For `primitivesystemsdev/gh-fastapi-worker` at `6884c3a3` (v1.1.0), skip installation. Keep an installed [v1.0.0](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/3760a1cc0f25b96f3b459fc880df4a7f11cd785f/README.md) (`3760a1cc`) for `demo`, `init` and `check`. Keep other versions or sources and use the wheel instead. If missing, install with permission.
+**No extension installed?** Review [v1.3.0](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/85f12cf39281877a81163e333a1587f39a518a07/README.md#try-it-without-github-cli). With Git, uv and permission to download and run the project, Python and build dependencies, try this in an empty private directory. Stop after the demo for a trial.
 
 ```sh
-gh extension install primitivesystemsdev/gh-fastapi-worker --pin v1.1.0
+uvx --isolated --python 3.14 --from 'git+https://github.com/primitivesystemsdev/gh-fastapi-worker@85f12cf39281877a81163e333a1587f39a518a07' primitive-fastapi-worker demo
 ```
 
-Optionally run `gh fastapi-worker demo` offline. It uses a fresh temporary SQLite file and no web request. Expect `march` to go from `pending` to `succeeded` with `minimumInvoices` of 2. With permission to write, run this in an empty private directory outside the app.
+**Already use GitHub CLI?** Use `env -S` and `python3` 3.11 through 3.14 with SQLite. With permission to contact GitHub, check `gh extension list` for `primitivesystemsdev/gh-fastapi-worker`. Match the reviewed tag or first eight commit characters. Keep v1.3.0 (`85f12cf3`), [v1.2.0](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/a719222ab94e42b4eafa2e36e28f0df45882bdf4/README.md#install) (`a719222a`), [v1.1.0](https://github.com/primitivesystemsdev/gh-fastapi-worker/tree/6884c3a3a791dfec690b877f6d0dbb6b59f70b2f) (`6884c3a3`) or [v1.0.0](https://github.com/primitivesystemsdev/gh-fastapi-worker/tree/3760a1cc0f25b96f3b459fc880df4a7f11cd785f) (`3760a1cc`). Leave other sources or versions untouched and skip the extension.
+
+If the extension is absent, use uvx or the wheel below. If the operator wants to install the missing extension, review v1.3.0, get permission and recheck `gh extension list` afterward.
+
+```sh
+gh extension install primitivesystemsdev/gh-fastapi-worker --pin v1.3.0
+```
+
+For a trial with a verified extension, run `gh fastapi-worker demo` offline and stop.
+
+**Want to keep a worker?** With permission to create files, use the v1.3.0 checkout instructions in the linked README, use the wheel below or run these commands with the verified extension in a fresh private directory outside the app.
 
 ```sh
 gh fastapi-worker init && gh fastapi-worker check
 ```
 
-This creates the same eight `report_jobs/` files as the 0.0.4 wheel, then compares them with the installed version. It ignores extra local files, installs no packages and creates no database. Skip the wheel commands and run the router tests below.
+The extension copies and checks the same eight `report_jobs/` files as the 0.0.4 wheel. For a waiting worker with extension v1.2.0 or v1.3.0, run `gh fastapi-worker add-runner && gh fastapi-worker check-runner` with permission before editing. Setup creates no queue and starts nothing. Leave [starting one worker per queue](https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/85f12cf39281877a81163e333a1587f39a518a07/README.md#try-it-in-two-terminals) to the operator. It can take approved jobs for every owner. If you already have the files, skip the wheel and run the router tests below.
 
 **Using the wheel?** Review the [source](https://github.com/primitivesystemsdev/examples/tree/7a792edfdb6cb46215153c2c6254fbc4ffa602a6/python) and download the [0.0.4 wheel](https://github.com/primitivesystemsdev/examples/releases/download/python-worker-7a792edf/primitive_fastapi_forecast_demo-0.0.4-py3-none-any.whl) into an empty private directory outside the app. Compare the digest with a trusted copy. With CPython 3.11+ and SQLite you can generate the router from the verified wheel without an install. Use the same interpreter for setup, `init` and `work`. These commands call it `python3`. Use `--help` in place of `report_jobs --app-jobs` to inspect the options first.
 

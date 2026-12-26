@@ -20,7 +20,7 @@ const [mode, project, ...targets] = args;
 const githubRef = "1c8d8c0fa3f0806a2dc78775eea4d6eb149e726a";
 const implementation = "first-node-csv-worker";
 // Raw source copies have no GitHub CLI metadata or release commit.
-const workerSource = "9941b6ac0f9c214ab9ec14f7809ad47693d36cd352ecc4a60a5d56af5e34b304";
+const workerSource = "7012734905b34285c26f4dfb6283f8d45b6947856b09b8ca5f3a1acf47389685";
 const django = "first-django-worker";
 const djangoSource = "b9776b1ca1ee56001f735e1cbc17594e189b82dbfdf303b63bdb3611c8623630";
 const approval = "approved-job-receipt";
@@ -52,7 +52,7 @@ const taggedWorker = implementation + "@skills-v1.11.0";
 const previousWorkerTag = implementation + "@skills-v1.10.0";
 const legacyTag = implementation + "@skills-v1.0.1";
 const forecast = "first-fastapi-worker";
-const forecastSource = "d128e0483df1941ff2517ec60951e20d48eeaba7f877150efee1c78eccf17eb1";
+const forecastSource = "6dff8bee7577d57f98cdd2c554ee984489edd65468a6f3d4fa2321edf92617ab";
 const previousForecastRef = "50db53f8d287480c61f5c3dd571ea19a34c8548e";
 const releaseForecastRef = "fd1b56840aad172ef34a35e027b53aaaa49294f1";
 const waitForecastRef = "6a5f6e8ae0cab8fb157c0d2899f8afd0b7b78ff3";
@@ -97,24 +97,28 @@ const githubCopies = new Map([
   }],
   [forecast + "@" + guides131, {
     ref: guides131,
+    fixture: "1.31.0",
     source: "d128e0483df1941ff2517ec60951e20d48eeaba7f877150efee1c78eccf17eb1",
     installed: "c3bb57c7e4a2f0fa5f52f24596afb33e90dcda1fed82bcc136b1a3af4de7ee12",
     size: 27623,
   }],
   [forecast + "@skills-v1.31.0", {
     ref: "refs/tags/skills-v1.31.0",
+    fixture: "1.31.0",
     source: "d128e0483df1941ff2517ec60951e20d48eeaba7f877150efee1c78eccf17eb1",
     installed: "16e51938258ce9c86f92f6bf6e06b29215989ad1f20df92c9febc2f08a1e434f",
     size: 27547,
   }],
   [implementation + "@" + guides131, {
     ref: guides131,
+    fixture: "1.31.0",
     source: "9941b6ac0f9c214ab9ec14f7809ad47693d36cd352ecc4a60a5d56af5e34b304",
     installed: "bfd6b24c03711ac8f6dae1d12342fa00611dcf7268e3d1d562301c4cad4788c9",
     size: 32704,
   }],
   [implementation + "@skills-v1.31.0", {
     ref: "refs/tags/skills-v1.31.0",
+    fixture: "1.31.0",
     source: "9941b6ac0f9c214ab9ec14f7809ad47693d36cd352ecc4a60a5d56af5e34b304",
     installed: "ef44641aaa9d6ddbc9d4ad1751452321c5f996a06956725b2da2fcc3ea3212eb",
     size: 32628,
@@ -157,12 +161,14 @@ const githubCopies = new Map([
   }],
   [forecast + "@" + guides130, {
     ref: guides130,
+    fixture: "1.31.0",
     source: "d128e0483df1941ff2517ec60951e20d48eeaba7f877150efee1c78eccf17eb1",
     installed: "0ed16db5e70a36d615057d4dd35dd27ffb23d5bf8989e0867be90283f8974e04",
     size: 27623,
   }],
   [forecast + "@skills-v1.30.0", {
     ref: "refs/tags/skills-v1.30.0",
+    fixture: "1.31.0",
     source: "d128e0483df1941ff2517ec60951e20d48eeaba7f877150efee1c78eccf17eb1",
     installed: "c999fc05504adc2892a369b2745aa255963c49c71955cbb2583214970b524399",
     size: 27547,
@@ -219,12 +225,14 @@ const githubCopies = new Map([
   }],
   [forecast + "@" + guides129, {
     ref: guides129,
+    fixture: "1.31.0",
     source: "d128e0483df1941ff2517ec60951e20d48eeaba7f877150efee1c78eccf17eb1",
     installed: "4939f9d0c0ecc3be67d86ffaae390738d646a6fc1a2a26cc8d97c0fbf03da4b6",
     size: 27623,
   }],
   [forecast + "@skills-v1.29.0", {
     ref: "refs/tags/skills-v1.29.0",
+    fixture: "1.31.0",
     source: "d128e0483df1941ff2517ec60951e20d48eeaba7f877150efee1c78eccf17eb1",
     installed: "05039e78255a24b65969e2f5c61c9b59d63ab877e7a1d651b31e577eb44b2e06",
     size: 27547,
@@ -281,12 +289,14 @@ const githubCopies = new Map([
   }],
   [forecast + "@" + guides128, {
     ref: guides128,
+    fixture: "1.31.0",
     source: "d128e0483df1941ff2517ec60951e20d48eeaba7f877150efee1c78eccf17eb1",
     installed: "5b7b24cb273b39b3d2f5ff5ac908862a4310f892c1d8b868e0324f56d7f3f16f",
     size: 27623,
   }],
   [forecast + "@skills-v1.28.0", {
     ref: "refs/tags/skills-v1.28.0",
+    fixture: "1.31.0",
     source: "d128e0483df1941ff2517ec60951e20d48eeaba7f877150efee1c78eccf17eb1",
     installed: "e1de0b20041ecf855e1ae8b8eab343f4d195a5626baf79d5f7df7bc6f86c5efd",
     size: 27547,
