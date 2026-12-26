@@ -13,7 +13,15 @@ The worker saves an export and crashes before it can acknowledge the request. Di
 
 After success, choose **Verify & download** and **Export evidence** before the trial expires or you delete it. Keep both files private. You can [check them offline after expiry](retry-trace.md#can-i-check-a-saved-trial-after-it-expires). A receipt can’t restore a missing CSV.
 
-**In Node or Python**, let cleanup finish. These example clients request deletion. If a command exits without a result, stop. Running it again opens a new trial.
+**With the npm command**, decide before launch whether to [save the CSV](#try-the-export-without-cloning-the-repo). Once cleanup runs, a receipt can’t reopen the hosted file.
+
+Already launched the sample? If the reply is missing, cleanup is incomplete or you’re unsure what happened, stop. Another launch can start a second job.
+
+1. Let the original process finish cleanup if it’s still running.
+2. Keep any JSON receipt. It tells you whether the hosted check passed.
+3. Check the exit status and stderr from that launch. Only [open the CSV after a confirmed save](#try-the-export-without-cloning-the-repo). A file with the right name could belong to another process. If confirmation is missing, leave the file alone and report what’s still unknown.
+
+**Using the Python or source client?** Let cleanup finish. Both request deletion. If a command exits without a result, stop. Running it again opens a new trial.
 
 **In your own API client**, keep the original trial token in memory and send it only to `https://primitivesystems.dev`. Use the run ID from the 202 receipt with `GET /v1/runs/{id}`. If the receipt went missing, use the trial ID with `GET /v1/trials/{id}` and check `runs`. Stop if you lost the token, access expired or the run is ambiguous.
 
@@ -23,29 +31,33 @@ If you only need to check the SQLite retry, stop after the first command. The op
 
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, with npm 11, in a new folder.
 
-**Check locally first.** Skip this if you just ran it. npm downloads [first-worker 0.21.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.21.0) if needed. To reuse a cached copy, add `--offline` right after `npx`. An `ENOTCACHED` error means npm needs a download first. The check never contacts Primitive.
+**Check locally first.** Skip this if you just ran it. npm downloads [first-worker 0.33.0](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.33.0) if needed. To reuse a cached copy, add `--offline` right after `npx`. An `ENOTCACHED` error means npm needs a download first. The check never contacts Primitive.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.21.0 --json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.33.0 --json
 ```
 
 Expect exit code 0 and `"exercise":"first-worker"`. The `same` case has one record and `changed` has two. This verifies only the local retry.
 
-**Then get the owner's explicit approval.** The next command starts a real job on shared capacity without a confirmation prompt. `--yes` only accepts npm's install prompt. Without approval, stop here and report the local result.
+**Then get the owner's explicit approval** for one real job on shared capacity. If you want the CSV, get approval to save a file too. The next command starts the job without a confirmation prompt. `--yes` only accepts npm's install prompt. Without approval, stop here and report the local result.
 
 Review [the command](../examples/first-worker.mjs) and [the client](../examples/hosted-export.mjs). The client opens a trial with `{}` and submits `{"input":{"rows":200}}` under a random request key. It sends that submission twice on purpose to check that both receipts name the same run. The hosted worker creates the CSV. The sample sends no project files, project credentials or local export. The client rejects redirects.
 
-Choose one client and turn off automatic retries. Approval covers one launch.
+Choose one client. Turn off automatic retries in your script, CI or agent, because the command can’t do that for you. Approval covers one launch. If you may have launched it already, [check that attempt first](#keep-the-csv-or-recover-a-lost-reply).
+
+**Choose whether to keep the CSV before you press Enter.** The command below saves no file. To keep the CSV from this launch, append `--save-csv report.csv` to the same line.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.21.0 --run-free-sample
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.33.0 --run-free-sample
 ```
+
+Saving works on macOS or Linux in a folder that supports local hard links. Start in an empty private directory. Use a new `.csv` filename without a path, up to 128 characters. It must start with an ASCII letter or digit and contain only ASCII letters, digits, `.`, `-` and `_`. The CLI rejects an existing name before it contacts the service.
 
 Keep the terminal open and let cleanup finish. The client can pause for up to 100 intervals of five seconds while polling, plus time for network requests. Each request has a 15-second limit. Progress appears only when stderr is a terminal. The final JSON goes to stdout.
 
-Three earlier checks took [about 86](#verify-the-retry-with-the-published-cli), [107](#observed-on-december-18-2026) and [165 seconds](#repeat-check-on-december-19-2026-utc) to verify the file. The most recent hosted check used the [published 0.8.1 package](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.8.1). We checked 0.21.0 locally on both supported Node versions and tested it against simulated responses. The hosted client file is identical in the published 0.8.1, 0.18.0 and 0.21.0 packages. The timings above come from the earlier runs.
+Three earlier checks took [about 86](#verify-the-retry-with-the-published-cli), [107](#observed-on-december-18-2026) and [165 seconds](#repeat-check-on-december-19-2026-utc) to verify the file. The published CLI run among them used [0.8.1](https://www.npmjs.com/package/@primitivesystemsdev/first-worker/v/0.8.1). We checked 0.21.0 locally on both supported Node versions and tested it against simulated responses. The hosted client file is identical in the published 0.8.1, 0.18.0 and 0.21.0 packages. This page has no hosted run or timing for 0.33.0.
 
-A hosted success needs exit code 0 and these fields in the JSON.
+A hosted success needs these fields in the JSON. Without `--save-csv`, it also needs exit code 0.
 
 ```json
 {
@@ -64,17 +76,37 @@ On success, the client matched every CSV byte, saw an anonymous download refused
 
 The output also includes the file's SHA-256, the anonymous HTTP status and timings. It leaves out the CSV, the token and the trial, run and file IDs.
 
+**If you chose to save**, the CLI verifies the exact 1,593 bytes, requests deletion and confirms token revocation first. It then prints the hosted receipt as JSON and tries to save the file. The JSON doesn’t confirm the save. Look for exit code 0 and this line on stderr.
+
+```text
+Saved the verified CSV in the current directory.
+```
+
+Open the file locally.
+
+```sh
+head -n 2 report.csv
+```
+
+The first two lines are `id,total` and `1,10`. All 200 rows are synthetic.
+
+If the save goes wrong, keep what you have and don’t launch again.
+
+- **A successful hosted receipt with a save error** means the service completed its check but the CLI couldn’t save the file. If another file took the name at the last moment, the CLI leaves that file unchanged.
+- **Broken stdout** can lose the JSON and still leave a saved CSV. Keep any error messages. Don’t start another trial.
+- **An abrupt interruption** may leave a `.save-csv-*.tmp` file. Don’t treat it as a verified CSV.
+
 For your own function, [compare a saved calculation with a deployable job](../examples/bring-a-job/README.md) on your machine before you upload code.
 
 **If the command stops without that JSON**, stop too. Report the hosted check as unconfirmed and don't launch it again.
 
 - **HTTP 429** means a request or capacity limit. Follow [the 429 steps](#what-if-the-free-trial-returns-http-429).
 - **A timeout or lost reply** leaves the outcome unknown. The service may have accepted the job. Leave the request alone.
-- **A killed process** may lose the token before requesting deletion. The client keeps the file and token only in memory.
+- **A killed process** may lose the token before requesting deletion. The CLI never stores the token. The CSV also stays in memory unless you chose to save it.
 
 On failure, check stderr. If a trial started and the client could not confirm token revocation, report cleanup as unconfirmed. Unclaimed access expires within one hour.
 
-If you prefer [Python 3.11+](../python/README.md#verify-a-free-hosted-export-from-python), the standard library client can run the same hosted exercise. With `--check-local` it checks only the SQLite writes on your machine. From a checkout, you can also use `node examples/hosted-export.mjs --run-free-sample`. Each is an alternative to the published command and starts its own trial.
+If you prefer [Python 3.11+](../python/README.md#verify-a-free-hosted-export-from-python), the standard library client can run the same hosted exercise. With `--check-local` it checks only the SQLite writes on your machine. From a checkout, `node examples/hosted-export.mjs` prints the [source client’s](../examples/hosted-export.mjs) instructions without contacting the service. The source client doesn’t accept `--save-csv`. A hosted launch from either client starts its own trial, so use one only in place of the npm command.
 
 For repeated tests use `node --test examples/hosted-export.test.mjs` or `python3 -B python/test_free_export.py` from the repo root. Both simulate the service offline.
 
