@@ -25,7 +25,7 @@ Try an editable TypeScript worker that totals three invoices in cents. Keep a su
 Already have `invoice-worker/`? Keep it and [check the original queue](#did-my-request-save). For a fresh trial, start in a private folder without it. npm downloads the CLI on first use.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.29.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.30.0 --init --example &&
 pwd -P
 ```
 
@@ -36,7 +36,7 @@ Stop if setup fails. Record the printed parent path. Run each command from there
 Start in the folder that contains `invoice-worker/`. Keep any serving worker stopped during manual pickup. Open `./invoice-worker/sample.json` to see the JSON array of amounts in cents. Leave the file unchanged, including its newline. Check the input without running the function. Expect `"ok":true` for `[50, 75, 125]`. This checks JSON and number precision. For example, `[-1]` is valid JSON but the report rejects negative amounts.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.29.0 --check-input < ./invoice-worker/sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.30.0 --check-input < ./invoice-worker/sample.json
 ```
 
 In `invoice-worker/`, review `report.mts` and `first-job/job.json`. Preview executes the function with your normal Node permissions and saves nothing to the queue.
@@ -163,7 +163,7 @@ A worker saves a 100,000-row CSV and stops before acknowledging the job. Reuse t
 Use Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. Review the [command](../examples/first-worker.mjs) and [worker](../examples/worker-crash.mjs), then approve the download and run.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.29.0
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.30.0
 ```
 
 npm may cache the package. The worker runs offline with temporary SQLite files and needs no account or API key. It never creates a project, submits a job or changes the app. On a restricted runner, set `TMPDIR` (`TEMP` on Windows) to a writable local directory before starting npm.
@@ -406,11 +406,11 @@ If your host discards files between requests, keep the SQLite queue on your deve
 - `--timeout-seconds` sets the staged job’s limit. Above 30, use the same value to stage, compare and check the preview. Changing a staged file invalidates the comparison.
 - `--max-credit-micro-usd` checks the estimate for one run. The longer preview requires it. This local check can’t set an account spending limit.
 
-No calculation yet? [Run the stock forecast](../examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app) with `--init --forecast`. Expect 623 stockouts in 10,000 simulated months. To stage it from the folder that contains `forecast-worker/`, replace the `npx` command in the staging block with `(cd ./forecast-worker && npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.26.0 --stage-job demo-1 measure "$stage" < sample.json)`. Keep the `&&` after it. For the comparison, read `./forecast-worker/sample.json`. If each block runs in a fresh shell, print `$scratch` after staging and set `scratch` and `stage` to the same paths before each later block.
+No calculation yet? [Run the stock forecast](../examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app) with `--init --forecast`. Expect 623 stockouts in 10,000 simulated months. To stage it from the folder that contains `forecast-worker/`, replace the `npx` command in the staging block with `(cd ./forecast-worker && npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.30.0 --stage-job demo-1 measure "$stage" < sample.json)`. Keep the `&&` after it. For the comparison, read `./forecast-worker/sample.json`. If each block runs in a fresh shell, print `$scratch` after staging and set `scratch` and `stage` to the same paths before each later block.
 
 **Finished the invoice example?** From the folder that contains `invoice-worker/`, [stage and compare `demo-1`](../examples/first-worker-package/README.md#compare-the-invoice-before-choosing-a-host) with the original `sample.json`. If the comparison runs in a fresh shell, return to `invoice-worker/` and restore `scratch` and `stage` first. After a match, you can [check the cost](#check-the-cost-before-uploading-a-job) in the same shell.
 
-For your own function, start with a completed synthetic request in a trusted `first-job/` directory. Run these commands from its parent. Keep the original worker, source and exact input bytes. Staging runs the worker’s read-only `confirm` command, available since 0.11.0. If you use separate state, mount the original queue first.
+For your own function, start with a completed synthetic request in a trusted `first-job/` directory. If the result is in `first-job-v2/`, [use the named worker steps](#stage-and-compare-a-named-worker) instead. Both queues can hold `sample-1`, and the commands below read only `first-job/`. Run these commands from its parent. Keep the original worker, source and exact input bytes. Staging runs the worker’s read-only `confirm` command, available since 0.11.0. If you use separate state, mount the original queue first.
 
 Use a named export from one self-contained `.ts` or `.mts` file and a [small JSON object](../examples/bring-a-job/README.md#check-the-bundle) or top-level array. An array, on its own or in a field, can hold 1–1,000 numbers or 1–1,000 flat records with matching field names and types. For example, every item in `{"parcels":[{"grams":350},{"grams":420}]}` needs just one numeric `grams` field. Staging doesn't support `.mjs` entries or the generated CSV worker. [Check the entry](#can-the-function-run-on-its-own) before staging. Keep calculations that need other files or packages in the app's environment. For a different request, replace `sample-1` with its ID and `measure` with an unused job name.
 
@@ -424,21 +424,21 @@ Already have gh-first-worker v1.6.0 or v1.7.0? [Use its stage and compare comman
 umask 077
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/bring-job.XXXXXXXX") &&
 stage="$scratch/review" &&
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.26.0 --stage-job sample-1 measure "$stage" < sample.json &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.30.0 --stage-job sample-1 measure "$stage" < sample.json &&
 cat "$stage/jobs/"*
 ```
 
 **Stop and read all three files.** Staging doesn't check your source for imports, secrets, network calls or file access. The next command runs the code with your normal permissions. Continue in the same terminal only if you trust all of it.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.26.0 --compare-job "$stage" < sample.json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.30.0 --compare-job "$stage" < sample.json
 ```
 
 Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. Stop on any error. This comparison stops at 30 seconds. If you hit that limit, skip the preview. [Stage it again with a longer limit](../examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds) in a fresh path. To stay within 30 seconds, finish a smaller synthetic input locally under a new ID, then stage that request.
 
 #### Stage and compare with GitHub CLI
 
-Use this path on macOS or Linux if you have gh-first-worker [v1.6.0](https://github.com/primitivesystemsdev/gh-first-worker/blob/d155df1eab39871637c40c7fc1c470c2c4e9fbb5/README.md#try-a-finished-report-as-a-primitive-job) or [v1.7.0](https://github.com/primitivesystemsdev/gh-first-worker/blob/c5898314fbe5a21f2b78366edaea517e7485e34d/README.md#try-a-finished-report-as-a-primitive-job) and `sample-1` has succeeded. Your working directory needs the original `first-job/` and `sample.json` with the exact bytes you saved. The worker must be one you trust and include `confirm`. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, and check the [source and input limits](#take-the-finished-calculation-to-a-serverless-app) first.
+Use this path on macOS or Linux if you have gh-first-worker [v1.6.0](https://github.com/primitivesystemsdev/gh-first-worker/blob/d155df1eab39871637c40c7fc1c470c2c4e9fbb5/README.md#try-a-finished-report-as-a-primitive-job) or [v1.7.0](https://github.com/primitivesystemsdev/gh-first-worker/blob/c5898314fbe5a21f2b78366edaea517e7485e34d/README.md#try-a-finished-report-as-a-primitive-job) and `sample-1` has succeeded in `first-job/`. For a named worker, [use the npm steps](#stage-and-compare-a-named-worker). Your working directory needs the original `first-job/` and `sample.json` with the exact bytes you saved. The worker must be one you trust and include `confirm`. Use Node 24.24+ on 24.x or 26.15.1+ on 26.x, and check the [source and input limits](#take-the-finished-calculation-to-a-serverless-app) first.
 
 ```sh
 gh first-worker --help
@@ -659,7 +659,7 @@ If `first-job-v2` exists, choose an unused label and change it on every line. St
 With pnpm, stay in the app package and replace `npx --workspaces=false --ignore-scripts --yes` on the first line with `pnpm --config.ignore-scripts=true dlx`.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.26.0 --init --from './src/report.ts#buildReport' --name v2
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.30.0 --init --from './src/report.ts#buildReport' --name v2
 ```
 
 Review the new entry and dependencies. With permission to run their top-level code, check the new worker.
@@ -676,13 +676,37 @@ node first-job-v2/worker.mjs work-checked sample-1 < sample.json &&
 node first-job-v2/worker.mjs result-checked sample-1 < sample.json
 ```
 
-Expect `pending`, `succeeded` and the new result. If pickup fails and you fix the entry file, use another new label.
+Expect `pending`, `succeeded` and the new result. If pickup fails and you fix the entry file, use another new label. Considering a serverless host? [Stage and compare this result](#stage-and-compare-a-named-worker) first.
 
 For new requests, change your server's import to `./first-job-v2/client.mjs`. Each directory has its own IDs, so `sample-1` here is separate work. Keep `first-job/` where it is and read its earlier requests there.
 
 If you edited the entry while `first-job` had pending requests, set the edit aside and restore the exact earlier file and dependencies. Run `node first-job/worker.mjs work-next` for each pending request. Stop and inspect any failure. Once the old queue is idle, put the edit back before using `first-job-v2` again.
 
 After an edit, a `first-job` created with 0.4.0 or later rejects new IDs with `No new request saved`. Its `requestJob` returns `unknown`. With 0.11.0 or later, use `confirm` with the original ID and bytes to look for a saved request. It compares the recorded job definition in `job.json`. It can still match after an entry file edit. Restore the original code before pickup. A worker older than 0.4.0 may save the request and fail at `work-next`.
+
+#### Stage and compare a named worker
+
+Start after `sample-1` succeeds in `first-job-v2/`. Use Bash or Zsh with npm 11 in the directory that contains it. Keep the original `sample.json` bytes and any separate state volume in place. Check the [source and input limits](#take-the-finished-calculation-to-a-serverless-app). For 30 seconds or more, [set a longer timeout](../examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds).
+
+Use the label from setup. **Without `--name v2`, staging reads `first-job/`**, which can hold the same ID and input with a different answer. Use CLI 0.30.0 or later to select a named worker.
+
+```sh
+umask 077
+scratch=$(mktemp -d "${TMPDIR:-/tmp}/bring-job.XXXXXXXX") &&
+stage="$scratch/review" &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.30.0 --stage-job sample-1 measure "$stage" --name v2 < sample.json &&
+cat "$stage/jobs/"*
+```
+
+Look for `from first-job-v2/` in the first line of output. Stop on any error or another directory name. **Read all three files.** Check that `jobs/calculation.ts` in the new folder matches the function you meant to use. Staging copies the code without running the calculation. The next command runs it with your permissions. Continue in the same terminal only if you trust it.
+
+```sh
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.30.0 --compare-job "$stage" < sample.json
+```
+
+Expect `{"mode":"local","matchesSavedResult":true,"job":"measure"}`. Stop on any error. `--compare-job` rejects `--name`. It checks the result digest that staging saved from `first-job-v2/`, so it can't switch queues.
+
+Both steps run on your machine. Nothing is uploaded or deployed. You can [check the build and cost](../examples/first-worker-package/README.md#check-a-30-second-job-locally) in the same terminal, then [decide whether to move the calculation](#decide-whether-to-move-this-calculation). Uploading code and paying for a run need separate approvals.
 
 ## Start a new Node.js project on GitHub
 

@@ -7,7 +7,7 @@ Your app returns a job ID. A worker saves a 100,000-row CSV, then crashes before
 Try it locally with Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. npm downloads the CLI. The check uses temporary SQLite files and needs no project or account.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.29.0 --json
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.30.0 --json
 ```
 
 Look for exit codes `[42, 0]`. The worker crashed, then succeeded on retry. Reusing the same request ID leaves one saved record. Changing the ID leaves two identical CSVs.
@@ -23,7 +23,7 @@ Already tried to save `demo-1`? Skip setup and `request`. [Confirm it in the ori
 Save an invoice in one terminal and finish it in another. The app and worker must share a persistent disk. Use Bash or Zsh in an empty private folder outside your app. [Review the starter](examples/first-worker-package/README.md#run-your-first-typescript-job) before running it.
 
 ```sh
-npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.29.0 --init --example &&
+npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.30.0 --init --example &&
 pwd -P
 ```
 
@@ -91,7 +91,7 @@ This step is optional. After `demo-1` succeeds, keep `sample.json` unchanged and
 
 A [hosted Primitive job](https://primitivesystems.dev/) has no outbound network access or native binaries. If your job calls an API, reads a database or runs a native binary, [compare runtimes](docs/compare.md).
 
-For a longer example, [run a stock forecast locally](examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app) and [read a saved forecast in Next.js](examples/bring-a-job/FORECAST.md). You can also [stage your own function](examples/first-worker-package/README.md#take-a-finished-calculation-to-a-serverless-app). If it needs more than 30 seconds, [set the timeout before staging](examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds).
+For a longer example, [run a stock forecast locally](examples/first-worker-package/README.md#forecast-stock-for-a-serverless-app) and [read a saved forecast in Next.js](examples/bring-a-job/FORECAST.md). You can also [stage your own function](examples/first-worker-package/README.md#take-a-finished-calculation-to-a-serverless-app). If its result is in a second worker such as `first-job-v2/`, [stage and compare that queue](docs/first-worker.md#stage-and-compare-a-named-worker). If it needs more than 30 seconds, [set the timeout before staging](examples/first-worker-package/README.md#stage-a-job-that-takes-over-30-seconds).
 
 ### Pick a different first example
 
@@ -155,6 +155,7 @@ For a new version of your calculation, [keep the previous queue and create a new
 | Goal | Start here |
 | --- | --- |
 | Will a saved report still match if I move it to an SDK job? | [Compare one completed request locally](examples/own-function/README.md#would-the-sdk-job-return-the-same-result-for-a-saved-request) without submitting a job or changing the queue. |
+| Does my second TypeScript worker's result match a standalone copy? | [Stage and compare `first-job-v2/`](docs/first-worker.md#stage-and-compare-a-named-worker) on your machine before deciding whether to deploy. |
 | Finish a CSV export in Replit after closing Shell | [Save a request and pick it up in a new Shell or a manual workflow](docs/mcp-clients.md#replit-agent) |
 | Which invoices could a payment cover? | [Check a CSV for two ways to match the same amount](examples/csv-import-worker/README.md#which-invoices-could-one-payment-cover) · Save the input and recover the answer after a timeout |
 | Build a Node.js worker without a framework | [Create a SQLite export worker from the terminal](docs/first-worker.md#keep-a-worker-you-can-edit) · [Inspect the code](examples/first-export/worker.mjs) |
