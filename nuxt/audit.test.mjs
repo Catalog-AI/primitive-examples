@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
-import { comparePrices } from "../jobs/lib/price-audit.ts";
+import { comparePrices } from "./jobs/lib/price-audit.ts";
 
 test("a price check survives a lost receipt and two Nuxt restarts", { timeout: 30_000 }, async (t) => {
   const dir = await mkdtemp(join(tmpdir(), "feed-audit-"));
@@ -98,6 +98,10 @@ test("a price check survives a lost receipt and two Nuxt restarts", { timeout: 3
 
   base = await boot();
   assert.deepEqual(await (await send("GET", path, alice)).json(), { status: "unconfirmed" });
+  const wrongSession = await fetch(base + "/api/audits", {
+    method: "POST", headers: { cookie: bob, "x-audit-id": id },
+  });
+  assert.equal(wrongSession.status, 404);
   assert.equal(submissions.length, 1);
   const recovered = await send("POST", "audits", alice);
   assert.equal(recovered.status, 202);

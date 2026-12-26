@@ -26,6 +26,11 @@ import {
   reviewCsv,
 } from "../jobs/lib/price-audit.ts";
 
+test("the standalone Nuxt starter carries the shared price comparison unchanged", () => {
+  const source = readFileSync(new URL("../jobs/lib/price-audit.ts", import.meta.url));
+  assert.deepEqual(readFileSync(new URL("../nuxt/jobs/lib/price-audit.ts", import.meta.url)), source);
+});
+
 const offers = "sku,price\n001,2.00 USD\nBlue Shirt,2.01\n";
 const run = (catalog, feed = offers, currency = "USD") =>
   comparePrices({ catalog, feed, currency });
