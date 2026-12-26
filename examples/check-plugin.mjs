@@ -79,7 +79,7 @@ assert.ok(guide.includes(quickstart.name + "@" + c.name + "` version `" + quicks
 assert.ok(guide.includes("claude plugin install --scope local " + quickstart.name + "@" + c.name));
 assert.ok(guide.includes("/" + quickstart.name + ":add-background-job"));
 assert.ok(guide.includes("copilot plugin install " + firstCfg.name + "@" + github.name));
-assert.equal(firstCfg.version, "1.0.10");
+assert.equal(firstCfg.version, "1.0.11");
 // Only the Claude marketplace points to the desktop bundle. Keep the other clients independent.
 const plannerRoot = new URL("plugins/worker-planner/", repo);
 const planner = await load(plannerRoot, ".claude-plugin/plugin.json");

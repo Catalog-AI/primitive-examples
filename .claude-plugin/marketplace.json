@@ -28,7 +28,7 @@
       "name": "worker-quickstart",
       "source": "./examples/first-worker-plugin",
       "description": "Add a first background worker to a web app. Approve a serverless calculation or save a report and recover it after a restart.",
-      "version": "1.0.10"
+      "version": "1.0.11"
     },
     {
       "name": "worker-planner",

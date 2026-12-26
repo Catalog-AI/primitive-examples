@@ -215,7 +215,7 @@ Expect `200 succeeded` with 623 stockouts in 10,000 trials. After a timeout, wai
 
 If `forecast-worker/` exists, keep it. For a known `route-demo-1` save, [check that forecast](#check-a-saved-forecast). Otherwise identify the existing worker and request before running anything.
 
-For a new serverless app with a bounded, network-free calculation, [try the two routes](https://github.com/primitivesystemsdev/typescript-sdk/blob/26b2590c2ea72b37516227078840dec8495040b0/examples/forecast/routes.md#run-it-offline). Ask before downloading the SDK. In a reviewed checkout on macOS or Linux with Node 24.24+ on 24.x, run `sh examples/check-routes.sh`. Two approvals start one simulated job. A lost reply stays unresolved. Use authenticated routes and durable storage in the app. Get separate approval for edits, hosted reads, deployment and paid runs.
+For bounded, offline calculations on serverless, [try the two routes](https://github.com/primitivesystemsdev/typescript-sdk/blob/7e56a8b20ae819c300c5425b9a6d51eed4f985be/examples/forecast/routes.md#run-it-offline). Ask before downloading the SDK. In a reviewed checkout on macOS or Linux with Node 24.24+ on 24.x, run `sh examples/check-routes.sh`. Two approvals start one simulated job. A lost reply stays unresolved. The sample reserves 360 seconds including startup. Use app auth and durable storage. Get separate approval for edits, hosted reads, deployment and paid runs.
 
 For a local comparison before choosing a host, offer a stock forecast. Skip the invoice trial. Ask before downloading the CLI or writing files. Start in a new private folder outside the app.
 
