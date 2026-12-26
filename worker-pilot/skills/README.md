@@ -41,6 +41,25 @@ An install adds Markdown. With GitHub CLI 2.94.0, Codex, GitHub Copilot, Cursor,
 
 Working on a Node.js handler that returns 202? [Preview the stock forecast guide with TanStack Intent](../../examples/first-worker-package/README.md#try-the-packaged-guide-with-tanstack-intent) in a fresh directory. It walks through recovering the same job when the client misses the response.
 
+## Build the catalog for the skills CLI
+
+The separate catalog lets someone install one guide from the page URL.
+It covers the five guides in this repository. The Next.js example has
+its own release. The picker shows the URL commands for Codex and Claude Code.
+
+Run this from a reviewed checkout with Python 3.11+ and a fresh output directory.
+
+```sh
+python3 -ISB worker-pilot/skills/discovery.py site/skills
+```
+
+Publish `site/skills/.well-known/agent-skills/` beside the built page.
+Keep the hidden directory and the filenames intact. Clients read
+`index.json` and check each ZIP against its SHA-256 digest. An install
+puts `SKILL.md` and `LICENSE` at the root of the guide folder. The
+approval guide also includes `references/acceptance.md`. The manual
+downloads have an extra parent directory and different checksums.
+
 ## Run the page locally
 
 From the repository root with Node 24.24 or 26.15.1, choose a fresh output filename.

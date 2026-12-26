@@ -671,7 +671,7 @@ test("shows every source and full commit without scripts", () => {
 });
 
 test("offers the packaged guide in a closed disclosure without scripts", () => {
-  const blocks = [...page.matchAll(/<details\b(?! id="zip")([^>]*)>([\s\S]*?)<\/details>/g)];
+  const blocks = [...page.matchAll(/<details\b(?! id="(?:zip|catalog)")([^>]*)>([\s\S]*?)<\/details>/g)];
   assert.equal(blocks.length, 1);
   const [{ index, 1: attributes, 2: body }] = blocks;
   assert.equal(attributes.trim(), 'class="packaged"');
@@ -698,4 +698,31 @@ test("offers the packaged guide in a closed disclosure without scripts", () => {
     `https://tanstack.com/intent/registry/${encodeURIComponent(name)}/${slug}`,
     "https://github.com/primitivesystemsdev/examples/blob/main/examples/first-worker-package/README.md#try-the-packaged-guide-with-tanstack-intent",
   ]);
+});
+
+test("the project URL installs one guide and clears stale commands on other choices", async () => {
+  const [, attributes, body] = page.match(/<details id="catalog"([^>]*)>([\s\S]*?)<\/details>/);
+  assert.equal(attributes.trim(), 'class="packaged path" hidden');
+  assert.match(body, /Project.*find-skills.*<strong>No<\/strong>/);
+  assert.doesNotMatch(body, /--yes|--global/);
+  const copied = [];
+  const ui = openPage("#first-node-csv-worker/codex", { writeText: async value => copied.push(value) });
+  const base = "npx --workspaces=false --ignore-scripts skills@1.12.2 add https://primitivesystemsdev.github.io/examples/skills/";
+  for (const [guide, , repo] of guideRows) {
+    ui.pickGuide(guide);
+    for (const [agent, , dir] of clientRows) {
+      ui.pickClient(agent);
+      const supported = repo === examplesRepo && (agent === "codex" || agent === "claude-code");
+      assert.equal(ui.get("catalog").hidden, !supported);
+      assert.equal(ui.get("browse").textContent, supported ? base + " --list" : "");
+      assert.equal(ui.get("catalog-file").textContent, supported ? `${dir}/skills/${guide}/SKILL.md` : "");
+      const install = `${base} --skill ${guide} --agent ${agent} --copy`;
+      assert.equal(ui.get("add").textContent, supported ? install : "");
+      if (supported) {
+        await ui.copyButton("add").onclick();
+        assert.equal(copied.at(-1), install);
+      }
+    }
+  }
+  assert.equal(copied.length, 10);
 });
