@@ -1,10 +1,12 @@
 # Primitive Systems · TypeScript background jobs for web apps
 
-Your app returns a job ID. A worker saves a 100,000-row CSV, then crashes before it can reply. Will a retry save a second copy?
+A 90-second report hits a 10-second request limit. [How can the report finish after the customer closes the tab?](https://primitivesystemsdev.github.io/examples/where/#report)
+
+On one machine with a private, persistent disk, save the request and its owner before returning HTTP 202. [Finish a forecast after the caller exits](worker-pilot/where/README.md#can-the-report-survive-a-restart) with Node and no extra packages. [Check a standalone copy](worker-pilot/where/README.md#no-shared-disk-in-production) if your app can’t share storage with the worker.
 
 **Already have a local request ID?** [Check the original queue](docs/first-worker.md#did-my-request-save). Don't resubmit.
 
-Try it locally with Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. npm downloads the CLI. The check uses temporary SQLite files and needs no project or account.
+**What if the worker crashes after saving a 100,000-row CSV?** Try it locally with Node 24.24+ on 24.x or 26.15.1+ on 26.x and npm 11. npm downloads the CLI. The check uses temporary SQLite files and needs no project or account.
 
 ```sh
 npx --workspaces=false --ignore-scripts --yes @primitivesystemsdev/first-worker@0.30.0 --json

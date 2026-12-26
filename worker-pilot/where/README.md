@@ -10,6 +10,54 @@ Change one answer at a time.
 
 The page uses the same [decision function](../../examples/worker-planner/placement.mjs) as the [Worker Planner MCP server](../../examples/worker-planner/README.md#choose-where-a-job-runs). It starts no jobs and sends no answers. Only the named examples have links. If you copy the seven answers to a coding agent, review them first.
 
+## Can the report survive a restart?
+
+Start at the root of a trusted checkout on macOS or Linux. Use Bash or Zsh with Node 24.24+ on 24.x or 26.15.1+ on 26.x. The commands below run offline. Keep the same shell open and stop on any error.
+
+```sh
+cli="$PWD/examples/first-worker.mjs" &&
+  printf '0,90000\n' | node "$cli" --size 10000 2
+```
+
+Look for `"lateEvenWithoutWaiting":1` and `"firstOnTimeSlots":null`. Even with an idle worker the report misses its deadline. The command uses a simulated 90-second job and a 10-second limit.
+
+Try a quick stock forecast in separate processes. Each call exits before the next one starts.
+
+```sh
+folder=$(mktemp -d "$HOME/forecast-check.XXXXXXXX") &&
+  cd "$folder" && node "$cli" --init --forecast &&
+  cd forecast-worker && pwd -P &&
+  cat forecast.ts sample.json route-demo.mjs first-job/job.json
+```
+
+Keep the printed folder path. Skip the suggested `demo-1` command. Review the four files. If you trust the code, run `node route-demo.mjs save` **once**.
+
+Run `node route-demo.mjs read` in that same folder, even if the first reply went missing. Expect `202` and `pending`. Only then, with no other worker running, finish the request. If it already returned `200`, skip this step. On any other result, stop and keep the folder.
+
+```sh
+node first-job/worker.mjs work-checked route-demo-1 --timeout-ms 120000 < sample.json &&
+  node route-demo.mjs read
+```
+
+Expect `200` with 623 `stockouts` and a `totalShortfall` of 9774. The calls used in-memory HTTP requests. The queue on disk kept the result. If you lose the final reply, read again using the same folder.
+
+### No shared disk in production?
+
+Compare that saved result with a standalone copy of the function. While still in `forecast-worker/`, create a new `review/` directory with a 120-second limit. If the directory already exists, stop and check its contents.
+
+```sh
+node "$cli" --stage-job route-demo-1 measure review --timeout-seconds 120 < sample.json &&
+  cat review/jobs/*
+```
+
+Read all three files. If you trust them, compare the original input in the same shell.
+
+```sh
+node "$cli" --compare-job review --timeout-seconds 120 < sample.json
+```
+
+Expect `"mode":"local"` and `"matchesSavedResult":true`. This checks one sample locally. The generated input rules can reject other values your function accepts. [Review the limits](../../examples/bring-a-job/README.md#check-the-bundle) before deciding whether to host it. No upload or deployment has taken place.
+
 ## Use it offline
 
 From the root of this checkout with Node 24.24+ on 24.x or 26.15.1+ on 26.x, use Bash or Zsh.
