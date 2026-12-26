@@ -2,6 +2,7 @@ import { constants } from "node:fs";
 import { lstat, open } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 import { checkJobInput } from "../../examples/check-job-input.mjs";
+import { choose } from "../../examples/worker-planner/placement.mjs";
 
 const sample = "primitive-input.example.json";
 const unavailable = {
@@ -42,6 +43,40 @@ async function checkFile(path) {
     await handle.close();
   }
 }
+
+const flag = (description) => ({ type: "boolean", description });
+const label = (values, description) => ({ type: "string", enum: values, description });
+const facts = {
+  mayRunInRequest: flag("True if the job finishes well inside the request budget and is safe to stop with the request."),
+  existingQueueMeetsDeadline: flag("True if a queue already in use meets the deadline. False if there is none."),
+  mayRunInBrowser: flag("True if the code and data are both safe to send to the user, the work is browser-compatible and it may stop with the tab."),
+  sharedPrivateDisk: flag("True only if the app and worker run on the same machine and can both write to the same private directory on persistent local disk."),
+  calculation: label(["standalone_typescript", "other"], "standalone_typescript means self-contained with JSON input and output, and no network, filesystem, native dependencies or side effects."),
+  jobSize: label(["small", "large", "unknown"], "small means a serialized request of at most 256 KiB including wrappers, a result of at most 64 KiB and comfortably under one hour per attempt."),
+  data: label(["non_sensitive", "sensitive", "unknown"], "Sensitivity of the job's data. Send only this label, never the data."),
+};
+
+// Uses only the stated facts. No project, host or network access.
+const chooseWorker = {
+  name: "primitive_choose_worker",
+  description: "Choose where a slow export or similar job should run. It may not need a queue. Returns a path, reason, next check and guide. Ask the user about unclear facts instead of guessing. It runs no jobs and grants no permission.",
+  input: {
+    type: "object",
+    properties: facts,
+    required: Object.keys(facts),
+    additionalProperties: false,
+  },
+  options: { codemode: false },
+  async execute(input, call) {
+    call.signal.throwIfAborted();
+    try {
+      return { content: JSON.stringify(choose(input)) };
+    } catch (error) {
+      // choose throws one fixed message that never includes the input.
+      return { content: error.message };
+    }
+  },
+};
 
 // OpenCode V2 server plugin. Registration does not open the sample.
 export default {
@@ -86,6 +121,7 @@ export default {
           return result;
         },
       });
+      editor.add(chooseWorker);
     });
     return () => registration.dispose();
   },
