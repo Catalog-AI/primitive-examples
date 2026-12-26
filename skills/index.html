@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-2E6nC+bI0h2Rb2INTohpS0nFPsq2btD+xfZKENF4JrM='; script-src 'sha256-sgE6r86blSZ+gztwNOVAvFdg1aVXewPAD+1RJO2WtIs='">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'sha256-2E6nC+bI0h2Rb2INTohpS0nFPsq2btD+xfZKENF4JrM='; script-src 'sha256-RQZm+jWap1erenLpfvxWFdSUbGocK1OAABdKbGqqGbI='">
   <title>Install a background worker skill for your coding agent | Primitive Systems</title>
   <meta name="description" content="Preview and install one project skill for a Node.js, FastAPI, Django, Pydantic AI or AI SDK worker, or a Next.js export. Get the GitHub CLI commands and the file path for your coding agent.">
   <style>* { box-sizing: border-box }
@@ -135,14 +135,14 @@ footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
           <a id="source">Read the guide on GitHub</a>
           <p id="browser-demo" class="path" hidden>Can the job stop when you close the tab? <a href="https://primitive-stockroom.vercel.app/">Try a forecast in a Web Worker</a>. Download the replay to <a href="https://github.com/primitivesystemsdev/nextjs-web-worker/blob/d20eaa2fff662dc99d7b9a5b12764626544741b4/WORKER.md">run it in a separate process</a>.</p>
           <div id="fastapi-demo" class="path" hidden>
-            <p><strong>Keep a short callback</strong> if you can afford to lose it. It runs in the app process, so a stop after 202 can interrupt it. <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/94150d4a4f01ca657d730815aee2ab5c4fa81ddc/README.md#what-happens-if-the-process-stops-after-fastapi-sends-202">Compare what survives the stop</a>.</p>
+            <p><strong>Keep a short callback</strong> if you can afford to lose it. It runs in the app process, so a stop after 202 can interrupt it. <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/3789c8b9b9c66c3bdfd0923bd7bbc9ff6f4e3f0d/README.md#what-happens-if-the-process-stops-after-fastapi-sends-202">Compare what survives the stop</a>.</p>
             <p><strong>Save the payment before 202</strong> if the PDF still has to be made after a restart. A worker builds it from the saved payment. <a href="https://github.com/primitivesystemsdev/fastapi-background-worker/tree/b1a64107a73fc765e40ccc5d96467e3bb11a7561/pdf_export">Read the PDF restart test</a>, where the report shows a March payment of 125 cents needs at least two invoices.</p>
-            <p>To try the worker on macOS or Linux, <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/94150d4a4f01ca657d730815aee2ab5c4fa81ddc/README.md#install">install the GitHub CLI extension</a> or <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/94150d4a4f01ca657d730815aee2ab5c4fa81ddc/README.md#try-it-without-github-cli">use a local checkout with Python or uvx</a>. <code>gh fastapi-worker demo</code> needs no FastAPI. It matches invoices of 50 and 75 cents to a payment of 125 cents. Expect <code>minimumInvoices</code> of 2. The demo uses a fresh temporary SQLite file and no HTTP.</p>
-            <p><code>gh fastapi-worker compare</code> needs extension v1.1.0 through v1.4.0 and Python with FastAPI and Pydantic 2. It stops temporary processes after 202. It opens no ports and needs no existing queue. With v1.2.0 through v1.4.0, you can also <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/94150d4a4f01ca657d730815aee2ab5c4fa81ddc/README.md#try-it-in-two-terminals">start the worker before the first request</a>. In v1.4.0, <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/94150d4a4f01ca657d730815aee2ab5c4fa81ddc/README.md#recover-one-report-after-a-lost-202"><code>gh fastapi-worker recover</code></a> creates a fresh trial. Two customers submit the same invoice. Lose one reply and check which report finishes.</p>
+            <p>To try the worker on macOS or Linux, <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/3789c8b9b9c66c3bdfd0923bd7bbc9ff6f4e3f0d/README.md#install">install the GitHub CLI extension</a> or <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/3789c8b9b9c66c3bdfd0923bd7bbc9ff6f4e3f0d/README.md#try-it-without-github-cli">use a local checkout with Python or uvx</a>. <code>gh fastapi-worker demo</code> needs no FastAPI. It matches invoices of 50 and 75 cents to a payment of 125 cents. Expect <code>minimumInvoices</code> of 2. The demo uses a fresh temporary SQLite file and no HTTP.</p>
+            <p><code>gh fastapi-worker compare</code> needs extension v1.1.0 through v1.5.0 and Python with FastAPI and Pydantic 2. It stops temporary processes after 202. It opens no ports and needs no existing queue. With v1.2.0 through v1.5.0, you can also <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/3789c8b9b9c66c3bdfd0923bd7bbc9ff6f4e3f0d/README.md#try-it-in-two-terminals">start the worker before the first request</a>. In v1.4.0 or v1.5.0, <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/3789c8b9b9c66c3bdfd0923bd7bbc9ff6f4e3f0d/README.md#recover-one-report-after-a-lost-202"><code>gh fastapi-worker recover</code></a> creates a fresh trial. Two customers submit the same invoice. Lose one reply and check which report finishes. Already sent the sample? In v1.5.0, <a href="https://github.com/primitivesystemsdev/gh-fastapi-worker/blob/3789c8b9b9c66c3bdfd0923bd7bbc9ff6f4e3f0d/README.md#read-the-sample-receipt">read one receipt</a> without starting a worker.</p>
           </div>
           <div id="approval-files" class="path" hidden>
             <p>This guide includes <code>references/acceptance.md</code>. When you copy it, keep the <code>references</code> folder beside <code>SKILL.md</code>.</p>
-            <a href="https://github.com/primitivesystemsdev/examples/blob/cc412ece945e0d97b95ef4268c59c0c6e9ca9896/skills/approved-job-receipt/references/acceptance.md">Read the acceptance checks</a>
+            <a href="https://github.com/primitivesystemsdev/examples/blob/ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba/skills/approved-job-receipt/references/acceptance.md">Read the acceptance checks</a>
           </div>
         </section>
         <div class="steps">
@@ -204,12 +204,12 @@ footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
     <section id="alternatives">
       <h2>Read a guide without installing anything</h2>
       <ul>
-        <li><a href="https://github.com/primitivesystemsdev/examples/blob/cc412ece945e0d97b95ef4268c59c0c6e9ca9896/skills/first-node-csv-worker/SKILL.md">Run a Node.js report in VS Code or a terminal</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>cc412ece945e0d97b95ef4268c59c0c6e9ca9896</code></p><p class="path">Can the job stop when the tab closes? <a href="https://github.com/primitivesystemsdev/nextjs-web-worker">See the Next.js Web Worker example</a>. Need a result after closing the tab in a serverless Node.js app? <a href="https://github.com/primitivesystemsdev/typescript-sdk/blob/7e56a8b20ae819c300c5425b9a6d51eed4f985be/examples/forecast/next.md">Try the App Router recipe in an SDK checkout</a>.</p></li>
-        <li><a href="https://github.com/primitivesystemsdev/examples/blob/cc412ece945e0d97b95ef4268c59c0c6e9ca9896/skills/first-fastapi-worker/SKILL.md">Pick up a saved FastAPI request</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>cc412ece945e0d97b95ef4268c59c0c6e9ca9896</code></p></li>
-        <li><a href="https://github.com/primitivesystemsdev/examples/blob/cc412ece945e0d97b95ef4268c59c0c6e9ca9896/skills/first-django-worker/SKILL.md">Run a Django task after commit</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>cc412ece945e0d97b95ef4268c59c0c6e9ca9896</code></p></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba/skills/first-node-csv-worker/SKILL.md">Run a Node.js report in VS Code or a terminal</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba</code></p><p class="path">Can the job stop when the tab closes? <a href="https://github.com/primitivesystemsdev/nextjs-web-worker">See the Next.js Web Worker example</a>. Need a result after closing the tab in a serverless Node.js app? <a href="https://github.com/primitivesystemsdev/typescript-sdk/blob/7e56a8b20ae819c300c5425b9a6d51eed4f985be/examples/forecast/next.md">Try the App Router recipe in an SDK checkout</a>.</p></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba/skills/first-fastapi-worker/SKILL.md">Pick up a saved FastAPI request</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba</code></p></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba/skills/first-django-worker/SKILL.md">Run a Django task after commit</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba</code></p></li>
         <li><a href="https://github.com/primitivesystemsdev/nextjs-background-jobs/blob/0b067c9b052f55c4236d2bec45bda9f758e9cc48/skills/first-nextjs-export/SKILL.md">Try a local Next.js export after a lost HTTP reply</a><p class="path">From <code>primitivesystemsdev/nextjs-background-jobs</code> at commit <code>0b067c9b052f55c4236d2bec45bda9f758e9cc48</code></p></li>
-        <li><a href="https://github.com/primitivesystemsdev/examples/blob/cc412ece945e0d97b95ef4268c59c0c6e9ca9896/skills/first-pydantic-ai-worker/SKILL.md">Check a saved Pydantic AI job from a fresh chat</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>cc412ece945e0d97b95ef4268c59c0c6e9ca9896</code></p></li>
-        <li><a href="https://github.com/primitivesystemsdev/examples/blob/cc412ece945e0d97b95ef4268c59c0c6e9ca9896/skills/approved-job-receipt/SKILL.md">Check an approved AI SDK job after the chat closes</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>cc412ece945e0d97b95ef4268c59c0c6e9ca9896</code></p><p class="path">Includes <a href="https://github.com/primitivesystemsdev/examples/blob/cc412ece945e0d97b95ef4268c59c0c6e9ca9896/skills/approved-job-receipt/references/acceptance.md">references/acceptance.md</a>. Keep the <code>references</code> folder beside <code>SKILL.md</code> when you copy the guide.</p></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba/skills/first-pydantic-ai-worker/SKILL.md">Check a saved Pydantic AI job from a fresh chat</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba</code></p></li>
+        <li><a href="https://github.com/primitivesystemsdev/examples/blob/ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba/skills/approved-job-receipt/SKILL.md">Check an approved AI SDK job after the chat closes</a><p class="path">From <code>primitivesystemsdev/examples</code> at commit <code>ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba</code></p><p class="path">Includes <a href="https://github.com/primitivesystemsdev/examples/blob/ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba/skills/approved-job-receipt/references/acceptance.md">references/acceptance.md</a>. Keep the <code>references</code> folder beside <code>SKILL.md</code> when you copy the guide.</p></li>
       </ul>
     </section>
     <details class="packaged">
@@ -244,13 +244,13 @@ footer { margin-top: 2.3rem; border-top: 1px solid var(--line) }
     </aside>
   </main>
   <footer>
-    <a href="https://github.com/primitivesystemsdev/examples/tree/cc412ece945e0d97b95ef4268c59c0c6e9ca9896/skills">Node.js, FastAPI, Django, Pydantic AI and AI SDK source at <code>cc412ece</code></a>
+    <a href="https://github.com/primitivesystemsdev/examples/tree/ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba/skills">Node.js, FastAPI, Django, Pydantic AI and AI SDK source at <code>ec9f7388</code></a>
     <a href="https://github.com/primitivesystemsdev/nextjs-background-jobs/tree/0b067c9b052f55c4236d2bec45bda9f758e9cc48/skills">Next.js source at <code>0b067c9b</code></a>
     <a href="https://github.com/primitivesystemsdev/examples/blob/main/docs/offline-skills.md">Transfer a guide offline</a>
   </footer>
   <script type="module">"use strict";
 // Examples commit from docs/plugins.md. Commands target GitHub CLI 2.94.0.
-const revision = "cc412ece945e0d97b95ef4268c59c0c6e9ca9896";
+const revision = "ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba";
 
 const guides = Object.freeze([
   Object.freeze({ id: "first-node-csv-worker", label: "Node.js" }),
@@ -321,9 +321,9 @@ const byId = id => document.getElementById(id);
 // Published ZIPs and their digests. Update them together, separately from revision.
 const examplesZip = {
   repo: "primitivesystemsdev/examples",
-  commit: "cc412ece945e0d97b95ef4268c59c0c6e9ca9896",
-  tag: "skills-v1.33.0",
-  version: "1.33.0",
+  commit: "ec9f7388ad5b97fbdb5bd1f9b4cb69041d7020ba",
+  tag: "skills-v1.34.0",
+  version: "1.34.0",
 };
 const nextZip = {
   repo: "primitivesystemsdev/nextjs-background-jobs",
@@ -332,8 +332,8 @@ const nextZip = {
   version: "0b067c9b",
 };
 const zips = new Map([
-  ["first-node-csv-worker", { ...examplesZip, sha: "2524e2f3b22ad04fdbb753b00f08ca27e1a366db41a1cbcc1f6cfe32afdae97c" }],
-  ["first-fastapi-worker", { ...examplesZip, sha: "fd277eba18f4e8787dbcd5e4f14e57c0ef9034c99acd4e8f9e5de6d9511ff556" }],
+  ["first-node-csv-worker", { ...examplesZip, sha: "3129a9fe3a18938d5f31992994d115da3ee102718e7c16685a18d9c6ad9a86d0" }],
+  ["first-fastapi-worker", { ...examplesZip, sha: "8176a2d536bb08f9aadd925b899d0783a052f9b4b5ef6ab607c867787274dbf1" }],
   ["first-django-worker", { ...examplesZip, sha: "adbb6ed9093a3cec5f9608a2e8c6319ad8872909e1262af36ac6392f0b74c603" }],
   ["first-pydantic-ai-worker", { ...examplesZip, sha: "74617b8b61446c8b62a2ffd8af1f7131ada36c39670df08f3ab04fb86c54ce9c" }],
   ["approved-job-receipt", { ...examplesZip, sha: "35d39a0e574239c05e914faa0e166b5779685cde42bfc29cd31807a397e54f1f" }],
